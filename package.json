@@ -97,7 +97,8 @@
     "narr:calibrate": "cargo run --quiet --release -p add-scenario-runner -- calibrate",
     "narr:diff-tuning": "cargo run --quiet --release -p add-scenario-runner -- diff-tuning",
     "narr:graph": "cargo run --quiet --release -p add-scenario-runner -- graph",
-    "narr:reach": "cargo run --quiet --release -p add-scenario-runner -- reach"
+    "narr:reach": "cargo run --quiet --release -p add-scenario-runner -- reach",
+    "smoke:design:built": "node scripts/chapter-design-smoke.cjs"
   },
   "devDependencies": {
     "playwright": "^1.60.0",

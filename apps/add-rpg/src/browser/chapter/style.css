@@ -265,7 +265,7 @@ h1 {
   font-size: 13px;
   text-shadow: 0 1px 5px #000;
 }
-.where span {
+.where span:not(.settlement-type) {
   width: 3px;
   height: 3px;
   border-radius: 50%;
@@ -766,151 +766,6 @@ h1 {
     margin-top: 14px;
   }
 }
-@media (max-width: 760px) {
-  .campaign {
-    --pad: 16px;
-    --bar: auto;
-  }
-  .hud {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    padding: 10px var(--pad) 14px;
-    gap: 10px;
-  }
-  .brand span,
-  .saved {
-    display: flex;
-  }
-  .brand svg {
-    width: 23px;
-  }
-  .tools button {
-    width: 34px;
-    height: 34px;
-  }
-  .bands {
-    grid-row: 2;
-    grid-column: span 2;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }
-  .band > div {
-    width: 100%;
-  }
-  .band small {
-    font-size: 9px;
-    letter-spacing: 0.08em;
-  }
-  .readout b {
-    font-size: 15px;
-  }
-  .readout span {
-    display: none;
-  }
-  .readout em {
-    font-size: 10px;
-  }
-  .world {
-    display: block;
-    height: auto;
-    min-height: 0;
-  }
-  .landscape,
-  .vista {
-    height: clamp(275px, 75vw, 410px);
-  }
-  .landscape:after {
-    background:
-      linear-gradient(0deg, #101819 0%, transparent 32%), linear-gradient(150deg, #071215cc, transparent 58%);
-  }
-  .location {
-    top: 14px;
-  }
-  .location .eyebrow {
-    font-size: 9px;
-  }
-  .where {
-    font-size: 11px;
-  }
-  h1 {
-    font-size: 36px;
-    margin: 4px 0;
-  }
-  .cave h1 {
-    font-size: 31px;
-  }
-  .pin {
-    width: 34px;
-    height: 34px;
-  }
-  .bottom {
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    justify-content: space-evenly;
-    padding: 9px 0;
-    border-radius: 0;
-    border: none;
-    background: #0e1a1bdb;
-  }
-  .bottom strong {
-    font-size: 15px;
-  }
-  .bottom em {
-    font-size: 10px;
-  }
-  .bottom > * {
-    padding: 0 11px;
-  }
-  .console {
-    width: auto;
-    margin: 0;
-    border-radius: 0;
-    border-width: 1px 0 0;
-    overflow: visible;
-  }
-  .paper {
-    overflow: visible;
-    flex: auto;
-    padding-top: 21px;
-  }
-  .console nav button {
-    gap: 4px;
-    padding: 12px 0 9px;
-  }
-  .console nav button svg {
-    width: 19px;
-  }
-  .prose {
-    font-size: 17px;
-  }
-  h2 {
-    margin: 10px 0;
-  }
-  .choices,
-  .note {
-    margin: 14px 0 0;
-  }
-  .performance {
-    padding: 14px 20px 18px;
-  }
-  .policy {
-    margin-top: 10px;
-  }
-}
-@media (max-width: 370px) {
-  .saved,
-  .dial {
-    display: none;
-  }
-  .bands {
-    gap: 9px;
-  }
-  .readout {
-    gap: 2px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,
@@ -1022,31 +877,6 @@ h1 {
   }
   .cave h1 {
     font-size: 38px;
-  }
-}
-@media (max-width: 760px) {
-  .world {
-    --scene-width: calc(2 * clamp(275px, 75vw, 410px));
-    --aim: 57vw;
-  }
-  .quartz,
-  .resonator,
-  .glow {
-    left: 57%;
-  }
-  .farm {
-    left: 14%;
-    top: 51%;
-  }
-  .shift {
-    left: 85%;
-    top: 46%;
-  }
-  .world.council .landscape {
-    background-position: 46% center;
-  }
-  .cave .landscape {
-    background-position: 81% center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -42,6 +42,8 @@ struct WebSnapshot<'a> {
     state: &'a GameState,
     #[serde(skip_serializing_if = "Option::is_none")]
     chapter_actions: Option<Vec<add_core::simulation::chapter::Offer>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    field_plans: Option<Vec<Option<add_core::simulation::chapter::field::Plan>>>,
     command_availability: BTreeMap<String, CommandOutcome>,
     /// Authoritative build estimates, so the browser does not keep a second copy
     /// of the duration formula. Its copy left out the construction-speed perk the
@@ -69,6 +71,7 @@ impl WebRuntime {
         WebSnapshot {
             state: self.simulation.state(),
             chapter_actions: self.simulation.chapter_offers(),
+            field_plans: add_core::simulation::chapter::field::plans(self.simulation.state()),
             command_availability: self.simulation.command_availability(),
             construction: self.simulation.construction_estimate(),
         }

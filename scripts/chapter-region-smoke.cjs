@@ -26,7 +26,12 @@ async function main() {
     const click = (selector) => page.locator(selector).click()
     const action = (id) => click(`[data-action="${id}"]`)
     const operation = (name) => click(`.rg [data-operation="${name}"]`)
-    const visit = () => click('.docks [data-place="region"]')
+    const visit = async () => {
+      if (await page.locator(".more-nav").isVisible()) {
+        await click(".more-nav")
+        await click('.mobile-menu [data-place="region"]')
+      } else await click('.docks [data-place="region"]')
+    }
     const leave = () => click(".passage .leave")
     const saved = () =>
       page.evaluate(
@@ -128,7 +133,8 @@ async function main() {
     await away()
     assert.equal((await saved()).region.sites[2].holder, "relay")
     await leave()
-    await click('[data-tab="orders"]')
+    await click(".more-nav")
+    await click('[data-menu="orders"]')
     await action("patrol")
     await away()
     await visit()

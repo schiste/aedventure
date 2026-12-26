@@ -138,7 +138,7 @@ impl Fight {
             Tile::Bat => [3, 3, 7],
             _ => [4, 9, 6],
         };
-        self.incoming = pattern[(self.round % 3) as usize] + depth - 1;
+        self.incoming = pattern[(self.round % 3) as usize] + 2 * (depth - 1);
     }
 }
 
@@ -321,7 +321,7 @@ impl Run {
                 self.note = Note::Strike;
                 (self.attack, 0)
             }
-            Command::Guard => {
+            Command::Guard if self.focus < 3 => {
                 self.focus = (self.focus + 2).min(3);
                 self.note = Note::Guard;
                 (1, 8)
@@ -714,3 +714,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod pacing;

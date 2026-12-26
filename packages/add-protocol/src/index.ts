@@ -600,6 +600,8 @@ export interface ChapterSnapshot {
 export interface SimulationSnapshot {
   chapter?: ChapterSnapshot
   chapterActions?: ChapterOffer[]
+  /** Round trip before a disruption. Indexed by destination hex, absent in legacy games. */
+  fieldPlans?: ({ path: number[]; exposed: boolean; seconds: number; cargo: number } | null)[]
   schemaVersion: number
   /** Content catalog identity this save was authored against (see save migration). */
   catalogVersion: number

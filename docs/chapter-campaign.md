@@ -41,6 +41,12 @@ clock. The game keeps progressing behind an open panel. When hidden or closed,
 it settles elapsed time under the last orders on return. No server runs your
 world while you are away.
 
+On a phone use Story, Studio and Map along the bottom. **More** opens the
+Village, Depths, Touraine, Reels, offline orders and the full resource rates.
+Reels contains the portable save controls. The language and sound controls stay
+in the header. See the [design playtest record](design-playtests.md) for what
+changed across three mobile passes.
+
 1. **Start the drum.** Let Bassline accumulate or play a phrase. Restore the
    Studio and recruit the two musicians. Studio offers a flywheel and a choice
    of instruments. A full store stops accumulating that band.
@@ -59,7 +65,7 @@ world while you are away.
    The council and later petitions can send real branches of the founding
    settlement out into Touraine. A peaceful network can keep earning.
    March opens conquest at the risk of losing walls and entire relays.
-5. **Leave orders.** Studio → Orders controls the time allowance. Touraine
+5. **Leave orders.** Orders (More → Offline orders on phones) controls the time allowance. Touraine
    → Orders sets a regional policy, target, reserve and attack limit. Watch
    defaults to a short, defensive absence. Gather runs peaceful orders and
    village recipes. Patrol pays for memories from surplus Bassline. Patrol
@@ -83,7 +89,10 @@ Chorus in storage to power up. It shares the field budget. Adding a source
 can reduce coverage in a different direction. The one initial slot and three
 possible upgrades are separate from political outposts on the regional map.
 
-Select an open hex in Map. A sheltered search follows a connected path,
+Select an open hex in Map or preview the nearest safe or exposed route.
+Rust provides the preferred path, estimated out-and-back time and potential
+cargo. Protection depends on every step, even for a lit destination.
+A sheltered search follows a connected path,
 returns automatically if the path closes and banks a find once per cell
 per cycle. A risky trip can earn two extra memories. It spends the Hero's
 exposure allowance according to local shelter and pauses offline. A projected

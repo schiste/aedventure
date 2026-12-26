@@ -14,8 +14,8 @@ export const CHAPTER_SCENES: Record<ChapterScene, Scene> = {
   arrival: {
     title: ["Wake the Studio", "Réveiller le Studio"],
     text: [
-      "Three hundred and eleven years after the Silence, the floorboards still remember a beat. You set down your pack and tap twice. The Crystal taps back.",
-      "Trois cent onze ans après le Silence, le parquet se souvient du rythme. Tu poses ton sac et frappes deux coups. Le Cristal te répond.",
+      "You tap twice on the old floorboards. After 311 years of Silence, the Crystal taps back.",
+      "Tu frappes deux coups sur le parquet. Après 311 ans de Silence, le Cristal répond.",
     ],
     place: "studio",
     voice: "low",
@@ -202,11 +202,11 @@ export function chapterHints(
 }
 
 export function chapterNotes(c: ChapterSnapshot, text: (en: string, fr: string) => string): string[] {
-  if (c.scene === "arrival")
+  if (c.scene === "arrival" && c.cooldown <= 0)
     return [
       text(
-        "Bassline builds on its own. Play a phrase to earn an extra 4 now.",
-        "Les Basses s’accumulent seules. Joue une phrase pour en gagner 4 de plus.",
+        "Bassline builds on its own. Play for +4 now.",
+        "Les Basses montent seules. Joue pour gagner 4 de plus.",
       ),
     ]
   if (c.scene === "threshold" && c.lastChoice)

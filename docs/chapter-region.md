@@ -81,3 +81,28 @@ item. These ranges are facts from the municipality infoboxes, consulted on
 2026-12-26. See `REGION_SOURCES` in `packages/add-content/src/content/region.ts`.
 The terrain drawing and relay routes are schematic. Local elevations and
 walking times cannot be inferred from those commune-wide ranges.
+
+## Compact atlas review
+
+The player should be able to survey a stop, find the next legal connection and evaluate unattended risk with one hand. This pass concerns Chapter I Touraine and its eleven existing anchors. The browser presents the same projected offers, prices, ownership and timers. The Rust graph and content IDs stay unchanged. Compare first arrival, an allied branch, a rebellion and a March preview at 375 × 667, plus a narrower phone and a desktop. The focused browser replay above tests the real command path. A later player study should ask which route a newcomer would take and what they think they could lose.
+
+### Three design passes
+
+In the table, values are the bottom edge of each element in CSS pixels from the top of a 375 × 667 Chromium viewport before scrolling. The panel height is measured independently. The shared header moved the panel top from 162 to 108 px during pass one, accounting for 54 px of the first improvement.
+
+| Decision or measure | Original | Pass 1 | Pass 2 | Pass 3 |
+| --- | ---: | ---: | ---: | ---: |
+| Survey in English | 748 | 560 | 564 | 564 |
+| Trade in French | 877 | 587 | 591 | 591 |
+| Negotiate in French | 859 | 587 | 591 | 591 |
+| March warning in French | 815 | 698 | 381 | 330 |
+| Offline attack limit in French | 874 | 751 | 439 | 388 |
+| March confirmation in French | 1030 | 903 | 583 | 529 |
+| Inspect next stop toward Tours in English | — | — | — | 577 |
+| English survey panel height | 823 | 597 | 601 | 557 |
+
+1. Moving the quote and action ahead of optional field notes brought common decisions into view. Terrain credit remained visible. The campaign warning still fell below the fold.
+2. A stable tab strip gave orders and the journal the full pane on phones. The March warning, attack limit and authorization now appeared together. Tapping Tours early still left a series of blocked stops.
+3. The atlas now traces a shortest path to an available offer. Inspection costs nothing. New scouts see Saint-Roch on the way to Fondettes and Tours. The tested charter at Bresme opened an approach through Luynes instead. A narrower French retest caught the March confirmation at 645 px on a 320 × 568 phone. Shortening labels and grouping policy and loss information brought it to 549 px.
+
+Repeat the browser journey in `scripts/chapter-region-smoke.cjs`. Capture the selected offer (`.rg-act`), route inspection (`.rg-waypoint`), warning (`.rg-warning`) and cap (`.rg-budget`) with `getBoundingClientRect().bottom` at each stop. The browser replay with the updated phone menu passed exploration, trade, offline reserve, reload, rebellion and diplomacy. The 320 × 568 survey ended at 523 px and the 1366 × 768 survey at 322 px. Tested maps had no horizontal overflow or overlapping label boxes. All eleven pin centers accepted pointer hits. Phone pins grew from 24 to 30 px with 44 px stepping controls as an alternative. Optional notes can still require scrolling. These measurements leave finger accuracy, larger text, low vision and understanding of offline losses for human playtesting.

@@ -102,58 +102,6 @@
     padding: 10px 6px;
   }
 }
-@media (max-width: 760px) {
-  .docks {
-    max-width: none;
-    bottom: -48px;
-    left: 0;
-    width: 100%;
-    border: 0;
-    border-radius: 0;
-    background: #0d191be8;
-  }
-  .docks .bottom {
-    padding: 8px 0;
-  }
-  .docks .doors {
-    height: 48px;
-  }
-  .vista {
-    margin-bottom: 48px;
-  }
-  .passage {
-    padding: 0;
-    position: sticky;
-    top: 0;
-    z-index: 5;
-  }
-  .passage > .leave {
-    padding: 0 12px;
-  }
-  .passage > .leave span {
-    display: none;
-  }
-  .doors button {
-    padding: 4px 2px;
-    gap: 4px;
-    font-size: 11px;
-  }
-  .passage .doors button {
-    flex-direction: column;
-    gap: 1px;
-  }
-  .expanse {
-    height: auto;
-    min-height: calc(100svh - 52px);
-    overflow: visible;
-  }
-}
-@media (max-width: 420px) {
-  .docks .doors button {
-    flex-direction: column;
-    gap: 1px;
-  }
-}
 .grid g {
   cursor: pointer;
 }
@@ -258,4 +206,86 @@
   color: var(--gold);
   border: 1px solid var(--rule);
   border-radius: 4px;
+}
+
+.field-title,
+.field-picks {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.field-title span,
+.field-route {
+  font-size: 14px;
+  color: var(--frost);
+}
+.field-picks {
+  margin: 12px 0;
+}
+.field-picks button {
+  flex: 1;
+  min-height: 44px;
+  justify-content: center;
+  font-size: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.field-picks button:disabled {
+  color: var(--subtle);
+  border-style: dashed;
+}
+.field-picks button:enabled:hover {
+  border-color: var(--frost);
+}
+.field .grid .way path {
+  stroke-width: 2;
+  fill: #396863;
+}
+.field .grid .way.danger path {
+  stroke: #eeb07f;
+  fill: #583e2c;
+}
+.field .grid .chosen path {
+  stroke: #fff5bc;
+  stroke-width: 3;
+}
+.field .grid g path.visited {
+  fill: none;
+  stroke: #e7f2c8;
+  stroke-width: 1.6;
+}
+.field-guide {
+  margin: 10px 0;
+}
+.field-guide summary {
+  color: var(--gold);
+  padding: 12px 0;
+  cursor: pointer;
+}
+.field-route.exposed {
+  color: #ffcb98;
+}
+.survey select {
+  min-height: 44px;
+  font-size: 16px;
+}
+.field .survey {
+  gap: 8px;
+}
+.field .survey small {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .field .grid {
+    max-height: clamp(150px, 30svh, 260px);
+    margin: 4px 0;
+  }
+  .field .survey {
+    padding: 10px;
+  }
+  .field-picks {
+    margin: 8px 0;
+  }
 }

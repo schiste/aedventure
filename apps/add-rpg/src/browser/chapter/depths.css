@@ -135,6 +135,7 @@
   grid-template-rows: repeat(7, minmax(0, 1fr));
   aspect-ratio: 9/7;
   isolation: isolate;
+  overflow: clip;
   background: radial-gradient(ellipse at 50% 70%, #1e4046da, #07191eee);
   box-shadow:
     0 0 0 5px #0e2226,
@@ -389,7 +390,9 @@
   gap: 8px;
 }
 .depths-withdraw {
-  padding: 12px 0 0;
+  padding: 6px 0;
+  min-height: 44px;
+  justify-content: center;
   color: #d6d5c8;
   font-size: 13px;
 }
@@ -404,7 +407,54 @@
   margin: 15px 0;
 }
 
+.depths-pocket,
+.depths-aim {
+  display: none;
+}
+.depths-btn.is-lethal {
+  background: #21413c;
+  border-color: var(--frost);
+  color: var(--frost);
+}
+.depths-lethal {
+  color: var(--rust);
+  font-weight: 700;
+}
+.depths-confirm,
+.depths-controls .depths-withdraw:nth-child(3) {
+  grid-column: 1/-1;
+}
+.depths-controls .depths-btn {
+  text-align: center;
+}
+.depths-controls .depths-btn[data-depths="sound"] {
+  font-size: 13px;
+}
+
+.depths-cell.is-stone:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (min-width: 731px) and (max-height: 800px) {
+  .depths-entrance,
+  .depths-run {
+    padding-block: 20px;
+  }
+  .depths-entrance header {
+    min-height: 180px;
+  }
+}
 @container depths (max-width:730px) {
+  .depths-piece {
+    transition: none;
+  }
+  .depths .depths-wide {
+    display: none;
+  }
+  .depths-run,
+  .depths-entrance {
+    padding: 14px 14px 10px;
+  }
   .depths-run {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -413,53 +463,122 @@
   }
   .depths-chart,
   .depths-journal {
-    width: min(100%, 480px);
+    width: min(100%, 450px);
   }
-  .depths-chart h2 {
-    margin: 5px 0 15px;
+  .depths-heading {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 13px;
+    gap: 6px;
   }
-  .depths-chart .depths-caption {
-    padding-right: 40px;
+  .depths-heading .depths-caption span {
+    display: none;
+  }
+  .depths-heading .depths-caption {
+    flex-shrink: 0;
+  }
+  .depths-heading h2 {
+    margin: 0;
+    font-size: 22px;
+  }
+  .depths-run:is(.is-fighting, .is-cleared) .depths-board {
+    max-width: min(100%, 36dvh);
+    margin: auto;
+  }
+  .depths-run:is(.is-fighting, .is-cleared) .depths-key {
+    display: none;
   }
   .depths-key {
     justify-content: center;
-    gap: 4px 10px;
-    padding-top: 13px;
+    gap: 4px 12px;
+    padding-top: 12px;
   }
-  .depths-key span {
-    font-size: 11px;
+  .depths-journal {
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
   }
-  .depths-key svg {
-    width: 13px;
+  .depths-journal > * {
+    grid-column: 1/-1;
   }
-  .depths-entrance header {
-    width: 70%;
-    min-height: 235px;
+  .depths-journal > .depths-status {
+    grid-column: 1;
   }
-  .depths-entrance header p {
-    font-size: 16px;
+  .depths-journal > .depths-stats {
+    grid-column: 2;
+    grid-row: 1;
   }
-  .depths-row {
-    gap: 6px;
+  .depths-journal .depths-meter {
+    margin: 5px 0;
+    height: 5px;
   }
-}
-@container depths (max-width:570px) {
-  .depths-lists {
-    grid-template-columns: 1fr;
-    gap: 13px;
+  .depths-enemy {
+    margin: 5px 0;
+  }
+  .depths-journal h2 {
+    font-size: 22px;
+    margin: 4px 0;
+  }
+  .depths-journal p,
+  .depths-journal .depths-risk {
+    margin: 5px 0 9px;
+  }
+  .depths-journal .depths-note {
+    margin: 2px 0;
+    padding: 5px 0;
+    font-size: 15px;
+  }
+  .depths-journal .depths-attacks {
+    margin-bottom: 5px;
+  }
+  .depths-finish {
+    padding-bottom: 0;
   }
   .depths-entrance {
     background:
-      linear-gradient(0deg, #061419 0, #08191cf7 55%, #06141682 75%, transparent 89%),
-      linear-gradient(150deg, #06151ae3, transparent 42%);
+      linear-gradient(0deg, #061419 0, #08191cf7 41%, #0614166b 76%, transparent 89%),
+      linear-gradient(150deg, #06151ae3, transparent 55%);
+    gap: 12px;
   }
   .depths-entrance header {
     width: 100%;
-    min-height: 246px;
-    padding-right: 25px;
+    max-width: 365px;
+    min-height: 160px;
+  }
+  .depths-entrance header h2 {
+    font-size: 30px;
+    margin: 8px 0;
   }
   .depths-entrance header p {
+    font-size: 16px;
     max-width: 330px;
+  }
+  .depths-lists {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .depths-pocket {
+    display: flex;
+    min-height: 44px;
+    width: 100%;
+    gap: 10px;
+    color: var(--gold);
+    border-block: 1px solid var(--rule);
+    font-size: 14px;
+  }
+  .depths-pocket svg:last-child {
+    margin-left: auto;
+    transform: rotate(90deg);
+  }
+  .depths-pocket[aria-expanded="true"] svg:last-child {
+    transform: rotate(-90deg);
+  }
+  .depths-loadout:not(.is-shown) {
+    display: none;
   }
   .depths-caption {
     font-size: 10px;
@@ -467,6 +586,7 @@
   .depths-row {
     min-height: 53px;
     padding: 8px;
+    gap: 6px;
   }
   .depths-row strong {
     font-size: 18px;
@@ -474,8 +594,83 @@
   .depths-rule {
     grid-row: 2;
   }
+}
+@media (max-height: 680px) and (max-width: 730px) {
+  .depths-run {
+    gap: 10px;
+  }
+  .depths-run:is(.is-fighting, .is-cleared) .depths-board {
+    max-width: 25dvh;
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-chart {
+    max-width: min(100%, 55dvh);
+  }
+  .depths-entrance {
+    padding-block: 8px;
+  }
+  .depths-entrance header {
+    min-height: auto;
+  }
+  .depths-entrance header .depths-caption,
+  .depths-record {
+    display: none;
+  }
+  .depths-run:is(.is-fighting, .is-cleared) .depths-heading,
+  .depths-goal,
+  .depths-name {
+    display: none;
+  }
+  .depths-heading .depths-aim {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 20px;
+  }
+  .depths-key span:nth-child(-n + 2) {
+    display: none;
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-board {
+    max-width: 46dvh;
+    margin-inline: auto;
+  }
+  .depths-journal {
+    padding: 6px 9px;
+  }
   .depths-entrance header h2 {
-    max-width: 9em;
+    margin-top: 0;
+  }
+  .depths-run {
+    padding-block: 10px;
+  }
+  .depths-journal .depths-note {
+    padding: 3px 0;
+  }
+  .depths-controls:has(> [data-depths="heal"]:nth-child(2)) {
+    grid-template-columns: 1fr 1.15fr 0.9fr;
+  }
+  .depths-controls:has(> [data-depths="heal"]:nth-child(2)) .depths-withdraw {
+    grid-column: auto;
+  }
+  .depths-controls:has(> [data-depths="heal"]:nth-child(2)) button svg {
+    display: none;
+  }
+  .depths-controls:has(> [data-depths="heal"]:nth-child(2)) button {
+    font-size: 13px;
+  }
+  .depths-journal .depths-attacks {
+    margin: 0;
+  }
+  .depths-enemy {
+    margin: 0;
+  }
+  .depths-journal .depths-meter {
+    margin: 4px 0;
+  }
+  .depths-entrance {
+    gap: 6px;
+  }
+  .depths-entrance .depths-lists {
+    gap: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-import { createSignal, Index, Show } from "solid-js"
+import { createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
 import {
   TOWN_FAMILIES,
   TOWN_GOODS,
@@ -36,6 +36,14 @@ export function TownPanel(props: {
   const t = () => props.game.chapter!.town
   const txt = (en: string, fr: string) => (props.fr ? fr : en)
   const copy = (pair: readonly [string, string]) => txt(...pair)
+  // Keep the 44 px hit areas separate on a narrow painting. The rows
+  // spread out while the lot IDs and their logical neighbours stay put.
+  const narrow = matchMedia("(max-width: 580px)")
+  const [compact, compactMode] = createSignal(narrow.matches)
+  const onSize = () => compactMode(narrow.matches)
+  narrow.addEventListener("change", onSize)
+  onCleanup(() => narrow.removeEventListener("change", onSize))
+  const row = (i: number) => (compact() ? 82 + 168 * Math.floor(i / 4) : LOTS[i][1])
   const [page, go] = createSignal<Page>("yard")
   const [selected, select] = createSignal(5)
   const [moving, move] = createSignal(false)
@@ -46,6 +54,16 @@ export function TownPanel(props: {
   const worker = (lot: number) => t().residents.findIndex((p) => p.post === lot)
   const assigned = (i: number) => t().residents[i].post
   const label = (s: TownSite) => (s.kind ? copy(TOWN_PLANS[s.kind].title) : copy(TOWN_STATES[s.status]))
+  // Mirror the paths drawn over the painting. Only the simulation may accept
+  // a purchase and adjudicate the actual yield after Bubble changes.
+  const adjacent = (a: number, b: number) =>
+    Math.abs(a - b) === 4 || (Math.abs(a - b) === 1 && Math.floor(a / 4) === Math.floor(b / 4))
+  const partnerAt = (kind: TownBuilding, i: number) =>
+    t().sites.findIndex(
+      (s, j) => adjacent(i, j) && s.status !== "exposed" && s.kind === TOWN_PLANS[kind].partner,
+    )
+  const aligned = (i: number) => t().sites[i].status === "empty" && partnerAt(blueprint(), i) !== -1
+  const planning = () => site().status === "empty" && !moving()
   const ready = () => t().nextVote > 0 && t().shifts >= t().nextVote
   const unit = (key: keyof typeof TOWN_GOODS, amount = 1) =>
     copy((amount === 1 ? TOWN_UNITS : TOWN_GOODS)[key])
@@ -56,8 +74,8 @@ export function TownPanel(props: {
       .join(" · ")
   // A new worker snapshot can change eligibility while the panel stays open.
   // Read only the live quote. Rust validates the same command on receipt.
-  const offer = (cmd: TownCommand) =>
-    t().quotes.find((q) => JSON.stringify(q.command) === JSON.stringify(cmd))
+  const quotes = createMemo(() => new Map(t().quotes.map((q) => [JSON.stringify(q.command), q] as const)))
+  const offer = (cmd: TownCommand) => quotes().get(JSON.stringify(cmd))
   const change = (p: Page) => {
     move(false)
     confirm(null)
@@ -76,6 +94,20 @@ export function TownPanel(props: {
   const toLot = (i: number) => {
     change("yard")
     select(i)
+  }
+  // Opening a plan never spends resources. Prefer an empty sheltered plot
+  // next to a partner, and leave the final placement to the player.
+  const suggest = (kind: TownBuilding) => {
+    const target = t().sites.findIndex((s, i) => s.status === "empty" && partnerAt(kind, i) !== -1)
+    return target === -1 ? t().sites.findIndex((s) => s.status === "empty") : target
+  }
+  const routeTo = (kind: TownBuilding) => {
+    const existing = t().sites.findIndex((s) => s.kind === kind)
+    if (existing !== -1) toLot(existing)
+    else if (suggest(kind) !== -1) {
+      plan(kind)
+      toLot(suggest(kind))
+    } else change("yard")
   }
   const Buy = (p: { cmd: TownCommand; title: string; description?: string; main?: boolean }) => {
     const current = () => offer(p.cmd)
@@ -105,23 +137,46 @@ export function TownPanel(props: {
     )
   }
   const Stocks = () => (
-    <div class="tw-stocks">
-      <Index each={provisions}>
-        {(key) => (
-          <div class="tw-stock">
-            <Engraving kind={key()} size={20} />
-            <div>
-              <small>{copy(TOWN_GOODS[key()])}</small>
+    <details class="tw-ledger">
+      <summary
+        aria-label={[
+          txt("View stores and prepare packs", "Voir les réserves et préparer les sacs"),
+          ...provisions.map((k) => copy(TOWN_GOODS[k]) + " " + t()[k]),
+        ].join(" · ")}
+      >
+        <div class="tw-stocks">
+          <Index each={provisions}>
+            {(key) => (
+              <div class="tw-stock">
+                <Engraving kind={key()} size={20} />
+                <div>
+                  <small>{copy(TOWN_GOODS[key()])}</small>
+                  <strong>
+                    {t()[key()]}
+                    {key() === "trust" ? "%" : ""}
+                  </strong>
+                </div>
+              </div>
+            )}
+          </Index>
+        </div>
+      </summary>
+      <div class="tw-bins">
+        <Index each={provisions}>
+          {(key) => (
+            <small>
+              {copy(TOWN_GOODS[key()])}{" "}
               <strong>
-                {t()[key()]}
-                {key() === "trust" ? "%" : ""}
+                {t()[key()]} / {key() === "trust" ? 100 : key() === "supplies" ? 999 : 240}
               </strong>
-            </div>
-          </div>
-        )}
-      </Index>
-    </div>
+            </small>
+          )}
+        </Index>
+      </div>
+      <Buy cmd="pack" title={txt("Pack by hand · +2 packs", "Préparer à la main · +2 sacs")} />
+    </details>
   )
+  const receding = () => props.game.bubble.targetRing < props.game.bubble.stabilizedRing
   const Clock = () => (
     <div class="tw-shift">
       <span>
@@ -131,9 +186,16 @@ export function TownPanel(props: {
         <i style={{ width: (100 * t().progress) / t().shiftSeconds + "%" }} />
       </div>
       <strong>{Math.ceil(t().shiftSeconds - t().progress)} s</strong>
+      <span classList={{ "tw-warn": receding() }}>
+        {txt("Bubble", "Bulle")} {props.game.bubble.reachFromBase}
+        <Show when={receding()}> ↘ {Math.ceil(props.game.bubble.holdSecondsRemaining)} s</Show>
+      </span>
+      <span>
+        {t().residents.length}/{t().beds} {txt("beds", "lits")}
+      </span>
     </div>
   )
-  const Map = () => (
+  const YardMap = () => (
     <div class="tw-picture">
       <img
         src={painting}
@@ -146,13 +208,14 @@ export function TownPanel(props: {
       <svg class="tw-neighbours" viewBox="0 0 1000 500" aria-hidden="true">
         <Index each={LOTS}>
           {(point, i) => (
-            <Show
-              when={
-                Math.abs(i - selected()) === 4 ||
-                (Math.abs(i - selected()) === 1 && Math.floor(i / 4) === Math.floor(selected() / 4))
-              }
-            >
-              <line x1={LOTS[selected()][0]} y1={LOTS[selected()][1]} x2={point()[0]} y2={point()[1]} />
+            <Show when={adjacent(i, selected())}>
+              <line
+                classList={{ "tw-match": planning() && partnerAt(blueprint(), selected()) === i }}
+                x1={LOTS[selected()][0]}
+                y1={row(selected())}
+                x2={point()[0]}
+                y2={row(i)}
+              />
             </Show>
           )}
         </Index>
@@ -165,6 +228,7 @@ export function TownPanel(props: {
               label(s()),
               s().kind ? copy(TOWN_STATES[s().status]) : "",
               worker(i) >= 0 ? name(worker(i)) : "",
+              planning() && aligned(i) ? txt("Pairing bonus", "Bonus de voisinage") : "",
             ]
               .filter(Boolean)
               .join(" · ")
@@ -180,9 +244,10 @@ export function TownPanel(props: {
                 "tw-built": !!s().kind,
                 "tw-asleep": s().status === "exposed",
                 "tw-working": s().status === "running",
+                "tw-pair": planning() && aligned(i),
                 "tw-destination": moving() && selected() !== i,
               }}
-              style={{ left: LOTS[i][0] / 10 + "%", top: LOTS[i][1] / 5 + "%" }}
+              style={{ left: LOTS[i][0] / 10 + "%", top: row(i) / 5 + "%" }}
               onClick={() => choose(i)}
             >
               <span>
@@ -197,6 +262,9 @@ export function TownPanel(props: {
               <Show when={s().kind}>
                 <small>{label(s())}</small>
               </Show>
+              <Show when={planning() && aligned(i)}>
+                <b aria-hidden="true">★</b>
+              </Show>
             </button>
           )
         }}
@@ -206,28 +274,25 @@ export function TownPanel(props: {
   const Construction = () => {
     const quote = () => t().plans.find((p) => p.kind === blueprint())
     const b = () => TOWN_PLANS[blueprint()]
+    const match = () => partnerAt(blueprint(), selected())
+    const better = () => t().sites.findIndex((_, i) => aligned(i))
+    const preview = () =>
+      match() !== -1
+        ? txt("★ Beside ", "★ À côté de ") + lotName(match()) + " · +1 " + unit(b().makes)
+        : "+1 " + unit(b().makes) + txt(" beside ", " à côté de ") + copy(TOWN_PLANS[b().partner].title)
     return (
       <div>
-        <h3>{txt("Choose a building", "Choisir un bâtiment")}</h3>
-        <div class="tw-plans">
-          <Index each={t().plans}>
-            {(p) => (
-              <button
-                onClick={() => plan(p().kind)}
-                aria-pressed={blueprint() === p().kind}
-                data-town-plan={p().kind}
-              >
-                <Engraving kind={p().kind} size={16} />
-                {copy(TOWN_PLANS[p().kind].title)}
-              </button>
-            )}
-          </Index>
-        </div>
+        <h3>{copy(b().title)}</h3>
         <p>{copy(b().recipe)}</p>
-        <small>
-          {txt("Pair with ", "Associer à ")}
-          {copy(TOWN_PLANS[b().partner].title)} · +1 {unit(b().makes)}
-        </small>
+        <Show
+          when={match() === -1 && better() !== -1}
+          fallback={<small classList={{ "tw-good": match() !== -1 }}>{preview()}</small>}
+        >
+          <button class="tw-alternate" data-town-pair={better()} onClick={() => choose(better())}>
+            <span>{preview()}</span>
+            <strong>★ {lotName(better())} →</strong>
+          </button>
+        </Show>
         <Show when={quote()}>
           {(q) => (
             <button
@@ -246,12 +311,70 @@ export function TownPanel(props: {
             </button>
           )}
         </Show>
+        <div class="tw-plans" aria-label={txt("Choose another building", "Choisir un autre bâtiment")}>
+          <Index each={t().plans}>
+            {(p) => (
+              <button
+                onClick={() => plan(p().kind)}
+                aria-pressed={blueprint() === p().kind}
+                data-town-plan={p().kind}
+              >
+                <Engraving kind={p().kind} size={16} />
+                {copy(TOWN_PLANS[p().kind].title)}
+              </button>
+            )}
+          </Index>
+        </div>
       </div>
+    )
+  }
+  const Invite = () => (
+    <Buy
+      cmd="invite"
+      title={
+        txt("Welcome ", "Accueillir ") + nameOf(t().residents.length, t().lineages[t().residents.length] || 1)
+      }
+      main
+    />
+  )
+  const ResolveVacancy = () => {
+    const free = () => {
+      const match = t().residents.findIndex((p) => p.post === null && p.affinity === site().kind)
+      return match !== -1 ? match : t().residents.findIndex((p) => p.post === null)
+    }
+    return (
+      <Show
+        when={free() !== -1}
+        fallback={
+          <Show
+            when={offer("invite")}
+            fallback={
+              <button class="tw-link" onClick={() => change("people")}>
+                {txt("Manage households", "Gérer les familles")} →
+              </button>
+            }
+          >
+            <Invite />
+          </Show>
+        }
+      >
+        <button
+          class="tw-action tw-primary"
+          data-town-staff={free()}
+          onClick={() => send({ assign: { person: free(), lot: selected() } })}
+        >
+          <span>
+            {txt("Assign ", "Affecter ")}
+            {name(free())}
+          </span>
+          <span>→</span>
+        </button>
+      </Show>
     )
   }
   const CrewPicker = () => (
     <label class="tw-pick">
-      <small>{txt("Worker · occupied jobs swap", "Affectation · échange si occupé")}</small>
+      <span>{txt("Worker", "Poste")}</span>
       <select
         aria-label={txt("Assign a worker", "Affecter une personne")}
         value={worker(selected())}
@@ -294,91 +417,147 @@ export function TownPanel(props: {
             </strong>
           </Show>
         </div>
-        <p>{copy(b().recipe)}</p>
-        <small classList={{ "tw-good": site().linked }}>
-          {site().linked ? txt("Linked to ", "Relié à ") : txt("Pair with ", "Associer à ")}
-          {copy(TOWN_PLANS[b().partner].title)} · +1 {unit(b().makes)}
-        </small>
+        <Show when={p.kind === "depot" || p.kind === "forge"}>
+          <small>
+            {p.kind === "forge"
+              ? txt("Uses 2 scrap per batch", "2 ferrailles par lot")
+              : txt("Uses 2 food and 1 gear per batch", "2 vivres et 1 rouage par lot")}
+          </small>
+        </Show>
         <Show when={p.kind !== "loft"}>
           <CrewPicker />
         </Show>
-        <Show when={site().status === "running"}>
-          <Show
-            when={offer({ help: selected() })}
-            fallback={
-              <small>
-                {props.game.roster.heroAssigned
-                  ? txt("Help again in ", "Aider dans ") + Math.ceil(t().cooldown) + " s"
-                  : txt("The Hero is away.", "Le héros est en route.")}
-              </small>
-            }
-          >
-            <Buy
-              cmd={{ help: selected() }}
-              title={txt("Lend a hand", "Donner un coup de main")}
-              description={txt("One extra batch now · normal inputs", "Un lot de plus · coût habituel")}
-              main
-            />
-          </Show>
+        <Show when={site().status === "vacant"}>
+          <ResolveVacancy />
         </Show>
-        <Buy cmd={{ improve: selected() }} title={txt("Upgrade", "Améliorer") + " · +1 " + unit(b().makes)} />
+        <Show when={site().status === "missing"}>
+          <button
+            class="tw-action"
+            onClick={() => routeTo(p.kind === "forge" ? "yard" : t().food < 2 ? "garden" : "forge")}
+          >
+            {p.kind === "forge"
+              ? txt("Find scrap", "Trouver de la ferraille")
+              : t().food < 2
+                ? txt("Find food", "Trouver des vivres")
+                : txt("Find gears", "Trouver des rouages")}{" "}
+            →
+          </button>
+        </Show>
+        <Show when={p.kind !== "loft" && !["missing", "vacant", "exposed", "paused"].includes(site().status)}>
+          <button
+            class="tw-action tw-primary"
+            data-town-action="help"
+            disabled={!offer({ help: selected() })?.affordable}
+            onClick={() => send({ help: selected() })}
+          >
+            <span>
+              <strong>{txt("Lend a hand", "Donner un coup de main")}</strong>
+              <small>
+                {site().status !== "running"
+                  ? copy(TOWN_STATES[site().status])
+                  : !props.game.roster.heroAssigned
+                    ? txt("The Hero is away.", "Le héros est en route.")
+                    : t().cooldown > 0
+                      ? txt("Ready in ", "Disponible dans ") + Math.ceil(t().cooldown) + " s"
+                      : txt("One extra batch now · normal inputs", "Un lot de plus · coût habituel")}
+              </small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </Show>
+        <Show when={site().paused}>
+          <button class="tw-action" onClick={() => send({ pause: selected() })}>
+            {txt("Resume", "Relancer")}
+          </button>
+        </Show>
+        <Show when={site().status !== "vacant"}>
+          <Buy
+            cmd={{ improve: selected() }}
+            title={txt("Upgrade", "Améliorer") + " · +1 " + unit(b().makes)}
+          />
+        </Show>
         <Buy
           cmd={{ automate: selected() }}
           title={txt("Fit clockwork", "Installer le mécanisme")}
           description={txt("Half output without a worker", "Demi-production sans personnel")}
         />
-        <div class="tw-tools">
-          <button onClick={() => move(true)}>{txt("Move", "Déplacer")}</button>
-          <Show when={offer({ pause: selected() })}>
-            <button onClick={() => send({ pause: selected() })}>
-              {site().paused ? txt("Resume", "Relancer") : txt("Pause", "Suspendre")}
-            </button>
+        <details class="tw-manage">
+          <summary>
+            {txt("Recipe & tools", "Recette et outils")}{" "}
+            {site().linked ? " · ★ " + lotName(partnerAt(p.kind, selected())) : ""}
+          </summary>
+          <p>{copy(b().recipe)}</p>
+          <Show when={site().status === "vacant"}>
+            <Buy
+              cmd={{ improve: selected() }}
+              title={txt("Upgrade", "Améliorer") + " · +1 " + unit(b().makes)}
+            />
           </Show>
-          <Show when={offer({ remove: selected() })}>
-            <button class="tw-warn" onClick={() => confirm("remove")}>
-              {txt("Dismantle", "Démonter")}
-            </button>
-          </Show>
-        </div>
-        <Show when={danger() === "remove"}>
-          <div class="tw-alert">
-            <small>
-              {txt(
-                "Recover 2 scrap. All upgrades here will be lost.",
-                "Récupère 2 ferrailles. Toutes les améliorations de cette parcelle seront perdues.",
-              )}
-            </small>
-            <div class="tw-tools">
-              <button class="tw-warn" onClick={() => send({ remove: selected() })}>
-                {txt("Confirm", "Confirmer")}
+          <small classList={{ "tw-good": site().linked }}>
+            {site().linked ? txt("Linked to ", "Relié à ") : txt("Pair with ", "Associer à ")}
+            {copy(TOWN_PLANS[b().partner].title)} · +1 {unit(b().makes)}
+          </small>
+          <small>{txt("Occupied jobs swap.", "Deux postes occupés s’échangent.")}</small>
+          <div class="tw-tools">
+            <button onClick={() => move(true)}>{txt("Move", "Déplacer")}</button>
+            <Show when={!site().paused && offer({ pause: selected() })}>
+              <button onClick={() => send({ pause: selected() })}>{txt("Pause", "Suspendre")}</button>
+            </Show>
+            <Show when={offer({ remove: selected() })}>
+              <button class="tw-warn" onClick={() => confirm("remove")}>
+                {txt("Dismantle", "Démonter")}
               </button>
-              <button onClick={() => confirm(null)}>{txt("Cancel", "Annuler")}</button>
-            </div>
+            </Show>
           </div>
-        </Show>
+          <Show when={danger() === "remove"}>
+            <div class="tw-alert">
+              <small>
+                {txt(
+                  "Recover 2 scrap. All upgrades here will be lost.",
+                  "Récupère 2 ferrailles. Toutes les améliorations de cette parcelle seront perdues.",
+                )}
+              </small>
+              <div class="tw-tools">
+                <button class="tw-warn" onClick={() => send({ remove: selected() })}>
+                  {txt("Confirm", "Confirmer")}
+                </button>
+                <button onClick={() => confirm(null)}>{txt("Cancel", "Annuler")}</button>
+              </div>
+            </div>
+          </Show>
+        </details>
       </div>
     )
   }
   const Yard = () => (
     <div class="tw-layout">
       <div>
-        <Map />
+        <YardMap />
         <Clock />
-        <div class="tw-line">
-          <span>
-            {txt("Bubble ring", "Anneau de la Bulle")} {props.game.bubble.reachFromBase}
-          </span>
-          <span>
-            {t().residents.length} / {t().beds} {txt("beds", "lits")}
-          </span>
-        </div>
-        <p>
-          {txt(
-            "Choose a + to build. Dotted paths show neighbours. Pair a forge with the salvage yard, then add a depot for road packs.",
-            "Sélectionne un + pour construire. Les pointillés indiquent les voisins. Associe une forge à la recyclerie, puis ajoute un dépôt pour les sacs de route.",
-          )}
-        </p>
-        <Buy cmd="pack" title={txt("Pack by hand · +2 packs", "Préparer à la main · +2 sacs")} />
+        <details class="tw-offline">
+          <summary>
+            {props.game.chapter!.orders === "watch"
+              ? txt("Away · protected stores", "Absence · réserves protégées")
+              : txt("Away · meals and recipes continue", "Absence · repas et production")}
+          </summary>
+          <p>
+            {props.game.chapter!.orders === "watch"
+              ? txt(
+                  "Watch protects stocks and wellbeing while away. Free production continues. Recipes, meals and petition timers pause.",
+                  "En garde, les stocks et la santé sont protégés hors ligne. Les productions gratuites continuent. Les recettes, repas et délais des requêtes sont suspendus.",
+                )
+              : txt(
+                  "Away orders keep shifts, meals and recipes running. Watch pauses spending.",
+                  "Ces ordres maintiennent les quarts, repas et recettes hors ligne. La garde suspend les dépenses.",
+                )}
+          </p>
+          <p>
+            {txt(
+              "Choose a + to build. Dotted paths show neighbours. Pair a forge with the salvage yard, then add a depot for road packs.",
+              "Sélectionne un + pour construire. Les pointillés indiquent les voisins. Associe une forge à la recyclerie, puis ajoute un dépôt pour les sacs de route.",
+            )}
+          </p>
+        </details>
       </div>
       <section class="tw-detail">
         <div class="tw-line tw-gold">
@@ -430,79 +609,79 @@ export function TownPanel(props: {
     </div>
   )
   const People = () => (
-    <div>
+    <div class="tw-families">
       <div class="tw-line">
-        <h3>{txt("The households", "Les familles")}</h3>
+        <h3>{txt("Households", "Familles du Studio")}</h3>
         <span>
           {t().residents.length} / {t().beds} {txt("beds", "lits")}
         </span>
       </div>
-      <p>
-        {txt(
-          "One meal each every three shifts. Two missed meals halve output. After five shifts of work, neighbours take a break. A favourite job and each 25 skill give +1 output.",
-          "Chacun mange tous les trois quarts. Deux repas manqués divisent la production par deux. Repos après cinq quarts travaillés. Le poste favori et chaque tranche de 25 en métier donnent +1.",
-        )}
-      </p>
-      <div class="tw-cards">
-        <Show
-          when={offer("invite")}
-          fallback={
-            <small>
-              {t().residents.length < 8
-                ? txt(
-                    "Build or upgrade a bunkhouse to add beds.",
-                    "Construis ou améliore un dortoir pour ajouter des lits.",
-                  )
-                : txt("All eight families are here.", "Les huit familles sont réunies.")}
-            </small>
-          }
-        >
-          <Buy
-            cmd="invite"
-            title={
-              txt("Welcome ", "Accueillir ") +
-              nameOf(t().residents.length, t().lineages[t().residents.length] || 1)
-            }
-            main
-          />
-        </Show>
-        <Buy
-          cmd="festival"
-          title={txt("Village feast", "Banquet")}
-          description={txt(
-            "Feed and rest everyone · +12 trust",
-            "Repas et repos pour tous · +12 de confiance",
-          )}
-        />
-      </div>
-      <div class="tw-cards">
+      <Show
+        when={offer("invite")}
+        fallback={
+          <Show
+            when={t().residents.length < 8}
+            fallback={<small>{txt("All eight families are here.", "Les huit familles sont réunies.")}</small>}
+          >
+            <button class="tw-link" onClick={() => routeTo("loft")}>
+              {txt("Add beds at a bunkhouse", "Ajouter des lits au dortoir")} →
+            </button>
+          </Show>
+        }
+      >
+        <Invite />
+      </Show>
+      <small class="tw-assign-hint">
+        {txt("★ Favourite job · occupied jobs swap", "★ Poste favori · échange si occupé")}
+      </small>
+      <div class="tw-roster">
         <Index each={t().residents}>
           {(person, i) => (
             <section>
-              <div class="tw-profile">
-                <Portrait i={i} />
-                <div>
-                  <h4>{name(i)}</h4>
-                  <small>
-                    {txt("Generation", "Génération")} {person().generation} · ★{" "}
-                    {person().affinity && copy(TOWN_PLANS[person().affinity!].title)}
-                  </small>
+              <details>
+                <summary>
+                  <Portrait i={i} />
+                  <span>
+                    <strong>{name(i)}</strong>
+                    <small classList={{ "tw-warn": person().hunger > 0 }}>
+                      {person().affinity && copy(TOWN_PLANS[person().affinity!].title)}
+                      {" · "}
+                      {txt("Skill", "Métier")} {person().skill}
+                      <Show when={person().hunger > 0}> · {txt("Hungry", "Faim")}</Show>
+                      <Show when={person().fatigue >= 5}> · {txt("Break", "Pause")}</Show>
+                    </small>
+                  </span>
+                </summary>
+                <p class="tw-quote">{copy(TOWN_FAMILIES[i].line)}</p>
+                <div class="tw-line">
+                  <span>
+                    {txt("Generation", "Génération")} {person().generation}
+                  </span>
+                  <span classList={{ "tw-warn": person().hunger > 0 }}>
+                    {txt("Hunger", "Faim")} {person().hunger}/3
+                  </span>
+                  <span>
+                    {txt("Fatigue", "Fatigue")} {person().fatigue}/5
+                  </span>
                 </div>
-              </div>
-              <p class="tw-quote">{copy(TOWN_FAMILIES[i].line)}</p>
-              <div class="tw-line">
-                <span>
-                  {txt("Skill", "Métier")} {person().skill}/75
-                </span>
-                <span classList={{ "tw-warn": person().hunger > 0 }}>
-                  {txt("Hunger", "Faim")} {person().hunger}/3
-                </span>
-                <span>
-                  {txt("Fatigue", "Fatigue")} {person().fatigue}/5
-                </span>
-              </div>
+                <Buy cmd={{ train: i }} title={txt("Training · +15 skill", "Formation · +15 en métier")} />
+                <Buy
+                  cmd={{ succeed: i }}
+                  title={
+                    txt("Pass the craft to ", "Transmettre le métier à ") + nameOf(i, person().generation + 1)
+                  }
+                  description={txt(
+                    "Retire at mastery · heir starts at 25 skill · +2 memories · +10 trust",
+                    "Retraite · héritier à 25 en métier · +2 souvenirs · +10 de confiance",
+                  )}
+                />
+                <Show when={assigned(i) !== null}>
+                  <button class="tw-link" onClick={() => toLot(assigned(i)!)}>
+                    {txt("Visit", "Voir")} {lotName(assigned(i)!)} →
+                  </button>
+                </Show>
+              </details>
               <label class="tw-pick">
-                <small>{txt("Job · occupied jobs swap", "Poste · échange si occupé")}</small>
                 <select
                   aria-label={name(i)}
                   value={assigned(i) ?? -1}
@@ -524,50 +703,59 @@ export function TownPanel(props: {
                   </Index>
                 </select>
               </label>
-              <Buy cmd={{ train: i }} title={txt("Training · +15 skill", "Formation · +15 en métier")} />
-              <Buy
-                cmd={{ succeed: i }}
-                title={
-                  txt("Pass the craft to ", "Transmettre le métier à ") + nameOf(i, person().generation + 1)
-                }
-                description={txt(
-                  "Retire at mastery · heir starts at 25 skill · +2 memories · +10 trust",
-                  "Retraite · héritier à 25 en métier · +2 souvenirs · +10 de confiance",
-                )}
-              />
-              <Show when={assigned(i) !== null}>
-                <button class="tw-link" onClick={() => toLot(assigned(i)!)}>
-                  {txt("Visit", "Voir")} {lotName(assigned(i)!)} →
-                </button>
-              </Show>
             </section>
           )}
         </Index>
       </div>
+      <Buy
+        cmd="festival"
+        title={txt("Village feast", "Banquet")}
+        description={txt("Feed and rest everyone · +12 trust", "Repas et repos pour tous · +12 de confiance")}
+      />
+      <details>
+        <summary>{txt("Meals & training", "Repas et formation")}</summary>
+        <p>
+          {txt(
+            "One meal each every three shifts. Two missed meals halve output. After five shifts of work, neighbours take a break. A favourite job and each 25 skill give +1 output. Open a name to train or pass on a trade.",
+            "Chacun mange tous les trois quarts. Deux repas manqués divisent la production par deux. Repos après cinq quarts travaillés. Le poste favori et chaque tranche de 25 en métier donnent +1. Sélectionne un nom pour former ou transmettre.",
+          )}
+        </p>
+      </details>
     </div>
   )
   const Study = () => (
     <div>
       <h3>{txt("The school ledger", "Le registre de l’école")}</h3>
-      <p>
-        {txt(
-          "Staff a night school for notes. A forge supplies gears. Research and family lines survive the next tuning. Buildings, stocks and local promises start afresh.",
-          "Affecte quelqu’un à l’école du soir pour les notes, et à la forge pour les rouages. Recherches et lignées survivent au prochain accord. Bâtiments, stocks et promesses locales repartent de zéro.",
-        )}
-      </p>
-      <div class="tw-cards">
+      <div class="tw-study-links">
+        <button class="tw-link" onClick={() => routeTo("school")}>
+          {txt("School · notes", "École · notes")} →
+        </button>
+        <button class="tw-link" onClick={() => routeTo("forge")}>
+          {txt("Forge · gears", "Forge · rouages")} →
+        </button>
+      </div>
+      <div class="tw-cards tw-research">
         <Index each={techs}>
           {(tech) => {
             const entry = () => TOWN_TECH[tech()]
             return (
               <section>
-                <h4>{copy(entry().title)}</h4>
-                <p>{copy(entry().description)}</p>
                 <Show
                   when={!t().tech.includes(tech())}
-                  fallback={<strong class="tw-good">{txt("✓ Learned", "✓ Acquis")}</strong>}
+                  fallback={
+                    <details>
+                      <summary>
+                        <strong class="tw-good">✓ {copy(entry().title)}</strong>
+                      </summary>
+                      <p>{copy(entry().description)}</p>
+                    </details>
+                  }
                 >
-                  <Buy cmd={{ study: tech() }} title={txt("Research", "Étudier")} />
+                  <Buy
+                    cmd={{ study: tech() }}
+                    title={copy(entry().title)}
+                    description={copy(entry().description)}
+                  />
                 </Show>
               </section>
             )
@@ -575,6 +763,12 @@ export function TownPanel(props: {
         </Index>
       </div>
       <Buy cmd="record" title={txt("Archive a journey · +1 memory", "Archiver un voyage · +1 souvenir")} />
+      <p>
+        {txt(
+          "Research and family lines survive the next tuning. Buildings, stocks and local promises start afresh.",
+          "Recherches et lignées survivent au prochain accord. Bâtiments, stocks et promesses locales repartent de zéro.",
+        )}
+      </p>
     </div>
   )
   const Council = () => {
@@ -625,7 +819,7 @@ export function TownPanel(props: {
                           class="tw-action"
                           classList={{ "tw-risk": risk() }}
                           onClick={() => {
-                            if (risk() && danger() !== "rebel") {
+                            if (risk()) {
                               confirm("rebel")
                               return
                             }
@@ -633,11 +827,7 @@ export function TownPanel(props: {
                           }}
                         >
                           <span>
-                            <strong>
-                              {risk() && danger() === "rebel"
-                                ? txt("Confirm rebellion", "Confirmer la rébellion")
-                                : copy(choice().title)}
-                            </strong>
+                            <strong>{copy(choice().title)}</strong>
                             <small>{copy(choice().effect)}</small>
                           </span>
                           <span>→</span>
@@ -646,6 +836,20 @@ export function TownPanel(props: {
                     }}
                   </Index>
                 </div>
+                <Show when={danger() === "rebel"}>
+                  <div class="tw-tools">
+                    <button class="tw-link" onClick={() => confirm(null)}>
+                      {txt("Cancel", "Annuler")}
+                    </button>
+                    <button
+                      class="tw-warn"
+                      data-town-action="rebel"
+                      onClick={() => send({ vote: { question: t().votes.length, first: false } })}
+                    >
+                      {txt("Confirm rebellion", "Confirmer la rébellion")}
+                    </button>
+                  </div>
+                </Show>
               </Show>
             </section>
           )}
@@ -715,17 +919,6 @@ export function TownPanel(props: {
         <Show when={page() === "votes"}>
           <Council />
         </Show>
-        <p class="tw-footer">
-          {props.game.chapter!.orders === "watch"
-            ? txt(
-                "Watch protects stocks and wellbeing while away. Free production continues. Recipes, meals and petition timers pause.",
-                "En garde, les stocks et la santé sont protégés hors ligne. Les productions gratuites continuent. Les recettes, repas et délais des requêtes sont suspendus.",
-              )
-            : txt(
-                "Away orders keep shifts, meals and recipes running. Watch pauses spending. Stock limits are 240 per bin and 999 packs.",
-                "Ces ordres maintiennent les quarts, repas et recettes hors ligne. La garde suspend les dépenses. Limites de 240 par réserve et 999 sacs.",
-              )}
-        </p>
       </Show>
     </div>
   )

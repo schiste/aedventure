@@ -47,7 +47,13 @@ function Compass() {
   )
 }
 
-export function Atlas(p: { region: Region; fr: boolean; selected: number; select: (id: number) => void }) {
+export function Atlas(p: {
+  region: Region
+  fr: boolean
+  selected: number
+  select: (id: number) => void
+  trail: number[]
+}) {
   const [zoom, setZoom] = createSignal(false)
   const scale = () => (zoom() ? 1.85 : 1)
   const offset = (percent: number) => Math.min(0, Math.max(100 - scale() * 100, 50 - percent * scale())) + "%"
@@ -77,9 +83,17 @@ export function Atlas(p: { region: Region; fr: boolean; selected: number; select
               const active = () => site().connected && peer().connected
               const hostile = () => site().holder === "rebel" || peer().holder === "rebel"
               const near = () => a() === p.selected || b() === p.selected
+              const guided = () =>
+                p.trail.some(
+                  (stop, i, route) =>
+                    (stop === a() && route[i + 1] === b()) || (stop === b() && route[i + 1] === a()),
+                )
               const path = () => `M${pins[a()].x} ${pins[a()].y}L${pins[b()].x} ${pins[b()].y}`
               return (
-                <g class="rg-route" classList={{ live: active(), hostile: hostile(), near: near() }}>
+                <g
+                  class="rg-route"
+                  classList={{ live: active(), hostile: hostile(), near: near(), guided: guided() }}
+                >
                   <path d={path()} stroke-width="5" />
                   <path d={path()} stroke-width="2" />
                 </g>
@@ -108,6 +122,7 @@ export function Atlas(p: { region: Region; fr: boolean; selected: number; select
                   below: pin().below,
                   target: target(),
                   reachable: state().offers.length > 0,
+                  waypoint: p.trail.length > 1 && p.trail[0] === i,
                 }}
                 style={{ left: pin().x / 8 + "%", top: pin().y / 6 + "%" }}
                 title={title()}

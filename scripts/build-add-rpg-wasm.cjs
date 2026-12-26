@@ -62,6 +62,11 @@ function buildEnvironment() {
   )
 
   return {
+    // Optimize the browser runtime across crate boundaries before wasm-opt.
+    // Keep host tools and scenario-runner release builds on their own profile.
+    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z",
+    CARGO_PROFILE_RELEASE_LTO: "true",
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1",
     ...process.env,
     CARGO: cargoPath,
     PATH: nextPath,

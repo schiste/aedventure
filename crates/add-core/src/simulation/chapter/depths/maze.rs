@@ -65,11 +65,29 @@ fn distances(board: &[Tile], start: usize) -> [usize; CELLS] {
     distance
 }
 
+fn choose(seed: &mut u32, length: usize) -> usize {
+    *seed = next(*seed);
+    *seed as usize % length
+}
+
+fn dangerous(tile: Tile) -> bool {
+    matches!(tile, Tile::Rat | Tile::Bat | Tile::Trap | Tile::Gate)
+}
+
 fn generated(mut seed: u32) -> (Vec<Tile>, usize) {
-    let choose = |seed: &mut u32, length: usize| {
-        *seed = next(*seed);
-        *seed as usize % length
-    };
+    // A few layouts (e.g. original seed 229) put all five loops off the
+    // main route. Retry deterministically, bounded even on a slow phone.
+    for attempt in 0..=2 {
+        let (board, start, paired) = carve(seed);
+        if paired || attempt == 2 {
+            return (board, start);
+        }
+        seed = next(seed ^ 0x7a3d8b63);
+    }
+    unreachable!()
+}
+
+fn carve(mut seed: u32) -> (Vec<Tile>, usize, bool) {
     let start = CELLS - WIDTH;
     let mut board = vec![Tile::Wall; CELLS];
     let mut stack = vec![start];
@@ -108,22 +126,81 @@ fn generated(mut seed: u32) -> (Vec<Tile>, usize) {
         .unwrap();
     board[gate] = Tile::Gate;
     board[fork] = Tile::Fork;
-    floors.retain(|&i| board[i] == Tile::Floor);
-    for tile in [
-        Tile::Cache,
-        Tile::Cache,
-        Tile::Spring,
-        Tile::Trap,
-        Tile::Trap,
-        Tile::Rat,
-        Tile::Rat,
-        Tile::Bat,
-        Tile::Bat,
-    ] {
-        let i = floors.swap_remove(choose(&mut seed, floors.len()));
-        board[i] = tile;
+    // Place on the route actually used by auto, including its tie breaks.
+    // Revisited stones only trigger once. Keep the two opening moves quiet.
+    let mut walk = shortest(&board, start, fork, None).unwrap();
+    walk.extend(shortest(&board, fork, gate, None).unwrap());
+    floors.retain(|&i| board[i] == Tile::Floor && from_start[i] > 2);
+    for i in (1..floors.len()).rev() {
+        let j = choose(&mut seed, i + 1);
+        floors.swap(i, j);
     }
-    (board, start)
+    // Make a shortcut and its alternative as a pair. The tonic is on
+    // a stone auto skips, reachable with the snare completely blocked.
+    let mut bypass = vec![];
+    for &snare in &floors {
+        if !walk.contains(&snare) || adjacent(snare, 1).any(|i| i == gate) {
+            continue;
+        }
+        board[snare] = Tile::Wall;
+        let alternate = shortest(&board, start, fork, None).and_then(|mut route| {
+            route.extend(shortest(&board, fork, gate, None)?);
+            Some(route)
+        });
+        board[snare] = Tile::Floor;
+        if let Some(route) = alternate.filter(|r| r.len() <= walk.len() + 8) {
+            if let Some(&cache) = route
+                .iter()
+                .find(|i| floors.contains(i) && !walk.contains(i))
+            {
+                board[snare] = Tile::Trap;
+                board[cache] = Tile::Cache;
+                bypass = route;
+                break;
+            }
+        }
+    }
+    floors.retain(|&i| board[i] == Tile::Floor);
+
+    // Vary the middle while preserving elbow room around the guardian.
+    // The fallback still leaves a cache off the main route for a detour.
+    let first = 3 + choose(&mut seed, 4);
+    let late = walk.len() * 3 / 4;
+    let middle = walk.len() / 2;
+    let recovery = choose(&mut seed, 3);
+    let mut events = vec![
+        (Tile::Rat, Some(first)),
+        (Tile::Bat, Some(late)),
+        (Tile::Spring, (recovery == 0).then_some(middle)),
+        (Tile::Rat, (recovery == 1).then_some(middle)),
+        (Tile::Bat, None),
+        (Tile::Cache, (recovery == 2).then_some(middle)),
+        (Tile::Trap, None),
+    ];
+    if bypass.is_empty() {
+        events.extend([(Tile::Cache, None), (Tile::Trap, None)]);
+    }
+    for (tile, target) in events {
+        let at = floors
+            .iter()
+            .copied()
+            .min_by_key(|&i| {
+                let when = walk.iter().position(|&cell| cell == i);
+                let crowded = dangerous(tile) && adjacent(i, 1).any(|j| dangerous(board[j]));
+                let wrong_route = target.is_some() != when.is_some();
+                let gap = match (target, when) {
+                    (Some(t), Some(p)) => t.abs_diff(p),
+                    _ => 0,
+                };
+                // Keep the side trip free of extra compulsory fights.
+                let detour = dangerous(tile) && when.is_none() && bypass.contains(&i);
+                (crowded, wrong_route, detour, gap)
+            })
+            .unwrap();
+        board[at] = tile;
+        floors.retain(|&i| i != at);
+    }
+    (board, start, !bypass.is_empty())
 }
 
 pub(super) fn layout(route: Route, seed: u32) -> (Vec<Tile>, usize) {
@@ -163,18 +240,32 @@ pub(super) fn layout(route: Route, seed: u32) -> (Vec<Tile>, usize) {
 /// first encounter. Delegated movement follows the fork's tone one beat at
 /// a time and still triggers traps and fights.
 pub(super) fn path(run: &Run, goal: usize) -> Option<Vec<usize>> {
-    if goal >= CELLS || goal == run.position {
+    shortest(
+        &run.board,
+        run.position,
+        goal,
+        (!run.auto).then_some(&run.seen),
+    )
+}
+
+fn shortest(
+    board: &[Tile],
+    start: usize,
+    goal: usize,
+    seen: Option<&[bool]>,
+) -> Option<Vec<usize>> {
+    if goal >= CELLS || goal == start {
         return None;
     }
     let mut prev = [usize::MAX; CELLS];
-    let mut todo = VecDeque::from([run.position]);
-    prev[run.position] = run.position;
+    let mut todo = VecDeque::from([start]);
+    prev[start] = start;
     while let Some(i) = todo.pop_front() {
         for j in adjacent(i, 1) {
             if prev[j] != usize::MAX
-                || (!run.auto && !run.seen[j])
-                || run.board[j] == Tile::Wall
-                || (run.board[j] == Tile::Gate && j != goal)
+                || seen.is_some_and(|mask| !mask[j])
+                || board[j] == Tile::Wall
+                || (board[j] == Tile::Gate && j != goal)
             {
                 continue;
             }
@@ -182,7 +273,7 @@ pub(super) fn path(run: &Run, goal: usize) -> Option<Vec<usize>> {
             if j == goal {
                 let mut path = vec![goal];
                 let mut at = i;
-                while at != run.position {
+                while at != start {
                     path.push(at);
                     at = prev[at];
                 }
@@ -198,6 +289,44 @@ pub(super) fn path(run: &Run, goal: usize) -> Option<Vec<usize>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn most_shortcuts_have_a_rewarding_bypass() {
+        let mut pairs = 0;
+        let mut first_miss = None;
+        for seed in 0..1000 {
+            let (mut board, start) = generated(seed);
+            let fork = board.iter().position(|&t| t == Tile::Fork).unwrap();
+            let gate = board.iter().position(|&t| t == Tile::Gate).unwrap();
+            let trip = |board: &[Tile]| {
+                let mut route = shortest(board, start, fork, None)?;
+                route.extend(shortest(board, fork, gate, None)?);
+                Some(route)
+            };
+            let direct = trip(&board).unwrap();
+            let paired = direct.iter().any(|&i| {
+                if board[i] != Tile::Trap {
+                    return false;
+                }
+                board[i] = Tile::Wall;
+                let other = trip(&board);
+                board[i] = Tile::Trap;
+                other.is_some_and(|route| {
+                    route.len() <= direct.len() + 8
+                        && route
+                            .iter()
+                            .any(|&j| !direct.contains(&j) && board[j] == Tile::Cache)
+                })
+            });
+            if paired {
+                pairs += 1;
+            } else {
+                first_miss.get_or_insert(seed);
+            }
+        }
+        println!("Seeded snare/tonic bypasses {pairs} of 1000, first miss {first_miss:?}");
+        assert!(pairs >= 990);
+    }
+
     #[test]
     fn seeded_and_authored_routes_have_no_soft_locks() {
         let mut layouts = std::collections::HashSet::new();

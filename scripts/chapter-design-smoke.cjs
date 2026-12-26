@@ -1,0 +1,208 @@
+const assert = require("node:assert/strict")
+const path = require("node:path")
+const fs = require("node:fs")
+const { gzipSync } = require("node:zlib")
+const { chromium } = require("playwright")
+const { startStaticAppServer } = require("./app-qa-server.cjs")
+
+// Use --measure to profile a previous build, including one predating the mobile nav.
+const measure = process.argv.includes("--measure")
+const profiles = [
+  [375, 667, "en"],
+  [390, 844, "fr"],
+  [320, 568, "en"],
+  [360, 640, "fr"],
+  [430, 932, "en"],
+]
+async function run() {
+  const directory = process.env.CHAPTER_BUILD || path.resolve(__dirname, "../apps/add-rpg/dist-app")
+  const { server, url } = await startStaticAppServer({
+    directory,
+    basePath: "/app",
+  })
+  const requested = new Set()
+  server.on("request", (req) => {
+    const file = new URL(req.url, url).pathname.replace(/^\/app\//, "")
+    if (!file.startsWith("/")) requested.add(file || "index.html")
+  })
+  let browser
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+    for (const [width, height, locale] of profiles) {
+      const page = await browser.newPage({
+        viewport: { width, height },
+        locale,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+      })
+      const errors = []
+      page.on("pageerror", (e) => errors.push(e.message))
+      page.setDefaultTimeout(7500)
+      const open = () => page.goto(url + "/app/?chapter=1")
+      const tap = (selector) => page.locator(selector).tap()
+      const capture = async (label) => {
+        if (process.env.CHAPTER_SHOTS)
+          await page.screenshot({
+            path: path.join(process.env.CHAPTER_SHOTS, `design-${label}-${width}.png`),
+            fullPage: true,
+          })
+      }
+      await page.addInitScript(() => {
+        const now = Date.now.bind(Date)
+        Date.now = () => now() + Number(sessionStorage.offset || 0)
+      })
+      const away = async () => {
+        await page.evaluate(() => {
+          sessionStorage.offset = String(Number(sessionStorage.offset || 0) + 3600000)
+        })
+        await tap(".report button")
+      }
+      await open()
+      await page.locator('[data-action="restore"]').waitFor()
+      const read = () =>
+        page.evaluate(() => {
+          const root = document.documentElement
+          function box(s) {
+            const el = document.querySelector(s),
+              b = el.getBoundingClientRect()
+            return {
+              top: Math.round(b.top),
+              bottom: Math.round(b.bottom),
+              visible:
+                b.width > 0 &&
+                b.height >= 44 &&
+                b.top >= 0 &&
+                b.bottom <= innerHeight + 1 &&
+                el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height - 3)),
+            }
+          }
+          const controls = [...document.querySelectorAll("button,a")].filter(
+            (el) => el.getClientRects().length,
+          )
+          return {
+            width: root.scrollWidth,
+            height: root.scrollHeight,
+            controls: controls.length,
+            restore: box('[data-action="restore"]'),
+            play: box('[data-action="play"]'),
+          }
+        })
+      const entry = await read()
+      console.log(width, locale, JSON.stringify(entry))
+      await capture("arrival")
+      if (width === 375) {
+        // Count unique local responses, including the worker's own WASM fetch.
+        // Gzip is an estimate, not a radio transfer or a real-device latency.
+        const files = [...requested]
+        const bodies = files.map((file) => fs.readFileSync(path.join(directory, file)))
+        const size = bodies.reduce((sum, b) => sum + b.length, 0)
+        const gzip = bodies.reduce((sum, b) => sum + gzipSync(b).length, 0)
+        console.log("Cold chapter", { size, gzip, files })
+        assert(files.some((file) => file.endsWith(".wasm")))
+        if (!measure)
+          assert(
+            !files.some((file) =>
+              /phaser|\.mp3|\/(town|hero|bresme|depths|loft|region-touraine)-.*\.(webp|svg)/.test(file),
+            ),
+            "Unvisited art, title audio or classic engine loaded on arrival",
+          )
+      }
+      if (!measure) {
+        assert.equal(entry.width, width)
+        assert(entry.controls <= 8, "The first screen grew a second control layer")
+        assert.equal(entry.height, height, "Unexpected scroll before the first decision")
+        assert(entry.play.visible, "Phrase unreachable without scrolling")
+        assert(entry.restore.visible, "Repair unreachable without scrolling")
+        await tap("[data-action=play]")
+        await tap("[data-action=restore]")
+        await page.locator("[data-action=recruit]").waitFor()
+        await page.locator("[data-action=recruit] .wait").waitFor()
+        await capture("reply")
+        await page.waitForFunction(
+          () =>
+            JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.scene ===
+            "reply",
+        )
+        await page.reload()
+        await page.locator("[data-action=recruit]").waitFor()
+        if (width === 375 || width === 390 || width === 320) {
+          await away()
+          await away()
+          await tap("[data-action=recruit]")
+          await page.locator("[data-action=travel]").waitFor()
+          await away()
+          await tap("[data-tab=map]")
+          await tap("[data-pick=frontier]")
+          await page.locator(".field-route.exposed").waitFor()
+          assert((await page.locator(".grid .danger.way").count()) >= 2)
+          await capture("wild")
+          await tap("[data-pick=covered]")
+          await page.locator(".field-route:not(.exposed)").waitFor()
+          assert.equal(await page.locator(".grid .way").count(), 2)
+          await capture("safe")
+          await tap("[data-field=walk]")
+          await page.locator("[data-field=recall]").waitFor()
+          await away()
+          await page.waitForFunction(
+            () =>
+              JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.field
+                .last?.cargo === 1,
+          )
+          await page.locator(".visited").first().waitFor()
+          await tap(".more-nav")
+          await capture("menu")
+          await tap("[data-menu=orders]")
+          await capture("orders")
+          assert.equal(await page.locator(".policies button").count(), 1)
+          assert.equal(await page.locator("[data-action=watch]").getAttribute("aria-pressed"), "true")
+          assert.equal(await page.locator("[data-action=patrol]").count(), 0)
+          await tap("[data-unlock=gather]")
+          await page.locator("[data-action=flywheel]").focus()
+          assert(
+            await page.locator("[data-action=flywheel]").evaluate((el) => {
+              const b = el.getBoundingClientRect()
+              return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+            }),
+            "Fixed bar obscured the focused upgrade",
+          )
+          await tap("[data-action=flywheel]")
+          await page.locator("[data-action=patrol]").waitFor()
+          await capture("upgraded")
+          assert.match(await page.locator("[data-action=patrol]").innerText(), /85.*(March|Marche)/s)
+          await tap("[data-action=gather]")
+          await page.locator("[data-action=gather][aria-pressed=true]").waitFor()
+          await away()
+          const state = () =>
+            page.evaluate(
+              () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter,
+            )
+          assert.equal((await state()).lastOffline, 2340)
+          await tap("[data-action=watch]")
+          await page.locator("[data-action=watch][aria-pressed=true]").waitFor()
+          await away()
+          assert.equal((await state()).lastOffline, 45)
+          for (const id of ["town", "region", "depths", "reels"]) {
+            await tap(".more-nav")
+            await tap(".mobile-menu [data-place=" + id + "]")
+            await page.locator(".expanse > :not(.note)").first().waitFor()
+            assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+            await tap(".passage .leave")
+            assert(await page.locator(".more-nav").evaluate((el) => document.activeElement === el))
+          }
+          await tap("[data-tab=story]")
+          await page.locator("[data-action=travel]").waitFor()
+        }
+      }
+      assert.deepEqual(errors, [])
+      await page.close()
+    }
+  } finally {
+    await browser?.close()
+    server.close()
+  }
+}
+run().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

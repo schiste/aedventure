@@ -1,0 +1,86 @@
+# Overworlds, real geography and asynchronous 4X
+
+Use this when adding a route, deciding where the first reveal belongs, auditing idle progress, changing offline conflict, or reviewing an atlas on a phone. Start by writing one decision from a real save in the player's words. For example, “Can I spend my first four packs at Ambillou and still trade at the caves later?” Produce a graph, an economy check, a test of a bad outcome and before/after evidence for that decision.
+
+## Find the authority
+
+- Read `docs/chapter-region.md`, the Studio and cave pages under `lore/locations/touraine/`, and `crates/add-core/src/simulation/chapter/region.rs`. Check the funding source in `town.rs` and the time budget in `chapter.rs` before proposing rates.
+- Preserve the numeric order of `REGION_PLACES` in `packages/add-content/src/content/region.ts`. Check matching routes, resources and localization in add-protocol and Rust. Reordering two villages silently changes the meaning of old saves. An intentional change needs migration and a replay.
+- Render projected offers, owners, connectivity and price in `apps/add-rpg/src/browser/chapter/region*.tsx`. A UI hint may select a legal site. A server-owned command still checks every transaction. Keep a second click or tap between inspecting and spending.
+- Separate a canonical event, a modern fact, a proposed story and a tuning value. The original Studio and caves anchor the story. Modern commune references, roads, water and woodland anchor the drawing. A branch founding a relay at a junction is authored fiction. Record the distinction when proposing another chapter.
+
+## Sketch the route before the artwork
+
+1. List vertex, modern anchor, story role, controller, produced good, cost, adjacent IDs, gate, fallback and what survives a reset. Give two neighbouring sites different reasons to visit.
+2. Run breadth-first search from home on the full graph. Record how many choices open at each distance and the first competing uses for the same resource. For a connected undirected graph, E − V + 1 gives the number of independent cycles. This measures route redundancy. It cannot tell whether an alternative pays.
+3. Re-run on the active friendly subgraph. Remove each relay once and count newly stranded owners, lost income and turns to repair. A political choke point can emerge inside a map with many loops. Write at least one path to recovery that requires no conquest.
+4. Distinguish exploration reach from economic reach. A surveyed neighbour can reveal another site. Only a continuous line of friendly relays and allies carries goods home. Test the first tap on an unreachable destination. It should explain a reachable intermediate step.
+5. Define each reveal as an action, cost, sensory change and consequence. Mark an old pin with a recognizable landmark, tell one local story and expose the next choice. Give the player a reason to remember the route after the fog lifts.
+
+For Touraine the full graph has 11 vertices, 19 routes and nine independent cycles. The Studio's distance shells contain 1, 3, 4 and 3 sites. No single non-home vertex disconnects the full graph. Compare the early path Studio → Bresme → Cinq-Mars. If Bresme rebels, the last relay is stranded until a truce or a second link through Ambillou. Recompute the figures after editing any edge.
+
+## Evaluate the four pressures together
+
+| Player verb | Required decision | Review failure |
+| --- | --- | --- |
+| Explore | Which 4-Bassline survey opens a useful approach? | A borderless sea of identical question marks with no hint about the next step. |
+| Expand | Which nearby site deserves the first four packs? | An unaffordable dead end or one strictly dominant opening regardless of council choice. |
+| Produce and exchange | Should a supply relay grow another wall or become an autonomous partner? | A passive multiplier without a cost, a disconnected site still earning, or a reserve draining silently. |
+| Contest or reconcile | Which branch to approach, and how much loss to allow while away? | Violence as the only way forward, a rebel with no origin, or an active danger hidden by a preview. |
+
+Work out payback in **production turns** before translating to real time. At Ambillou, four packs buy one pack per turn. Four producing turns restore the stake. Fortifying from rank one costs three and adds one per turn. The marginal payback is three turns plus protection from one attack. Trade spends three packs for a memory, two at full trust. With a reserve of four and exactly four in stock, automatic trade must wait until seven are available. A manual exchange can spend the reserve. Test the difference at 6, 7 and 8 packs. Include caps, simultaneous town use and disconnected paths when comparing choices. Compare automation with a human player over the same time interval.
+
+## Make absence a decision
+
+Write a matrix for **policy × offline order × target × reserve × attack cap**. Cover one boundary on each dimension and meaningful combinations. Watch permits passive collection. Gather also permits peaceful automation. Patrol can run March after explicit consent. A manual order may have an effect immediately online. An absence never authorizes a fresh story vote.
+
+- Quote the cost, affected asset, maximum loss, timing and safe exit before the dangerous confirmation. State what remaining peaceful locks. Separate what is running from what the player is previewing.
+- Simulate one second before and at the attack boundary, with zero and ample packs. An exhausted convoy budget does not prevent an attack. Check default stand-down, finite and unlimited limits, target loss, reloading, and two absences separated by a return.
+- Three March turns accumulate one attack. A rank-one relay can rebel. A fortified relay loses one wall. The Studio survives. Standing down preserves pressure. A future offensive needs fresh consent after automatic stand-down.
+- Verify a concrete counterplay. Two envoys can convert a resistance-two branch. Price its recovery and show how to obtain supplies even after losing the last regional producer. A disconnected branch or several simultaneous revolts must still have a recovery path.
+- Reconcile the return ledger against pre/post stock, ownership and elapsed production seconds. Report a capped or paused absence in plain language. Treat active time and wall time as separate clocks.
+
+## Map discipline
+
+Use WGS84 longitude then latitude for the importer. The local view box is 800 × 600 for 0.40° to 0.75° E, 47.32° to 47.50° N. At the latitude of Touraine, a degree of longitude spans roughly 75 km and a degree of latitude 111 km. Recompute scale and distortion when moving the map. Project two known junctions and a river crossing. Test north/south inversion, order of axes and clipping at every zoom. The Loire should run through the southern part of the drawing. Check the relationship between crossroads and station pins against the stored OSM cut. The chapter's six-hex journey is fictional. A commune elevation range cannot determine a local slope, walking time or hazard.
+
+Keep original source references, license, attribution, acquisition date, extent and import query with the data. Use the local SVG for play. Preserve a visible OpenStreetMap credit even on phones, and make historical references available without a mandatory network call. Keep projected coordinates fixed when separating touch areas. Use a leader or a labelled alternative for collisions.
+
+## Prior art as design experiments
+
+| Reference | Technique worth testing | Where it can fail here |
+| --- | --- | --- |
+| Civilization II (1996) | Compare a permanent productive site with an immediate tactical purchase. | A city-management dashboard overwhelms the first idle turn. Test one marginal purchase at a time. |
+| FTL (2012) | Reveal enough route structure to make the next fork intentional. | A pursuing deadline makes a safe absence punitive. Use optional pressure. |
+| A Dark Room (2013) | Let a changed condition introduce a new verb. | Hidden rules make the council gate opaque. Show its prerequisite. |
+| Mini Metro (2015) | Use continuity of line to teach where goods can move. | Color alone obscures broken or hostile links. Add symbols and a text explanation. |
+| The Battle of Polytopia (2016) | Inspect a site, then choose from its local actions. | Small terrain targets on phones need an alternate selector. |
+| Into the Breach (2018) | Make delayed consequences predictable before commitment. | The player may leave for hours. Bound the total exposure as well as the next hit. |
+| Slipways (2021) | Make one new connection change the value of an existing network. | Evaluate the alternate route after a revolt, including the cost to build it. |
+
+These are comparisons of mechanics. Build new maps, images, writing and characters for the project.
+
+## Run a compact-screen review
+
+Capture the same save, language, viewport and motion setting on both sides of each change. Start with a 375 × 667 CSS-pixel phone. Repeat at 320 × 568, a larger phone and desktop. At scroll position zero, measure the bottom of the first useful action, visible outcome and price, panel height, warning and confirmation positions, number of obscured pins and horizontal overflow. Measure relative to the panel top too, to separate shared navigation changes from map changes. Use 44 CSS pixels as a working touch target for primary actions. For dense pins inspect centers, actual hit regions and the availability of full-size alternate controls. Verify keyboard, focus, zoom, French text and reduced motion. A screenshot cannot establish player comprehension. Ask a first-time player to name the next legal move and the maximum unattended loss before calling the design learnable.
+
+Use `cargo test -p add-core --lib chapter::region` for transactions and `node scripts/chapter-region-smoke.cjs` after a browser build for the supported journey. Read the assertions and supply any missing negative cases. Save test captures outside the worktree. Record the missed decision, the change, measurement, remaining uncertainty and next prompt for each pass.
+
+### Correct the first false positive
+
+Scoring only the opening action let the first compact version pass while the French campaign warning still ended below the fold. Repeat the test on the most expensive decision. Measure **the complete warning, the cap, and the confirmation**, including the return after a language change. A player should be able to compare them without scrolling past a duplicate map. If spatial context is irrelevant to a pane, spend those pixels on risk and preserve a stable way back to the same selection. Do not solve this by trimming the consequence or reducing the text size. Check that selecting a preview alone leaves the running policy untouched.
+
+### Test the wrong first tap
+
+Try the most distant named station on an untouched save. At Tours, all four immediate neighbours were initially unavailable. A hint to chart a neighbour sent the player to another locked stop. Start a shortest-path search at the requested destination and stop at a **currently offered** action. For discovery, require a survey quote. For a severed supply chain, look for a build, survey or envoy quote on the live frontier. Offer one route as a suggestion. Show its next cost and leave spending to the player. Recompute after each action and after returning from an absence. Verify the suggested stop in the UI and record a shortest path and an alternate. Check that the selected destination, an inspected waypoint and an ongoing automatic order remain distinct.
+
+Apply the same test to a strategy. Select a trading partner, then preview March. A friendly settlement cannot be besieged. A known target can be incompatible with a new order while the rest of the map still takes damage. Name both consequences. A green success path through the controls misses this case.
+
+### Re-test a changed frontier
+
+In round three a fixed assertion for Saint-Roch failed. On a new map the suggested trail from the frontier to Tours ran through Saint-Roch and Fondettes. A charter at Bresme opened an equally short option through Luynes and Fondettes. Before changing the map, check whether the save changed the legal frontier. Assert the following properties on both saves.
+
+1. The first suggestion has the promised offer. Its remaining edges exist and no legal source is closer. Accept ties unless a specific tie-break has story significance.
+2. Inspecting the waypoint neither spends resources nor retargets a standing order. A confirmed survey spends exactly the quoted amount once. Confirm each step separately and check the new frontier.
+3. After the last survey, evaluate connected supply again. A charted path may still require a chain of relays. Fork a save and sever one link. Verify the proposed recovery against live offers and make sure no route is invented when all offers disappear.
+4. Repeat the longest French warning on a 320 × 568 phone. A pass at 375 × 667 missed wrapping that pushed the commitment out of view. If the warning needs to scroll at a larger text size, keep it before the action in reading order. Never let a fixed button cover it.

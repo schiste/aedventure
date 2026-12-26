@@ -95,3 +95,99 @@ council, built the forge, bunkhouse, depot and school, filled five jobs,
 observed production during absences, resolved a petition, researched
 clockwork, automated the school and reloaded the save. The checks use a
 compressed clock. Pacing over weeks of natural play still needs testing.
+
+## Phone design brief
+
+Revisit the existing village without changing the simulation or content IDs.
+At 350 pixels wide a player should reach a working batch, identify the
+benefit of placing a forge, and assign the latest household without paging
+through biographies. Preserve visible costs, manual control, pairing rules,
+offline warnings and the explicit confirmation of rebellion. Use a saved
+post-council checkpoint in the actual ADD worker. Recheck in French, at
+320 pixels wide and at desktop width. The handoff below records each pass.
+
+## Three phone trials
+
+We used the [settlement playtest reference](../.agents/skills/aedventure-game-design/references/settlements.md)
+to choose a decision, test it, and record a missed case after each change.
+These are layout and interaction measurements from local headless Chromium.
+No human participants or telemetry were involved.
+
+The comparison starts from a normal worker save immediately after Stay,
+with Gather enabled, 14 food, 20 scrap, two gears, four packs and two
+households. At 350 × 812 the shared header and navigation occupied 162 CSS
+pixels initially and 108 in the updated build. The table measures from the
+top of the village itself so the navigation savings do not inflate the result.
+Edges are rounded bottom coordinates relative to that origin.
+
+| Decision or measurement | Initial | Trial 1 | Trial 2 | Trial 3 |
+| --- | ---: | ---: | ---: | ---: |
+| Yard height in CSS pixels | 1,098 | 671 | 671 | 671 |
+| Bottom of Lend a hand on B2 | 697 | 483 | 483 | 483 |
+| Bottom of Build on A3 with the forge selected | 780 | 676 | 476 | 476 |
+| Third job picker under Families | 1,299 | 1,179 | 1,179 | 535 |
+| Yard controls with either dimension below 44 CSS pixels | 19 | 0 | 0 | 0 |
+
+1. **Get to a shift.** Opened up the painted map, kept the shift clock
+   beside Bubble reach and bed count, and put stock labels, hand packing,
+   long explanations and management tools behind disclosures. At 320 × 640
+   the 12 lot centres and four offsets of 20 pixels on each lot all reached
+   the intended target. A selected vacant building still offered an upgrade
+   before solving its staffing problem.
+2. **Locate the forge.** Preview the forge on A1. The starred alternative
+   switches to A3 beside the salvage yard on B3. The simulation still held
+   all 20 scrap after preview. Building it, inviting Rivet and assigning
+   the new household now work on the same screen. The first manual batch
+   took scrap from 14 to 12 and gears from two to five. During cooldown the
+   upgrade moved into the area that had just been tapped.
+3. **Check the second tap and the longer route.** The help control now
+   stays in place during cooldown. Its measured vertical displacement was
+   zero. A second tap at the same coordinate left the forge at level one.
+   Family names open biographies and training while the assignment selectors
+   remain visible. In English and French the three-person roster occupied
+   689 CSS pixels. The school link opened a plan without constructing it.
+   In French, arming the third petition twice and cancelling left two votes.
+   Explicit confirmation created a rebel at regional site one.
+
+The existing chapter-town smoke also passed against the final private build.
+It exercised the ordinary Families path, offline shifts, Clockwork, automated
+production, save restoration and desktop-to-phone language switching. The
+targeted phone trial additionally checked keyboard access to the eighth
+resident, reduced motion and cancellation of dismantling. A separate French
+320 × 640 run started with Chromium mobile touch emulation and opened the
+village through the mobile menu. All twelve tapped lots selected the intended
+site. The paired forge purchase, invitation, assignment and first batch worked.
+A first run put the third selector’s lower border three pixels below that
+short viewport. Tightening spacing on the narrowest screens moved the bottom
+from 643 to 633 pixels in a repeat test, retaining a 44-pixel control. The complete
+eight-family roster still needs vertical scrolling at 350 pixels wide
+(1,198 CSS pixels). Test the recognisability of the stock icons and the
+placement stars with players. Real touch accuracy, screen readers and
+long-session balance remain open questions.
+
+### Repeating the measurements
+
+On the post-vote checkpoint, set the viewport before selecting the forge.
+Run this short probe in the local test page after each selection.
+The selectors correspond to the existing smoke script.
+
+```js
+const village = document.querySelector(".tw-root")
+const edge = (selector, index = 0) => {
+  const box = village.querySelectorAll(selector)[index]?.getBoundingClientRect()
+  return box ? Math.round(box.bottom - village.getBoundingClientRect().top) : null
+}
+console.table({
+  height: village.scrollHeight,
+  help: edge('[data-town-action="help"]'),
+  build: edge('[data-town-action="build"]'),
+  thirdJob: edge(".tw-pick select", 2),
+  overflow: document.documentElement.scrollWidth > innerWidth,
+})
+```
+
+Open the stock strip to inspect limits or pack supplies by hand. Tap a lot
+to see its current status, then expand Recipe & tools for placement bonuses,
+pause, movement and dismantling. The star on an open lot marks a covered
+partner for the selected plan. In Families a star identifies a favourite
+occupation. The alternative-site and Research links only open a preview.

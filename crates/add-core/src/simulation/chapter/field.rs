@@ -136,37 +136,86 @@ impl Field {
     }
 }
 
-fn route(hexes: &[HexState], goal: usize, wild: bool) -> Option<Vec<usize>> {
-    let start = hexes.iter().position(|h| h.distance == 0)?;
-    if start == goal || goal >= hexes.len() {
-        return None;
-    }
-    let mut previous = vec![usize::MAX; hexes.len()];
-    let mut open = VecDeque::from([start]);
-    previous[start] = start;
-    while let Some(cell) = open.pop_front() {
-        if cell == goal {
-            let mut path = vec![goal];
-            let mut here = goal;
-            while here != start {
-                here = previous[here];
-                path.push(here)
-            }
-            path.reverse();
-            return Some(path);
-        }
-        for (i, h) in hexes.iter().enumerate() {
-            if previous[i] == usize::MAX
-                && dist(&hexes[cell], h) == 1
-                && !blocked(h)
-                && (wild || h.state == HexVisualState::Stabilized)
-            {
-                previous[i] = cell;
-                open.push_back(i);
+// A single search tree per movement rule supplies both the route preview
+// and the committed walk. Re-evaluate the same predicate at dispatch time.
+struct Routes {
+    start: usize,
+    previous: Vec<usize>,
+}
+
+impl Routes {
+    fn from_base(hexes: &[HexState], wild: bool) -> Option<Self> {
+        let start = hexes.iter().position(|h| h.distance == 0)?;
+        let mut previous = vec![usize::MAX; hexes.len()];
+        let mut open = VecDeque::from([start]);
+        previous[start] = start;
+        while let Some(cell) = open.pop_front() {
+            for (i, h) in hexes.iter().enumerate() {
+                if previous[i] == usize::MAX
+                    && dist(&hexes[cell], h) == 1
+                    && !blocked(h)
+                    && (wild || h.state == HexVisualState::Stabilized)
+                {
+                    previous[i] = cell;
+                    open.push_back(i);
+                }
             }
         }
+        Some(Self { start, previous })
     }
-    None
+
+    fn path(&self, goal: usize) -> Option<Vec<usize>> {
+        if goal == self.start || *self.previous.get(goal)? == usize::MAX {
+            return None;
+        }
+        let mut path = vec![goal];
+        let mut here = goal;
+        while here != self.start {
+            here = self.previous[here];
+            path.push(here)
+        }
+        path.reverse();
+        Some(path)
+    }
+}
+
+fn cargo(hex: &HexState, exposed: bool) -> u32 {
+    u32::from(hex.distance).div_ceil(2) + u32::from(exposed) * 2
+}
+
+/// Snapshot-only. No cached routes in saves. A lit endpoint can still be
+/// isolated from the Studio, so prefer an entirely covered route if one exists.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Plan {
+    path: Vec<usize>,
+    exposed: bool,
+    seconds: u32,
+    cargo: u32,
+}
+
+pub fn plans(s: &GameState) -> Option<Vec<Option<Plan>>> {
+    s.chapter.as_ref()?;
+    let covered = Routes::from_base(&s.hexes, false)?;
+    let open = Routes::from_base(&s.hexes, true)?;
+    Some(
+        s.hexes
+            .iter()
+            .enumerate()
+            .map(|(i, hex)| {
+                let (path, exposed) = match covered.path(i) {
+                    Some(path) => (path, false),
+                    None => (open.path(i)?, true),
+                };
+                Some(Plan {
+                    seconds: (2. * PACE * (path.len() - 1) as f64) as u32,
+                    cargo: cargo(hex, exposed),
+                    path,
+                    exposed,
+                })
+            })
+            .collect(),
+    )
 }
 
 pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
@@ -197,7 +246,8 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
             {
                 return false;
             }
-            let Some(path) = route(&s.hexes, cell, exposed) else {
+            let Some(path) = Routes::from_base(&s.hexes, exposed).and_then(|tree| tree.path(cell))
+            else {
                 return false;
             };
             if exposed
@@ -291,7 +341,7 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
             s.hero_survival.viral_load_ratio = load.min(0.999);
         }
         if current == destination {
-            w.cargo = u32::from(s.hexes[current].distance).div_ceil(2) + u32::from(w.exposed) * 2;
+            w.cargo = cargo(&s.hexes[current], w.exposed);
             w.returning = true;
         }
         if w.cursor == 0 {
@@ -314,6 +364,56 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn previews_cover_the_whole_path_and_use_real_travel_time() {
+        let mut s = GameState::new();
+        s.chapter = Some(Chapter::default());
+        let target = s.hexes.iter().position(|h| h.distance == 2).unwrap();
+        for hex in &mut s.hexes {
+            hex.tile_id = "tile.plains_open".into();
+            hex.state = HexVisualState::Stabilized;
+        }
+        let before = plans(&s).unwrap();
+        let direct = before[target].as_ref().unwrap();
+        assert!(!direct.exposed);
+        assert_eq!((direct.seconds, direct.cargo), (8, 1));
+        for h in &mut s.hexes {
+            if h.distance == 1 {
+                h.state = HexVisualState::Inactive;
+            }
+        }
+        let after = plans(&s).unwrap();
+        let crossing = after[target].as_ref().unwrap();
+        assert!(crossing.exposed);
+        assert_eq!(crossing.cargo, 3);
+        assert_eq!(crossing.path, direct.path);
+        let mut c = s.chapter.take().unwrap();
+        s.roster.hero_assigned = true;
+        c.scene = Scene::Departure;
+        assert!(!apply(
+            &mut s,
+            &mut c,
+            Command::Walk {
+                cell: target,
+                exposed: false
+            }
+        ));
+        assert!(apply(
+            &mut s,
+            &mut c,
+            Command::Walk {
+                cell: target,
+                exposed: true
+            }
+        ));
+        assert_eq!(c.field.walk.as_ref().unwrap().path, crossing.path);
+        tick(&mut s, &mut c, 100., true);
+        assert_eq!(c.field.walk.as_ref().unwrap().cursor, 0);
+        c.field.endurance = 1000.;
+        tick(&mut s, &mut c, f64::from(crossing.seconds), false);
+        assert_eq!(c.field.last.unwrap().cargo, crossing.cargo);
+    }
+
     #[test]
     fn mountains_cast_shadows_and_a_powered_relay_brings_light_around_a_corner() {
         let mut s = GameState::new();

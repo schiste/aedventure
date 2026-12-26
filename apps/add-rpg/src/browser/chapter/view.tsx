@@ -1,4 +1,15 @@
-import { createSignal, createMemo, Index, onCleanup, onMount, Show, type JSX } from "solid-js"
+import {
+  createSignal,
+  createMemo,
+  ErrorBoundary,
+  lazy,
+  Suspense,
+  Index,
+  onCleanup,
+  onMount,
+  Show,
+  type JSX,
+} from "solid-js"
 import { render } from "solid-js/web"
 import {
   CHAPTER_ACTIONS,
@@ -15,11 +26,15 @@ import { FieldMap } from "./map"
 import { score } from "./sound"
 import { ART } from "./art"
 import "./style.css"
-import { ReelsPanel } from "./reels"
-import { TownPanel } from "./town"
-import { DepthsPanel } from "./depths"
-import { RegionPanel } from "./region"
 import "./expanse.css"
+import "./phone.css"
+
+// Opening the story doesn't need to parse a regional atlas, the village
+// workshop, a tactical board or the reel reader. Load each on first visit.
+const ReelsPanel = lazy(async () => ({ default: (await import("./reels")).ReelsPanel }))
+const TownPanel = lazy(async () => ({ default: (await import("./town")).TownPanel }))
+const DepthsPanel = lazy(async () => ({ default: (await import("./depths")).DepthsPanel }))
+const RegionPanel = lazy(async () => ({ default: (await import("./region")).RegionPanel }))
 
 const destinations = ["town", "depths", "region", "reels"] as const
 type Destination = (typeof destinations)[number]
@@ -50,7 +65,7 @@ const groups: Record<Panel, ChapterKey[]> = {
     "return",
   ],
   studio: ["choir", "overtone", "flywheel", "storage", "polish"],
-  orders: ["watch", "gather", "patrol"],
+  orders: [],
   map: [],
 }
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -89,15 +104,21 @@ function Chapter() {
   const [sound, enable] = createSignal(false)
   const [confirm, arm] = createSignal(false)
   const [pulse, beat] = createSignal(false)
+  const [menu, showMenu] = createSignal(false)
+  const compact = window.matchMedia("(max-width: 760px)")
+  const closeMenu = () => showMenu(false)
+  onMount(() => compact.addEventListener("change", closeMenu))
+  onCleanup(() => compact.removeEventListener("change", closeMenu))
   const [place, setPlace] = createSignal<Destination>()
   const [step, pulseStep] = createSignal(-1)
   const music = score(() => ({ game: game(), panel: place() ?? panel() }), pulseStep)
   const enter = (to?: Destination) => {
     const from = place()
+    closeMenu()
     setPlace(to)
     window.scrollTo(0, 0)
     document.querySelector(".expanse")?.scrollTo(0, 0)
-    const target = to ? ".passage .leave" : ".docks [data-place=" + from + "]"
+    const target = to ? ".passage .leave" : compact.matches ? ".more-nav" : ".docks [data-place=" + from + "]"
     document.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
   }
   const key = (e: KeyboardEvent) => {
@@ -124,12 +145,23 @@ function Chapter() {
     region: text("Touraine", "Touraine"),
     reels: text("Reels", "Bandes"),
   })
-  const Doors = () => (
+  const destinationsCopy = () => ({
+    town: text("Workshops and council", "Ateliers et conseil"),
+    depths: text("Dungeon expeditions", "Expéditions souterraines"),
+    region: text("Roads and diplomacy", "Routes et diplomatie"),
+    reels: text("Recordings and saves", "Enregistrements et sauvegardes"),
+  })
+  const Doors = (props: { detailed?: boolean }) => (
     <div class="doors">
       {destinations.map((id) => (
         <button data-place={id} aria-pressed={place() === id} onClick={() => enter(id)}>
           <Icon name={id} size={19} />
-          {names()[id]}
+          <span>
+            {names()[id]}
+            <Show when={props.detailed}>
+              <small>{destinationsCopy()[id]}</small>
+            </Show>
+          </span>
           <Show
             when={
               (id === "depths" && c().depths.run) ||
@@ -150,10 +182,10 @@ function Chapter() {
   const offer = (id: ChapterKey) => game().chapterActions?.find((o) => o.action === id)
   const switchTab = (next: Panel) => {
     arm(false)
+    closeMenu()
     select(next)
     document.querySelector(".paper")?.scrollTo(0, 0)
-    if (matchMedia("(max-width: 760px)").matches)
-      document.querySelector(".console")?.scrollIntoView({ block: "nearest" })
+    if (compact.matches) window.scrollTo(0, 0)
   }
   const choose = (action: ChapterKey) => {
     if (!offer(action)?.enabled) return
@@ -168,8 +200,12 @@ function Chapter() {
       setTimeout(() => beat(false), 950)
     }
     if (action === "flywheel") switchTab("orders")
-    else if (groups.story.includes(action)) document.querySelector(".paper")?.scrollTo(0, 0)
+    else if (groups.story.includes(action)) {
+      document.querySelector(".paper")?.scrollTo(0, 0)
+      if (compact.matches) window.scrollTo(0, 0)
+    }
   }
+  const bassRate = () => game().power.basslineGenerationPerSecond * game().power.basslineOutputMultiplier
   const chorusRate = () =>
     game().power.chorusGenerationPerSecond * game().power.chorusOutputMultiplier -
     game().power.activeUpkeepPerSecond
@@ -181,6 +217,15 @@ function Chapter() {
     ]
       .filter(Boolean)
       .join(" + ")
+  // This is a rate projection for the opening, before staffing and orders
+  // can change consumption. The worker always decides when to enable a choice.
+  const openingWait = (id: ChapterKey) => {
+    if (id !== "restore" && id !== "recruit") return ""
+    const cost = offer(id)
+    if (!cost || cost.enabled || bassRate() <= 0) return ""
+    const seconds = Math.ceil((cost.bass - game().resources.bassline) / bassRate())
+    return text("Idle ~", "Attente ~") + duration(seconds)
+  }
   const ActionButton = (props: { id: ChapterKey; first?: boolean }) => {
     const id = () => props.id
     const risk = () => id() === "descend" || id() === "seize"
@@ -199,6 +244,7 @@ function Chapter() {
         >
           <span>
             <strong>{label(id())}</strong>
+            <Show when={openingWait(id())}>{(wait) => <em class="wait">{wait()}</em>}</Show>
             <Show when={details()}>
               <small>{details()}</small>
             </Show>
@@ -215,6 +261,12 @@ function Chapter() {
         ?.chapterActions?.map((a) => a.action)
         .filter((id) => groups[panel()].includes(id)) ?? [],
   )
+  const phraseGain = () => {
+    const room = game().resources.basslineCap - game().resources.bassline
+    if (room <= 0) return text("Full", "Plein")
+    if (room < 0.1) return "<0.1"
+    return "+" + Math.min(4, Math.floor(room * 10) / 10)
+  }
   const Band = (p: { icon: Glyph; name: string; amount: number; cap: number; rate: number }) => (
     <div class={"band " + p.icon}>
       <Icon name={p.icon} size={25} />
@@ -269,6 +321,14 @@ function Chapter() {
       </Show>
       <p class="prose">{text(...scene().text)}</p>
       <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
+      <Show when={c().scene === "arrival" && c().cooldown > 0 && offer("restore")?.enabled}>
+        <p class="note">
+          {text(
+            "The Crystal answers. You can restore the Studio.",
+            "Le Cristal répond. Tu peux restaurer le Studio.",
+          )}
+        </p>
+      </Show>
       <Show when={c().scene === "home" && !c().depths.run && !c().field.walk && c().decision}>
         <button class="plain" onClick={() => enter("town")}>
           <Icon name="town" />
@@ -342,57 +402,100 @@ function Chapter() {
     </>
   )
 
-  const Orders = () => (
-    <>
-      <div class="eyebrow">{text("Offline strategy", "Stratégie hors ligne")}</div>
-      <h2>{label(c().orders)}</h2>
-      <p>
-        {text(
-          "Fights and story choices wait for you. Watch protects the village and freezes campaigns. Earn 25% for up to ",
-          "Combats et choix attendent ton retour. La veille protège le village et suspend les campagnes. 25 % pendant ",
-        )}
-        {3 + c().chronicle.springs} min.
-      </p>
-      <p>
-        {text(
-          "Gather runs at 65% for up to an hour. Village shifts and peaceful regional orders can use supplies. Raids stay locked.",
-          "Collecte à 65 % pendant une heure. Le village et les ordres pacifiques peuvent utiliser des provisions. Pas de raids.",
-        )}
-      </p>
-      <Show when={!c().automation}>
-        <p class="note">
+  const Orders = () => {
+    const policies = ["watch", "gather", "patrol"] as const
+    const terms = () => ({
+      watch:
+        text("25% for ", "25 % pendant ") +
+        (3 + c().chronicle.springs) +
+        text(" min. No campaigns or village spending.", " min. Aucune campagne ni dépense du village."),
+      gather: text(
+        "65% for 1 hour. Work and trade can spend supplies. No raids.",
+        "65 % pendant 1 h. Les ateliers et le commerce peuvent dépenser des provisions. Pas de raids.",
+      ),
+      patrol: text(
+        "85% for 8 hours. Every 90s of production, spend 8 Bassline above reserve for a memory. The Bubble may shrink. March can attack offline.",
+        "85 % pendant 8 h. Toutes les 90 s de production, 8 Basses au-delà de la réserve donnent un souvenir. La Bulle peut rétrécir. La Marche peut attaquer hors ligne.",
+      ),
+    })
+    return (
+      <section class="orders">
+        <div class="eyebrow">{text("Offline strategy", "Stratégie hors ligne")}</div>
+        <h2>{text("While you’re away", "En ton absence")}</h2>
+        <p>
           {text(
-            "Fit the Studio flywheel to unlock Gather.",
-            "Installe le volant au Studio pour débloquer la collecte.",
+            "Your fights and story choices wait for you.",
+            "Les combats et les choix du récit t’attendent.",
           )}
         </p>
-      </Show>
-      <p class="warn">
-        {text(
-          "Patrols require the flywheel and a recovered memory. Earn 85% for up to 8 hours. Every 90 production seconds, trade 8 Bassline above reserve for a memory. Spending may shrink the Bubble. Patrol also permits offline attacks if March is active in Touraine.",
-          "Patrouilles après le volant et un premier souvenir. 85 % pendant 8 heures. Toutes les 90 secondes de production, 8 Basses au-delà de la réserve donnent un souvenir. La Bulle peut rétrécir. Les attaques hors ligne sont possibles si la Marche est active en Touraine.",
-        )}
-      </p>
-      <Show when={c().decision}>
-        <button class="plain" onClick={() => enter("region")}>
-          <Icon name="region" />
-          {text("Regional strategy and supply reserve", "Stratégie et réserve de provisions")}
-          <Icon name="arrow" size={16} />
-        </button>
-      </Show>
-      <Show when={offer("reserveMore") || offer("reserveLess")}>
-        <div class="reserve">
-          <button disabled={!offer("reserveLess")} onClick={() => choose("reserveLess")}>
-            −10
-          </button>
-          {text("Reserve", "Réserve")} {c().reserve}
-          <button disabled={!offer("reserveMore")} onClick={() => choose("reserveMore")}>
-            +10
-          </button>
+        <div class="policies">
+          {policies.map((id) => (
+            <Show when={c().orders === id || offer(id)}>
+              <button
+                type="button"
+                class="action"
+                classList={{ risky: id === "patrol" }}
+                aria-pressed={c().orders === id}
+                data-action={id}
+                disabled={c().orders === id || !offer(id)?.enabled}
+                onClick={() => choose(id)}
+              >
+                <span>
+                  <strong>{label(id)}</strong>
+                  <small>{terms()[id]}</small>
+                </span>
+                <Icon name={c().orders === id ? "save" : id === "patrol" ? "warning" : "arrow"} size={20} />
+              </button>
+            </Show>
+          ))}
         </div>
-      </Show>
-    </>
-  )
+        <Show when={!c().automation}>
+          <p class="note">
+            {text(
+              "Fit the Studio flywheel for an hour of gathering. Patrols also need one memory.",
+              "Installe le volant pour une heure de collecte. Les patrouilles demandent aussi un souvenir.",
+            )}
+          </p>
+          <button
+            class="plain"
+            data-unlock="gather"
+            onClick={() => switchTab(game().roster.totalCrew ? "studio" : "story")}
+          >
+            {game().roster.totalCrew
+              ? text("Find the flywheel", "Trouver le volant")
+              : text("Welcome the survivors first", "Accueillir les survivants d’abord")}{" "}
+            <Icon name="arrow" />
+          </button>
+        </Show>
+        <Show when={c().automation && !c().memory}>
+          <p class="note">
+            {text(
+              "Bring back a memory to unlock patrols and their reserve.",
+              "Rapporte un souvenir pour débloquer les patrouilles et leur réserve.",
+            )}
+          </p>
+        </Show>
+        <Show when={c().decision}>
+          <button class="plain" onClick={() => enter("region")}>
+            <Icon name="region" />
+            {text("Regional strategy and supply reserve", "Stratégie et réserve de provisions")}
+            <Icon name="arrow" size={16} />
+          </button>
+        </Show>
+        <Show when={offer("reserveMore") || offer("reserveLess")}>
+          <div class="reserve">
+            <button disabled={!offer("reserveLess")} onClick={() => choose("reserveLess")}>
+              −10
+            </button>
+            {text("Reserve", "Réserve")} {c().reserve}
+            <button disabled={!offer("reserveMore")} onClick={() => choose("reserveMore")}>
+              +10
+            </button>
+          </div>
+        </Show>
+      </section>
+    )
+  }
 
   return (
     <main
@@ -409,13 +512,19 @@ function Chapter() {
             <Icon name="crystal" size={34} />
             <span>Aedventure</span>
           </a>
-          <div class="bands">
+          <div
+            class="bands"
+            classList={{
+              solo:
+                !game().roster.totalCrew && game().resources.chorus === 0 && game().resources.harmonics === 0,
+            }}
+          >
             <Band
               icon="bass"
               name={text("Bassline", "Basses")}
               amount={game().resources.bassline}
               cap={game().resources.basslineCap}
-              rate={game().power.basslineGenerationPerSecond * game().power.basslineOutputMultiplier}
+              rate={bassRate()}
             />
             <Band
               icon="chorus"
@@ -456,6 +565,7 @@ function Chapter() {
         </header>
         <div
           class="world"
+          data-panel={panel()}
           hidden={!!place()}
           classList={{
             cave: cave(),
@@ -485,7 +595,9 @@ function Chapter() {
               </h1>
               <div class="where">
                 <Icon name="route" size={16} /> {text("Cycle", "Cycle")} {pad(c().cycle)} <span />{" "}
-                {cave() ? text("Expedition", "Expédition") : text("Home settlement", "Village d’origine")}
+                <span class="settlement-type">
+                  {cave() ? text("Expedition", "Expédition") : text("Home settlement", "Village d’origine")}
+                </span>
               </div>
             </div>
             <Show when={!cave() && !council()}>
@@ -589,8 +701,23 @@ function Chapter() {
                 <button data-tab={id} aria-pressed={panel() === id} onClick={() => switchTab(id)}>
                   <Icon name={id} size={22} />
                   {tabs()[i]}
+                  <Show when={id === "map" && c().scene !== "arrival" && c().scene !== "reply"}>
+                    <span class="ring-index" aria-label={text("Bubble rings", "Anneaux")}>
+                      {bubble().reachFromBase}
+                    </span>
+                  </Show>
                 </button>
               ))}
+              <button
+                class="more-nav"
+                aria-pressed={panel() === "orders"}
+                aria-haspopup="dialog"
+                aria-expanded={menu()}
+                onClick={() => showMenu(true)}
+              >
+                <Icon name="more" size={22} />
+                {text("More", "Plus")}
+              </button>
             </nav>
             <div class="paper">
               <Show when={panel() === "story"}>
@@ -605,11 +732,13 @@ function Chapter() {
               <Show when={panel() === "map"}>
                 <FieldMap fr={fr()} game={game()} send={(field) => send({ field })} />
               </Show>
-              <div class="choices">
-                <Index each={options()}>{(id, i) => <ActionButton id={id()} first={i === 0} />}</Index>
-              </div>
+              <Show when={options().length}>
+                <div class="choices">
+                  <Index each={options()}>{(id, i) => <ActionButton id={id()} first={i === 0} />}</Index>
+                </div>
+              </Show>
               <Show when={panel() !== "story"}>
-                <button class="plain" onClick={() => switchTab("story")}>
+                <button class="plain back-story" onClick={() => switchTab("story")}>
                   <Icon name="back" size={16} /> {text("Back to story", "Retour au récit")}
                 </button>
               </Show>
@@ -634,13 +763,7 @@ function Chapter() {
                     <Icon name="bass" size={21} />
                   </span>
                   {label("play")}
-                  <em>
-                    {c().cooldown > 0
-                      ? Math.ceil(c().cooldown) + "s"
-                      : game().resources.bassline >= game().resources.basslineCap
-                        ? text("Full", "Plein")
-                        : "+4"}
-                  </em>
+                  <em>{c().cooldown > 0 ? Math.ceil(c().cooldown) + "s" : phraseGain()}</em>
                   <span class="fill" style={{ width: 100 - (c().cooldown / 12) * 100 + "%" }} />
                 </button>
               </Show>
@@ -651,6 +774,61 @@ function Chapter() {
             </div>
           </aside>
         </div>
+        <Show when={menu()}>
+          <Prompt close={closeMenu}>
+            <div class="menu-title">
+              <h2>{text("Explore", "Explorer")}</h2>
+              <button onClick={closeMenu} aria-label={text("Close", "Fermer")}>
+                <Icon name="close" />
+              </button>
+            </div>
+            <div class="mobile-menu">
+              <Doors detailed />
+              <button onClick={() => switchTab("orders")} data-menu="orders">
+                <Icon name="orders" />
+                <span>
+                  {text("Offline orders", "Ordres hors ligne")}
+                  <small>{label(c().orders)}</small>
+                </span>
+                <Icon name="arrow" />
+              </button>
+              <details class="stores">
+                <summary>{text("Reserves and rates", "Réserves et production")}</summary>
+                <div>
+                  {text("Bassline", "Basses")} · {game().resources.bassline.toFixed(1)} /{" "}
+                  {game().resources.basslineCap} · {signed(+bassRate().toFixed(2))}/s
+                </div>
+                <div>
+                  {text("Chorus", "Chœur")} · {game().resources.chorus.toFixed(1)} /{" "}
+                  {game().resources.chorusCap} · {signed(+chorusRate().toFixed(2))}/s
+                </div>
+                <div>
+                  {text("Harmonics", "Harmoniques")} · {game().resources.harmonics.toFixed(1)} /{" "}
+                  {game().resources.harmonicsCap} ·{" "}
+                  {signed(
+                    +(
+                      game().power.harmonicsGenerationPerSecond * game().power.harmonicsOutputMultiplier
+                    ).toFixed(2),
+                  )}
+                  /s
+                </div>
+              </details>
+              <div class="menu-tally">
+                <span>
+                  {text("Residents", "Habitants")}{" "}
+                  <b>{game().base.occupantCount + c().town.residents.length}</b>
+                </span>
+                <span>
+                  {text("Memories", "Souvenirs")} <b>{c().memory}</b>
+                </span>
+              </div>
+              <div class="menu-tally">
+                <span>{campaign.saved() ? text("Saved here", "Sauvé ici") : "…"}</span>
+                <a href="./">{text("Title screen", "Accueil")}</a>
+              </div>
+            </div>
+          </Prompt>
+        </Show>
         <Show when={place()}>
           <div class="passage">
             <button
@@ -661,6 +839,7 @@ function Chapter() {
               <Icon name="back" />
               <span>Studio Echo</span>
             </button>
+            <span class="place-name">{names()[place()!]}</span>
             <Doors />
             <button
               class="passage-orders"
@@ -673,23 +852,42 @@ function Chapter() {
             </button>
           </div>
           <section class="expanse">
-            <Show when={place() === "town"}>
-              <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
-            </Show>
-            <Show when={place() === "region"}>
-              <RegionPanel game={game()} fr={fr()} send={(region) => send({ region })} />
-            </Show>
-            <Show when={place() === "depths"}>
-              <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
-            </Show>
-            <Show when={place() === "reels"}>
-              <ReelsPanel
-                replace={campaign.replace}
-                game={game()}
-                fr={fr()}
-                send={(reel, side) => send({ record: { reel, side } })}
-              />
-            </Show>
+            <ErrorBoundary
+              fallback={
+                <p class="note">
+                  {text(
+                    "This area failed to load. Reconnect and reload, or return to the Studio.",
+                    "Cette zone n’a pas pu se charger. Reconnecte-toi et recharge, ou retourne au Studio.",
+                  )}
+                </p>
+              }
+            >
+              <Suspense
+                fallback={
+                  <p class="note" role="status">
+                    {text("Opening", "Ouverture")} · {names()[place()!]}
+                  </p>
+                }
+              >
+                <Show when={place() === "town"}>
+                  <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
+                </Show>
+                <Show when={place() === "region"}>
+                  <RegionPanel game={game()} fr={fr()} send={(region) => send({ region })} />
+                </Show>
+                <Show when={place() === "depths"}>
+                  <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
+                </Show>
+                <Show when={place() === "reels"}>
+                  <ReelsPanel
+                    replace={campaign.replace}
+                    game={game()}
+                    fr={fr()}
+                    send={(reel, side) => send({ record: { reel, side } })}
+                  />
+                </Show>
+              </Suspense>
+            </ErrorBoundary>
           </section>
         </Show>
         <Show when={confirm()}>
