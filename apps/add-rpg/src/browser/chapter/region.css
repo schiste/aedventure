@@ -739,3 +739,15 @@
     border-radius: 50%;
   }
 }
+.rg .rg-recall {
+  margin-left: auto;
+  color: #ffb699;
+  border-color: #eb946f;
+  font-variant-numeric: tabular-nums;
+}
+.rg .rg-warning b {
+  font-variant-numeric: tabular-nums;
+}
+.rg .rg-hint {
+  display: block;
+}

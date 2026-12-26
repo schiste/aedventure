@@ -1,5 +1,7 @@
-import { createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
+import { createMemo, createSignal, Index, onCleanup, onMount, Show } from "solid-js"
 import {
+  REGION_PLACES,
+  REGION_HOLDERS,
   TOWN_FAMILIES,
   TOWN_GOODS,
   TOWN_UNITS,
@@ -47,6 +49,8 @@ export function TownPanel(props: {
   const [page, go] = createSignal<Page>("yard")
   const [selected, select] = createSignal(5)
   const [moving, move] = createSignal(false)
+  const [destination, aim] = createSignal<number | null>(null)
+  let root!: HTMLDivElement
   const [blueprint, plan] = createSignal<TownBuilding>("forge")
   const [danger, confirm] = createSignal<"remove" | "rebel" | null>(null)
   const site = () => t().sites[selected()]
@@ -64,6 +68,14 @@ export function TownPanel(props: {
     )
   const aligned = (i: number) => t().sites[i].status === "empty" && partnerAt(blueprint(), i) !== -1
   const planning = () => site().status === "empty" && !moving()
+  // Highlight exactly one neighbour. Extra duplicates do not stack.
+  const partner = () =>
+    planning()
+      ? partnerAt(blueprint(), selected())
+      : !moving() && site().linked && site().kind
+        ? partnerAt(site().kind!, selected())
+        : -1
+  const address = (i: number) => lotName(i) + " " + label(t().sites[i])
   const ready = () => t().nextVote > 0 && t().shifts >= t().nextVote
   const unit = (key: keyof typeof TOWN_GOODS, amount = 1) =>
     copy((amount === 1 ? TOWN_UNITS : TOWN_GOODS)[key])
@@ -76,9 +88,40 @@ export function TownPanel(props: {
   // Read only the live quote. Rust validates the same command on receipt.
   const quotes = createMemo(() => new Map(t().quotes.map((q) => [JSON.stringify(q.command), q] as const)))
   const offer = (cmd: TownCommand) => quotes().get(JSON.stringify(cmd))
-  const change = (p: Page) => {
+  // Help itself is free. The craft triggered by it still draws the recipe inputs.
+  const inputs = (kind: TownBuilding) =>
+    kind === "forge"
+      ? txt("2 scrap", "2 ferrailles")
+      : kind === "depot"
+        ? txt("2 food & 1 gear", "2 vivres et 1 rouage")
+        : ""
+  const reset = () => {
     move(false)
+    aim(null)
     confirm(null)
+  }
+  const focusLot = (i: number) => {
+    const lot = root.querySelector<HTMLButtonElement>('[data-town-site="' + i + '"]')
+    lot?.focus({ preventScroll: true })
+    if (lot && lot.getBoundingClientRect().top < 96) window.scrollTo(0, 0)
+  }
+  const cancel = () => {
+    const pending = danger()
+    reset()
+    if (pending)
+      root.querySelector<HTMLButtonElement>(pending === "rebel" ? ".tw-risk" : ".tw-manage .tw-warn")?.focus()
+    else focusLot(selected())
+  }
+  const escape = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || (!moving() && !danger()) || document.querySelector("dialog[open]")) return
+    e.stopPropagation()
+    e.preventDefault()
+    cancel()
+  }
+  onMount(() => window.addEventListener("keydown", escape, true))
+  onCleanup(() => window.removeEventListener("keydown", escape, true))
+  const change = (p: Page) => {
+    reset()
     go(p)
   }
   const send = (cmd: TownCommand) => {
@@ -86,10 +129,12 @@ export function TownPanel(props: {
     props.send(cmd)
   }
   const choose = (i: number) => {
-    if (moving() && i !== selected()) send({ move: { source: selected(), target: i } })
-    move(false)
+    if (moving() && i !== selected()) {
+      aim(i)
+      return
+    }
+    reset()
     select(i)
-    confirm(null)
   }
   const toLot = (i: number) => {
     change("yard")
@@ -210,7 +255,7 @@ export function TownPanel(props: {
           {(point, i) => (
             <Show when={adjacent(i, selected())}>
               <line
-                classList={{ "tw-match": planning() && partnerAt(blueprint(), selected()) === i }}
+                classList={{ "tw-match": partner() === i }}
                 x1={LOTS[selected()][0]}
                 y1={row(selected())}
                 x2={point()[0]}
@@ -227,6 +272,7 @@ export function TownPanel(props: {
               lotName(i),
               label(s()),
               s().kind ? copy(TOWN_STATES[s().status]) : "",
+              partner() === i ? txt("Partner", "Partenaire") : "",
               worker(i) >= 0 ? name(worker(i)) : "",
               planning() && aligned(i) ? txt("Pairing bonus", "Bonus de voisinage") : "",
             ]
@@ -239,6 +285,7 @@ export function TownPanel(props: {
               title={title()}
               aria-pressed={i === selected()}
               data-town-site={i}
+              data-town-partner={partner() === i ? lotName(i) : undefined}
               disabled={moving() && selected() !== i && s().status === "exposed"}
               classList={{
                 "tw-built": !!s().kind,
@@ -246,6 +293,7 @@ export function TownPanel(props: {
                 "tw-working": s().status === "running",
                 "tw-pair": planning() && aligned(i),
                 "tw-destination": moving() && selected() !== i,
+                "tw-target": destination() === i,
               }}
               style={{ left: LOTS[i][0] / 10 + "%", top: row(i) / 5 + "%" }}
               onClick={() => choose(i)}
@@ -262,6 +310,11 @@ export function TownPanel(props: {
               <Show when={s().kind}>
                 <small>{label(s())}</small>
               </Show>
+              <Show when={partner() === i || destination() === i}>
+                <b class="tw-marker" aria-hidden="true">
+                  {lotName(i)}
+                </b>
+              </Show>
               <Show when={planning() && aligned(i)}>
                 <b aria-hidden="true">★</b>
               </Show>
@@ -274,11 +327,11 @@ export function TownPanel(props: {
   const Construction = () => {
     const quote = () => t().plans.find((p) => p.kind === blueprint())
     const b = () => TOWN_PLANS[blueprint()]
-    const match = () => partnerAt(blueprint(), selected())
+    const match = partner
     const better = () => t().sites.findIndex((_, i) => aligned(i))
     const preview = () =>
       match() !== -1
-        ? txt("★ Beside ", "★ À côté de ") + lotName(match()) + " · +1 " + unit(b().makes)
+        ? "★ " + address(match()) + " · +1 " + unit(b().makes)
         : "+1 " + unit(b().makes) + txt(" beside ", " à côté de ") + copy(TOWN_PLANS[b().partner].title)
     return (
       <div>
@@ -418,11 +471,7 @@ export function TownPanel(props: {
           </Show>
         </div>
         <Show when={p.kind === "depot" || p.kind === "forge"}>
-          <small>
-            {p.kind === "forge"
-              ? txt("Uses 2 scrap per batch", "2 ferrailles par lot")
-              : txt("Uses 2 food and 1 gear per batch", "2 vivres et 1 rouage par lot")}
-          </small>
+          <small>{inputs(p.kind) + txt(" per batch", " par lot")}</small>
         </Show>
         <Show when={p.kind !== "loft"}>
           <CrewPicker />
@@ -459,7 +508,11 @@ export function TownPanel(props: {
                     ? txt("The Hero is away.", "Le héros est en route.")
                     : t().cooldown > 0
                       ? txt("Ready in ", "Disponible dans ") + Math.ceil(t().cooldown) + " s"
-                      : txt("One extra batch now · normal inputs", "Un lot de plus · coût habituel")}
+                      : "+" +
+                        site().output +
+                        " " +
+                        unit(b().makes, site().output) +
+                        (inputs(p.kind) ? txt(" for ", " pour ") + inputs(p.kind) : "")}
               </small>
             </span>
             <span aria-hidden="true">→</span>
@@ -484,7 +537,7 @@ export function TownPanel(props: {
         <details class="tw-manage">
           <summary>
             {txt("Recipe & tools", "Recette et outils")}{" "}
-            {site().linked ? " · ★ " + lotName(partnerAt(p.kind, selected())) : ""}
+            {partner() !== -1 ? " · ★ " + address(partner()) : ""}
           </summary>
           <p>{copy(b().recipe)}</p>
           <Show when={site().status === "vacant"}>
@@ -499,7 +552,15 @@ export function TownPanel(props: {
           </small>
           <small>{txt("Occupied jobs swap.", "Deux postes occupés s’échangent.")}</small>
           <div class="tw-tools">
-            <button onClick={() => move(true)}>{txt("Move", "Déplacer")}</button>
+            <button
+              onClick={() => {
+                confirm(null)
+                move(true)
+                focusLot(selected())
+              }}
+            >
+              {txt("Move", "Déplacer")}
+            </button>
             <Show when={!site().paused && offer({ pause: selected() })}>
               <button onClick={() => send({ pause: selected() })}>{txt("Pause", "Suspendre")}</button>
             </Show>
@@ -521,7 +582,7 @@ export function TownPanel(props: {
                 <button class="tw-warn" onClick={() => send({ remove: selected() })}>
                   {txt("Confirm", "Confirmer")}
                 </button>
-                <button onClick={() => confirm(null)}>{txt("Cancel", "Annuler")}</button>
+                <button onClick={cancel}>{txt("Cancel", "Annuler")}</button>
               </div>
             </div>
           </Show>
@@ -529,6 +590,83 @@ export function TownPanel(props: {
       </div>
     )
   }
+  // Preview every workplace whose single bonus changes. Occupants move
+  // with buildings, while exposure stays on the terrain.
+  const linkChanges = (target: number) => {
+    const source = selected()
+    const swap = (i: number) => (i === source ? target : i === target ? source : i)
+    const covered = (i: number) => t().sites[swap(i)].status !== "exposed"
+    return t()
+      .sites.flatMap((s, i) => {
+        if (!s.kind) return []
+        const wants = TOWN_PLANS[s.kind].partner
+        const linked =
+          covered(i) &&
+          t().sites.some((other, j) => other.kind === wants && covered(j) && adjacent(swap(i), swap(j)))
+        return linked === s.linked ? [] : [(linked ? "+" : "−") + lotName(i)]
+      })
+      .join(" · ")
+  }
+  const Relocate = () => (
+    <div>
+      <h3 aria-live="polite">
+        {address(selected())}
+        <Show when={destination() !== null}>
+          {t().sites[destination()!].kind ? " ↔ " : " → "}
+          {address(destination()!)}
+        </Show>
+      </h3>
+      <small>
+        {txt(
+          "Choose a sheltered lot. Workers follow their buildings.",
+          "Choisis une parcelle protégée. Le personnel suit son bâtiment.",
+        )}
+      </small>
+      <Show when={destination() !== null}>
+        <Show when={linkChanges(destination()!)}>
+          {(changes) => (
+            <small>
+              {txt("Pair bonuses by original lot", "Bonus par parcelle de départ")} · {changes()}
+            </small>
+          )}
+        </Show>
+        <Show when={site().status === "exposed" && t().sites[destination()!].kind}>
+          <small class="tw-warn">
+            {txt(
+              "The returning building will stop outside the Bubble.",
+              "L’autre bâtiment sera à l’arrêt hors de la Bulle.",
+            )}
+          </small>
+        </Show>
+        <Show when={t().sites[destination()!].status === "exposed"}>
+          <small class="tw-warn">
+            {txt("Target now exposed. Choose again.", "Parcelle hors de la Bulle. Choisis à nouveau.")}
+          </small>
+        </Show>
+      </Show>
+      <div class="tw-tools">
+        <button data-town-action="cancel" onClick={cancel}>
+          {txt("Cancel", "Annuler")}
+        </button>
+        <Show when={destination() !== null}>
+          <button
+            data-town-action="move"
+            disabled={t().sites[destination()!].status === "exposed"}
+            onClick={() => {
+              const target = destination()
+              if (target === null || t().sites[target].status === "exposed") return
+              send({ move: { source: selected(), target } })
+              reset()
+              select(target)
+              focusLot(target)
+            }}
+          >
+            {txt("Confirm move", "Confirmer le déplacement")}
+          </button>
+        </Show>
+      </div>
+    </div>
+  )
   const Yard = () => (
     <div class="tw-layout">
       <div>
@@ -559,7 +697,7 @@ export function TownPanel(props: {
           </p>
         </details>
       </div>
-      <section class="tw-detail">
+      <section class="tw-detail" classList={{ "tw-moving": moving() }}>
         <div class="tw-line tw-gold">
           <strong>
             {txt("Lot", "Parcelle")} {lotName(selected())}
@@ -568,23 +706,7 @@ export function TownPanel(props: {
             {txt("Ring", "Anneau")} {site().ring}
           </span>
         </div>
-        <Show
-          when={!moving()}
-          fallback={
-            <div>
-              <h3>{txt("Relocate", "Déménager")}</h3>
-              <p>
-                {txt(
-                  "Pick a sheltered lot on the map. Buildings swap if occupied. Workers follow them.",
-                  "Choisis une parcelle protégée sur la carte. Si elle est occupée, les bâtiments permutent. Le personnel suit.",
-                )}
-              </p>
-              <button class="tw-action" onClick={() => move(false)}>
-                {txt("Cancel", "Annuler")}
-              </button>
-            </div>
-          }
-        >
+        <Show when={!moving()} fallback={<Relocate />}>
           <Show when={site().status === "exposed"}>
             <p class="tw-warn">
               {txt(
@@ -773,25 +895,70 @@ export function TownPanel(props: {
   )
   const Council = () => {
     const petition = () => TOWN_PETITIONS[t().votes.length]
+    // Show effective changes from current bins. The simulation owns the vote
+    // and may tick between this preview and commitment.
+    const trust = (amount: number) =>
+      copy(TOWN_GOODS.trust) + " " + t().trust + "% → " + Math.max(0, Math.min(100, t().trust + amount)) + "%"
+    const policy = (question: number, first: boolean) => {
+      if (question === 0) return first ? "" : txt("+1 at forges and depots", "+1 aux forges et dépôts")
+      if (question === 1)
+        return first
+          ? txt("+1 per school shift", "+1 par quart à l’école")
+          : txt("Double skill on shift", "Apprentissage doublé au travail")
+      return first
+        ? txt("Gain an ally", "Un nouvel allié")
+        : txt("Rebellion · +3 Harmonics per bell tower", "Rébellion · +3 Harmoniques par beffroi")
+    }
+    const effect = (first: boolean) => {
+      const q = t().votes.length
+      if (q === 0 && first)
+        return (
+          (t().food >= 240
+            ? txt("Food full", "Vivres au maximum")
+            : "+" + Math.min(12, 240 - t().food) + txt(" food", " vivres")) +
+          " · " +
+          trust(15)
+        )
+      const ongoing = policy(q, first)
+      if (q === 1) {
+        const gain = first
+          ? t().notes >= 240
+            ? txt("Notes full", "Notes au maximum")
+            : "+" + Math.min(10, 240 - t().notes) + " notes"
+          : txt("+10 skill each (max 75)", "+10 en métier (max 75)")
+        return gain + " · " + ongoing
+      }
+      return ongoing + " · " + trust(q === 0 ? -10 : first ? 10 : -15)
+    }
+    const neighbours = () =>
+      props.game.chapter!.region.sites.flatMap((stop, i) =>
+        stop.holder === "ally" || stop.holder === "rebel"
+          ? [REGION_PLACES[i].name + " · " + copy(REGION_HOLDERS[stop.holder])]
+          : [],
+      )
     return (
       <div>
-        <h3>{txt("At the long table", "À la grande table")}</h3>
-        <p>
+        <Show when={!ready()}>
+          <h3>{txt("At the long table", "À la grande table")}</h3>
+        </Show>
+        <p class="tw-threshold">
           {txt(
-            "At 80% trust, every workplace produces one extra unit. Regular meals build trust. Nobody votes on your behalf while you are away.",
-            "À 80 % de confiance, chaque atelier produit une unité de plus. Les repas réguliers renforcent la confiance. Personne ne vote en ton absence.",
+            "Meals build trust. From 80%, +1 base output per workplace. Votes wait for you.",
+            "Les repas renforcent la confiance. Dès 80 %, +1 de base par atelier. Le vote peut attendre.",
           )}
         </p>
         <Show
           when={petition()}
           keyed
           fallback={
-            <p class="tw-good">
-              {txt(
-                "All three petitions are settled for this tuning.",
-                "Les trois requêtes sont tranchées pour cet accord.",
-              )}
-            </p>
+            <div role="status">
+              <h4>{txt("Touraine now", "La Touraine aujourd’hui")}</h4>
+              <p>
+                {neighbours().join(" / ") ||
+                  txt("No allies or rebels on the map.", "Aucun allié ni rebelle sur la carte.")}
+              </p>
+              <h4>{txt("Your three votes", "Tes trois votes")}</h4>
+            </div>
           }
         >
           {(current) => (
@@ -828,7 +995,7 @@ export function TownPanel(props: {
                         >
                           <span>
                             <strong>{copy(choice().title)}</strong>
-                            <small>{copy(choice().effect)}</small>
+                            <small>{effect(i === 0)}</small>
                           </span>
                           <span>→</span>
                         </button>
@@ -838,7 +1005,7 @@ export function TownPanel(props: {
                 </div>
                 <Show when={danger() === "rebel"}>
                   <div class="tw-tools">
-                    <button class="tw-link" onClick={() => confirm(null)}>
+                    <button class="tw-link" onClick={cancel}>
                       {txt("Cancel", "Annuler")}
                     </button>
                     <button
@@ -859,7 +1026,8 @@ export function TownPanel(props: {
             const result = () => TOWN_PETITIONS[i].choices[first() ? 0 : 1]
             return (
               <p>
-                <strong class="tw-good">{copy(result().title)}</strong> · {copy(result().effect)}
+                <strong class="tw-good">✓ {copy(result().title)}</strong>
+                <Show when={policy(i, first())}> · {policy(i, first())}</Show>
               </p>
             )
           }}
@@ -868,7 +1036,7 @@ export function TownPanel(props: {
     )
   }
   return (
-    <div class="tw-root">
+    <div class="tw-root" ref={root}>
       <Show
         when={t().residents.length > 0}
         fallback={

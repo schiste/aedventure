@@ -41,3 +41,14 @@ Build original reactive sound in `sound.ts` with a common clock, one distinct ma
 ### A concrete size check
 
 Run `npm run smoke:design:built` for the first-screen network inventory, including the worker. Compare `npm run qa:add-rpg:size:built` for the entire shipped catalog. Report both raw and compressed deltas. If a lazy module is introduced, visit it on a fresh page, cancel that transition, reopen it, and navigate away after a load error. Keep the saved game outside the deferred component. Test a session interrupted by a deployment. Inspect input latency and the main thread on target phones before asserting a speedup.
+
+## Separate catch-up, review and resumption
+
+A paused army can be one second from attacking. A ledger can be accurate even when live time has already undermined the return choice. Mark these instants separately.
+
+1. Hide the game at the edge of a regional turn. Apply a known real absence and compare credited production against the selected order. Try a short absence as well as a capped one.
+2. While the report is visible, rotate the screen and read for a full turn. Advance the test clock in small steps and also in one jump. Check the visible timer, saved turn and resources. A wall clock jump could otherwise masquerade as another absence.
+3. Try Escape, then stop the campaign from the report. Verify the policy and the fate of the threatened relay. Replay the other branch. A regional Hold must leave the economic order intact. Keep the two uses of French “Veille” qualified by scope.
+4. During ordinary play, try the same cancellation in Touraine. Then preview a competing policy, change its target and cancel. Check the prior policy's actual saved target and reserve as well as its name.
+
+The controller owns whether to send a live tick. Rust owns every economic and military result. A modal alone cannot enforce the timing contract.

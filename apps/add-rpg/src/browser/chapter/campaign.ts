@@ -12,7 +12,11 @@ export function useCampaign() {
   const [returnTime, setReturnTime] = createSignal(0)
   let last = Date.now()
   let lastSave = 0
+  // The worker serializes its commands. Keep a slot for each outstanding
+  // export so an older autosave cannot acknowledge a recovery checkpoint.
+  const exports: (((ok: boolean) => void) | undefined)[] = []
   let nextReport = false
+  let awaitingReport = false
   let ready = false
   let visible = !document.hidden
   let active = true
@@ -45,8 +49,8 @@ export function useCampaign() {
         ready = true
         const elapsed = (Date.now() - last) / 1000
         last = Date.now()
-        if (elapsed > 1) {
-          catchUp(elapsed)
+        if (elapsed > 1 || (elapsed > 0 && s.chapter.region.policy === "march")) {
+          catchUp(elapsed, s.chapter.region.policy === "march")
           return
         }
         save()
@@ -54,32 +58,52 @@ export function useCampaign() {
       update(s)
       if (nextReport) {
         nextReport = false
+        awaitingReport = false
         showReport(true)
       }
     },
     onSave(payload) {
       if (!active) return
+      const finish = exports.shift()
       try {
         localStorage.setItem(SLOT, JSON.stringify({ at: Date.now(), payload }))
         markSaved(true)
+        finish?.(true)
       } catch (reason) {
+        markSaved(false)
+        finish?.(false)
         fail(String(reason))
       }
     },
     onTrace(entry) {
-      if (entry.dir === "event" && entry.request === "offlineCatchup" && returnTime() > 15) nextReport = true
+      if (entry.dir === "event" && entry.request === "offlineCatchup" && awaitingReport) nextReport = true
     },
     onError(message) {
       active = false
       fail(message)
     },
   })
-  function save() {
-    if (!active || !ready) return
+  function save(finish?: (ok: boolean) => void) {
+    if (!active || !ready) return finish?.(false)
+    exports.push(finish)
     lastSave = Date.now()
     client.exportSave()
   }
-  function catchUp(elapsed: number) {
+  function checkpoint() {
+    return new Promise<boolean>((resolve) => {
+      const timeout = setTimeout(() => resolve(false), 5000)
+      save((ok) => {
+        clearTimeout(timeout)
+        resolve(ok)
+      })
+    })
+  }
+  function catchUp(elapsed: number, restoringMarch = false) {
+    // A turn may be a fraction of a second from a breach. Reserve the
+    // decision window before the worker replies, including a short absence
+    // with an active March. The offline simulation still owns the result.
+    awaitingReport =
+      restoringMarch || elapsed > 15 || report() || snapshot()?.chapter?.region.policy === "march"
     setReturnTime(elapsed)
     client.runOfflineCatchup(elapsed)
     save()
@@ -102,10 +126,16 @@ export function useCampaign() {
     client.chapterAction(action)
     save()
   }
+  function dismiss() {
+    // Don't convert time spent reading the report into an immediate tick.
+    last = Date.now()
+    showReport(false)
+    save()
+  }
   client.init()
   document.addEventListener("visibilitychange", visibility)
   const timer = window.setInterval(() => {
-    if (!ready || !active || !visible) return
+    if (!ready || !active || !visible || awaitingReport || report()) return
     const now = Date.now()
     const elapsed = (now - last) / 1000
     last = now
@@ -124,5 +154,5 @@ export function useCampaign() {
     client.dispose()
     location.reload()
   }
-  return { snapshot, saved, choose, replace, report, returnTime, dismiss: () => showReport(false), error }
+  return { snapshot, saved, choose, checkpoint, replace, report, returnTime, dismiss, error }
 }

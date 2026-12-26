@@ -682,3 +682,20 @@
     transition: none;
   }
 }
+.depths-worn,
+.depths-equip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--frost);
+}
+.depths-equip {
+  min-height: 44px;
+  padding: 7px 12px;
+  background: #11292bed;
+  border: 1px solid var(--frost);
+}
+.depths-equip:hover {
+  color: var(--gold);
+}

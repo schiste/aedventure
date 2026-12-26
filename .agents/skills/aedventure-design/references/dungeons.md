@@ -208,3 +208,68 @@ clears with entrants to that floor as denominator. Record banked and
 unbanked rewards separately. Watch for a policy that maximizes distance
 yet takes nothing home. See the [chapter experiments](../../../../docs/chapter-depths.md)
 for the current corpus and mobile checks.
+
+## Integrated audit 1 · Earn, keep, equip
+
+A seeded rank-three item skips the hardest question. Can a player see its
+source, acquire it, and tell whether it is active? Follow the first bank
+through two more authored routes using real commands. Check unowned and
+mid-run equip denial, a cap, reload and retuning. Measure the number of
+returns and automatic turns. Distinguish one-time automatic first equip
+from later awards that preserve the selected item. Read the next stat
+before committing and verify it after departure.
+
+The measured sequence required three returns and 88 actions for the
+mallet, six and 166 for the mantle, nine and 294 for the flask. This is
+one fixed progression. A deeper bank can shorten the sequence.
+Carry the earned inventory into matched seeds, then ask what the extra
+tonic actually protects against.
+
+## Integrated audit 2 · Follow a real tap
+
+An alternate route in the abstract graph can still be ignored by the
+destination picker. Run the same 1,000 routes fully surveyed. Count
+single-use threats and caches on both legs with the actual path chooser.
+Compare manual target selection with blind automation separately from
+combat style. Block unknown cells, test a direct click on danger and
+verify the movement still pauses for events. Cap the detour and prevent
+substitution of a new fight. Full visibility used to produce 1,000 snare
+tiles and 336 caches. The revised picker produces 110 and 1,398. Some
+bypasses require a new fight. Never promise universal safety.
+
+Carry the remaining unavoidable hits forward. Does a lethal turn use
+available recovery, and can manual control intervene before commitment?
+
+## Integrated audit 3 · Replan after every commitment
+
+Replay a tap sequence against the solver's prediction. A destination
+walk stops at an encounter, so a player can choose again after each event.
+In the paid reveal test the static itinerary counted 1,398 caches. Tapping
+the objective again at each stop found 1,399. Keep both probes and label
+which is a path forecast and which advances the actual run. Test explicit
+selection of a snare separately from automatic detouring.
+
+Audit the remaining losses as a sequence of resource decisions.
+
+1. Choose a threshold boundary. At 12 of 34 HP the one-third rule waits.
+   Against a 12-point reply a nonlethal burst permits a fatal counter.
+   Test that a held tonic is consumed and the Hero retains the turn.
+2. Repeat that exact state with a finishing blow, one armour or a valid
+   parry. All three should survive without the emergency tonic. Keep the
+   low-health routine and the lethal-hit check matched in **both** combat
+   policies. Confirm that only Auto acts without a manual button press.
+3. Count deaths with unused healing, deaths despite spending it and
+   survival at a fixed depth. Preserve the denominator. The rank-three
+   flask used to leave tonics on 141 of 1,000 losses through six floors.
+   Emergency healing reduced that count to zero, yet none in the cohort
+   survived all six. This addresses a missed recovery opportunity. A claim
+   of six-floor viability would still be false.
+4. Replay a different relic to check that the treatment is specific. The
+   matched mantle cohort retained 526 automatic fifth clears and 919
+   scripted active fifth clears per 1,000 starts. Record unchanged results
+   as well as improvements. Measure eventual banking and a player's desire
+   to withdraw before changing any damage curve.
+
+The next audit should pair each intermediate rank with manual destinations
+and the actual cost of revealing a floor. A player might prefer their old
+equipment after a bank. Preserve that option and verify it after a reload.

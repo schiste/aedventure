@@ -77,6 +77,23 @@ export function RegionPanel(p: {
   const inlineOrder = () =>
     pane() === "orders" && !desktop() && region().founded && region().policy === "hold"
   const [plan, preview] = createSignal(region().policy)
+  // Target and reserve are live commands shared by every plan. A preview
+  // must never redirect a convoy or lift the cap on a running campaign.
+  const settingsLocked = () =>
+    region().policy === "march" || (region().policy !== "hold" && region().policy !== plan())
+  const standDown = () => {
+    p.send({ policy: "hold" })
+    preview("hold")
+  }
+  // Online production runs at full speed. Watch and Gather can move the
+  // turn boundary without advancing pressure, so recompute on every return.
+  const attackIn = () => Math.ceil((3 - region().pressure) * 60 - region().progress)
+  const absence = () =>
+    ({
+      patrol: t("Patrol", "Patrouilles"),
+      gather: t("Gather", "Collecte"),
+      watch: t("Watch", "Veille"),
+    })[c().orders]
   const [giveAway, confirmCharter] = createSignal(false)
   const site = () => region().sites[picked()]
   const place = () => REGION_PLACES[picked()]
@@ -133,10 +150,7 @@ export function RegionPanel(p: {
     if (target === null || plan() === "hold") return ""
     const stop = region().sites[target]
     if (plan() === "march" && !(stop.holder === "rebel" && stop.adjacent))
-      return t(
-        "No siege here. Your relays are still exposed.",
-        "Aucun siège ici. Tes relais restent exposés.",
-      )
+      return t("No siege here. Your relays are still exposed.", "Pas de siège ici. Relais exposés.")
     if (
       plan() === "expand" &&
       !stop.offers.some(({ command }) => "settle" in command || "fortify" in command)
@@ -218,9 +232,19 @@ export function RegionPanel(p: {
                   {t("Live", "En cours")} · {loc(REGION_POLICIES[region().policy].title)}
                 </span>
               </Show>
-              <span>
-                {t("Turn", "Tour")} {region().turn} · {Math.ceil(60 - region().progress)}s
-              </span>
+              <Show
+                when={region().policy === "march" && pane() !== "orders"}
+                fallback={
+                  <span>
+                    {t("Turn", "Tour")} {region().turn} · {Math.ceil(60 - region().progress)}s
+                  </span>
+                }
+              >
+                <button type="button" class="rg-stop rg-recall" onClick={standDown}>
+                  {t("Attack in ", "Attaque dans ")}
+                  {attackIn()} s · {t("Stop March", "Stop")}
+                </button>
+              </Show>
             </div>
           </Show>
         </div>
@@ -429,14 +453,7 @@ export function RegionPanel(p: {
                   <h2>{loc(REGION_POLICIES[region().policy].title)}</h2>
                 </div>
                 <Show when={region().policy !== "hold"}>
-                  <button
-                    type="button"
-                    class="rg-stop"
-                    onClick={() => {
-                      p.send({ policy: "hold" })
-                      preview("hold")
-                    }}
-                  >
+                  <button type="button" class="rg-stop" onClick={standDown}>
                     {t("Stand down", "Suspendre")}
                   </button>
                 </Show>
@@ -451,43 +468,60 @@ export function RegionPanel(p: {
             </div>
             <Show when={region().policy === "march" && plan() !== "march"}>
               <p class="rg-warning">
-                {t(
-                  "March is still active. Stand down to stop attacks.",
-                  "La Marche continue. Suspends-la pour arrêter les attaques.",
-                )}
+                {t("March is live. Attack in ", "Marche active. Attaque dans ")}
+                {attackIn()} s.{" "}
+                {t("Stand down to stop attacks.", "Suspends la Marche pour arrêter les attaques.")}
               </p>
             </Show>
             <p>
               {plan() === "march" && region().target !== null
                 ? t(
                     "Siege costs 4 packs. A fixed target stops patrols.",
-                    "Siège · 4 colis. Une cible fixe bloque les patrouilles.",
+                    "Cible fixe · siège à 4 colis, sans ronde.",
                   )
                 : loc(REGION_POLICIES[plan()].detail)}
             </p>
+            <Show when={plan() === "hold" && region().pressure > 0}>
+              <small class="rg-hint">
+                {t("Pressure stays at ", "Pression maintenue à ")}
+                {region().pressure}/3. {t("March resumes from here.", "La Marche reprendra ici.")}
+              </small>
+            </Show>
+            <Show when={plan() === "trade" || plan() === "expand"}>
+              <small class="rg-hint" data-away={c().orders}>
+                {absence()} ·{" "}
+                {c().orders === "watch"
+                  ? t("Paused while away. Resumes on return.", "En pause hors ligne. Reprise au retour.")
+                  : t("Spends above reserve while away.", "Dépenses hors ligne au-delà de la réserve.")}
+              </small>
+            </Show>
             <Show when={plan() === "march"}>
-              <p class="rg-warning">
+              <p class="rg-warning" data-away={c().orders}>
+                <b>
+                  {t("Online attack in ", "En ligne, attaque dans ")}
+                  {attackIn()} s · {region().pressure}/3.
+                </b>{" "}
                 {t(
-                  "Every third turn your weakest relay loses a wall or rebels if undefended, even at zero packs.",
-                  "Tous les trois tours, le relais le plus faible perd un mur ou se révolte sans mur, même à zéro colis.",
+                  "Every 3 turns the weakest relay loses a wall or rebels if unguarded, even at 0 packs.",
+                  "Tous les 3 tours, le relais le plus faible perd un mur ou se révolte sans mur, même à 0 colis.",
                 )}{" "}
-                <b>{region().pressure}/3</b>{" "}
+                {absence()} ·{" "}
                 {c().orders === "patrol"
-                  ? t(
-                      "Patrol keeps attacks active offline.",
-                      "En Patrouille, les attaques continuent hors ligne.",
-                    )
-                  : t("Offline attacks require Patrol.", "Hors ligne, il faut la Patrouille.")}
+                  ? t("War continues offline.", "Guerre maintenue hors ligne.")
+                  : t("War pauses offline and resumes on return.", "Trêve hors ligne, reprise au retour.")}
               </p>
             </Show>
             <Show when={plan() === "march" && region().founded}>
               <label class="rg-budget">
                 <span>
                   {t("Offline attack limit", "Limite par absence")}
-                  <small>{t("Walls or relays at risk", "Murs ou relais menacés")}</small>
+                  <Show when={region().budget > 0}>
+                    <small>{t("Then stand down", "Puis arrêt de la Marche")}</small>
+                  </Show>
                 </span>
                 <select
                   aria-label={t("Offline attack limit", "Limite d’attaques hors ligne")}
+                  disabled={settingsLocked()}
                   value={region().budget}
                   onChange={(e) => p.send({ budget: Number(e.currentTarget.value) })}
                 >
@@ -514,6 +548,7 @@ export function RegionPanel(p: {
                   <label>
                     {t("Live target", "Cible active")}
                     <select
+                      disabled={settingsLocked()}
                       value={region().target ?? ""}
                       onChange={(e) =>
                         p.send({
@@ -530,6 +565,7 @@ export function RegionPanel(p: {
                   <label>
                     {t("Reserve", "Réserve")}
                     <select
+                      disabled={settingsLocked()}
                       value={region().reserve}
                       onChange={(e) => p.send({ reserve: Number(e.currentTarget.value) })}
                     >
@@ -539,6 +575,14 @@ export function RegionPanel(p: {
                     </select>
                   </label>
                 </div>
+                <Show when={settingsLocked()}>
+                  <small class="rg-hint rg-locked">
+                    {t(
+                      "Stand down before changing these settings.",
+                      "Suspends les ordres avant de modifier ces réglages.",
+                    )}
+                  </small>
+                </Show>
                 <Show when={unsuitableTarget()}>{(issue) => <small class="rg-hint">{issue()}</small>}</Show>
               </Show>
               <Show when={!c().automation}>
@@ -572,8 +616,8 @@ export function RegionPanel(p: {
               <p>{rest()}</p>
               <p>
                 {t(
-                  "A target restricts spending to that site. The reserve protects packs from automatic purchases. Neither prevents an attack.",
-                  "Une cible limite les achats à ce lieu. La réserve protège les colis des achats automatiques. Ni l’une ni l’autre ne bloque les attaques.",
+                  "Only Patrol allows March to attack offline. The limit resets per absence. Online attacks have no cap and can resume immediately on return. A target restricts spending. The reserve protects packs from automatic purchases. Neither prevents an attack.",
+                  "Seules les Patrouilles autorisent la Marche hors ligne. La limite vaut pour une absence. En ligne, les attaques sont illimitées et peuvent reprendre dès ton retour. La cible limite les achats. La réserve protège les colis des achats automatiques. Ni l’une ni l’autre ne bloque les attaques.",
                 )}
               </p>
             </details>

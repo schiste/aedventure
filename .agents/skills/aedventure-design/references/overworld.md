@@ -84,3 +84,23 @@ In round three a fixed assertion for Saint-Roch failed. On a new map the suggest
 2. Inspecting the waypoint neither spends resources nor retargets a standing order. A confirmed survey spends exactly the quoted amount once. Confirm each step separately and check the new frontier.
 3. After the last survey, evaluate connected supply again. A charted path may still require a chain of relays. Fork a save and sever one link. Verify the proposed recovery against live offers and make sure no route is invented when all offers disappear.
 4. Repeat the longest French warning on a 320 × 568 phone. A pass at 375 × 667 missed wrapping that pushed the commitment out of view. If the warning needs to scroll at a larger text size, keep it before the action in reading order. Never let a fixed button cover it.
+
+## Integrated audit 1 · Revoke authority between two views
+
+After any cutoff, list every offer before and after the next full sync. The first automatic stand-down revoked March but the regional projection still listed Strike until the outer chapter sync. At 179 and 180 production seconds, inspect the weakest relay, remaining resistance, offers, and the ledger. Repeat with a serialized March whose flywheel or memory requirement is absent. This second case tests compatibility with inconsistent saves. It does not imply a normal player can lose a flywheel. Restore the requirement, wait another turn, and require a fresh commitment for war. Test a peaceful envoy from the same state.
+
+Now check the converse. Watch and Gather are temporary absence restrictions. They should leave consent and pressure intact, including a risky return. Ask which other decisions share the running policy's target, reserve and cap. Can previewing an alternative change any of those before confirmation?
+
+## Integrated audit 2 · Treat a preview as a possible command
+
+With Trade running at Bresme, open March, choose Luynes and set the reserve to zero. On the original screen the active policy still said Trade, yet the saved convoy had silently changed destination and lost protection. Compare a tuple of policy, target, reserve and cap across preview, back, reload and a paid turn. Require an unchanged tuple during inspection. Read each control as a command and distinguish a setting saved under Hold from editing a live convoy. If controls are locked, show where to unlock them and test that route. Repeat with March running. Selecting Unlimited must never silently widen a live campaign through an unrelated preview.
+
+A locked limit bounds the number of offline attacks but says nothing about first exposure. If Gather pauses fighting yet the regional turn advances, how long after reopening could the next attack land? Test one second before the hit with and without standing down.
+
+## Integrated audit 3 · Follow the first second back
+
+Set pressure to 2/3 with two active turns. Give Watch or Gather 59 credited production seconds. In the next active second March loses a rank-one relay while Hold keeps it. Pressure stays at 2/3 on Hold. Converting production time to wall time requires the current rate and cap. A policy that freezes attacks can still advance the turn clock. An offline cap can leave online attacks unlimited.
+
+Check the forecast at the actual commitment, when standing down and after a return. Inspect the active choice, cap and localized countdown even when the map target cannot be besieged. Confirm an immediate stop is available from the map, the order panel and the return report. Exercise the report for at least one full regional turn with clock increments shorter than the idle threshold. Compare the countdown displayed behind the dialog and the persisted turn. Test both a protective exit and an explicit continuation. The next Patrol absence must still honor its cap, allow a rebellion and leave diplomacy usable.
+
+Stretch the check to a boundary the replay does not settle. Does a short absence with an active campaign always recover its report, particularly after a reload or a second interruption? Observe the first action after a real interruption. Preserve the difference between signed consent to risk, a temporary truce, and losing command authority.

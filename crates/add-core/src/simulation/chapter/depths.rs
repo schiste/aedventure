@@ -311,28 +311,40 @@ impl Run {
         self.board[next] = Tile::Floor;
     }
 
+    // Intent previews and resolution share the same damage and block values.
+    fn technique(&self, action: Command) -> Option<(u32, u32, u8, Note)> {
+        match action {
+            Command::Strike => Some((self.attack, 0, (self.focus + 1).min(3), Note::Strike)),
+            Command::Guard if self.focus < 3 => Some((1, 8, (self.focus + 2).min(3), Note::Guard)),
+            Command::Burst if self.focus == 3 => Some((3 * self.attack + 2, 0, 0, Note::Burst)),
+            _ => None,
+        }
+    }
+
+    fn protect(&self, action: Command, armor: u32) -> Command {
+        // The usual one-third policy can miss a stronger announced attack.
+        // Never waste a tonic when this action cancels the retaliation.
+        if self.tonics > 0
+            && self.hp < self.max_hp
+            && let Some(f) = &self.fight
+            && let Some((damage, shield, _, _)) = self.technique(action)
+            && f.hp > damage
+            && f.incoming.saturating_sub(armor + shield) >= self.hp
+        {
+            return Command::Heal;
+        }
+        action
+    }
+
     fn turn(&mut self, action: Command, armor: u32) -> bool {
+        let Some((damage, shield, focus, note)) = self.technique(action) else {
+            return false;
+        };
         let Some(f) = self.fight.as_mut() else {
             return false;
         };
-        let (damage, shield) = match action {
-            Command::Strike => {
-                self.focus = (self.focus + 1).min(3);
-                self.note = Note::Strike;
-                (self.attack, 0)
-            }
-            Command::Guard if self.focus < 3 => {
-                self.focus = (self.focus + 2).min(3);
-                self.note = Note::Guard;
-                (1, 8)
-            }
-            Command::Burst if self.focus == 3 => {
-                self.focus = 0;
-                self.note = Note::Burst;
-                (3 * self.attack + 2, 0)
-            }
-            _ => return false,
-        };
+        self.focus = focus;
+        self.note = note;
         self.dealt = damage.min(f.hp);
         self.taken = 0;
         f.hp -= self.dealt;
@@ -405,7 +417,7 @@ impl Run {
             } else {
                 Command::Strike
             };
-            self.turn(action, armor);
+            self.step(self.protect(action, armor), armor);
         } else {
             let target = if self.fork { Tile::Gate } else { Tile::Fork };
             let next = self

@@ -1,5 +1,7 @@
 # Chapter I design playtests
 
+These measurements describe release 523cdcb and its predecessors. See the [subsequent combined audits](design-audits.md) for updated layouts, dungeon results and return behavior.
+
 ## ADD brief
 
 **Player outcome.** On a phone, find a meaningful action before scrolling, understand the idle alternative, read the terrain and cost of a commitment, and return to the same hero after an absence. Make late strategy easy to find without presenting every system at arrival.
@@ -61,7 +63,7 @@ cargo test -p add-core --lib previews_cover
 npm run verify
 ```
 
-[Game design](../.agents/skills/aedventure-game-design/SKILL.md) and [level design](../.agents/skills/aedventure-level-design/SKILL.md) contain the revised procedure, including cases the first two passes missed. Next observe first-time and returning players without coaching. Ask them to predict an offline outcome, find the safe alternate path and recover from a failed trip. Check one-handed play, VoiceOver, 200% zoom, phone rotation and real overnight returns. Use those observations to judge which actions still feel buried.
+The [combined design skill](../.agents/skills/aedventure-design/SKILL.md) contains the revised procedure, including cases the first two passes missed. Next observe first-time and returning players without coaching. Ask them to predict an offline outcome, find the safe alternate path and recover from a failed trip. Check one-handed play, VoiceOver, 200% zoom, phone rotation and real overnight returns. Use those observations to judge which actions still feel buried.
 
 ## Release evidence
 

@@ -108,7 +108,7 @@ post-council checkpoint in the actual ADD worker. Recheck in French, at
 
 ## Three phone trials
 
-We used the [settlement playtest reference](../.agents/skills/aedventure-game-design/references/settlements.md)
+We used the [settlement playtest reference](../.agents/skills/aedventure-design/references/settlements.md)
 to choose a decision, test it, and record a missed case after each change.
 These are layout and interaction measurements from local headless Chromium.
 No human participants or telemetry were involved.
@@ -191,3 +191,51 @@ to see its current status, then expand Recipe & tools for placement bonuses,
 pause, movement and dismantling. The star on an open lot marks a covered
 partner for the selected plan. In Families a star identifies a favourite
 occupation. The alternative-site and Research links only open a preview.
+
+## Integrated review of one return to the Yard
+
+**Brief.** Predict which neighbour helps, what a vote changes and how to
+withdraw a proposed move. No new mechanics, commands or save fields. Follow
+the [settlement checks](../.agents/skills/aedventure-design/references/settlements.md)
+with the field and overworld guides. Use the same post-Stay save, seed
+11945896648742, Gather, two residents and no votes. Run Chromium with French
+touch input at 320 × 640 CSS pixels, reduced motion and muted sound. Advance
+one hour through the normal away report after the two construction tests.
+The browser reads current state for previews. Rust applies the action using
+state at receipt, so recheck quotes around a shift or a Bubble change.
+
+1. Choose A1, follow the suggested A3 forge, invite Rivet and staff the job.
+   A bare B3 became a labelled B3 Recyclerie on the plan and in Recipe &
+   tools. The painting identifies that same B3. Help showed a generic extra
+   batch before. Now it promises three gears for two scrap and the saved bins
+   moved 2 → 5 and 14 → 12 at shift zero. Build and Help still ended at 569
+   and 572 px. A second B1 dormitory showed B2 Potager, one extra bed and
+   three beds in operation. Can players distinguish a base bonus from a
+   clipped yield when stores are nearly full?
+2. Check that same promise after returning at shift 97. The first petition
+   offered 12 food and 15 trust while at 240 and 100. Its preview now shows
+   full food and 100% → 100%. The vote left both unchanged. Cancel a
+   rebellion and then deliberately confirm it. The preview showed 100% →
+   85%, and trust reached 85. The regional result named Bresme as rebel in
+   agreement with the saved map. Current holdings are separate from vote
+   history. A full-page screenshot caught a hidden problem with the armed
+   confirmation. The browser had scrolled and reported a false fit. Removing
+   the redundant heading put its lower edge at 624 px with zero scroll.
+   How will a player interpret a split when every site is taken?
+3. Try exchanging A3 and B1. Previously a target tap committed instantly
+   and Escape during selection closed the village. The preview now lists
+   all four lost bonuses by original lot, including B2 and B3. Escape
+   leaves all 12 lots visible and Rivet in post 2. The confirmation now
+   ends at 549 px. Confirming and reversing
+   produced posts 2 → 4 → 2. Escape also cancelled an armed revolt. With
+   nothing pending it left the Yard. Returning showed no horizontal overflow
+   and all 25 visible-layout controls measured at least 44 × 44 px. Can a
+   player explain a forced pause when a swap sends a second workshop
+   outside the Bubble?
+
+The expanded `scripts/chapter-town-smoke.cjs` replays from a fresh start in
+English on desktop and switches to French at 350 and 320 px. The 320 px
+trace used the same saved starting state across successive private Vite
+builds. These are reachability and state checks. Human comprehension,
+screen reader behavior, physical phones, mid-move exposure and a completely
+occupied region still need separate testing.

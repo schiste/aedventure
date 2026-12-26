@@ -285,7 +285,20 @@ pub fn fork(c: &mut Chapter, ally: bool) {
     }
 }
 
+fn authorized(c: &Chapter, policy: Policy) -> bool {
+    policy == Policy::Hold
+        || (c.region.founded
+            && c.decision.is_some()
+            && c.automation
+            && (policy != Policy::March || c.memory > 0))
+}
+
 pub fn sync(c: &mut Chapter) {
+    // Restore only orders the player could issue now. Losing a requirement
+    // revokes command, whereas Watch and Gather merely pause offline attacks.
+    if !authorized(c, c.region.policy) {
+        c.region.policy = Policy::Hold;
+    }
     c.region.project();
     if let Some(decision) = c.decision.filter(|_| !c.region.founded) {
         c.region.founded = true;
@@ -372,14 +385,16 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
 
 pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
     sync(c);
+    if let Command::Policy(p) = command {
+        if !authorized(c, p) {
+            return false;
+        }
+        c.region.policy = p;
+        c.region.project();
+        return true;
+    }
     let r = &mut c.region;
     match command {
-        Command::Policy(p)
-            if p == Policy::Hold
-                || (r.founded && c.automation && (p != Policy::March || c.memory > 0)) =>
-        {
-            r.policy = p
-        }
         Command::Target(t) if r.founded && t.is_none_or(|i| (1..N as u8).contains(&i)) => {
             r.target = t
         }
@@ -464,6 +479,7 @@ fn advance(s: &mut GameState, c: &mut Chapter, offline: bool) {
             if c.region.budget > 0 && c.ledger.strikes >= c.region.budget {
                 c.ledger.stood_down = true;
                 c.region.policy = Policy::Hold;
+                c.region.project();
                 return;
             }
         }
@@ -506,7 +522,7 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, seconds: f64, offline: bool) {
     if !seconds.is_finite() || seconds <= 0. {
         return;
     }
-    if !c.region.founded {
+    if !c.region.founded || !authorized(c, c.region.policy) {
         sync(c)
     }
     if !c.region.founded {
@@ -626,6 +642,72 @@ mod tests {
         assert!(apply(&mut s, &mut c, Strike(1)));
         assert!(apply(&mut s, &mut c, Strike(1)));
         assert_eq!((c.region.holdings(), c.memory), (1, 5));
+    }
+
+    #[test]
+    fn lost_authority_stands_down_before_manual_or_automatic_siege() {
+        for missing_memory in [false, true] {
+            let (mut s, mut c) = world(Action::Seize);
+            assert!(apply(&mut s, &mut c, Command::Policy(Policy::March)));
+            c.orders = Orders::Patrol;
+            c.region.pressure = 2;
+            if missing_memory {
+                c.memory = 0;
+            } else {
+                c.automation = false;
+            }
+            // An old save must not confer continuing command authority.
+            c.region = serde_json::from_str(&serde_json::to_string(&c.region).unwrap()).unwrap();
+            let mut away = c.clone();
+            assert!(!apply(&mut s, &mut c, Strike(1)));
+            assert_eq!(c.region.policy, Policy::Hold);
+            assert_eq!((c.town.supplies, c.region.sites[1].rank), (4, 2));
+            tick(&mut s, &mut away, 60., true);
+            away.memory = 1;
+            away.automation = true;
+            tick(&mut s, &mut away, 60., true);
+            assert_eq!(away.region.policy, Policy::Hold);
+            assert_eq!((away.ledger.strikes, away.region.pressure), (0, 2));
+            assert!(apply(&mut s, &mut away, Envoy(1)));
+        }
+    }
+
+    #[test]
+    fn automatic_stand_down_revokes_strike_quotes_immediately() {
+        let (mut s, mut c) = world(Action::Stay);
+        c.orders = Orders::Patrol;
+        for cmd in [Survey(1), Settle(1), Command::Policy(Policy::March)] {
+            assert!(apply(&mut s, &mut c, cmd));
+        }
+        tick(&mut s, &mut c, 179., true);
+        assert_eq!((c.region.pressure, c.region.holdings()), (2, 1));
+        tick(&mut s, &mut c, 1., true);
+        assert_eq!(c.region.policy, Policy::Hold);
+        let mut offers = c.region.sites[1].offers.iter().map(|o| o.command);
+        assert_eq!(offers.next(), Some(Envoy(1)));
+        assert_eq!(offers.next(), None);
+    }
+
+    #[test]
+    fn temporary_absence_pauses_pressure_but_hold_prevents_the_return_hit() {
+        for orders in [Orders::Watch, Orders::Gather] {
+            let (mut s, mut c) = world(Action::Stay);
+            c.orders = orders;
+            for cmd in [Survey(1), Settle(1), Command::Policy(Policy::March)] {
+                assert!(apply(&mut s, &mut c, cmd));
+            }
+            tick(&mut s, &mut c, 120., false);
+            tick(&mut s, &mut c, 59., true);
+            assert_eq!((c.region.pressure, c.region.holdings()), (2, 1));
+            assert_eq!(c.region.until_turn(), 1.);
+            let mut safer = c.clone();
+            assert!(apply(&mut s, &mut safer, Command::Policy(Policy::Hold)));
+            tick(&mut s, &mut safer, 1., false);
+            tick(&mut s, &mut c, 1., false);
+            assert_eq!((safer.region.pressure, safer.region.holdings()), (2, 1));
+            assert_eq!((c.region.pressure, c.region.holdings()), (0, 0));
+            assert_eq!(c.ledger.strikes, 0); // Online losses don't consume an offline cap.
+        }
     }
 
     #[test]

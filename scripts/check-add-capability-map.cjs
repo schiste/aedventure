@@ -38,6 +38,24 @@ const taskBrief = read("docs/templates/add-task-brief.md")
 const parityAudit = read("docs/add-systems-parity-audit.md")
 const packageJson = JSON.parse(read("package.json"))
 
+// Moving a guide must not leave the design workflow pointing at a stale
+// path or a smoke command that no longer exists.
+const skill = ".agents/skills/aedventure-design"
+const entry = read(skill + "/SKILL.md")
+requireText(capabilityMap, skill + "/SKILL.md", "ADD design routing")
+requireText(entry, "name: aedventure-design", "Design skill")
+const guides = fs.readdirSync(path.join(ROOT, skill, "references")).filter((file) => file.endsWith(".md"))
+for (const file of guides) requireText(entry, "(references/" + file + ")", "Design guide index")
+for (const doc of ["SKILL.md", ...guides.map((file) => "references/" + file)]) {
+  const contents = read(path.join(skill, doc))
+  for (const [, href] of contents.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
+    if (!/^https?:/.test(href)) read(path.join(skill, path.dirname(doc), href))
+  }
+  for (const [, command] of contents.matchAll(/npm run ([\w:-]+)/g)) {
+    if (!Object.hasOwn(packageJson.scripts, command)) throw new Error(doc + " references missing " + command)
+  }
+}
+
 for (const fragment of [
   "live ADD idle/RPG game",
   "apps/add-rpg/",

@@ -77,12 +77,16 @@ const duration = (s: number) =>
       ? Math.floor(s / 60) + "m " + Math.floor(s % 60) + "s"
       : Math.floor(s) + "s"
 
-function Prompt(props: { close: () => void; children: JSX.Element }) {
+function Prompt(props: { close: () => void; explicit?: boolean; children: JSX.Element }) {
   let dialog!: HTMLDialogElement
   onMount(() => dialog.showModal())
   onCleanup(() => dialog.close())
   return (
-    <dialog class="report" ref={dialog} onCancel={props.close}>
+    <dialog
+      class="report"
+      ref={dialog}
+      onCancel={(event) => (props.explicit ? event.preventDefault() : props.close())}
+    >
       {props.children}
     </dialog>
   )
@@ -105,11 +109,17 @@ function Chapter() {
   const [confirm, arm] = createSignal(false)
   const [pulse, beat] = createSignal(false)
   const [menu, showMenu] = createSignal(false)
-  const compact = window.matchMedia("(max-width: 760px)")
+  const compact = window.matchMedia("(max-width: 760px), (max-width: 1024px) and (max-height: 520px)")
   const closeMenu = () => showMenu(false)
   onMount(() => compact.addEventListener("change", closeMenu))
   onCleanup(() => compact.removeEventListener("change", closeMenu))
-  const [place, setPlace] = createSignal<Destination>()
+  // Consume the one-shot destination even if a second download fails.
+  const reopen = history.state?.chapterDestination
+  if (reopen) {
+    const { chapterDestination, ...rest } = history.state
+    history.replaceState(rest, "")
+  }
+  const [place, setPlace] = createSignal<Destination | undefined>(destinations.find((id) => id === reopen))
   const [step, pulseStep] = createSignal(-1)
   const music = score(() => ({ game: game(), panel: place() ?? panel() }), pulseStep)
   const enter = (to?: Destination) => {
@@ -151,6 +161,66 @@ function Chapter() {
     region: text("Roads and diplomacy", "Routes et diplomatie"),
     reels: text("Recordings and saves", "Enregistrements et sauvegardes"),
   })
+  // Browsers and Solid can cache a failed dynamic import for this
+  // document. Reopening its menu cannot reliably retry the same URL.
+  // The bundler can mark a failed stylesheet as seen. A second import
+  // would then render an unstyled area. Offer recovery until a fresh load.
+  const failedAreas = new Set<Destination>()
+  const Recovery = () => {
+    failedAreas.add(place()!)
+    const [busy, checking] = createSignal(false)
+    const [message, status] = createSignal("")
+    let controller: AbortController | undefined
+    onCleanup(() => controller?.abort())
+    const retry = async () => {
+      if (busy() || campaign.report()) return
+      checking(true)
+      status("")
+      const attempt = new AbortController()
+      controller = attempt
+      const timeout = setTimeout(() => attempt.abort(), 8000)
+      try {
+        const response = await fetch(location.href, { cache: "no-store", signal: attempt.signal })
+        if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) throw Error()
+        clearTimeout(timeout)
+        if (!(await campaign.checkpoint())) {
+          status(
+            text("Could not save. Stay here and check storage.", "Échec de sauvegarde. Vérifie le stockage."),
+          )
+          return
+        }
+        if (attempt.signal.aborted || campaign.report() || document.hidden) return
+        history.replaceState({ ...history.state, chapterDestination: place() }, "")
+        location.reload()
+      } catch {
+        status(text("Check your connection and try again.", "Vérifie ta connexion et réessaie."))
+      } finally {
+        clearTimeout(timeout)
+        checking(false)
+      }
+    }
+    return (
+      <div class="area-recovery">
+        <h2>{names()[place()!]}</h2>
+        <p>
+          {text(
+            "This area couldn’t open. You can keep playing in the Studio.",
+            "Zone inaccessible. Tu peux continuer à jouer au Studio.",
+          )}
+        </p>
+        <button class="action gold" disabled={busy()} data-retry="area" onClick={retry}>
+          {busy()
+            ? text("Checking…", "Vérification…")
+            : text("Save and reload this area", "Sauvegarder et recharger cette zone")}
+        </button>
+        <p role="status">{message()}</p>
+        <button class="plain" data-retry="leave" onClick={() => enter()}>
+          <Icon name="back" size={16} />
+          {text("Back to the Studio", "Retour au Studio")}
+        </button>
+      </div>
+    )
+  }
   const Doors = (props: { detailed?: boolean }) => (
     <div class="doors">
       {destinations.map((id) => (
@@ -402,6 +472,7 @@ function Chapter() {
     </>
   )
 
+  const marching = () => c().region.policy === "march"
   const Orders = () => {
     const policies = ["watch", "gather", "patrol"] as const
     const terms = () => ({
@@ -424,10 +495,22 @@ function Chapter() {
         <h2>{text("While you’re away", "En ton absence")}</h2>
         <p>
           {text(
-            "Your fights and story choices wait for you.",
-            "Les combats et les choix du récit t’attendent.",
+            "Your Hero’s fights and story choices wait for you.",
+            "Les combats du héros et les choix du récit t’attendent.",
           )}
         </p>
+        <Show when={marching()}>
+          <p class="warn">
+            {text(
+              "March is active in Touraine. Watch and Gather pause attacks only while away. Patrol allows offline attacks. Choose Hold in Touraine to stop them.",
+              "Marche active en Touraine. Les ordres Veille et Collecte suspendent les attaques en ton absence. Patrouilles les autorise. Choisis Veille en Touraine pour les arrêter.",
+            )}
+          </p>
+          <button class="plain" data-review="march" onClick={() => enter("region")}>
+            {text("Review Touraine orders", "Vérifier les ordres en Touraine")}{" "}
+            <Icon name="arrow" size={16} />
+          </button>
+        </Show>
         <div class="policies">
           {policies.map((id) => (
             <Show when={c().orders === id || offer(id)}>
@@ -829,7 +912,7 @@ function Chapter() {
             </div>
           </Prompt>
         </Show>
-        <Show when={place()}>
+        <Show when={place()} keyed>
           <div class="passage">
             <button
               class="leave"
@@ -852,42 +935,35 @@ function Chapter() {
             </button>
           </div>
           <section class="expanse">
-            <ErrorBoundary
-              fallback={
-                <p class="note">
-                  {text(
-                    "This area failed to load. Reconnect and reload, or return to the Studio.",
-                    "Cette zone n’a pas pu se charger. Reconnecte-toi et recharge, ou retourne au Studio.",
-                  )}
-                </p>
-              }
-            >
-              <Suspense
-                fallback={
-                  <p class="note" role="status">
-                    {text("Opening", "Ouverture")} · {names()[place()!]}
-                  </p>
-                }
-              >
-                <Show when={place() === "town"}>
-                  <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
-                </Show>
-                <Show when={place() === "region"}>
-                  <RegionPanel game={game()} fr={fr()} send={(region) => send({ region })} />
-                </Show>
-                <Show when={place() === "depths"}>
-                  <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
-                </Show>
-                <Show when={place() === "reels"}>
-                  <ReelsPanel
-                    replace={campaign.replace}
-                    game={game()}
-                    fr={fr()}
-                    send={(reel, side) => send({ record: { reel, side } })}
-                  />
-                </Show>
-              </Suspense>
-            </ErrorBoundary>
+            <Show when={!failedAreas.has(place()!)} fallback={<Recovery />}>
+              <ErrorBoundary fallback={() => <Recovery />}>
+                <Suspense
+                  fallback={
+                    <p class="note" role="status">
+                      {text("Opening", "Ouverture")} · {names()[place()!]}
+                    </p>
+                  }
+                >
+                  <Show when={place() === "town"}>
+                    <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
+                  </Show>
+                  <Show when={place() === "region"}>
+                    <RegionPanel game={game()} fr={fr()} send={(region) => send({ region })} />
+                  </Show>
+                  <Show when={place() === "depths"}>
+                    <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
+                  </Show>
+                  <Show when={place() === "reels"}>
+                    <ReelsPanel
+                      replace={campaign.replace}
+                      game={game()}
+                      fr={fr()}
+                      send={(reel, side) => send({ record: { reel, side } })}
+                    />
+                  </Show>
+                </Suspense>
+              </ErrorBoundary>
+            </Show>
           </section>
         </Show>
         <Show when={confirm()}>
@@ -908,7 +984,7 @@ function Chapter() {
           </Prompt>
         </Show>
         <Show when={campaign.report()}>
-          <Prompt close={campaign.dismiss}>
+          <Prompt close={campaign.dismiss} explicit={marching()}>
             <div class="eyebrow">
               {label(c().orders)} · {duration(campaign.returnTime())}
             </div>
@@ -916,8 +992,8 @@ function Chapter() {
             <p>
               {duration(c().lastOffline)}{" "}
               {text(
-                "of production credited. Combat and decisions waited for you.",
-                "de production créditées. Les combats et les décisions ont attendu ton retour.",
+                "of production credited. The game is paused while you read.",
+                "de production créditées. Le jeu est en pause pendant ta lecture.",
               )}
             </p>
             <div class="tally">
@@ -962,8 +1038,31 @@ function Chapter() {
                 )}
               </p>
             </Show>
-            <button autofocus class="action gold" onClick={campaign.dismiss}>
-              {text("Continue", "Continuer")}
+            <Show when={marching()}>
+              <p class="warn" data-return="warning">
+                {text(
+                  "March is still active. The next attack could cost a relay as soon as play resumes. Hold stops March and keeps your offline plan.",
+                  "Marche reste active. Dès la reprise, une attaque peut coûter un relais. Veille arrête la Marche sans changer tes ordres hors ligne.",
+                )}
+              </p>
+              <button
+                class="action gold"
+                data-return="hold"
+                onClick={() => {
+                  send({ region: { policy: "hold" } })
+                  campaign.dismiss()
+                }}
+              >
+                {text("Hold in Touraine and continue", "Veille en Touraine et reprise")}
+              </button>
+            </Show>
+            <button
+              class="action"
+              classList={{ gold: !marching(), risky: marching() }}
+              data-return="continue"
+              onClick={campaign.dismiss}
+            >
+              {marching() ? text("Resume March", "Reprendre la Marche") : text("Continue", "Continuer")}
               <Icon name="arrow" />
             </button>
           </Prompt>

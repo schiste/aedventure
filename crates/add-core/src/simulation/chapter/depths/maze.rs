@@ -240,12 +240,34 @@ pub(super) fn layout(route: Route, seed: u32) -> (Vec<Tile>, usize) {
 /// first encounter. Delegated movement follows the fork's tone one beat at
 /// a time and still triggers traps and fights.
 pub(super) fn path(run: &Run, goal: usize) -> Option<Vec<usize>> {
-    shortest(
+    let direct = shortest(
         &run.board,
         run.position,
         goal,
         (!run.auto).then_some(&run.seen),
-    )
+    )?;
+    // A selected snare is an explicit choice. For a distant destination,
+    // use a known short bypass if it adds no new fight. No hidden knowledge.
+    if !run.auto
+        && run.board[goal] != Tile::Trap
+        && direct.iter().any(|&i| run.board[i] == Tile::Trap)
+    {
+        let safe: Vec<_> = run
+            .seen
+            .iter()
+            .enumerate()
+            .map(|(i, &seen)| {
+                seen && run.board[i] != Tile::Trap
+                    && (!matches!(run.board[i], Tile::Rat | Tile::Bat) || direct.contains(&i))
+            })
+            .collect();
+        if let Some(other) = shortest(&run.board, run.position, goal, Some(&safe))
+            .filter(|path| path.len() <= direct.len() + 8)
+        {
+            return Some(other);
+        }
+    }
+    Some(direct)
 }
 
 fn shortest(

@@ -53,8 +53,27 @@ async function main() {
     const build = async (i, kind) => {
       await lot(i).click()
       await page.locator('[data-town-plan="' + kind + '"]').click()
+      const partner = { forge: "B3 Salvage yard", loft: "B2 Roof garden", depot: "A3 Forge" }[kind]
+      if (partner) {
+        assert.equal(
+          await page.locator("[data-town-partner]").getAttribute("data-town-partner"),
+          partner.slice(0, 2),
+        )
+        assert.ok((await page.locator(".tw-detail").innerText()).includes(partner))
+      }
       await buy("build")
       await page.waitForFunction(([index, b]) => window.town().sites[index].kind === b, [i, kind])
+    }
+    const placement = () =>
+      page.evaluate(() => {
+        const t = window.town()
+        return [t.sites[2].kind, t.sites[4].kind, t.residents[2].post]
+      })
+    const previewMove = async (target) => {
+      await page.locator(".tw-manage summary").click()
+      await page.locator(".tw-manage .tw-tools button").first().click()
+      await lot(target).click()
+      await page.locator("[data-town-action=move]").waitFor()
     }
     const hire = async (count, post) => {
       await tab("people")
@@ -96,17 +115,36 @@ async function main() {
     await check("desktop")
     await build(2, "forge")
     await hire(3, 2)
+    assert.match(await page.locator(".tw-manage summary").innerText(), /B3 Salvage yard/)
+    assert.match(await page.locator("[data-town-action=help]").innerText(), /\+3 Gears for 2 scrap/)
     await buy("help")
     await page.waitForFunction(() => window.town().gears > 2)
     await away()
     await build(4, "loft")
+    await lot(2).click()
+    await previewMove(4)
+    assert.match(await page.locator(".tw-detail").innerText(), /−A3 · −B1 · −B2 · −B3/)
+    assert.deepEqual(await placement(), ["forge", "loft", 2])
+    await page.keyboard.press("Escape")
+    assert.equal(await page.locator(".tw-lot").count(), 12)
+    assert.equal(await page.locator("[data-town-action=move]").count(), 0)
+    for (const target of [4, 2]) {
+      await previewMove(target)
+      await buy("move")
+      await page.waitForFunction((id) => window.town().residents[2].post === id, target)
+    }
+    assert.deepEqual(await placement(), ["forge", "loft", 2])
     await build(1, "depot")
     await hire(4, 1)
     await away()
     await page.waitForFunction(() => window.town().supplies > 4)
     await check("depot")
     await tab("votes")
-    await page.locator(".tw-petition .tw-action").first().click()
+    const first = page.locator(".tw-petition .tw-action").first()
+    const before = await page.evaluate(() => [window.town().food, window.town().trust])
+    if (before[0] === 240) assert.match(await first.innerText(), /Food full/)
+    if (before[1] === 100) assert.match(await first.innerText(), /100% → 100%/)
+    await first.click()
     await page.waitForFunction(() => window.town().votes.length === 1)
     await tab("yard")
     await build(9, "school")
@@ -138,6 +176,23 @@ async function main() {
     await check("school")
     await tab("votes")
     await check("petitions")
+    await first.click()
+    await page.waitForFunction(() => window.town().votes.length === 2)
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.locator(".tw-risk").click()
+    const confirmEdge = await page.locator("[data-town-action=rebel]").evaluate((el) => {
+      // A Playwright click can scroll the document before we inspect the next action.
+      return el.getBoundingClientRect().bottom + scrollY
+    })
+    assert.ok(confirmEdge <= 640, "Rebellion confirmation is below the phone viewport at " + confirmEdge)
+    await page.keyboard.press("Escape")
+    assert.equal(await page.locator("[data-town-action=rebel]").count(), 0)
+    assert.equal(await page.evaluate(() => window.town().votes.length), 2)
+    await page.locator(".tw-risk").click()
+    await buy("rebel")
+    await page.waitForFunction(() => window.town().votes.length === 3)
+    await page.getByText("Bresme · Rebelles").waitFor()
+    await check("fork")
     assert.deepEqual(errors, [])
     console.log("The Common Yard passed on desktop and phone")
   } finally {

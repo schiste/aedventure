@@ -39,6 +39,8 @@ function Entrance(props: Props) {
   const ready = () => here() && props.game.bubble.reachFromBase >= 1
   const [inventory, toggleInventory] = createSignal(false)
   const relic = (id: DepthsGear) => t(...DEPTHS_RELICS[id].name)
+  const effect = (id: DepthsGear, rank = d().relics[id]) =>
+    "+" + rank + " " + (id === "flask" && rank === 1 ? t("tonic", "tonique") : t(...DEPTHS_RELICS[id].effect))
   return (
     <div class="depths-entrance">
       <header>
@@ -58,6 +60,30 @@ function Entrance(props: Props) {
             )}
           </Show>
         </p>
+        <Show when={d().lastPrize}>
+          {(item) => (
+            <Show
+              when={d().equipped !== item()}
+              fallback={
+                <small class="depths-worn">
+                  <Icon name="save" size={15} />
+                  {t("Equipped", "Équipé")} · {effect(item())}
+                </small>
+              }
+            >
+              <button
+                type="button"
+                class="depths-equip"
+                data-depths="equip"
+                disabled={!here()}
+                aria-label={t("Equip ", "Équiper ") + relic(item()) + " · " + effect(item())}
+                onClick={() => props.send({ equip: item() })}
+              >
+                <DepthsMark name={item()} size={20} /> {t("Equip", "Équiper")} · {effect(item())}
+              </button>
+            </Show>
+          )}
+        </Show>
       </header>
       <div class="depths-lists">
         <section>
@@ -70,6 +96,7 @@ function Entrance(props: Props) {
                 <button
                   class="depths-row"
                   data-depths={id}
+                  title={t(...route.short)}
                   disabled={!ready() || !open()}
                   onClick={() => props.send({ enter: id })}
                 >
@@ -78,7 +105,9 @@ function Entrance(props: Props) {
                     <strong>{t(...route.title)}</strong>
                     <small>
                       {open()
-                        ? t(...route.short)
+                        ? d().relics[route.prize] === 3
+                          ? relic(route.prize) + " · " + t("Max rank", "Rang max.")
+                          : relic(route.prize) + " · " + effect(route.prize, d().relics[route.prize] + 1)
                         : t(
                             `Clear ${route.clears} floor${route.clears > 1 ? "s" : ""} to unlock`,
                             `Termine ${route.clears} niveau${route.clears > 1 ? "x" : ""} pour débloquer`,
@@ -111,7 +140,9 @@ function Entrance(props: Props) {
             <DepthsMark name={d().equipped ?? "mallet"} size={20} />
             <span>
               {t("Relics", "Reliques")} ·{" "}
-              {d().equipped ? relic(d().equipped!) : t("None equipped", "Aucune équipée")}
+              {d().equipped
+                ? relic(d().equipped!) + " · " + effect(d().equipped!)
+                : t("None equipped", "Aucune équipée")}
             </span>
             <Icon name="arrow" size={16} />
           </button>
@@ -336,8 +367,18 @@ function Expedition(props: ExpeditionProps) {
             {r().haul}
           </span>
           <span>
-            <DepthsMark name="fork" size={17} />
-            {r().fork ? "1/1" : "0/1"}
+            <Show
+              when={r().fight || r().auto}
+              fallback={
+                <>
+                  <DepthsMark name="fork" size={17} />
+                  {r().fork ? "1/1" : "0/1"}
+                </>
+              }
+            >
+              <DepthsMark name="flask" size={17} />
+              <span aria-label={t("Tonics", "Toniques")}>{r().tonics}</span>
+            </Show>
           </span>
           <span>
             {t("Focus", "Élan")} {r().focus}/3
@@ -385,8 +426,8 @@ function Expedition(props: ExpeditionProps) {
                   {r().auto
                     ? t("Auto stops at the gate and pauses offline.", "Arrêt à la porte. Pause hors ligne.")
                     : t(
-                        "Choose a lit stone. Detour around snares for a tonic.",
-                        "Choisis une dalle éclairée. Évite les pièges pour trouver un tonique.",
+                        "Choose a lit stone. Short detours avoid visible snares when possible.",
+                        "Choisis une dalle éclairée. Un court détour peut éviter un piège visible.",
                       )}
                 </p>
               </div>
@@ -408,6 +449,12 @@ function Expedition(props: ExpeditionProps) {
                 <p classList={{ "depths-lethal": fight().incoming - armor() >= r().hp }}>
                   {t("Turn", "Tour")} {fight().round + 1} · {t("Incoming", "Dégâts prévus")}{" "}
                   {Math.max(0, fight().incoming - armor())}
+                  <Show when={armor() > 0}>
+                    <span class="depths-block">
+                      {" "}
+                      · {t("Armour", "Armure")} {armor()}
+                    </span>
+                  </Show>
                 </p>
                 <Show when={!r().auto}>
                   <div class="depths-attacks">
@@ -503,10 +550,14 @@ function Expedition(props: ExpeditionProps) {
               }
             >
               <div class="depths-confirm">
-                <button class="depths-withdraw" onClick={() => send("withdraw")}>
+                <button
+                  class="depths-withdraw"
+                  data-depths="confirm-withdraw"
+                  onClick={() => send("withdraw")}
+                >
                   {t("Leave pack behind", "Abandonner la besace")}
                 </button>
-                <button class="depths-withdraw" onClick={() => confirm(false)}>
+                <button class="depths-withdraw" data-depths="stay" onClick={() => confirm(false)}>
                   {t("Stay", "Rester")}
                 </button>
               </div>

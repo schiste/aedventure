@@ -29,7 +29,15 @@ async function main() {
       window.chapterSave = () =>
         JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter
     })
-    const show = () => page.locator('.docks [data-place="depths"]').click()
+    const show = async () => {
+      if (page.viewportSize().width <= 760) {
+        await page.locator(".more-nav").click()
+        await page.locator('.mobile-menu [data-place="depths"]').click()
+      } else {
+        await page.locator('.docks [data-place="depths"]').click()
+      }
+      await page.locator(".depths").waitFor()
+    }
     const action = (id) => page.locator(`[data-action="${id}"]`).click()
     const button = (id) => page.locator(`[data-depths="${id}"]`)
     const away = async () => {
@@ -105,14 +113,17 @@ async function main() {
     await page.locator(".tools button:first-of-type").click()
     await page.getByText("Manuel", { exact: true }).waitFor()
     await layout("combat-fr")
-    for (let i = 0; i < 25 && !(await button("bank").isVisible()); i++) {
-      await page.evaluate(() => window.advanceTime(4500))
-      await page.waitForFunction(
-        () => JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).at === Date.now(),
-      )
-      assert.ok((await save()).depths.run, "Auto lost the first floor")
+    const playToGate = async () => {
+      for (let i = 0; i < 25 && !(await button("bank").isVisible()); i++) {
+        await page.evaluate(() => window.advanceTime(4500))
+        await page.waitForFunction(
+          () => JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).at === Date.now(),
+        )
+        assert.ok((await save()).depths.run, "Auto lost the first floor")
+      }
+      await button("bank").waitFor()
     }
-    await button("bank").waitFor()
+    await playToGate()
     await layout("gate-fr")
     const won = await save()
     assert.ok(won.depths.run.haul >= 3 && !won.depths.run.auto)
@@ -124,11 +135,56 @@ async function main() {
     assert.equal(banked.depths.clears, 1)
     assert.ok(await button("bells").isEnabled())
     await layout("relics-fr")
+    // A grant, equipping it, and actually applying its effect are separate events.
+    const bankRoute = async (id, prize) => {
+      await button(id).click()
+      await page.waitForFunction((route) => window.chapterSave().depths.run?.route === route, id)
+      if (id === "bells") assert.equal((await save()).depths.run.attack, start.attack + 1)
+      await button("auto").click()
+      await playToGate()
+      const current = (await save()).depths.equipped
+      await button("bank").click()
+      await page.waitForFunction((gear) => window.chapterSave().depths.lastPrize === gear, prize)
+      assert.equal((await save()).depths.equipped, current)
+      await button("equip").waitFor()
+      const box = await button("equip").boundingBox()
+      assert.ok(box && box.y >= 0 && box.y + box.height <= page.viewportSize().height, "new relic hidden")
+      await layout(prize + "-fr")
+      await button("equip").click()
+      await page.waitForFunction((gear) => window.chapterSave().depths.equipped === gear, prize)
+    }
+    await bankRoute("bells", "cloak")
+    await page.reload()
+    await show()
+    assert.equal((await save()).depths.equipped, "cloak")
+    await bankRoute("well", "flask")
+    await button("drift").click()
+    await page.waitForFunction(() => window.chapterSave().depths.run)
+    const equipped = (await save()).depths.run
+    assert.equal(equipped.tonics, start.tonics + 1)
+    assert.equal(equipped.attack, start.attack)
+    await button("withdraw").click()
+    await button("stay").click()
+    assert.deepEqual((await save()).depths.run, equipped)
+    await button("withdraw").click()
+    await button("confirm-withdraw").click()
+    await page.waitForFunction(() => window.chapterSave().depths.result === "withdraw")
+    await page.locator(".depths-pocket").click()
+    for (const gear of ["cloak", "mallet", "flask"]) {
+      const item = page.locator(`[data-gear="${gear}"]`)
+      await item.click()
+      await page.waitForFunction((id) => window.chapterSave().depths.equipped === id, gear)
+      assert.equal(await item.getAttribute("aria-pressed"), "true")
+    }
+    await page.locator(".depths-pocket").click()
+    assert.deepEqual((await save()).depths.relics, { mallet: 1, cloak: 1, flask: 1 })
     await page.locator(".passage .leave").click()
     await action("travel")
     await page.locator('[data-action="cross"]').waitFor()
     assert.deepEqual(errors, [])
-    console.log("Depths passed at desktop and mobile widths, including offline combat resume.")
+    console.log(
+      "Depths passed at desktop and mobile widths, including offline combat resume and all three relics.",
+    )
   } finally {
     await browser?.close()
     server.close()

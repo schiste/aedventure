@@ -89,6 +89,8 @@ function contentTypeFor(filePath) {
   if (filePath.endsWith(".json")) return "application/json; charset=utf-8"
   if (filePath.endsWith(".svg")) return "image/svg+xml"
   if (filePath.endsWith(".png")) return "image/png"
+  if (filePath.endsWith(".webp")) return "image/webp"
+  if (filePath.endsWith(".wasm")) return "application/wasm"
   return "application/octet-stream"
 }
 

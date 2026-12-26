@@ -2,7 +2,7 @@ const assert = require("node:assert/strict")
 const path = require("node:path")
 const fs = require("node:fs")
 const { gzipSync } = require("node:zlib")
-const { chromium } = require("playwright")
+const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 
 // Use --measure to profile a previous build, including one predating the mobile nav.
@@ -11,6 +11,7 @@ const profiles = [
   [375, 667, "en"],
   [390, 844, "fr"],
   [320, 568, "en"],
+  [320, 568, "fr"],
   [360, 640, "fr"],
   [430, 932, "en"],
 ]
@@ -27,7 +28,9 @@ async function run() {
   })
   let browser
   try {
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+    browser = process.argv.includes("--webkit")
+      ? await webkit.launch()
+      : await chromium.launch({ executablePath: process.env.CHROMIUM })
     for (const [width, height, locale] of profiles) {
       const page = await browser.newPage({
         viewport: { width, height },
@@ -44,7 +47,7 @@ async function run() {
       const capture = async (label) => {
         if (process.env.CHAPTER_SHOTS)
           await page.screenshot({
-            path: path.join(process.env.CHAPTER_SHOTS, `design-${label}-${width}.png`),
+            path: path.join(process.env.CHAPTER_SHOTS, `design-${label}-${width}-${locale}.png`),
             fullPage: true,
           })
       }
@@ -74,7 +77,9 @@ async function run() {
                 b.height >= 44 &&
                 b.top >= 0 &&
                 b.bottom <= innerHeight + 1 &&
-                el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height - 3)),
+                [b.y + 3, b.y + b.height / 2, b.bottom - 3].every((y) =>
+                  el.contains(document.elementFromPoint(b.x + b.width / 2, y)),
+                ),
             }
           }
           const controls = [...document.querySelectorAll("button,a")].filter(
@@ -114,6 +119,25 @@ async function run() {
         assert.equal(entry.height, height, "Unexpected scroll before the first decision")
         assert(entry.play.visible, "Phrase unreachable without scrolling")
         assert(entry.restore.visible, "Repair unreachable without scrolling")
+        // Change orientation without reloading. A wide phone must not inherit
+        // the desktop panel's minimum height, or keep the More overlay stranded.
+        const rotate = async (width, height) => {
+          await page.setViewportSize({ width, height })
+          await page.evaluate(
+            () =>
+              new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+          )
+        }
+        await rotate(height, width)
+        const turned = await read()
+        console.log("Landscape", height, locale, JSON.stringify(turned))
+        await capture("landscape")
+        assert.equal(turned.width, height)
+        assert(turned.restore.visible && turned.play.visible, "Opening choice hidden after rotation")
+        await tap(".more-nav")
+        await rotate(width, height)
+        await page.locator(".mobile-menu").waitFor()
+        await tap(".menu-title button")
         await tap("[data-action=play]")
         await tap("[data-action=restore]")
         await page.locator("[data-action=recruit]").waitFor()
@@ -126,7 +150,7 @@ async function run() {
         )
         await page.reload()
         await page.locator("[data-action=recruit]").waitFor()
-        if (width === 375 || width === 390 || width === 320) {
+        if (width === 375 || width === 390 || (width === 320 && locale === "en")) {
           await away()
           await away()
           await tap("[data-action=recruit]")
@@ -172,7 +196,33 @@ async function run() {
           assert.match(await page.locator("[data-action=patrol]").innerText(), /85.*(March|Marche)/s)
           await tap("[data-action=gather]")
           await page.locator("[data-action=gather][aria-pressed=true]").waitFor()
-          await away()
+          await page.evaluate(() => {
+            sessionStorage.offset = String(Number(sessionStorage.offset) + 3600000)
+          })
+          const report = page.locator("dialog[open] [data-return=continue]")
+          await report.waitFor()
+          assert.equal(await page.locator("[data-return=hold]").count(), 0)
+          // Observe the decision on the other side of a rotation. Reading
+          // this report must not spend any of the player's next work shift.
+          await rotate(height, width)
+          const stamp = () => page.evaluate(() => localStorage.getItem("aedventure.chapter1.v1"))
+          await page.waitForFunction(
+            () =>
+              JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter
+                .lastOffline === 2340,
+          )
+          const beforeReading = await stamp()
+          await page.evaluate(() => {
+            sessionStorage.offset = String(Number(sessionStorage.offset) + 60000)
+          })
+          await page.waitForTimeout(900)
+          assert.equal(
+            (await stamp()) === beforeReading,
+            true,
+            "Time advanced while reading the return report",
+          )
+          await report.tap()
+          await rotate(width, height)
           const state = () =>
             page.evaluate(
               () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter,

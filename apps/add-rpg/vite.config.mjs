@@ -47,6 +47,15 @@ export default defineConfig({
   build: {
     outDir: "dist-app",
     emptyOutDir: true,
+    // WebKit can reuse a failed modulepreload through a reload. Let import()
+    // fetch a chapter destination once its styles are ready, so a save and
+    // reload actually retries the failed request. Keep shared dependencies.
+    modulePreload: {
+      resolveDependencies(filename, deps) {
+        if (!/^assets\/(town|region|depths|reels)-[\w-]+\.js$/.test(filename)) return deps
+        return deps.filter((file) => file !== filename)
+      },
+    },
     // The bundle was one 1.98 MB chunk, and the asset budget had to be raised
     // from 1.4 MB to fit it. Phaser and Solid together are a large share of that
     // and neither changes between builds, so they split into their own cached

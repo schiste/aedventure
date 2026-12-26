@@ -5,7 +5,7 @@
 
 /* Small screens have one destination bar. The scene and its choice move
    together in the document so pinch zoom and large text can scroll freely. */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 520px) {
   .campaign {
     --bar: 56px;
     --foot: calc(60px + env(safe-area-inset-bottom, 0px));
@@ -323,7 +323,7 @@
 .ring-index {
   display: none;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 520px) {
   .bands.solo .band:not(.bass) {
     display: none;
   }
@@ -399,7 +399,7 @@
 .orders button:focus-visible {
   outline-offset: 1px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 520px) {
   html:has(.campaign) {
     scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
@@ -473,4 +473,99 @@
   .field .survey .action {
     padding: 8px 10px;
   }
+}
+
+/* Keep the phone's one set of destinations when rotated. The phrase
+   belongs with the painting and the passage has the full right column. */
+@media (min-width: 540px) and (max-width: 1024px) and (max-height: 520px) {
+  .campaign {
+    --bar: 48px;
+    --foot: calc(46px + env(safe-area-inset-bottom, 0px));
+    --pad: 16px;
+  }
+  .world .console nav button {
+    flex-direction: row;
+    min-height: 44px;
+    gap: 7px;
+  }
+  .world[data-panel="story"]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+    grid-template-rows: auto;
+    --art-h: max(215px, 100dvh - var(--bar) - var(--foot));
+    --scene-width: max(40vw, 2 * var(--art-h));
+    --aim: 22.8vw;
+  }
+  .world[data-panel="story"] .console {
+    display: contents;
+  }
+  .world .landscape {
+    width: 40%;
+  }
+  .world .location h1 {
+    font-size: 26px;
+    max-width: calc(40vw - 24px);
+  }
+  .world .vista,
+  .world[data-panel="story"] .performance {
+    grid-area: 1 / 1;
+  }
+  .world[data-panel="story"] .performance {
+    align-self: start;
+    position: relative;
+    margin-top: calc(var(--art-h) - 66px);
+    padding: 6px 12px;
+  }
+  .world .play,
+  .world .play:enabled:hover,
+  .world .away {
+    background-color: #132d2e;
+  }
+  .world .paper h2 {
+    font-size: 26px;
+  }
+  .world .paper .prose,
+  .world .paper .note {
+    margin-bottom: 6px;
+    margin-top: 6px;
+  }
+  .world .paper .choices {
+    margin-top: 8px;
+  }
+  .world .paper .action {
+    padding-block: 7px;
+  }
+  .world .console .paper {
+    padding-block: 10px;
+  }
+  .world .paper .prose {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 540px) and (max-width: 640px) and (max-height: 520px) {
+  .world .play .pulse-icon {
+    display: none;
+  }
+  .world .play {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+}
+
+.report [data-return="hold"] + button {
+  margin-top: 10px;
+}
+
+.area-recovery {
+  margin: 24px auto;
+  width: min(90vw, 390px);
+}
+.area-recovery button {
+  min-height: 48px;
+  margin-top: 12px;
+}
+.area-recovery [role="status"] {
+  margin-top: 8px;
+  color: var(--gold);
 }

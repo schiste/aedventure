@@ -15,7 +15,7 @@ Run `npm run docs:check` after changing this map or the routing documents.
 
 | Change or player outcome | Authoritative layer | Start here | First focused verification |
 | --- | --- | --- | --- |
-| Mobile game design, pacing, encounters and spatial review | [Game design](../.agents/skills/aedventure-game-design/SKILL.md), [level design](../.agents/skills/aedventure-level-design/SKILL.md), [design playtests](design-playtests.md) | `npm run smoke:design:built` and `cargo test -p add-core --lib depths::pacing -- --nocapture` |
+| Mobile game design, pacing, encounters and spatial review | ADD chapter simulation, content and browser | [Game and level design](../.agents/skills/aedventure-design/SKILL.md), [integrated audits](design-audits.md), [design playtests](design-playtests.md) | `npm run smoke:design:built`, `npm run smoke:recovery:built` and `cargo test -p add-core --lib depths::pacing -- --nocapture` |
 | Chapter I actions, offline orders, expedition turns and council | Rust simulation + chapter content and browser | [Chapter I](first-resonance.md), `crates/add-core/src/simulation/chapter.rs`, `packages/add-content/src/content/chapter.ts`, `apps/add-rpg/src/browser/chapter/` | `cargo test -p add-core --lib chapter` and `npm run smoke:chapter:built` |
 | Local field, recordings, village, dungeon runs and regional orders | Rust chapter submodules, protocol, authored content and browser | [Campaign](chapter-campaign.md), [Village](chapter-town.md), [Depths](chapter-depths.md), [Touraine](chapter-region.md) | `cargo test -p add-core --lib chapter` and `npm run smoke:campaign:built` |
 | A gameplay rule, resource transition, timer, combat result, or save field | Rust simulation | `crates/add-core/src/` | `cargo test -p add-core` |

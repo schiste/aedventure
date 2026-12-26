@@ -31,6 +31,7 @@ async function main() {
         await click(".more-nav")
         await click('.mobile-menu [data-place="region"]')
       } else await click('.docks [data-place="region"]')
+      await page.locator(".rg").waitFor()
     }
     const leave = () => click(".passage .leave")
     const saved = () =>
@@ -43,11 +44,13 @@ async function main() {
       if (process.env.CHAPTER_SHOTS)
         await page.screenshot({ path: path.join(process.env.CHAPTER_SHOTS, name + ".jpg"), fullPage: true })
     }
+    const advanceClock = (ms) =>
+      page.evaluate((step) => {
+        sessionStorage.offset = String(Number(sessionStorage.offset || 0) + step)
+      }, ms)
     const away = async () => {
-      await page.evaluate(() => {
-        sessionStorage.offset = String(Number(sessionStorage.offset || 0) + 3600000)
-      })
-      await click(".report button")
+      await advanceClock(3600000)
+      await click(".report [data-return=continue]")
     }
     await page.goto(url + "/app/?chapter=1")
     await visit()
@@ -99,6 +102,16 @@ async function main() {
     await page.locator(".rg-warning").waitFor()
     assert.equal((await saved()).region.policy, "trade")
     const limit = page.locator(".rg-budget select")
+    // A March preview cannot divert the running trade convoy or spend its reserve.
+    assert.equal(await page.locator(".rg select:disabled").count(), 3)
+    const preview = await saved()
+    assert.equal(preview.region.target, 1)
+    assert.equal(preview.region.reserve, 4)
+    assert.equal(preview.region.budget, 1)
+    await click(".rg-stop")
+    await page.locator(".rg-stop").waitFor({ state: "hidden" })
+    await click(".rg-plans button:last-child")
+    assert.equal(await page.locator(".rg select:disabled").count(), 0)
     await limit.selectOption("3")
     await page.waitForFunction(
       () =>
@@ -112,8 +125,7 @@ async function main() {
           .budget === 1,
     )
     await capture("region-orders")
-    await click(".rg-stop")
-    await page.locator(".rg-stop").waitFor({ state: "hidden" })
+    assert.equal((await saved()).region.policy, "hold")
     await page.reload()
     await visit()
     await page.locator('.rg-pin[data-site="2"][data-holder="relay"]').waitFor()
@@ -128,13 +140,48 @@ async function main() {
     // target prevents the army from recapturing a defecting relay on its own.
     await click(".rg-tabs button:nth-child(2)")
     await click(".rg-plans button:last-child")
+    const warn = page.locator('.rg-warning[data-away="gather"]')
+    assert.match(await warn.innerText(), /reprise au retour/i)
+    await click(".rg-act.danger")
+    await page.locator(".rg-stop").waitFor()
+    assert.equal(await page.locator(".rg select:disabled").count(), 3)
+    assert.equal(await limit.inputValue(), "1")
+    // Hold while reviewing a return must protect us even after a full turn.
+    await advanceClock(3600000)
+    await page.locator(".report [data-return=warning]").waitFor()
+    await page.keyboard.press("Escape")
+    assert(await page.locator(".report [data-return=warning]").isVisible())
+    const timer = await warn.innerText()
+    const reading = await saved()
+    for (let i = 0; i < 16; i++) {
+      await advanceClock(3750)
+      await page.waitForTimeout(500)
+    }
+    assert.equal(await warn.innerText(), timer)
+    assert.equal((await saved()).region.turn, reading.region.turn)
+    await click(".report [data-return=hold]")
+    await page.locator(".rg-stop").waitFor({ state: "hidden" })
+    assert.equal((await saved()).region.policy, "hold")
+    assert.equal((await saved()).region.sites[2].holder, "relay")
+    // Try the in-map exit, then resume March without changing the saved cap.
+    await click(".rg-plans button:last-child")
+    await click(".rg-act.danger")
+    await page.locator(".rg-stop").waitFor()
+    await click(".rg-tabs button:first-child")
+    await page.locator(".rg-recall").press("Enter")
+    await page.locator(".rg-recall").waitFor({ state: "hidden" })
+    assert.equal((await saved()).region.policy, "hold")
+    await click(".rg-tabs button:nth-child(2)")
+    await click(".rg-plans button:last-child")
     await click(".rg-act.danger")
     await page.locator(".rg-stop").waitFor()
     await away()
+    assert.equal((await saved()).region.policy, "march")
     assert.equal((await saved()).region.sites[2].holder, "relay")
     await leave()
     await click(".more-nav")
     await click('[data-menu="orders"]')
+    assert(await page.locator("[data-review=march]").isVisible())
     await action("patrol")
     await away()
     await visit()
