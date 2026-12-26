@@ -6,7 +6,7 @@ const { startStaticAppServer } = require("./app-qa-server.cjs")
 // Start without a save. Only move the wall clock, never simulation state.
 async function main() {
   const { server, url } = await startStaticAppServer({
-    directory: path.resolve(__dirname, "../apps/add-rpg/dist-app"),
+    directory: process.env.CHAPTER_BUILD || path.resolve(__dirname, "../apps/add-rpg/dist-app"),
     basePath: "/app",
   })
   let browser
@@ -53,6 +53,7 @@ async function main() {
       await click(".report [data-return=continue]")
     }
     await page.goto(url + "/app/?chapter=1")
+    await page.locator("[data-crossing=direct]").click()
     await visit()
     assert.equal(await page.locator(".rg-pin").count(), 11)
     assert.equal(await page.locator(".rg-route").count(), 19)

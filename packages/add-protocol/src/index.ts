@@ -536,7 +536,23 @@ export interface AcousticField {
   last: {cell:number;forced:boolean;cargo:number} | null
   endurance: number
 }
+/** First journey from Bresme. All IDs and legal next steps come from Rust. */
+export type CrossingCommand = "start" | "direct" | "enter" | { go: { from: number; to: number } }
+export interface Crossing {
+  active: boolean
+  /** Last point reached on foot, including when a shortcut ended the crossing. */
+  at: number
+  /** True when the player chose to go directly to the Studio without taking supplies. */
+  direct: boolean
+  /** Distinct locations in discovery order. */
+  visited: number[]
+  /** Up to 64 most recent locations, including backtracking. */
+  trail: number[]
+  /** paths[at] lists legal neighbours while active. */
+  paths: number[][]
+}
 export type ChapterAction = ChapterKey
+  | { crossing: CrossingCommand }
   | { field: FieldCommand }
   | { record: {reel: number; side: number} }
   | { town: TownCommand }
@@ -554,6 +570,7 @@ export interface ChapterOffer {
   rings: number
 }
 export interface ChapterSnapshot {
+  crossing?: Crossing | null
   chronicle: Chronicle
   ledger: {
     bass: number

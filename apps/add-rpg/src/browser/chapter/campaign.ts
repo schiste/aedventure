@@ -31,7 +31,7 @@ export function useCampaign() {
         const data = localStorage.getItem(SLOT)
         last = Date.now()
         if (!data) {
-          client.chapterAction("begin")
+          client.chapterAction({ crossing: "start" })
         } else {
           const record: Save = JSON.parse(data)
           if (!Number.isFinite(record.at) || !JSON.parse(record.payload).chapter)
@@ -45,11 +45,17 @@ export function useCampaign() {
     },
     onSnapshot(s) {
       if (!active || !s.chapter) return
+      // No wall time is spent on the turn-based journey, including time
+      // between the last movement and entry into the Studio.
+      if (snapshot()?.chapter?.crossing?.active) last = Date.now()
       if (!ready) {
         ready = true
         const elapsed = (Date.now() - last) / 1000
         last = Date.now()
-        if (elapsed > 1 || (elapsed > 0 && s.chapter.region.policy === "march")) {
+        if (
+          !s.chapter.crossing?.active &&
+          (elapsed > 1 || (elapsed > 0 && s.chapter.region.policy === "march"))
+        ) {
           catchUp(elapsed, s.chapter.region.policy === "march")
           return
         }
@@ -112,6 +118,11 @@ export function useCampaign() {
     if (visible === !document.hidden) return
     visible = !document.hidden
     if (!ready || !active) return
+    if (snapshot()?.chapter?.crossing?.active) {
+      last = Date.now()
+      if (!visible) save()
+      return
+    }
     if (visible) {
       const elapsed = (Date.now() - last) / 1000
       last = Date.now()
@@ -135,7 +146,8 @@ export function useCampaign() {
   client.init()
   document.addEventListener("visibilitychange", visibility)
   const timer = window.setInterval(() => {
-    if (!ready || !active || !visible || awaitingReport || report()) return
+    if (!ready || !active || !visible || awaitingReport || report() || snapshot()?.chapter?.crossing?.active)
+      return
     const now = Date.now()
     const elapsed = (now - last) / 1000
     last = now

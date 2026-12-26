@@ -7,7 +7,7 @@ const { startStaticAppServer } = require("./app-qa-server.cjs")
 // every save, so this also exercises WASM enum mapping and resume.
 async function main() {
   const { server, url } = await startStaticAppServer({
-    directory: path.resolve(__dirname, "../apps/add-rpg/dist-app"),
+    directory: process.env.CHAPTER_BUILD || path.resolve(__dirname, "../apps/add-rpg/dist-app"),
     basePath: "/app",
   })
   let browser
@@ -66,6 +66,7 @@ async function main() {
         })
     }
     await page.goto(url + "/app/?chapter=1")
+    await page.locator("[data-crossing=direct]").click()
     await show()
     assert.ok(await button("drift").isDisabled())
     await page.keyboard.press("Escape")

@@ -62,6 +62,8 @@ async function run() {
         await tap(".report button")
       }
       await open()
+      await page.locator("[data-crossing=direct], [data-action=restore]").first().waitFor()
+      if (await page.locator("[data-crossing=direct]").count()) await tap("[data-crossing=direct]")
       await page.locator('[data-action="restore"]').waitFor()
       const read = () =>
         page.evaluate(() => {
@@ -103,12 +105,12 @@ async function run() {
         const bodies = files.map((file) => fs.readFileSync(path.join(directory, file)))
         const size = bodies.reduce((sum, b) => sum + b.length, 0)
         const gzip = bodies.reduce((sum, b) => sum + gzipSync(b).length, 0)
-        console.log("Cold chapter", { size, gzip, files })
+        console.log("First visit through Studio arrival", { size, gzip, files })
         assert(files.some((file) => file.endsWith(".wasm")))
         if (!measure)
           assert(
             !files.some((file) =>
-              /phaser|\.mp3|\/(town|hero|bresme|depths|loft|region-touraine)-.*\.(webp|svg)/.test(file),
+              /phaser|\.mp3|\/(town|hero|bresme(?!-road-)|depths|loft|region-touraine)-.*\.(webp|svg)/.test(file),
             ),
             "Unvisited art, title audio or classic engine loaded on arrival",
           )
@@ -157,6 +159,31 @@ async function run() {
           await page.locator("[data-action=travel]").waitFor()
           await away()
           await tap("[data-tab=map]")
+          // A compact field must still show a landscape with reachable
+          // anchors. Check before tapping, so automation can't scroll first.
+          await page.locator("[data-field=road]").waitFor()
+          const map = await page.locator(".field .grid").evaluate((root) => {
+            const cells = [...root.querySelectorAll("[data-hex]")]
+            return {
+              height: root.getBoundingClientRect().height,
+              hit: cells.filter((cell) => {
+                const b = cell.getBoundingClientRect()
+                return cell.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+              }).length,
+              count: cells.length,
+            }
+          })
+          assert(map.height > 200 && map.count === 127)
+          assert.equal(map.hit, map.count)
+          await tap('.grid [data-hex="87"]')
+          assert.equal(await page.locator(".survey select").inputValue(), "87")
+          await tap("[data-field=zoom]")
+          const zoomed = await page.locator(".grid .chosen").boundingBox()
+          assert(zoomed.height >= 44)
+          await tap("[data-field=zoom]")
+          await page.locator(".grid").press("Home")
+          assert.equal(await page.locator(".survey select").inputValue(), "0")
+          assert.equal(await page.locator("[data-field=walk]").count(), 0)
           await tap("[data-pick=frontier]")
           await page.locator(".field-route.exposed").waitFor()
           assert((await page.locator(".grid .danger.way").count()) >= 2)

@@ -1,6 +1,7 @@
 //! Chapter I. Reuse the live Crystal, roster, terrain, combat and save systems.
 //! The menu is a projection of the same offers the command handler accepts.
 pub mod chronicle;
+pub mod crossing;
 pub mod depths;
 pub mod field;
 pub mod region;
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Crossing(crossing::Command),
     Record { reel: u8, side: u8 },
     Field(field::Command),
     Town(town::Command),
@@ -118,6 +120,12 @@ impl Ledger {
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Chapter {
+    #[serde(
+        default,
+        deserialize_with = "crossing::load",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub crossing: Option<crossing::Crossing>,
     pub ledger: Ledger,
     pub chronicle: chronicle::Chronicle,
     pub field: field::Field,
@@ -165,6 +173,9 @@ impl Simulation {
         use Action::*;
         let s = &self.state;
         let c = s.chapter.as_ref()?;
+        if self.crossing_active() {
+            return Some(vec![]);
+        }
         let mut out = vec![];
         let mut add = |action, bass: u16, chorus: u16, rings: u8| {
             if (c.depths.active() || c.field.walk.is_some())
@@ -270,6 +281,7 @@ impl Simulation {
         };
         if let Some(old) = previous {
             c.cycle = old.cycle.saturating_add(1);
+            c.crossing = old.crossing;
             c.chronicle = old.chronicle;
             c.town = town::retune(&old.town);
             c.depths = depths::retune(&old.depths);
@@ -298,6 +310,10 @@ impl Simulation {
 
     pub(super) fn chapter_action(&mut self, action: Action) {
         use Action::*;
+        if let Crossing(command) = action {
+            self.crossing_action(command);
+            return;
+        }
         if action == Begin && self.state.chapter.is_none() {
             self.chapter_start(None);
             return;
@@ -341,7 +357,9 @@ impl Simulation {
         s.resources.lifetime_spent += f64::from(offer.bass);
         s.resources.chorus -= f64::from(offer.chorus);
         match action {
-            Begin | Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_) => unreachable!(),
+            Begin | Crossing(_) | Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_) => {
+                unreachable!()
+            }
             Play => {
                 let gain = (s.resources.bassline_cap - s.resources.bassline).clamp(0., 4.);
                 s.resources.bassline += gain;

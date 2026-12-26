@@ -6,6 +6,7 @@ import {
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
 import { PortableSave } from "./portable"
+import { CrossingLog } from "./crossing-log"
 import hero from "./hero.webp"
 import { Icon } from "./glyph"
 import "./reels.css"
@@ -78,7 +79,10 @@ export function ReelsPanel(p: {
           <br />
           {tr("Watch", "Veille")} {3 + h().springs} min · {tr("Relay slots", "Relais")} {1 + h().coils}
         </p>
-        <PortableSave fr={p.fr} replace={p.replace} />
+        <div class="tape-papers">
+          <PortableSave fr={p.fr} replace={p.replace} />
+          <CrossingLog fr={p.fr} crossing={c().crossing} />
+        </div>
       </div>
       <div class="tape-content">
         <div class="eyebrow">

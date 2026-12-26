@@ -1,0 +1,109 @@
+// The first journey is history. The player is walking the valley for the
+// second time, alone. Waypoints on this map are authored, not GPS fixes.
+import type { ChapterSnapshot } from "@aedventure/add-protocol"
+
+type Text = readonly [english: string, french: string]
+interface Stop {
+  name: Text
+  title: Text
+  scene: Text
+  hint: Text
+}
+
+export const BRESME_ROAD: readonly Stop[] = [
+  {
+    name: ["Bresme caves", "Grottes de la Bresme"],
+    title: ["The last door", "La dernière porte"],
+    scene: [
+      "Behind you, the drums keep two thousand people alive. The Silence took your cousins Julien and Marie. This time you walk to Studio Echo alone.",
+      "Derrière toi, les tambours gardent deux mille personnes en vie. Le Silence a pris tes cousins Julien et Marie. Tu repars en solitaire vers Studio Echo.",
+    ],
+    hint: ["Follow the drums", "Suivre les tambours"],
+  },
+  {
+    name: ["The ford", "Le gué"],
+    title: ["A river without sound", "Une rivière muette"],
+    scene: [
+      "Water boils white below the broken arch. You feel it through the stone. At the far bank the last beat from the caves leaves your feet.",
+      "L’eau écume sous l’arche brisée. La pierre tremble sous tes pieds. Sur l’autre rive, tu perds le dernier battement des grottes.",
+    ],
+    hint: ["Follow the river", "Longer la rivière"],
+  },
+  {
+    name: ["The ridge", "La crête"],
+    title: ["The size of the Silence", "La taille du Silence"],
+    scene: [
+      "From here you can see the towers of Tours. A whole city. Julien used to bet you could hear it from this hill if the drums ever stopped.",
+      "D’ici, tu vois les tours de Tours. Une ville entière. Julien pariait qu’on l’entendrait de cette colline si les tambours s’arrêtaient un jour.",
+    ],
+    hint: ["Look for Tours", "Chercher Tours"],
+  },
+  {
+    name: ["The marker", "La borne"],
+    title: ["Three names", "Trois noms"],
+    scene: [
+      "Marie drew three little boxes on the return sheet. You sit on the milestone, unfold the paper and put your thumb over the two empty ones.",
+      "Marie a tracé trois cases sur la feuille de retour. Tu t’assieds sur la borne et poses le pouce sur les deux cases vides.",
+    ],
+    hint: ["Read the marks", "Lire les marques"],
+  },
+  {
+    name: ["The mill", "Le moulin"],
+    title: ["The wheel still turns", "La roue tourne encore"],
+    scene: [
+      "A strand of copper hums against your teeth. You coil it around your wrist. Back at the Studio it can carry a second voice.",
+      "Un fil de cuivre vibre contre tes dents. Tu l’enroules autour de ton poignet. Au Studio, il portera une deuxième voix.",
+    ],
+    hint: ["+2 Chorus", "+2 Chœur"],
+  },
+  {
+    name: ["The orchard", "Le verger"],
+    title: ["Under the roots", "Sous les racines"],
+    scene: [
+      "The old cable runs under the apple trees. You tap its casing with a stone. Something uphill taps back. You keep the rhythm in your heel.",
+      "Un vieux câble passe sous les pommiers. Tu frappes la gaine avec une pierre. Là-haut, ça répond. Ton talon garde la cadence.",
+    ],
+    hint: ["+3 Bassline", "+3 Basses"],
+  },
+  {
+    name: ["Studio Echo", "Studio Echo"],
+    title: ["Room for a drum", "La place d’un tambour"],
+    scene: [
+      "The door still sticks. Inside, a whole wall of records. You turn Marie’s return sheet over on the console and write the first name on a new drum rota.",
+      "La porte coince toujours. Dedans, tout un mur de vinyles. Tu retournes la feuille de Marie. Sur le dos, tu inscris le premier nom d’une nouvelle relève.",
+    ],
+    hint: ["To the farm", "Vers la ferme"],
+  },
+  {
+    name: ["The tower", "Le pylône"],
+    title: ["A line through the trees", "Un trait dans les arbres"],
+    scene: [
+      "You climb three rusted rungs. From here the orchard and the Studio line up. You draw the tower on the sheet so someone else can find the way.",
+      "Tu montes trois échelons rouillés. Le verger et le Studio s’alignent. Tu dessines le pylône sur la feuille pour les suivants.",
+    ],
+    hint: ["Find a sight line", "Viser la ferme"],
+  },
+]
+
+// Use first-journey objects once, before the next cycle can reset supplies.
+export function crossingArrival(c: ChapterSnapshot): Text | undefined {
+  const trip = c.crossing
+  if (c.scene !== "arrival" || c.cycle !== 1 || !trip || trip.active || trip.direct) return
+  const wire = trip.visited.includes(4)
+  const beat = trip.visited.includes(5)
+  if (wire && beat)
+    return [
+      "You tap the orchard rhythm on the mill’s copper wire. The Crystal taps back.",
+      "Tu frappes le rythme du verger sur le fil de cuivre du moulin. Le Cristal répond.",
+    ]
+  if (wire)
+    return [
+      "The copper wire from the mill hums against the console. You tap twice. The Crystal taps back.",
+      "Le fil de cuivre du moulin vibre sur la console. Tu frappes deux coups. Le Cristal répond.",
+    ]
+  if (beat)
+    return [
+      "Your heel remembers the orchard. You tap twice on the floorboards. The Crystal taps back.",
+      "Ton talon se souvient du verger. Tu frappes deux coups sur le parquet. Le Cristal répond.",
+    ]
+}

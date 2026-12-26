@@ -39,3 +39,11 @@ Draw each deferred door as unloaded → loading → ready or unavailable. A miss
 Run `npm run smoke:recovery:built` in Chromium and repeat with `-- --webkit`. Block one area script and a different area's stylesheet. Leave for Reels, return, turn the phone and retry. Simulate an unreachable page and a rejected write. Either should leave the running game intact. Restore connectivity and storage, verify a fresh checkpoint, the correct destination, locale and original chapter. Reload once more. A one-shot recovery must not trap the player. A successful document check cannot guarantee connectivity for later downloads. Track that residual risk separately.
 
 A second failure mode appeared on the regional stylesheet. After switching destinations, the DOM contained eleven valid labels while the unstyled pins were out of place. Assert a computed layout property and actual hit region after recovery. Keep failed areas distinct so another door still works. For one-shot retries, test that a failed write or a second tap cannot discard the active game.
+
+## Zoom without losing a decision
+
+Use the overview to answer “where is home and where does protection end?” and close inspection to answer “can I go there and get back?”. Preserve the selected world ID across zoom, a changing Bubble and a visit to a secondary map. A small overview mark needs a larger equivalent control. Test every marker center in the overview and measure the focused cell at inspection scale. Use Home, directional focus and the location selector as well as a direct tap. Keep inspection distinct from dispatch. Show an unreachable cliff and an exposed expedition without making either a default commitment.
+
+Run `npm run smoke:design:built` for the continuous frontier and `npm run smoke:crossing:built` to select the cave, view the old journey, then return to the same selection. Compare the first frame with the most crowded overlay. One clear map can turn unreadable when its path, names and traveller appear together.
+
+Test the production build again after changing what loads first. One small entry bundle left the journal dependent on a failed Village import. Another mounted the title screen over a perfectly valid chapter. Assert the active root, inspect the actual asset requests and open a second area while the first is still unavailable. The player must still be able to export a save.

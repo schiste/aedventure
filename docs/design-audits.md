@@ -1,5 +1,7 @@
 # Integrated game and level audits
 
+The [next review](first-crossing.md) revisits what the first three passes missed. Reaching the first Studio choice was easy, but the game no longer asked the player to reach the Studio itself.
+
 ## ADD brief
 
 **Outcome.** Help the player anticipate a decision, reach it on a phone, act or decline, then recover after leaving the screen. Start at revision 523cdcb. Reuse the [previous findings](design-playtests.md) in the [combined design skill](../.agents/skills/aedventure-design/SKILL.md).

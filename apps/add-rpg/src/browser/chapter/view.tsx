@@ -16,12 +16,14 @@ import {
   CHAPTER_SCENES,
   chapterHints,
   chapterNotes,
+  crossingArrival,
   type ChapterKey,
   type ChapterAction,
   type ChapterOffer,
 } from "@aedventure/add-runtime-client"
 import { useCampaign } from "./campaign"
 import { Icon, type Glyph } from "./glyph"
+import { CrossingMap } from "./crossing"
 import { FieldMap } from "./map"
 import { score } from "./sound"
 import { ART } from "./art"
@@ -121,7 +123,23 @@ function Chapter() {
   }
   const [place, setPlace] = createSignal<Destination | undefined>(destinations.find((id) => id === reopen))
   const [step, pulseStep] = createSignal(-1)
-  const music = score(() => ({ game: game(), panel: place() ?? panel() }), pulseStep)
+  const [roadOpen, setRoadOpen] = createSignal(false)
+  const roadShown = () => roadOpen() || !!campaign.snapshot()?.chapter?.crossing?.active
+  let fieldY = 0
+  const closeRoad = () => {
+    setRoadOpen(false)
+    window.scrollTo(0, fieldY)
+    document.querySelector<HTMLButtonElement>("[data-field=road]")?.focus({ preventScroll: true })
+  }
+  const music = score(
+    () => ({ game: game(), panel: roadShown() ? "crossing" : (place() ?? panel()) }),
+    pulseStep,
+  )
+  const toggleSound = () => {
+    if (sound()) music.stop()
+    else music.start()
+    enable(!sound())
+  }
   const enter = (to?: Destination) => {
     const from = place()
     closeMenu()
@@ -132,7 +150,9 @@ function Chapter() {
     document.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
   }
   const key = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && place() && !document.querySelector("dialog[open]")) enter()
+    if (e.key !== "Escape" || document.querySelector("dialog[open]")) return
+    if (roadOpen()) closeRoad()
+    else if (place()) enter()
   }
   onMount(() => window.addEventListener("keydown", key))
   onCleanup(() => window.removeEventListener("keydown", key))
@@ -389,7 +409,7 @@ function Chapter() {
           </Index>
         </div>
       </Show>
-      <p class="prose">{text(...scene().text)}</p>
+      <p class="prose">{text(...(crossingArrival(c()) ?? scene().text))}</p>
       <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
       <Show when={c().scene === "arrival" && c().cooldown > 0 && offer("restore")?.enabled}>
         <p class="note">
@@ -580,16 +600,10 @@ function Chapter() {
     )
   }
 
-  return (
-    <main
-      class="campaign"
-      classList={{ downbeat: step() >= 0 && step() % 4 === 0, offbeat: step() >= 0 && step() % 4 === 1 }}
-      lang={fr() ? "fr" : "en"}
-    >
-      <Show when={campaign.error()}>
-        <div role="alert">{campaign.error()}</div>
-      </Show>
-      <Show when={campaign.snapshot()} fallback={<div class="loading">◇ &nbsp; Studio Echo</div>}>
+  // Keep the selected hex, zoom and pending actions mounted behind the atlas.
+  const Studio = () => {
+    return (
+      <div class="chapter-shell" hidden={roadOpen()}>
         <header class="hud">
           <a class="brand" href="./" aria-label={text("Return to title", "Retour à l’accueil")}>
             <Icon name="crystal" size={34} />
@@ -636,11 +650,7 @@ function Chapter() {
               aria-pressed={sound()}
               aria-label={text("Adaptive sound", "Son adaptatif")}
               title={text("Adaptive sound", "Son adaptatif")}
-              onClick={() => {
-                if (sound()) music.stop()
-                else music.start()
-                enable(!sound())
-              }}
+              onClick={toggleSound}
             >
               <Icon name={sound() ? "sound" : "muted"} />
             </button>
@@ -813,7 +823,16 @@ function Chapter() {
                 <Orders />
               </Show>
               <Show when={panel() === "map"}>
-                <FieldMap fr={fr()} game={game()} send={(field) => send({ field })} />
+                <FieldMap
+                  fr={fr()}
+                  game={game()}
+                  send={(field) => send({ field })}
+                  onCrossing={() => {
+                    fieldY = window.scrollY
+                    setRoadOpen(true)
+                    window.scrollTo(0, 0)
+                  }}
+                />
               </Show>
               <Show when={options().length}>
                 <div class="choices">
@@ -983,6 +1002,34 @@ function Chapter() {
             </button>
           </Prompt>
         </Show>
+      </div>
+    )
+  }
+
+  return (
+    <main
+      class="campaign"
+      classList={{ downbeat: step() >= 0 && step() % 4 === 0, offbeat: step() >= 0 && step() % 4 === 1 }}
+      lang={fr() ? "fr" : "en"}
+    >
+      <Show when={campaign.error()}>
+        <div role="alert">{campaign.error()}</div>
+      </Show>
+      <Show when={campaign.snapshot()} fallback={<div class="loading">◇ &nbsp; Studio Echo</div>}>
+        <Show when={roadShown()}>
+          <CrossingMap
+            trip={c().crossing}
+            fr={fr()}
+            toggleLanguage={toggleLanguage}
+            sound={sound()}
+            toggleSound={toggleSound}
+            move={(crossing) => send({ crossing })}
+            close={closeRoad}
+          />
+        </Show>
+        <Show when={!c().crossing?.active}>
+          <Studio />
+        </Show>
         <Show when={campaign.report()}>
           <Prompt close={campaign.dismiss} explicit={marching()}>
             <div class="eyebrow">
@@ -1072,5 +1119,7 @@ function Chapter() {
   )
 }
 
-document.title = "Aedventure · The First Resonance"
-render(Chapter, document.getElementById("app")!)
+export function mountChapter() {
+  document.title = "Aedventure · The First Resonance"
+  render(Chapter, document.getElementById("app")!)
+}

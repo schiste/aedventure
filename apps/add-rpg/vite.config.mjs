@@ -56,14 +56,14 @@ export default defineConfig({
         return deps.filter((file) => file !== filename)
       },
     },
-    // The bundle was one 1.98 MB chunk, and the asset budget had to be raised
-    // from 1.4 MB to fit it. Phaser and Solid together are a large share of that
-    // and neither changes between builds, so they split into their own cached
-    // chunks. This is deliberately chunk-by-dependency rather than
-    // route-level splitting: the app is a single screen today, so there is no
-    // route boundary to split on, but the vendor payload is still worth keeping
-    // out of the app chunk and worth caching across deploys.
     rollupOptions: {
+      // These three public entry points only export values and types. Follow
+      // the actual imports so the road doesn't eagerly evaluate the classic
+      // presentation, other areas or recordings. Leave startup modules alone.
+      treeshake: {
+        moduleSideEffects: (id) =>
+          !/\/packages\/(add-presentation|add-content|add-runtime-client)\/src\/index\.ts$/.test(id),
+      },
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined

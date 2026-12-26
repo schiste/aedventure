@@ -6,6 +6,17 @@ type Frame = { game: SimulationSnapshot; panel: string }
 type Voice = { hz: number; duration: number; level: number; shape?: OscillatorType; end?: number }
 function voices({ game, panel }: Frame, step: number): Voice[] {
   const c = game.chapter!
+  if (panel === "crossing") {
+    // At the door you can still feel the cave drum. Lose it on the far
+    // bank. The orchard answers the Hero before the full ensemble begins.
+    if (!c.crossing?.active) return []
+    const site = c.crossing.at
+    if (site === 0 && step % 4 === 0) return [{ hz: 168, end: 62, duration: 0.6, level: 0.14 }]
+    if (site === 4 && step === 1) return [{ hz: 330, end: 326, duration: 2.5, level: 0.038 }]
+    if ((site === 5 || site === 6) && (step === 2 || step === 5))
+      return [{ hz: 216, end: 85, duration: 0.24, level: step === 2 ? 0.11 : 0.06 }]
+    return []
+  }
   const scene = CHAPTER_SCENES[c.scene]
   const danger =
     scene.voice === "danger" || !!c.depths.run?.fight || (panel === "region" && c.region.policy === "march")
@@ -129,6 +140,11 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
     accent(action: ChapterAction) {
       if (!context) return
       const time = context.currentTime
+      if (typeof action === "object" && "crossing" in action && typeof action.crossing === "object") {
+        sound({ hz: 156, end: 63, duration: 0.13, level: 0.085 }, time)
+        sound({ hz: 112, end: 44, duration: 0.16, level: 0.072 }, time + 0.26)
+        return
+      }
       const phrase =
         typeof action === "object"
           ? "record" in action

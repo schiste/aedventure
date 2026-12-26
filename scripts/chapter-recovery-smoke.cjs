@@ -33,6 +33,7 @@ async function run() {
     const saved = () =>
       page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
     await page.goto(entry)
+    await page.locator("[data-crossing=direct]").click()
     await tap("[data-action=play]")
     await tap("[data-action=restore]")
     await page.locator("[data-action=recruit]").waitFor()

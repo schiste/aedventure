@@ -1,0 +1,112 @@
+.tape-papers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  margin-top: 12px;
+  gap: 8px;
+  min-width: 0;
+}
+.tape-papers .portable {
+  margin-top: 0;
+  max-width: 100%;
+  padding: 0 11px;
+}
+.tape-papers .portable summary {
+  line-height: 44px;
+}
+.tape-papers .portable[open] {
+  flex-basis: 100%;
+  padding-bottom: 10px;
+}
+.tape-papers .log-toggle {
+  justify-content: center;
+  font-size: 13px;
+  color: var(--gold);
+  border: 1px solid #f3cb8852;
+  background: #0b1417da;
+  padding: 0 10px;
+  min-height: 46px;
+  gap: 7px;
+  border-radius: 7px;
+}
+.tape-papers .log-toggle:hover,
+.tape-papers .log-toggle[aria-expanded="true"] {
+  border-color: var(--gold);
+}
+.crossing-log {
+  flex: 1 0 100%;
+  min-width: 0;
+  color: #efead7;
+  background: #0b191bfa;
+  border: 1px solid #c7b58b69;
+  border-radius: 6px;
+  padding: clamp(12px, 1.5vw, 22px);
+  overflow-wrap: anywhere;
+}
+.crossing-log header {
+  color: var(--gold);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.crossing-log h3 {
+  font: normal 22px/1.3 var(--serif);
+  margin: 8px 0;
+}
+.log-pages {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+}
+.log-pages button {
+  justify-content: center;
+  flex: 1;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--subtle);
+  border-bottom: 2px solid var(--rule);
+}
+.log-pages button[aria-pressed="true"] {
+  color: var(--frost);
+  border-color: currentColor;
+}
+.crossing-log ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 17px/1.38 var(--serif);
+}
+.crossing-log li {
+  padding: 9px 0;
+  display: grid;
+  gap: 4px;
+}
+.crossing-log li + li,
+.crossing-log footer {
+  border-top: 1px solid var(--rule);
+}
+.crossing-log li[data-memory]:not(:last-child) {
+  grid-template-columns: 46px 1fr;
+  gap: 7px;
+}
+.crossing-log strong {
+  font:
+    550 13px/1.75 system-ui,
+    sans-serif;
+  color: var(--frost);
+  font-variant-numeric: tabular-nums;
+}
+.crossing-log footer {
+  padding-top: 9px;
+  font: italic 17px/1.38 var(--serif);
+}
+.tapes:has(.log-toggle[aria-expanded="true"]) > .tape-content {
+  align-self: start;
+}
+.crossing-log .log-close {
+  min-height: 44px;
+  margin-top: 6px;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--gold);
+}

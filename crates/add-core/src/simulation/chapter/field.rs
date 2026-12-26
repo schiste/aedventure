@@ -195,7 +195,14 @@ pub struct Plan {
 }
 
 pub fn plans(s: &GameState) -> Option<Vec<Option<Plan>>> {
-    s.chapter.as_ref()?;
+    if s.chapter
+        .as_ref()?
+        .crossing
+        .as_ref()
+        .is_some_and(|c| c.active)
+    {
+        return None;
+    }
     let covered = Routes::from_base(&s.hexes, false)?;
     let open = Routes::from_base(&s.hexes, true)?;
     Some(

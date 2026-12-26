@@ -1,11 +1,17 @@
 ---
 name: aedventure-design
-description: Design and audit Aedventure gameplay and levels together. Use for idle and active play, automation, mobile UX, pacing, accessibility, authored and procedural adventures, Bubble geography, settlement strategy, story, audiovisual cues, risk and progression. Run one repeatable design review or a sequence of evidence-led fixes.
+description: Design and audit Aedventure gameplay and levels together. Use for first playable scenes, exploration, world scale, emotional pacing, idle and active play, automation, mobile UX, pacing, accessibility, authored and procedural adventures, Bubble geography, settlement strategy, story, audiovisual cues, risk and progression. Run one repeatable design review or a sequence of evidence-led fixes.
 ---
 
 # Aedventure game and level design
 
 Start with AGENTS.md, [routing](../../../docs/add-capability-map.md), [canon and proposals](../../../docs/first-resonance.md) and the [brief](../../../docs/templates/add-task-brief.md). Keep simulation and saves in Rust, scenes and translations in add-content, presentation in the ADD app. Preserve legacy saves, canon, geography, attribution and stable IDs. Label invention. No live AI or new tracking.
+
+## Start with the experience at risk
+
+Before counting controls, play the old route and the current one. Name one player verb and one feeling the revision must preserve. Identify the first moment they become possible and the first visible consequence. Use the [exploration and opening guide](references/exploration.md) for staging, agency and a before/after test. If a smaller screen hides the world, restore the decision in its landscape and move supporting details out of its way.
+
+For each proposed change record **what we gain**, **what could disappear**, **the cheapest test that could prove us wrong** and **the next decision that shows the effect**. Review the strongest alternative under the same seed, phone and constraints. A good usability score cannot compensate for a lost core action.
 
 ## Write one player prediction
 
@@ -18,12 +24,17 @@ Start with AGENTS.md, [routing](../../../docs/add-capability-map.md), [canon and
 3. **Choose the right guides.** Read at least one systems guide and one spatial guide below. Explain the link between them. A mobile menu is also a route. A dungeon also has an economy. Test an authored case and a seed distribution when the same rules govern both.
 4. **Fix at the owning layer.** Teach safely, offer a voluntary risk, then vary one condition. Preserve the exit, opt-out consequences, muted feedback, keyboard access, saving and opportunities to recover. Avoid shrinking text or adding another persistent bar. Pause polish for hidden irreversible loss, a stalled idle path or lost progress.
 5. **Replay and challenge.** Use public actions and the same inputs. Try the denied action, mis-tap, shortage, voluntary exit and interrupted session. Compare active and automated policies under matched resources. Test fresh and returning saves, touch, keyboard and silent play. Rotate mid-decision and test the hit area before scripted scrolling, including its bottom edge. Check silhouettes and labels without color. Interrupt one delayed reward or first download. Check the same exit with an unavailable save slot. Record the first contradictory example.
-6. **Merge evidence.** Review diffs and compatible saves together. Keep the failing example as a test. Record before, after, uncertainty, contrary evidence and a new check in the relevant guide. Run the new check on a second case before the next change. Separate measured behavior from assumptions about fun. End each round with an unanswered question.
+6. **Merge evidence.** Repeat the original verb and the simplest route with the combined changes. Reopen any failure that disappeared only because the feature became unreachable. Review diffs and compatible saves together. Keep the failing example as a test. Record before, after, uncertainty, contrary evidence and a new check in the relevant guide. Run the new check on a second case before the next change. Separate measured behavior from assumptions about fun. End each round with an unanswered question.
+
+### Before accepting a cleaner screen
+
+Use two separate checks. First, see if the player can still *perform* the old action in its original setting. Next, see if they can *tell what changed* from the fiction and the saved state. Do this before optimizing the control count. Record a failure on either check even if every size target passes. In a journey, challenge the result with a different path, a missed landmark and a prior save. See the [Bresme counterexample](../../../docs/first-crossing.md).
 
 ## Choose a pair
 
 | Player decision | Rules | Place | First check |
 | --- | --- | --- | --- |
+| Start a journey or rediscover a place | [Story and return](references/systems.md) | [Exploration and opening](references/exploration.md) | `npm run smoke:crossing:built`, then load a prior save |
 | Play, wait, return or dispatch | [Economy, story, automation and feedback](references/systems.md) | [Field, encounters and authored spaces](references/field.md) | `npm run smoke:design:built` |
 | Build, assign or split | [Bubble and settlements](references/settlements.md) | [Field](references/field.md) | `npm run smoke:campaign:built` |
 | Recover a closed or unavailable area | [Return and save rules](references/systems.md) | [Alternate exits](references/field.md) | `npm run smoke:recovery:built` |

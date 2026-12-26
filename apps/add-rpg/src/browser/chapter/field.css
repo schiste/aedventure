@@ -1,0 +1,258 @@
+/* The survey uses the landscape on desktop. Keep the chapter destinations
+   and the controls in the same document order at every viewport. */
+.field .field-scape {
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse, #344841, #152628 75%);
+  border: 1px solid #e6ca8447;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.field .field-title {
+  padding: 0 6px 0 12px;
+  color: var(--gold);
+  gap: 4px;
+  background: linear-gradient(90deg, #0d1b1d, #172522);
+  font-size: 14px;
+}
+.field .field-title > div {
+  line-height: 1.26;
+  flex: 1;
+}
+.field .field-title span {
+  display: block;
+  font-size: 12px;
+}
+.field .field-title button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--gold);
+  gap: 5px;
+  font-size: 13px;
+}
+.field .field-title button:hover,
+.field .field-title button[aria-pressed="true"] {
+  color: white;
+  background: #ffffff0f;
+}
+.field .field-scape .grid {
+  width: 100%;
+  height: min(82vw, 41svh);
+  max-height: none;
+  margin: 0;
+  flex: 1 1 auto;
+  outline-offset: -3px;
+  background: #142326;
+}
+.field .field-scape .grid [data-hex] > path:first-of-type {
+  stroke: #141e2496;
+  stroke-width: 0.64;
+}
+.field .field-scape .grid [data-hex] > path.converting {
+  stroke: #adb693;
+  stroke-dasharray: 1.2 1.6;
+}
+.field .field-scape .grid [data-hex].way > path:first-of-type {
+  stroke: #fff8bb;
+  stroke-width: 1.15;
+}
+.field .field-scape .grid [data-hex].way.danger > path:first-of-type {
+  stroke: #ffb183;
+}
+.field .field-scape .grid [data-hex]:hover > path:first-of-type {
+  stroke: #fffed8;
+  stroke-width: 1.25;
+}
+.field .grid .field-shield,
+.field .grid .field-rim,
+.field .grid .field-chosen {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2.9;
+  stroke: #12423b;
+}
+.field .grid .field-rim {
+  stroke: #a7f9dc;
+  stroke-width: 1.05;
+}
+.field .grid .field-chosen {
+  stroke: #fffcbe;
+  stroke-width: 1.9;
+  filter: drop-shadow(0 1px 1px #22140d);
+}
+.field .field-place {
+  font-family: Georgia, serif;
+  font-size: 11px;
+  fill: #fff5da;
+  stroke: #102323;
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  paint-order: stroke;
+}
+.field .field-trace,
+.field .field-trace * {
+  pointer-events: none;
+}
+.field .grid .field-trace .visited {
+  fill: none;
+  stroke: #e7f2c8;
+  stroke-width: 1.5;
+}
+.field .grid .field-trace .hiker {
+  stroke: none;
+}
+.world[data-panel="map"] .field .survey {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  gap: 6px;
+}
+.field .survey .field-picks {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) 1fr 1fr;
+  gap: 4px;
+  margin: 0;
+}
+.field .field-picks button {
+  background: #ffffff06;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.24;
+  color: var(--frost);
+}
+.field .field-picks button[data-pick="frontier"] {
+  color: #ffc795;
+}
+.field .field-picks button:disabled {
+  opacity: 0.55;
+}
+.field .field-picks select {
+  padding-inline: 6px;
+  min-width: 0;
+  height: 44px;
+  font-size: 16px;
+}
+.field .field-readout {
+  min-height: 21px;
+}
+.field .survey .action:not(:hover):enabled[data-field="walk"]:not(.risky) {
+  background: #315447;
+  border-color: #76aa8b;
+}
+.field .survey .action[data-field="walk"] {
+  scroll-margin-block: 70px;
+}
+.field .survey small.field-stat {
+  font-size: 12px;
+}
+.field .survey button.plain {
+  min-height: 44px;
+}
+@media (min-width: 761px) and (min-height: 521px), (min-width: 1025px) {
+  .world[data-panel="map"] .field .field-scape {
+    position: absolute;
+    left: var(--pad);
+    right: calc(var(--deck) + var(--pad) * 2);
+    top: clamp(20px, 3.8vh, 52px);
+    bottom: calc(var(--pad) + 77px);
+    box-shadow: 0 10px 24px #020b0c5e;
+  }
+  .world[data-panel="map"] .field-scape .grid {
+    min-height: 0;
+    height: 0;
+  }
+  .world[data-panel="map"] .vista > :not(.docks),
+  .world[data-panel="map"] .docks .bottom {
+    display: none;
+  }
+  .world[data-panel="map"] .docks {
+    width: calc(100% - var(--pad) * 2);
+  }
+  .world[data-panel="map"] .field .field-title {
+    padding: 5px 16px;
+    font-size: 17px;
+  }
+  .world[data-panel="map"] .field .field-title span {
+    font-size: 14px;
+  }
+  .world[data-panel="map"] .field .survey {
+    gap: 12px;
+  }
+}
+@media (max-width: 760px), (max-width: 1024px) and (max-height: 520px) {
+  .world[data-panel="map"] .console .paper {
+    padding: 0 12px 12px;
+  }
+  .field .field-scape {
+    border-radius: 0;
+    margin: 0 -12px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .world[data-panel="map"] .field .survey .action {
+    padding: 8px 10px;
+  }
+  .field .field-title strong {
+    font-size: 13px;
+  }
+}
+@media (min-width: 540px) and (max-height: 520px) and (max-width: 1024px) {
+  .world[data-panel="map"] .field {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+  }
+  .world[data-panel="map"] .field .field-scape {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    margin: 0 -2px 0 -12px;
+  }
+  .world[data-panel="map"] .field .field-title {
+    padding-left: 6px;
+  }
+  .world[data-panel="map"] .field .field-scape .grid {
+    height: calc(100svh - var(--bar) - var(--foot) - 48px);
+  }
+  .world[data-panel="map"] .field .survey {
+    padding-top: 8px;
+  }
+  .field .field-guide {
+    grid-column: 2;
+  }
+}
+.field .field-place-read {
+  color: #f9ddad;
+}
+.field .field-picks button {
+  text-align: center;
+}
+.field .finds {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.field .finds summary {
+  padding: 10px 0;
+}
+.field .finds button {
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--frost);
+}
+.field .survey small.field-last {
+  color: var(--gold);
+}
+@media (max-width: 355px) {
+  .field .field-route {
+    font-size: 13px;
+  }
+}
+@media (max-width: 355px) and (max-height: 590px) {
+  .field .field-scape .grid {
+    height: 39svh;
+  }
+}

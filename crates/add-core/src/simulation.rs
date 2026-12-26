@@ -166,7 +166,17 @@ impl Simulation {
         // `events` reflects only what this command/tick produced.
         self.state.events.clear();
         self.command_blocker = None;
+        // The crossing has no Studio clock. Guard the full command surface,
+        // including older non-chapter actions and unattended catch-up.
+        let on_road = self.crossing_active()
+            && !matches!(
+                command,
+                GameCommand::Chapter {
+                    action: chapter::Action::Crossing(_)
+                }
+            );
         match command {
+            _ if on_road => self.reject(BlockerKind::MissingRequirement),
             GameCommand::Chapter { action } => self.chapter_action(action),
             GameCommand::Tick { seconds } if self.state.chapter.is_some() => {
                 self.chapter_tick(seconds, false)
@@ -326,6 +336,9 @@ impl Simulation {
     /// it is not persisted state.
     pub fn command_availability(&self) -> BTreeMap<String, CommandOutcome> {
         let mut outcomes = BTreeMap::new();
+        if self.crossing_active() {
+            return outcomes;
+        }
 
         if let Some(active_beat_id) = self.state.narrative.active_beat_id.as_deref()
             && let Some(beat) = story_beat_def(active_beat_id)
@@ -1867,12 +1880,9 @@ impl Simulation {
 
     /// Whether a tick of `seconds` would be accepted, without running one.
     ///
-    /// This is the only place a tick can be refused. `tick_internal` rejects for
-    /// exactly one reason -- a non-finite duration -- and nothing it calls can
-    /// reject: a zero or negative duration returns early while still accepted,
-    /// and a cinematic that freezes the world takes the tick for itself and
-    /// returns without a blocker. `can_tick_agrees_with_the_real_handler` pins
-    /// that claim against the real handler, so this cannot drift from it.
+    /// The chapter requires a positive duration and waits for an explicit
+    /// arrival before its clock starts. Outside the chapter, a zero or
+    /// negative tick is an accepted no-op. Both reject non-finite times.
     ///
     /// It exists because the availability map probed `Tick` twice per snapshot,
     /// and those two probes ran a full `tick_internal` -- a complete world
@@ -1881,7 +1891,10 @@ impl Simulation {
     /// Measured on a played state, the two tick probes were 0.70ms of a 1.85ms
     /// availability map, or 38% of the cost, for a boolean.
     pub fn can_tick(&self, seconds: f64) -> Result<(), BlockerKind> {
-        if !seconds.is_finite() {
+        if self.crossing_active() {
+            return Err(BlockerKind::MissingRequirement);
+        }
+        if !seconds.is_finite() || (self.state.chapter.is_some() && seconds <= 0.) {
             return Err(BlockerKind::Inaccessible);
         }
         Ok(())
