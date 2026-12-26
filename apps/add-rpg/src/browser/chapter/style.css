@@ -432,13 +432,13 @@ h1 {
   overflow: hidden;
   --gutter: clamp(20px, 2vw, 35px);
 }
-nav {
+.console nav {
   display: flex;
   align-items: stretch;
   border-bottom: 1px solid var(--rule);
   background: #06131640;
 }
-nav button {
+.console nav button {
   flex: 1;
   padding: 19px 0 15px;
   flex-direction: column;
@@ -449,11 +449,11 @@ nav button {
   color: var(--subtle);
   border-bottom: 2px solid transparent;
 }
-nav button:hover {
+.console nav button:hover {
   color: #fff3da;
   background: #ffffff08;
 }
-nav button[aria-pressed="true"] {
+.console nav button[aria-pressed="true"] {
   color: var(--gold);
   border-color: var(--gold);
   background: linear-gradient(0deg, #d9af6224, transparent);
@@ -742,7 +742,7 @@ nav button[aria-pressed="true"] {
     margin-top: 18px;
     margin-bottom: 18px;
   }
-  nav button {
+  .console nav button {
     padding: 12px 0 10px;
     gap: 3px;
   }
@@ -875,11 +875,11 @@ nav button[aria-pressed="true"] {
     flex: auto;
     padding-top: 21px;
   }
-  nav button {
+  .console nav button {
     gap: 4px;
     padding: 12px 0 9px;
   }
-  nav button svg {
+  .console nav button svg {
     width: 19px;
   }
   .prose {

@@ -1,0 +1,120 @@
+.tapes {
+  display: grid;
+  grid-template-columns: minmax(280px, 40%) 1fr;
+  min-height: 100%;
+  margin: auto;
+  max-width: 1390px;
+  background: radial-gradient(ellipse at 38% 30%, #243939, #0d181b 80%);
+}
+.tape-portrait {
+  background-size: cover;
+  background-position: center 42%;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding: clamp(24px, 4vw, 70px);
+}
+.tape-portrait p {
+  margin: 2px 0;
+  color: #e3ddca;
+  text-shadow: 0 1px 5px #090f12;
+}
+.tape-content {
+  width: min(100%, 760px);
+  padding: clamp(24px, 4.6vw, 80px);
+  align-self: center;
+}
+.tape-content h2 {
+  margin-top: 32px;
+}
+.tape-content .prose {
+  font: clamp(19px, 1.65vw, 27px) / 1.52 var(--serif);
+  color: #e1e2d4;
+}
+.tape-content > .eyebrow {
+  color: var(--gold);
+}
+.tape-select {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 20px 0 12px;
+}
+.tape-select button {
+  border: 1px solid #536466;
+  background: #112022;
+  color: #9eafaf;
+  border-radius: 4px;
+  padding: 8px;
+  justify-content: center;
+  min-width: 36px;
+  font-size: 13px;
+}
+.tape-select .ready {
+  color: var(--gold);
+  border-color: #e4b773b0;
+  background: #322f24;
+}
+.tape-select .heard {
+  color: var(--frost);
+  border-color: #80b7ad;
+}
+.tape-select button:hover,
+.tape-select [aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.tape-content small {
+  color: var(--subtle);
+}
+@media (max-width: 760px) {
+  .tapes {
+    display: block;
+  }
+  .tape-portrait {
+    min-height: 200px;
+    background-position: 50% 35%;
+    padding: 18px;
+  }
+  .tape-content {
+    padding: 22px 18px;
+  }
+  .tape-select {
+    gap: 5px;
+  }
+  .tape-select button {
+    flex: 1;
+  }
+  .tape-content h2 {
+    margin-top: 20px;
+  }
+}
+.portable {
+  background: #0b1417da;
+  border: 1px solid #f3cb8852;
+  padding: 9px 13px;
+  border-radius: 7px;
+  margin-top: 17px;
+  font-size: 13px;
+  width: fit-content;
+}
+.portable summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+.portable div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.portable button {
+  padding: 9px 0;
+  color: var(--frost);
+}
+.portable button:hover {
+  text-decoration: underline;
+}
+.portable p {
+  font-size: 13px;
+}

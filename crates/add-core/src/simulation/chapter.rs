@@ -1,11 +1,21 @@
 //! Chapter I. Reuse the live Crystal, roster, terrain, combat and save systems.
 //! The menu is a projection of the same offers the command handler accepts.
+pub mod chronicle;
+pub mod depths;
+pub mod field;
+pub mod region;
+pub mod town;
 use super::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Record { reel: u8, side: u8 },
+    Field(field::Command),
+    Town(town::Command),
+    Depths(depths::Command),
+    Region(region::Command),
     Begin,
     Play,
     Restore,
@@ -66,7 +76,54 @@ pub enum Orders {
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+pub struct Ledger {
+    pub bass: f64,
+    pub chorus: f64,
+    pub memories: u32,
+    pub shifts: u32,
+    pub turns: u32,
+    pub supplies: i32,
+    pub trust: i16,
+    pub holdings: i32,
+    pub strikes: u16,
+    pub stood_down: bool,
+}
+
+impl Ledger {
+    fn before(s: &GameState, c: &Chapter) -> Self {
+        Self {
+            bass: s.resources.bassline,
+            chorus: s.resources.chorus,
+            memories: c.memory,
+            shifts: c.town.shifts,
+            turns: c.region.turn,
+            supplies: c.town.supplies.min(999) as i32,
+            trust: c.town.trust.into(),
+            holdings: c.region.holdings() as i32,
+            ..Self::default()
+        }
+    }
+    fn settle(&mut self, current: Self) {
+        self.bass = current.bass - self.bass;
+        self.chorus = current.chorus - self.chorus;
+        self.memories = current.memories.saturating_sub(self.memories);
+        self.shifts = current.shifts.saturating_sub(self.shifts);
+        self.turns = current.turns.saturating_sub(self.turns);
+        self.supplies = current.supplies - self.supplies;
+        self.trust = current.trust - self.trust;
+        self.holdings = current.holdings - self.holdings;
+    }
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Chapter {
+    pub ledger: Ledger,
+    pub chronicle: chronicle::Chronicle,
+    pub field: field::Field,
+    pub town: town::Town,
+    pub depths: depths::Depths,
+    pub region: region::Region,
     pub scene: Scene,
     pub cycle: u32,
     pub journeys: u32,
@@ -110,6 +167,11 @@ impl Simulation {
         let c = s.chapter.as_ref()?;
         let mut out = vec![];
         let mut add = |action, bass: u16, chorus: u16, rings: u8| {
+            if (c.depths.active() || c.field.walk.is_some())
+                && matches!(action, Travel | Repeat | Tune | Loft | Play)
+            {
+                return;
+            }
             let enabled = s.resources.bassline >= f64::from(bass)
                 && s.resources.chorus >= f64::from(chorus)
                 && s.bubble.reach_from_base >= rings
@@ -208,6 +270,10 @@ impl Simulation {
         };
         if let Some(old) = previous {
             c.cycle = old.cycle.saturating_add(1);
+            c.chronicle = old.chronicle;
+            c.town = town::retune(&old.town);
+            c.depths = depths::retune(&old.depths);
+            c.region = region::retune(&old.region);
             c.journeys = old.journeys;
             c.memory = old.memory;
             c.shared = old.shared;
@@ -236,6 +302,30 @@ impl Simulation {
             self.chapter_start(None);
             return;
         }
+        if matches!(
+            action,
+            Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_)
+        ) {
+            let Some(mut c) = self.state.chapter.take() else {
+                self.reject(BlockerKind::MissingRequirement);
+                return;
+            };
+            let accepted = match action {
+                Record { reel, side } => chronicle::apply(&mut self.state, &mut c, reel, side),
+                Field(command) => field::apply(&mut self.state, &mut c, command),
+                Town(command) => town::apply(&mut self.state, &mut c, command),
+                Depths(command) => depths::apply(&mut self.state, &mut c, command),
+                Region(command) => region::apply(&mut self.state, &mut c, command),
+                _ => unreachable!(),
+            };
+            self.state.chapter = Some(c);
+            if accepted {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
         let Some(offer) = self
             .chapter_offers()
             .unwrap_or_default()
@@ -251,7 +341,7 @@ impl Simulation {
         s.resources.lifetime_spent += f64::from(offer.bass);
         s.resources.chorus -= f64::from(offer.chorus);
         match action {
-            Begin => unreachable!(),
+            Begin | Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_) => unreachable!(),
             Play => {
                 let gain = (s.resources.bassline_cap - s.resources.bassline).clamp(0., 4.);
                 s.resources.bassline += gain;
@@ -296,7 +386,10 @@ impl Simulation {
                 s.crystal_circle.output_level += 1;
             }
             Storage => s.crystal_circle.storage_level += 1,
-            Polish => s.crystal_circle.field_polish_level += 2,
+            Polish => {
+                s.crystal_circle.field_polish_level =
+                    (s.crystal_circle.field_polish_level + 2).min(10)
+            }
             Watch => c.orders = Orders::Watch,
             Gather => c.orders = Orders::Gather,
             Patrol => c.orders = Orders::Patrol,
@@ -392,9 +485,24 @@ impl Simulation {
             }
         }
         self.state.chapter = Some(c);
+        self.chapter_sync();
+    }
+
+    pub(super) fn chapter_sync(&mut self) {
+        if self.state.chapter.is_none() {
+            return;
+        }
         self.refresh_base_pressure_state();
         self.refresh_power_state();
         self.refresh_bubble_state();
+        let Some(mut c) = self.state.chapter.take() else {
+            return;
+        };
+        town::tick(&mut self.state, &mut c, 0., false);
+        region::sync(&mut c);
+        c.field.endurance = self.hero_outside_time_seconds_0_to_1();
+        chronicle::sync(&self.state, &mut c);
+        self.state.chapter = Some(c);
     }
 
     fn enter_room(&mut self, c: &mut Chapter) {
@@ -446,7 +554,12 @@ impl Simulation {
         // never spend resources, advance a fight or commit a story choice.
         let seconds = if offline {
             match orders {
-                Orders::Watch => dt.min(180.) * 0.25,
+                Orders::Watch => {
+                    dt.min(
+                        180. + f64::from(self.state.chapter.as_ref().unwrap().chronicle.springs)
+                            * 60.,
+                    ) * 0.25
+                }
                 Orders::Gather => dt.min(3600.) * 0.65,
                 Orders::Patrol => dt.min(28800.) * 0.85,
             }
@@ -456,11 +569,23 @@ impl Simulation {
         // A single multi-hour tick would cap stores before applying the
         // entire period's upkeep. Settle production at patrol boundaries,
         // consuming upkeep from simultaneous inflow before storage overflow.
+        if offline {
+            let ledger = Ledger::before(&self.state, self.state.chapter.as_ref().unwrap());
+            self.state.chapter.as_mut().unwrap().ledger = ledger;
+        }
         let mut left = seconds.min(28800.);
         let mut paid = 0;
         while left > 0. {
             let progress = self.state.chapter.as_ref().unwrap().patrol_time;
-            let step = left.min(if orders == Orders::Patrol {
+            let c = self.state.chapter.as_ref().unwrap();
+            // The common yard can make a pack on the same boundary a
+            // regional order needs it. Never credit a later shift early.
+            let boundary = if c.decision.is_some() {
+                c.town.until_shift().min(c.region.until_turn())
+            } else {
+                90.
+            };
+            let step = left.min(boundary).min(if orders == Orders::Patrol {
                 90. - progress.clamp(0., 89.999999)
             } else {
                 90.
@@ -488,11 +613,21 @@ impl Simulation {
                     }
                 }
             }
+            // Interleave production, staffing and orders. A long absence
+            // must not spend resources from the end of the run up front.
+            let mut c = self.state.chapter.take().unwrap();
+            town::tick(&mut self.state, &mut c, step, offline);
+            field::tick(&mut self.state, &mut c, step, offline);
+            depths::tick(&mut self.state, &mut c, step, offline);
+            region::tick(&mut self.state, &mut c, step, offline);
+            self.state.chapter = Some(c);
             left -= step;
         }
         let mut c = self.state.chapter.take().unwrap();
         c.cooldown = (c.cooldown - dt).max(0.);
         if offline {
+            let current = Ledger::before(&self.state, &c);
+            c.ledger.settle(current);
             c.last_offline = seconds;
             c.last_patrols = paid;
         }
@@ -500,6 +635,7 @@ impl Simulation {
             self.chapter_combat(&mut c, seconds);
         }
         self.state.chapter = Some(c);
+        self.chapter_sync();
     }
 }
 
@@ -649,5 +785,109 @@ mod tests {
         assert_eq!(s.state.chapter, copy.state.chapter);
         assert_eq!(s.state.rng_seed, copy.state.rng_seed);
         assert!(s.state.chapter.unwrap().cargo >= 4);
+    }
+    #[test]
+    fn tape_graph_branches_persist_and_reopen_on_a_new_cycle() {
+        let mut s = ready();
+        act(&mut s, Record { reel: 1, side: 1 });
+        let before = s.state.chapter.as_ref().unwrap().memory;
+        for action in [
+            Record { reel: 1, side: 1 },
+            Record { reel: 4, side: 0 },
+            Record { reel: 2, side: 2 },
+        ] {
+            assert!(!s.apply(GameCommand::Chapter { action }).accepted);
+        }
+        assert_eq!(s.state.chapter.as_ref().unwrap().memory, before);
+        for action in [
+            Travel,
+            Cross,
+            Listen,
+            Share,
+            Loft,
+            Stay,
+            Record { reel: 4, side: 0 },
+        ] {
+            act(&mut s, action);
+        }
+        let mut s = load(&s);
+        let h = &s.state.chapter.as_ref().unwrap().chronicle;
+        assert!(h.open.contains(&2));
+        assert!(!h.open.contains(&3));
+        assert!(
+            h.missing
+                .iter()
+                .any(|g| g.reel == 6 && g.key == chronicle::Metric::Side)
+        );
+        act(&mut s, Tune);
+        tick(&mut s, 220.);
+        act(&mut s, Restore);
+        act(&mut s, Recruit);
+        let h = &s.state.chapter.as_ref().unwrap().chronicle;
+        assert_eq!(h.total, 2);
+        assert!(h.open.contains(&1) && h.open.contains(&13));
+        act(&mut s, Record { reel: 13, side: 0 });
+        away(&mut s);
+        assert_eq!(s.state.chapter.unwrap().last_offline, 60.);
+    }
+    #[test]
+    fn a_field_trip_excludes_other_travel_and_pays_only_once() {
+        let mut s = ready();
+        let i = s
+            .state
+            .hexes
+            .iter()
+            .position(|h| h.distance == 1 && h.state == HexVisualState::Stabilized)
+            .unwrap();
+        let walk = Field(field::Command::Walk {
+            cell: i,
+            exposed: false,
+        });
+        act(&mut s, walk);
+        assert!(!s.apply(GameCommand::Chapter { action: Travel }).accepted);
+        tick(&mut s, 2.);
+        let mut s = load(&s);
+        away(&mut s);
+        assert_eq!(s.state.chapter.as_ref().unwrap().memory, 1);
+        assert!(s.state.roster.hero_assigned);
+        assert!(!s.apply(GameCommand::Chapter { action: walk }).accepted);
+        act(&mut s, Field(field::Command::Relay(i)));
+        assert_eq!(s.state.chapter.as_ref().unwrap().field.powered, vec![i]);
+        s.state.resources.chorus = 0.;
+        s.chapter_sync();
+        assert!(s.state.chapter.as_ref().unwrap().field.powered.is_empty());
+    }
+    #[test]
+    fn exposure_requires_consent_and_pauses_during_absence() {
+        let mut s = ready();
+        let i = s
+            .state
+            .hexes
+            .iter()
+            .position(|h| h.distance == 5 && h.state != HexVisualState::Blocked)
+            .unwrap();
+        assert!(
+            !s.apply(GameCommand::Chapter {
+                action: Field(field::Command::Walk {
+                    cell: i,
+                    exposed: false
+                })
+            })
+            .accepted
+        );
+        act(
+            &mut s,
+            Field(field::Command::Walk {
+                cell: i,
+                exposed: true,
+            }),
+        );
+        tick(&mut s, 4.);
+        let before = s.state.chapter.as_ref().unwrap().field.walk.clone();
+        away(&mut s);
+        assert_eq!(s.state.chapter.as_ref().unwrap().field.walk, before);
+        tick(&mut s, 120.);
+        assert!(s.state.roster.hero_assigned);
+        assert!(!s.state.hero_survival.exposure.fatal);
     }
 }

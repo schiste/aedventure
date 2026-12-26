@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "resolveJsonModule": true,
     "rootDir": "src",
     "outDir": "dist",
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
@@ -22,5 +23,5 @@
       "path": "../game-world"
     }
   ],
-  "include": ["src"]
+  "include": ["src", "src/content/recordings.json"]
 }

@@ -43,3 +43,15 @@ export * from "./areas/build-area-map"
 export * from "./areas/registry"
 export * from "./areas/studio-grounds"
 export * from "./content/chapter"
+
+export * from "./content/town"
+export * from "./content/depths"
+export * from "./content/region"
+import recordings from "./content/recordings.json"
+export interface Recording {
+  id: number
+  title: string[]
+  story: string[]
+  takes: {label:string[]; kind:string; amount:number; after:string[]}[]
+}
+export const CHAPTER_REELS: readonly Recording[] = recordings

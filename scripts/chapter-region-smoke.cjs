@@ -1,0 +1,157 @@
+const assert = require("node:assert/strict")
+const path = require("node:path")
+const { chromium } = require("playwright")
+const { startStaticAppServer } = require("./app-qa-server.cjs")
+
+// Start without a save. Only move the wall clock, never simulation state.
+async function main() {
+  const { server, url } = await startStaticAppServer({
+    directory: path.resolve(__dirname, "../apps/add-rpg/dist-app"),
+    basePath: "/app",
+  })
+  let browser
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+    const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    const errors = []
+    page.on("pageerror", (e) => {
+      errors.push(e.message)
+      console.error(e.message)
+    })
+    page.setDefaultTimeout(7500)
+    await page.addInitScript(() => {
+      const now = Date.now.bind(Date)
+      Date.now = () => now() + Number(sessionStorage.offset || 0)
+    })
+    const click = (selector) => page.locator(selector).click()
+    const action = (id) => click(`[data-action="${id}"]`)
+    const operation = (name) => click(`.rg [data-operation="${name}"]`)
+    const visit = () => click('.docks [data-place="region"]')
+    const leave = () => click(".passage .leave")
+    const saved = () =>
+      page.evaluate(
+        () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter,
+      )
+    const capture = async (name) => {
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      assert(await page.locator(".rg").evaluate((e) => e.scrollWidth <= e.clientWidth))
+      if (process.env.CHAPTER_SHOTS)
+        await page.screenshot({ path: path.join(process.env.CHAPTER_SHOTS, name + ".jpg"), fullPage: true })
+    }
+    const away = async () => {
+      await page.evaluate(() => {
+        sessionStorage.offset = String(Number(sessionStorage.offset || 0) + 3600000)
+      })
+      await click(".report button")
+    }
+    await page.goto(url + "/app/?chapter=1")
+    await visit()
+    assert.equal(await page.locator(".rg-pin").count(), 11)
+    assert.equal(await page.locator(".rg-route").count(), 19)
+    await capture("region")
+    await click(".rg-zoom")
+    await operation("survey")
+    await page.locator('.rg-pin.charted[data-site="2"]').waitFor()
+    await click(".rg-zoom")
+    assert.equal(await page.locator('[data-operation="settle"]').count(), 0)
+    await leave()
+    await action("play")
+    await away()
+    await action("restore")
+    await away()
+    await away()
+    await action("recruit")
+    await away()
+    await away()
+    await click('[data-tab="studio"]')
+    await action("flywheel")
+    await action("gather")
+    await away()
+    await click('[data-tab="story"]')
+    for (const id of ["travel", "cross", "listen", "share", "loft", "charter"]) await action(id)
+    await visit()
+    await page.locator('.rg-pin[data-site="1"][data-holder="ally"]').waitFor()
+    await click('.rg-pin[data-site="2"]')
+    await operation("settle")
+    await page.locator('.rg-pin[data-site="2"][data-holder="relay"]').waitFor()
+    await capture("region-relay")
+    await click(".rg-tabs button:nth-child(2)")
+    await click(".rg-plans button:nth-child(2)")
+    const settings = page.locator(".rg-settings select")
+    await settings.filter({ has: page.locator('option[value=""]') }).selectOption("1")
+    await settings.filter({ has: page.locator('option[value="24"]') }).selectOption("4")
+    await click(".rg-act")
+    await page.locator(".rg-stop").waitFor()
+    const before = await saved()
+    await away()
+    const after = await saved()
+    assert.equal(after.region.policy, "trade")
+    assert.equal(after.region.target, 1)
+    assert.equal(after.region.sites[1].rank, 3)
+    assert(after.town.supplies >= 4)
+    assert(after.memory > before.memory)
+    await click(".rg-plans button:last-child")
+    await page.locator(".rg-warning").waitFor()
+    assert.equal((await saved()).region.policy, "trade")
+    const limit = page.locator(".rg-budget select")
+    await limit.selectOption("3")
+    await page.waitForFunction(
+      () =>
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.region
+          .budget === 3,
+    )
+    await limit.selectOption("1")
+    await page.waitForFunction(
+      () =>
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.region
+          .budget === 1,
+    )
+    await capture("region-orders")
+    await click(".rg-stop")
+    await page.locator(".rg-stop").waitFor({ state: "hidden" })
+    await page.reload()
+    await visit()
+    await page.locator('.rg-pin[data-site="2"][data-holder="relay"]').waitFor()
+    await page.setViewportSize({ width: 350, height: 812 })
+    await click(".tools button:first-of-type")
+    await click('.rg-pin[data-site="1"]')
+    await page.locator('[data-operation="exchange"]').waitFor()
+    await capture("region-phone")
+    await click(".rg-tabs button:last-child")
+    assert((await page.locator(".rg-entry").count()) > 0)
+    // March is explicit. Gather still freezes war, and the distant trade
+    // target prevents the army from recapturing a defecting relay on its own.
+    await click(".rg-tabs button:nth-child(2)")
+    await click(".rg-plans button:last-child")
+    await click(".rg-act.danger")
+    await page.locator(".rg-stop").waitFor()
+    await away()
+    assert.equal((await saved()).region.sites[2].holder, "relay")
+    await leave()
+    await click('[data-tab="orders"]')
+    await action("patrol")
+    await away()
+    await visit()
+    await click('.rg-pin[data-site="2"][data-holder="rebel"]')
+    const march = await saved()
+    assert.equal(march.ledger.stoodDown, true)
+    assert.equal(march.ledger.strikes, 1)
+    assert.equal(march.ledger.holdings, -1)
+    assert.equal(march.region.policy, "hold")
+    await capture("region-rebellion")
+    await operation("envoy")
+    await operation("envoy")
+    await page.locator('.rg-pin[data-site="2"][data-holder="ally"]').waitFor()
+    assert.deepEqual(errors, [])
+    console.log(
+      "Touraine exploration, trade, offline reserve, reload, mobile layout, rebellion and diplomacy passed",
+    )
+  } finally {
+    await browser?.close()
+    server.close()
+  }
+}
+main().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

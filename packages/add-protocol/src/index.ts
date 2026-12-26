@@ -510,18 +510,67 @@ export interface CinematicSnapshot {
 
 export type ChapterScene = "arrival" | "reply" | "departure" | "threshold" | "cistern" |
   "gallery" | "fight" | "archive" | "home" | "retreat" | "council"
-export type ChapterAction = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
+export * from "./town"
+export * from "./depths"
+export * from "./region"
+import type { Town, TownCommand } from "./town"
+import type { Depths, DepthsCommand } from "./depths"
+import type { Region, RegionCommand } from "./region"
+export type ReelMetric = "after" | "side" | "crew" | "vote" | "share" | "keep" | "population" | "memory" | "holdings" | "clears" | "automation" | "allies" | "rebellions" | "rings" | "cycle"
+export interface Chronicle {
+  springs: number
+  coils: number
+  takes: {reel: number; side: number; cycle: number}[]
+  open: number[]
+  missing: {reel: number; key: ReelMetric; value: number; target: number}[]
+  total: number
+}
+export type FieldCommand = {relay:number} | {walk:{cell:number; exposed:boolean}} | "recall"
+export interface AcousticField {
+  relays: number[]
+  powered: number[]
+  layers: number[]
+  costs: number[]
+  walk: {path:number[]; cursor:number; progress:number; returning:boolean; exposed:boolean; cargo:number; forced:boolean} | null
+  finds: number[]
+  last: {cell:number;forced:boolean;cargo:number} | null
+  endurance: number
+}
+export type ChapterAction = ChapterKey
+  | { field: FieldCommand }
+  | { record: {reel: number; side: number} }
+  | { town: TownCommand }
+  | { depths: DepthsCommand }
+  | { region: RegionCommand }
+export type ChapterKey = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
   "flywheel" | "storage" | "polish" | "watch" | "gather" | "patrol" | "reserveMore" |
   "reserveLess" | "travel" | "cross" | "descend" | "listen" | "salvage" | "return" |
   "strike" | "echo" | "auto" | "manual" | "share" | "keep" | "tune" | "repeat" | "loft" | "stay" | "charter" | "seize"
 export interface ChapterOffer {
-  action: ChapterAction
+  action: ChapterKey
   enabled: boolean
   bass: number
   chorus: number
   rings: number
 }
 export interface ChapterSnapshot {
+  chronicle: Chronicle
+  ledger: {
+    bass: number
+    chorus: number
+    turns: number
+    shifts: number
+    supplies: number
+    memories: number
+    trust: number
+    holdings: number
+    strikes: number
+    stoodDown: boolean
+  }
+  field: AcousticField
+  town: Town
+  depths: Depths
+  region: Region
   scene: ChapterScene
   cycle: number
   journeys: number

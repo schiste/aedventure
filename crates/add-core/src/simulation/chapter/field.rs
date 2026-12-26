@@ -1,0 +1,340 @@
+//! Local acoustic survey. Physical rings share one impedance budget. A ridge
+//! can be expensive without blocking line of sight. A mountain does both.
+use super::{Chapter, GameState, Scene};
+use crate::game_data::tile_def;
+use crate::state::{HexState, HexVisualState, cube_distance};
+use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Command {
+    Relay(usize),
+    Walk { cell: usize, exposed: bool },
+    Recall,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Field {
+    pub relays: Vec<usize>,
+    pub powered: Vec<usize>,
+    pub layers: Vec<u8>,
+    pub costs: [f64; 7],
+    pub walk: Option<Walk>,
+    pub finds: Vec<usize>,
+    pub last: Option<Report>,
+    pub endurance: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Walk {
+    path: Vec<usize>,
+    cursor: usize,
+    progress: f64,
+    returning: bool,
+    exposed: bool,
+    cargo: u32,
+    forced: bool,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Report {
+    pub cell: usize,
+    pub forced: bool,
+    pub cargo: u32,
+}
+
+fn dist(a: &HexState, b: &HexState) -> u8 {
+    cube_distance(a.q, a.r, b.q, b.r)
+}
+fn blocked(cell: &HexState) -> bool {
+    tile_def(&cell.tile_id).is_none_or(|t| t.is_blocker)
+}
+
+// Round interpolated cube coordinates by repairing the largest rounding
+// error. Nudge edge ties consistently, independent of direction of travel.
+fn visible(a: &HexState, b: &HexState, walls: &[(i8, i8)]) -> bool {
+    let n = dist(a, b);
+    for i in 1..n {
+        let t = f64::from(i) / f64::from(n);
+        let x = f64::from(a.q) * (1. - t) + f64::from(b.q) * t + 1e-6;
+        let y = f64::from(a.r) * (1. - t) + f64::from(b.r) * t + 1e-6;
+        let z = -x - y;
+        let (mut q, mut r) = (x.round(), y.round());
+        let (dx, dy, dz) = ((q - x).abs(), (r - y).abs(), (z.round() - z).abs());
+        if dx > dy && dx > dz {
+            q = -r - z.round()
+        } else if dy > dz {
+            r = -q - z.round()
+        }
+        if walls.contains(&(q as i8, r as i8)) {
+            return false;
+        }
+    }
+    true
+}
+
+impl Field {
+    pub fn upkeep(&self) -> f64 {
+        self.powered.len() as f64 * 0.012
+    }
+
+    pub fn cast(&mut self, hexes: &[HexState], ring: u8, chorus: f64, budget: f64) {
+        let Some(base) = hexes.iter().position(|h| h.distance == 0) else {
+            return;
+        };
+        let walls: Vec<_> = hexes
+            .iter()
+            .filter(|h| blocked(h))
+            .map(|h| (h.q, h.r))
+            .collect();
+        let mut layers = vec![u8::MAX; hexes.len()];
+        let illuminate = |layers: &mut [u8], source: usize| {
+            let from = &hexes[source];
+            for (i, h) in hexes.iter().enumerate() {
+                let d = dist(from, h);
+                if d < layers[i] && !blocked(h) && visible(from, h, &walls) {
+                    // A relay's own cell still costs one unit of coverage.
+                    layers[i] = if i == base { 0 } else { d.max(1) };
+                }
+            }
+        };
+        let costs = |layers: &[u8]| {
+            let mut cost = [0.; 7];
+            for (i, &k) in layers.iter().enumerate() {
+                if k > 0 && k <= 6 {
+                    cost[k as usize] += tile_def(&hexes[i].tile_id).unwrap().impedance
+                }
+            }
+            cost
+        };
+        illuminate(&mut layers, base);
+        self.powered.clear();
+        // A chain needs a live connection all the way home. Keep the minimum
+        // radius required by earlier links funded when adding a later relay.
+        let mut minimum = 1;
+        if chorus >= 1. && ring > 0 {
+            for &i in &self.relays {
+                let Some(&link) = layers.get(i) else { continue };
+                if link > ring || link > 6 {
+                    continue;
+                }
+                let mut candidate = layers.clone();
+                illuminate(&mut candidate, i);
+                let required = minimum.max(link);
+                if costs(&candidate)[..=required as usize].iter().sum::<f64>() <= budget {
+                    self.powered.push(i);
+                    layers = candidate;
+                    minimum = required;
+                }
+            }
+        }
+        self.costs = costs(&layers);
+        self.layers = layers;
+    }
+}
+
+fn route(hexes: &[HexState], goal: usize, wild: bool) -> Option<Vec<usize>> {
+    let start = hexes.iter().position(|h| h.distance == 0)?;
+    if start == goal || goal >= hexes.len() {
+        return None;
+    }
+    let mut previous = vec![usize::MAX; hexes.len()];
+    let mut open = VecDeque::from([start]);
+    previous[start] = start;
+    while let Some(cell) = open.pop_front() {
+        if cell == goal {
+            let mut path = vec![goal];
+            let mut here = goal;
+            while here != start {
+                here = previous[here];
+                path.push(here)
+            }
+            path.reverse();
+            return Some(path);
+        }
+        for (i, h) in hexes.iter().enumerate() {
+            if previous[i] == usize::MAX
+                && dist(&hexes[cell], h) == 1
+                && !blocked(h)
+                && (wild || h.state == HexVisualState::Stabilized)
+            {
+                previous[i] = cell;
+                open.push_back(i);
+            }
+        }
+    }
+    None
+}
+
+pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
+    let f = &mut c.field;
+    match command {
+        Command::Relay(i) => {
+            if f.relays.contains(&i) {
+                f.relays.retain(|&other| other != i);
+            } else {
+                if s.roster.total_crew == 0
+                    || s.resources.chorus < 6.
+                    || f.relays.len() >= usize::from(c.chronicle.coils) + 1
+                    || s.hexes
+                        .get(i)
+                        .is_none_or(|h| h.distance == 0 || h.state != HexVisualState::Stabilized)
+                {
+                    return false;
+                }
+                s.resources.chorus -= 6.;
+                f.relays.push(i);
+            }
+        }
+        Command::Walk { cell, exposed } => {
+            if f.walk.is_some()
+                || !s.roster.hero_assigned
+                || !matches!(c.scene, Scene::Departure | Scene::Home | Scene::Retreat)
+                || f.finds.contains(&cell)
+            {
+                return false;
+            }
+            let Some(path) = route(&s.hexes, cell, exposed) else {
+                return false;
+            };
+            if exposed
+                && path
+                    .iter()
+                    .all(|&i| s.hexes[i].state == HexVisualState::Stabilized)
+            {
+                return false;
+            }
+            f.walk = Some(Walk {
+                path,
+                cursor: 0,
+                progress: 0.,
+                returning: false,
+                exposed,
+                cargo: 0,
+                forced: false,
+            });
+            f.last = None;
+            s.roster.hero_assigned = false;
+        }
+        Command::Recall => {
+            let Some(w) = &mut f.walk else { return false };
+            if w.returning {
+                return false;
+            }
+            w.returning = true;
+            w.progress = 0.;
+            if w.cursor == 0 {
+                f.walk = None;
+                s.roster.hero_assigned = true;
+            }
+        }
+    }
+    true
+}
+
+const PACE: f64 = 2.;
+pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool) {
+    let f = &mut c.field;
+    let Some(w) = &mut f.walk else { return };
+    // Unprotected expeditions wait for the player, even under March orders.
+    if offline && w.exposed {
+        return;
+    }
+    let Some(&destination) = w.path.last() else {
+        return;
+    };
+    let endurance = f.endurance.max(1.);
+    while seconds > 0. {
+        let pace = if w.forced { 2. * PACE } else { PACE };
+        let dt = (pace - w.progress).max(0.).min(seconds);
+        seconds -= dt;
+        w.progress += dt;
+        if w.progress < pace {
+            break;
+        }
+        w.progress = 0.;
+        let cost = |i: usize| {
+            let h = &s.hexes[i];
+            if h.state == HexVisualState::Stabilized {
+                return 0.;
+            }
+            let shelter = tile_def(&h.tile_id).map_or(0., |t| t.shelter_ratio);
+            PACE * (1. - shelter.clamp(0., 1.)) / endurance
+        };
+        if !w.returning {
+            let next = w.path[w.cursor + 1];
+            let back = w.path[..=w.cursor].iter().map(|&i| cost(i)).sum::<f64>();
+            if (!w.exposed && s.hexes[next].state != HexVisualState::Stabilized)
+                || s.hero_survival.viral_load_ratio + cost(next) + back >= 1.
+            {
+                w.returning = true;
+                w.forced = true;
+            }
+        }
+        if w.returning {
+            w.cursor = w.cursor.saturating_sub(1)
+        } else {
+            w.cursor += 1
+        }
+        let current = w.path[w.cursor];
+        if w.exposed {
+            let load = s.hero_survival.viral_load_ratio + cost(current);
+            if load >= 1. && !w.forced {
+                w.forced = true;
+                w.returning = true;
+                w.cargo = 0;
+                s.hero_survival.echo_scars = s.hero_survival.echo_scars.saturating_add(1);
+            }
+            s.hero_survival.viral_load_ratio = load.min(0.999);
+        }
+        if current == destination {
+            w.cargo = u32::from(s.hexes[current].distance).div_ceil(2) + u32::from(w.exposed) * 2;
+            w.returning = true;
+        }
+        if w.cursor == 0 {
+            if w.cargo > 0 {
+                c.memory = c.memory.saturating_add(w.cargo);
+                f.finds.push(destination);
+            }
+            f.last = Some(Report {
+                cell: destination,
+                forced: w.forced,
+                cargo: w.cargo,
+            });
+            f.walk = None;
+            s.roster.hero_assigned = true;
+            break;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn mountains_cast_shadows_and_a_powered_relay_brings_light_around_a_corner() {
+        let mut s = GameState::new();
+        let loc = |q, r| s.hexes.iter().position(|v| v.q == q && v.r == r).unwrap();
+        let wall = loc(1, crate::state::BASE_R);
+        let behind = loc(2, crate::state::BASE_R);
+        let corner = loc(1, crate::state::BASE_R + 1);
+        for hex in &mut s.hexes {
+            hex.tile_id = "tile.plains_open".into();
+        }
+        s.hexes[wall].tile_id = "tile.mountain_wall".into();
+        let mut f = Field::default();
+        f.cast(&s.hexes, 4, 50., 200.);
+        assert_eq!(f.layers[behind], 255);
+        f.relays.push(corner);
+        f.cast(&s.hexes, 4, 50., 200.);
+        assert_eq!(f.powered, vec![corner]);
+        assert_eq!(f.layers[behind], 1);
+        assert_eq!(f.layers[wall], 255);
+        f.cast(&s.hexes, 1, 50., 0.);
+        assert!(f.powered.is_empty());
+        assert_eq!(f.layers[behind], 255);
+    }
+}

@@ -3,8 +3,8 @@
 Aedventure is the canonical repository for the live ADD idle/RPG game.
 A persistent Hero rebuilds a settlement in post-apocalyptic Touraine, where
 sound keeps people alive. The game is primarily idle, with active play,
-optional danger and repeatable journeys. Later campaigns will grow into
-continuous strategy across settlements.
+optional danger and repeatable journeys. After the first council,
+settlement branches compete and trade across a continuous regional campaign.
 
 ## Chapter I · The First Resonance
 
@@ -19,7 +19,13 @@ archive can finish the story. The lower tunnels put the Hero and cargo at
 risk. You can replay expeditions, call a council and voluntarily retune the
 settlement while carrying experience and memories forward.
 
-See [Chapter I design, scope and verification](docs/first-resonance.md).
+The four destinations below the landscape open the village, dungeon runs,
+Touraine’s regional map, and the Hero’s recordings. To move your game between
+browsers, open **Reels → Move a save**. The download includes the current
+chapter slot. It works with the offline build.
+
+See [Chapter I](docs/first-resonance.md) and the [campaign guide](docs/chapter-campaign.md).
+Run `npm run smoke:campaign:built` after the browser build for all four paths.
 Both views use the same Rust simulation, Web Worker, WASM and content packages.
 
 The former standalone `ADD` repository is legacy/reference material. Its

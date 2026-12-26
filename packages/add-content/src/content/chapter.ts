@@ -1,6 +1,6 @@
 // Proposed Chapter I scenes. The keys are validated against the Rust protocol.
 // Outcomes, scene selection and availability belong to the simulation.
-import type { ChapterAction, ChapterScene, ChapterSnapshot } from "@aedventure/add-protocol"
+import type { ChapterKey, ChapterScene, ChapterSnapshot } from "@aedventure/add-protocol"
 
 type Copy = [english: string, french: string]
 interface Scene {
@@ -112,7 +112,7 @@ export const CHAPTER_SCENES: Record<ChapterScene, Scene> = {
   },
 }
 
-export const CHAPTER_ACTIONS: Record<ChapterAction, Copy> = {
+export const CHAPTER_ACTIONS: Record<ChapterKey, Copy> = {
   loft: ["Open the hayloft", "Ouvrir le grenier"],
   stay: ["Share the Studio", "Partager le Studio"],
   charter: ["Grant independence", "Accorder l’indépendance"],
@@ -159,7 +159,7 @@ export const TOURAINE = [
 export function chapterHints(
   c: ChapterSnapshot,
   text: (en: string, fr: string) => string,
-): Partial<Record<ChapterAction, string>> {
+): Partial<Record<ChapterKey, string>> {
   return {
     loft: text("Two new residents · unlock a council vote", "Deux habitants de plus · ouvrir le conseil"),
     stay: text(

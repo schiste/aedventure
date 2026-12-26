@@ -1,7 +1,7 @@
 import { createSignal, onCleanup } from "solid-js"
 import { SimulationClient, type SimulationSnapshot, type ChapterAction } from "@aedventure/add-runtime-client"
 
-const SLOT = "aedventure.chapter1.v1"
+export const SLOT = "aedventure.chapter1.v1"
 type Save = { at: number; payload: string }
 
 export function useCampaign() {
@@ -58,6 +58,7 @@ export function useCampaign() {
       }
     },
     onSave(payload) {
+      if (!active) return
       try {
         localStorage.setItem(SLOT, JSON.stringify({ at: Date.now(), payload }))
         markSaved(true)
@@ -117,5 +118,11 @@ export function useCampaign() {
     document.removeEventListener("visibilitychange", visibility)
     client.dispose()
   })
-  return { snapshot, saved, choose, report, returnTime, dismiss: () => showReport(false), error }
+  function replace(data: string) {
+    localStorage.setItem(SLOT, data)
+    active = false
+    client.dispose()
+    location.reload()
+  }
+  return { snapshot, saved, choose, replace, report, returnTime, dismiss: () => showReport(false), error }
 }

@@ -7,8 +7,9 @@ type Voice = { hz: number; duration: number; level: number; shape?: OscillatorTy
 function voices({ game, panel }: Frame, step: number): Voice[] {
   const c = game.chapter!
   const scene = CHAPTER_SCENES[c.scene]
-  const danger = scene.voice === "danger"
-  const root = scene.place === "bresme" ? 97.999 : 110
+  const danger =
+    scene.voice === "danger" || !!c.depths.run?.fight || (panel === "region" && c.region.policy === "march")
+  const root = scene.place === "bresme" || panel === "depths" ? 97.999 : 110
   const result: Voice[] = []
   if (step % (danger ? 2 : 4) === 0)
     result.push({ hz: root * 1.7, end: root / 2, duration: 0.39, level: 0.16 })
@@ -31,14 +32,57 @@ function voices({ game, panel }: Frame, step: number): Voice[] {
     result.push({ hz: root * 1.9, end: root, duration: 0.32, level: 0.05, shape: "triangle" })
   if (c.automation && step % 2 === 1)
     result.push({ hz: 720, end: 210, duration: 0.056, level: 0.035, shape: "triangle" })
+  // The workshop, water, relays and archive share the same 16-pulse
+  // transport. Resting or unpowered instruments drop out on the next beat.
+  if (panel === "town") {
+    c.town.sites.forEach((site, i) => {
+      if (site.status !== "running" || (step + i * 5) % 8 !== 0) return
+      const metal = site.kind === "forge" || site.kind === "yard"
+      const ratio = [1, 1.5, 2, 2.5, 3, 4][i % 6]
+      result.push({
+        hz: root * ratio * (metal ? 3 : 1),
+        duration: metal ? 0.16 : 0.86,
+        level: 0.044,
+        shape: metal ? "triangle" : "sine",
+      })
+      if (site.automated) result.push({ hz: 98, end: 39, duration: 0.19, level: 0.045 })
+    })
+  }
+  if (panel === "reels" && step % 4 === 2) {
+    const tape = c.chronicle.takes.at(-(1 + Math.floor(step / 4)))
+    if (tape)
+      result.push({ hz: root * (tape.side ? 1.5 : 2) * (1 + (tape.reel % 3)), duration: 2.6, level: 0.04 })
+  }
+  if (panel === "region") {
+    c.region.sites.forEach((site, i) => {
+      if (!site.connected || step !== i + 1) return
+      result.push({
+        hz: root * (1 + site.rank / 2) * (site.holder === "ally" ? 2 : 1),
+        duration: 1.75,
+        level: 0.032,
+      })
+    })
+    if (c.region.pressure && step % 4 === 2) result.push({ hz: 90, end: 38, duration: 0.25, level: 0.061 })
+  }
+  if (panel === "depths" && step % 8 === 5) {
+    const pitch = root * (c.depths.run?.fork ? 4 : 3)
+    result.push({ hz: pitch, duration: 2.25, level: 0.05 }, { hz: pitch * 2.013, duration: 1.7, level: 0.02 })
+  }
+  if (panel === "map" || panel === "orders") {
+    c.field.powered.forEach((i, n) => {
+      if (step === 2 + n * 4) result.push({ hz: root * (2 + (i % 4)), duration: 0.84, level: 0.042 })
+    })
+    if (c.field.walk && step % 4 === 2) result.push({ hz: 200, end: 56, duration: 0.12, level: 0.05 })
+  }
   return result
 }
 
-export function score(frame: () => Frame) {
+export function score(frame: () => Frame, pulse: (step: number) => void) {
   let context: AudioContext | undefined
   let clock = 0
   let beat = 0
   let timer: number | undefined
+  let visual: number | undefined
   function sound(v: Voice, at: number) {
     const ctx = context!
     const tone = ctx.createOscillator()
@@ -59,12 +103,16 @@ export function score(frame: () => Frame) {
     while (clock < context.currentTime + 0.14) {
       const input = frame()
       for (const voice of voices(input, beat)) sound(voice, clock)
-      clock += input.game.activeCombat ? 0.21 : 0.375
+      const currentBeat = beat
+      visual = window.setTimeout(() => pulse(currentBeat), Math.max(0, clock - context.currentTime) * 1000)
+      clock += input.game.activeCombat || input.game.chapter?.depths.run?.fight ? 0.21 : 0.375
       beat = (beat + 1) % 16
     }
   }
   function stop() {
     clearInterval(timer)
+    clearTimeout(visual)
+    pulse(-1)
     void context?.close()
     context = undefined
   }
@@ -82,7 +130,25 @@ export function score(frame: () => Frame) {
       if (!context) return
       const time = context.currentTime
       const phrase =
-        action === "play" ? [146.83, 220, 329.63] : action === "share" ? [220, 330, 440, 660] : [293.66]
+        typeof action === "object"
+          ? "record" in action
+            ? action.record.side
+              ? [330, 220, 165]
+              : [165, 247.5, 330]
+            : "depths" in action
+              ? action.depths === "strike"
+                ? [82, 61]
+                : [196, 392]
+              : "town" in action
+                ? [330, 495]
+                : "region" in action
+                  ? [147, 294, 441]
+                  : [220, 440]
+          : action === "play"
+            ? [146.83, 220, 329.63]
+            : action === "share"
+              ? [220, 330, 440, 660]
+              : [293.66]
       phrase.forEach((hz, i) => sound({ hz, duration: 0.7, level: 0.084 }, time + i * 0.12))
     },
   }

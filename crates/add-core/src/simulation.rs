@@ -143,6 +143,7 @@ impl Simulation {
         simulation.refresh_bubble_state();
         simulation.refresh_objectives();
         simulation.refresh_narrative_state();
+        simulation.chapter_sync();
         simulation
     }
 
@@ -2079,7 +2080,14 @@ impl Simulation {
         self.resolve_station_power(safe_seconds);
         self.refresh_power_state();
         self.progress_bubble(safe_seconds);
-        self.progress_hero_survival(safe_seconds, offline);
+        if !self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.field.walk.is_some())
+        {
+            self.progress_hero_survival(safe_seconds, offline);
+        }
         if self.state.chapter.is_none() {
             self.progress_combat(safe_seconds);
         }
@@ -3050,6 +3058,14 @@ impl Simulation {
     }
 
     fn ring_cost(&self, ring: u8) -> f64 {
+        if let Some(chapter) = &self.state.chapter {
+            return chapter
+                .field
+                .costs
+                .get(ring as usize)
+                .copied()
+                .unwrap_or_default();
+        }
         if ring == 0 || ring > GRID_RADIUS as u8 {
             return 0.0;
         }
@@ -3118,6 +3134,16 @@ impl Simulation {
     }
 
     fn refresh_bubble_state(&mut self) {
+        let budget = self.field_budget();
+        let state = &mut self.state;
+        if let Some(c) = &mut state.chapter {
+            c.field.cast(
+                &state.hexes,
+                state.bubble.stabilized_ring,
+                state.resources.chorus,
+                budget,
+            );
+        }
         let (target_ring, target_frontier_progress) = self.target_bubble_position();
         self.state.bubble.stabilized_hexes = self.stabilized_hexes();
         self.state.bubble.reach_from_base = self.reach_from_base();
@@ -3131,23 +3157,40 @@ impl Simulation {
         let frontier_ring = self.next_frontier_ring();
         let frontier_progress = self.state.bubble.frontier_progress;
 
-        for hex in &mut self.state.hexes {
+        for (i, hex) in self.state.hexes.iter_mut().enumerate() {
+            let layer = self
+                .state
+                .chapter
+                .as_ref()
+                .and_then(|c| c.field.layers.get(i))
+                .copied()
+                .unwrap_or(hex.distance);
             let is_blocked = tile_def(&hex.tile_id)
                 .map(|tile| tile.is_blocker)
                 .unwrap_or(false);
             if is_blocked {
                 hex.state = HexVisualState::Blocked;
                 hex.progress = 0.0;
-            } else if hex.distance <= stabilized_ring {
+            } else if layer <= stabilized_ring {
                 hex.state = HexVisualState::Stabilized;
                 hex.progress = 1.0;
-            } else if hex.distance == frontier_ring && frontier_ring <= GRID_RADIUS as u8 {
+            } else if layer == frontier_ring && frontier_ring <= GRID_RADIUS as u8 {
                 hex.state = HexVisualState::Converting;
                 hex.progress = frontier_progress;
             } else {
                 hex.state = HexVisualState::Inactive;
                 hex.progress = 0.0;
             }
+        }
+        if self.state.chapter.is_some() {
+            let mut covered = self
+                .state
+                .hexes
+                .iter()
+                .filter(|h| h.state == HexVisualState::Stabilized);
+            self.state.bubble.stabilized_hexes = covered.clone().count() as u16;
+            self.state.bubble.reach_from_base =
+                covered.by_ref().map(|h| h.distance).max().unwrap_or(0);
         }
         self.reveal_bubble_cells();
     }
@@ -4232,7 +4275,8 @@ impl Simulation {
         self.normalize_station_state();
         let crew_efficiency = self.crew_efficiency_multiplier();
         let active_staff_count = self.active_staff_count();
-        let life_support_upkeep = self.life_support_upkeep_per_second();
+        let life_support_upkeep = self.life_support_upkeep_per_second()
+            + self.state.chapter.as_ref().map_or(0., |c| c.field.upkeep());
         let bassline_generation_per_second =
             self.raw_bassline_generation_per_second(crew_efficiency);
         let chorus_generation_per_second = self.raw_chorus_generation_per_second(crew_efficiency);
@@ -4314,7 +4358,9 @@ impl Simulation {
 
     pub(crate) fn resolve_station_power(&mut self, seconds: f64) {
         self.normalize_station_state();
-        let mandatory_upkeep = self.life_support_upkeep_per_second() * seconds;
+        let mandatory_upkeep = (self.life_support_upkeep_per_second()
+            + self.state.chapter.as_ref().map_or(0., |c| c.field.upkeep()))
+            * seconds;
         let mut candidates = stations()
             .iter()
             .filter(|station| station.manual_power)

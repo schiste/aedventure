@@ -1,0 +1,494 @@
+import { For, Index, Show, createSignal } from "solid-js"
+import {
+  DEPTHS_NOTES,
+  DEPTHS_RELICS,
+  DEPTHS_REPORT,
+  DEPTHS_ROUTES,
+  DEPTHS_TILES,
+  type DepthsCommand,
+  type DepthsGear,
+  type DepthsRoute,
+  type DepthsRun,
+  type DepthsTile,
+  type SimulationSnapshot,
+} from "@aedventure/add-runtime-client"
+import { Icon } from "./glyph"
+import { DepthsMark } from "./depths-art"
+import "./depths.css"
+
+type Props = {
+  game: SimulationSnapshot
+  fr: boolean
+  send: (cmd: DepthsCommand) => void
+}
+
+const routes = Object.keys(DEPTHS_ROUTES) as DepthsRoute[]
+const relics = Object.keys(DEPTHS_RELICS) as DepthsGear[]
+const legend = ["fork", "gate", "cache", "trap", "spring"] as const
+const number = (n: number) => String(n).padStart(2, "0")
+
+function Entrance(props: Props) {
+  const t = (en: string, fr: string) => (props.fr ? fr : en)
+  const chapter = () => props.game.chapter!
+  const d = () => chapter().depths
+  const here = () =>
+    ["departure", "retreat", "home"].includes(chapter().scene) &&
+    props.game.roster.heroAssigned &&
+    props.game.heroSurvival.location === "studio" &&
+    !props.game.activeCombat
+  const ready = () => here() && props.game.bubble.reachFromBase >= 1
+  const relic = (id: DepthsGear) => t(...DEPTHS_RELICS[id].name)
+  return (
+    <div class="depths-entrance">
+      <header>
+        <div class="depths-caption">
+          <Icon name="route" />
+          {t("Bresme caves · Side route", "Grottes de la Bresme · Détour")}
+        </div>
+        <h2>{t("The drowned bells", "Les cloches noyées")}</h2>
+        <p aria-live="polite">
+          {t(...DEPTHS_REPORT[d().result])}
+          <Show when={d().lastPrize}>
+            {(item) => (
+              <>
+                {" "}
+                +{d().lastHaul} {t("memories", "souvenirs")} · {relic(item())} {d().relics[item()]} / 3
+              </>
+            )}
+          </Show>
+        </p>
+      </header>
+      <div class="depths-lists">
+        <section>
+          <div class="depths-caption">{t("Choose your descent", "Choisis ta descente")}</div>
+          <For each={routes}>
+            {(id) => {
+              const route = DEPTHS_ROUTES[id]
+              const open = () => d().clears >= route.clears
+              return (
+                <button
+                  class="depths-row"
+                  data-depths={id}
+                  disabled={!ready() || !open()}
+                  onClick={() => props.send({ enter: id })}
+                >
+                  <DepthsMark name={route.prize} size={29} />
+                  <span>
+                    <strong>{t(...route.title)}</strong>
+                    <small>
+                      {open()
+                        ? t(...route.short)
+                        : t(
+                            `Clear ${route.clears} floor${route.clears > 1 ? "s" : ""} to unlock`,
+                            `Termine ${route.clears} niveau${route.clears > 1 ? "x" : ""} pour débloquer`,
+                          )}
+                    </small>
+                  </span>
+                  <Show
+                    when={open()}
+                    fallback={
+                      <span>
+                        {d().clears}/{route.clears}
+                      </span>
+                    }
+                  >
+                    <Icon name="arrow" />
+                  </Show>
+                </button>
+              )
+            }}
+          </For>
+        </section>
+        <section>
+          <div class="depths-caption">{t("Equip one relic", "Équipe une relique")}</div>
+          <For each={relics}>
+            {(id) => {
+              const rank = () => d().relics[id]
+              const active = () => d().equipped === id
+              return (
+                <button
+                  class="depths-row"
+                  data-gear={id}
+                  disabled={!here() || !rank()}
+                  aria-pressed={active()}
+                  onClick={() => props.send({ equip: id })}
+                >
+                  <DepthsMark name={id} size={27} />
+                  <span>
+                    <strong>{relic(id)}</strong>
+                    <small>
+                      {rank()
+                        ? `+${rank()} ${t(...DEPTHS_RELICS[id].effect)} · ${rank()}/3`
+                        : t("Bring home a haul from ", "Rapporte un butin de ") +
+                          t(...DEPTHS_ROUTES[routes.find((r) => DEPTHS_ROUTES[r].prize === id)!].title)}
+                    </small>
+                  </span>
+                  <Show when={active()}>
+                    <Icon name="save" />
+                  </Show>
+                </button>
+              )
+            }}
+          </For>
+        </section>
+        <p class="depths-rule">
+          <Show
+            when={ready()}
+            fallback={
+              here()
+                ? t(
+                    "Wait for the Bubble’s first ring to reach the tunnels.",
+                    "Attends le premier anneau de la Bulle pour entrer.",
+                  )
+                : t(
+                    "Welcome the crew and return to Studio Echo before entering.",
+                    "Accueille l’équipe et rentre au Studio pour entrer.",
+                  )
+            }
+          >
+            {t(
+              "Optional. Retreat or defeat costs the pack. Skip this route to stay safe and forgo its relics.",
+              "Facultatif. Fuite ou défaite coûte la besace. Évite cette voie pour rester en sécurité et renoncer aux reliques.",
+            )}
+          </Show>
+        </p>
+        <div class="depths-record">
+          <Icon name="memory" size={16} /> {t("Cleared", "Terminés")} {d().clears} ·{" "}
+          {t("Best depth", "Record")} {d().best}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+type ExpeditionProps = Props & { run: DepthsRun }
+
+function Board(props: ExpeditionProps) {
+  const r = () => props.run
+  const t = (en: string, fr: string) => (props.fr ? fr : en)
+  const tileName = (tile: DepthsTile) => t(...DEPTHS_TILES[tile])
+  const manual = () => !r().fight && !r().auto && r().note !== "clear"
+  const directions: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }
+  function navigate(e: KeyboardEvent) {
+    const delta = directions[e.key]
+    if (!delta || !manual()) return
+    e.preventDefault()
+    const pos = r().position
+    if ((delta === 1 && pos % 9 === 8) || (delta === -1 && pos % 9 === 0)) return
+    const to = pos + delta
+    if (r().seen[to] && r().board[to] !== "wall") props.send({ move: to })
+  }
+  return (
+    <section class="depths-chart">
+      <div class="depths-caption">
+        {t("Depth", "Niveau")} {number(r().depth)}
+        <span>№ {r().seed.toString(16).padStart(8, "0")}</span>
+      </div>
+      <h2>{t(...DEPTHS_ROUTES[r().route].title)}</h2>
+      <div
+        class="depths-board"
+        role="group"
+        tabindex={0}
+        onKeyDown={navigate}
+        aria-label={t(
+          "Cave floor. Use arrow keys or choose a lit tile.",
+          "Galerie. Utilise les flèches ou choisis une dalle éclairée.",
+        )}
+      >
+        <Index each={r().board}>
+          {(tile, i) => {
+            const seen = () => r().seen[i]
+            const hero = () => r().position === i
+            const signal = () => tile() === "fork" || tile() === "gate"
+            const name = () => (hero() ? t("Hero", "Héros") : tileName(tile()))
+            const icon = () => {
+              const kind = tile()
+              return kind === "wall" || kind === "floor" || kind === "open" ? null : kind
+            }
+            return (
+              <button
+                type="button"
+                class="depths-cell"
+                classList={{
+                  "is-stone": seen() && tile() !== "wall",
+                  "is-wall": seen() && tile() === "wall",
+                  "is-hero": hero(),
+                  "is-ping": !seen() && signal(),
+                  "is-foe": ["rat", "bat", "trap", "gate"].includes(tile()),
+                }}
+                disabled={!manual() || !seen() || tile() === "wall" || hero()}
+                title={seen() || signal() ? name() : undefined}
+                aria-label={
+                  seen() || signal()
+                    ? name() + " · " + ((i % 9) + 1) + ", " + (Math.floor(i / 9) + 1)
+                    : undefined
+                }
+                aria-hidden={!seen() && !signal()}
+                data-cell={i}
+                onClick={() => props.send({ move: i })}
+              >
+                <Show when={!hero() && (seen() || signal())}>
+                  <Show
+                    when={icon()}
+                    fallback={
+                      <Show when={r().trail[i]}>
+                        <DepthsMark name="trail" />
+                      </Show>
+                    }
+                  >
+                    {(name) => <DepthsMark name={name()} />}
+                  </Show>
+                </Show>
+              </button>
+            )
+          }}
+        </Index>
+        <span
+          class="depths-piece"
+          style={{
+            transform: `translate(${(r().position % 9) * 100}%,${Math.floor(r().position / 9) * 100}%)`,
+          }}
+        >
+          <DepthsMark name="hero" />
+        </span>
+      </div>
+      <div class="depths-key">
+        <For each={legend}>
+          {(id) => (
+            <span>
+              <DepthsMark name={id} size={16} />
+              {tileName(id)}
+            </span>
+          )}
+        </For>
+      </div>
+    </section>
+  )
+}
+
+function Expedition(props: ExpeditionProps) {
+  const r = () => props.run
+  const t = (en: string, fr: string) => (props.fr ? fr : en)
+  const d = () => props.game.chapter!.depths
+  const armor = () => (d().equipped === "cloak" ? d().relics.cloak : 0)
+  const [leaving, confirm] = createSignal(false)
+  const send = (cmd: DepthsCommand) => {
+    confirm(false)
+    props.send(cmd)
+  }
+  const note = () => {
+    const note = r().note
+    const text = note === "arrive" ? t(...DEPTHS_ROUTES[r().route].opening) : t(...DEPTHS_NOTES[note])
+    if (note === "trap") return text + ` −${r().taken} ${t("HP", "PV")}`
+    if (["strike", "guard", "burst"].includes(note))
+      return (
+        text + t(` · dealt ${r().dealt}, took ${r().taken}.`, ` · ${r().dealt} infligés, ${r().taken} subis.`)
+      )
+    return text
+  }
+  return (
+    <div class="depths-run">
+      <Board {...props} />
+      <section class="depths-journal">
+        <div class="depths-status">
+          <span>
+            <DepthsMark name="hero" size={20} /> {t("Hero", "Héros")}
+          </span>
+          <span>
+            {r().hp} / {r().maxHp} {t("HP", "PV")}
+          </span>
+        </div>
+        <div class="depths-meter">
+          <i style={{ width: (100 * r().hp) / r().maxHp + "%" }} />
+        </div>
+        <div class="depths-stats">
+          <span>
+            <Icon name="memory" size={16} />
+            {r().haul}
+          </span>
+          <span>
+            <DepthsMark name="fork" size={17} />
+            {r().fork ? "1/1" : "0/1"}
+          </span>
+          <span>
+            {t("Focus", "Élan")} {r().focus}/3
+          </span>
+        </div>
+        <Show
+          when={r().note !== "clear"}
+          fallback={
+            <div class="depths-finish">
+              <h2>{t("The gate opens", "La porte s’ouvre")}</h2>
+              <p>{note()}</p>
+              <button class="depths-btn is-primary" data-depths="bank" onClick={() => send("bank")}>
+                <Icon name="memory" />
+                <span>
+                  {t("Bank", "Rapporter")} {r().haul} {t("memories", "souvenirs")}
+                  <small>
+                    {t(...DEPTHS_RELICS[r().prize].name)} · {t("rank", "rang")}{" "}
+                    {Math.min(3, d().relics[r().prize] + r().depth)}/3
+                  </small>
+                </span>
+              </button>
+              <p class="depths-risk">
+                {t(
+                  "Next floor grants +1 attack, 10 HP and richer spoils. Foes grow stronger. Defeat costs your pack and leaves a permanent Echo Scar.",
+                  "Plus bas, +1 en attaque, 10 PV et plus de butin. Ennemis renforcés. La défaite coûte la besace et laisse une cicatrice d’écho permanente.",
+                )}
+              </p>
+              <button class="depths-btn is-risk" data-depths="deeper" onClick={() => send("deeper")}>
+                <Icon name="warning" />
+                {t("Risk the pack", "Risquer la besace")} · {t("Depth", "Niveau")} {r().depth + 1}
+              </button>
+            </div>
+          }
+        >
+          <Show
+            when={r().fight}
+            fallback={
+              <div class="depths-goal">
+                <h2>
+                  {r().fork
+                    ? t("Face the warden", "Affronte le gardien")
+                    : t("Find the fork", "Trouve le diapason")}
+                </h2>
+                <p>
+                  {r().auto
+                    ? t(
+                        "Following the signal. Stops at the gate. Pauses offline.",
+                        "Le signal te guide. Arrêt à la porte. Pause hors ligne.",
+                      )
+                    : t(
+                        "Walk on lit stones or use the arrow keys on the map. Pulsing marks point to the fork and the gate.",
+                        "Choisis une dalle éclairée ou utilise les flèches sur la carte. Les signaux indiquent le diapason et la porte.",
+                      )}
+                </p>
+                <Show when={!r().auto && !r().seen.every(Boolean)}>
+                  <button
+                    class="depths-btn"
+                    data-depths="sound"
+                    disabled={props.game.resources.chorus < 3}
+                    onClick={() => send("sound")}
+                  >
+                    <Icon name="chorus" size={18} />
+                    {t("Reveal map · 3 Chorus", "Voir la carte · 3 Chœur")}
+                  </button>
+                </Show>
+              </div>
+            }
+          >
+            {(fight) => (
+              <div class="depths-enemy">
+                <div class="depths-status">
+                  <span>
+                    <DepthsMark name={fight().kind} /> {t(...DEPTHS_TILES[fight().kind])}
+                  </span>
+                  <span>
+                    {fight().hp} / {fight().maxHp}
+                  </span>
+                </div>
+                <div class="depths-meter">
+                  <i style={{ width: (100 * fight().hp) / fight().maxHp + "%" }} />
+                </div>
+                <p>
+                  {t("Turn", "Tour")} {fight().round + 1} · {t("Incoming", "Dégâts prévus")}{" "}
+                  {Math.max(0, fight().incoming - armor())}
+                </p>
+                <div class="depths-attacks">
+                  <button
+                    class="depths-btn"
+                    data-depths="strike"
+                    disabled={r().auto}
+                    onClick={() => send("strike")}
+                  >
+                    {t("Strike", "Frappe")}
+                    <small>
+                      {r().attack} {t("damage", "dégâts")} · +1
+                    </small>
+                  </button>
+                  <button
+                    class="depths-btn"
+                    data-depths="guard"
+                    disabled={r().auto}
+                    onClick={() => send("guard")}
+                  >
+                    {t("Parry", "Parade")}
+                    <small>{t("Block 8", "Bloque 8")} · +2</small>
+                  </button>
+                  <button
+                    class="depths-btn"
+                    data-depths="burst"
+                    disabled={r().auto || r().focus < 3}
+                    onClick={() => send("burst")}
+                  >
+                    Crescendo
+                    <small>
+                      {r().attack * 3 + 2} {t("damage", "dégâts")} · −3 {t("focus", "élan")}
+                    </small>
+                  </button>
+                </div>
+              </div>
+            )}
+          </Show>
+          <p class="depths-note" aria-live="polite">
+            {note()}
+          </p>
+          <div class="depths-controls">
+            <button
+              class="depths-btn is-primary"
+              data-depths="auto"
+              onClick={() => send(r().auto ? "manual" : "auto")}
+            >
+              <Icon name={r().auto ? "hero" : "route"} size={17} />
+              {r().auto ? t("Manual", "Manuel") : t("Auto floor", "Auto")}
+            </button>
+            <button
+              class="depths-btn"
+              data-depths="heal"
+              disabled={r().auto || !r().tonics || r().hp === r().maxHp}
+              onClick={() => send("heal")}
+            >
+              <DepthsMark name="flask" size={17} />
+              {r().tonics} · +14 {t("HP", "PV")}
+            </button>
+          </div>
+          <Show
+            when={leaving()}
+            fallback={
+              <button
+                class="depths-withdraw"
+                data-depths="withdraw"
+                onClick={() => {
+                  if (r().auto) send("manual")
+                  confirm(true)
+                }}
+              >
+                <Icon name="back" size={15} />
+                {t("Withdraw", "Fuir")}
+              </button>
+            }
+          >
+            <div class="depths-confirm">
+              <button class="depths-withdraw" onClick={() => send("withdraw")}>
+                {t("Leave pack behind", "Abandonner la besace")}
+              </button>
+              <button class="depths-withdraw" onClick={() => confirm(false)}>
+                {t("Stay", "Rester")}
+              </button>
+            </div>
+          </Show>
+        </Show>
+      </section>
+    </div>
+  )
+}
+
+export function DepthsPanel(props: Props) {
+  return (
+    <div class="depths">
+      <Show when={props.game.chapter?.depths.run} fallback={<Entrance {...props} />}>
+        {(run) => <Expedition {...props} run={run()} />}
+      </Show>
+    </div>
+  )
+}

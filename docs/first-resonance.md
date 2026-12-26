@@ -36,6 +36,12 @@ npm run verify and the chapter browser smoke on desktop and phone.
 Extend apps/add-rpg without moving rules into presentation. Keep legacy
 material as reference. Longer-term milestones and acceptance evidence below.
 
+## Where to go next
+
+The [campaign guide](chapter-campaign.md) covers the four new destinations,
+portable saves and the revised field. The short story opens the wider game.
+The table below describes the starting economy and council vote.
+
 ## Running the chapter
 
 Use the repository's Node, Rust, wasm-pack and wasm32 setup. After npm ci,
@@ -59,9 +65,9 @@ Specific timings and prices are provisional playtest values.
 | --- | --- |
 | Idle economy | Hero produces Bassline. A phrase earns up to four more every twelve seconds. Assign a musician to drum or synth. Invest in storage, field polish and a flywheel. |
 | Bubble | The existing Rust field budget, terrain impedance, hard blockers, Harmonics, power and delayed decay determine safe hexes. The panel paints the authoritative grid. The first stable ring gates departure. |
-| Watch | Default defensive offline production at 25% for three minutes. A distant or sleeping player never commits story choices or loses combat rounds. |
-| Gather | Flywheel upgrade, 65% for an hour. |
-| Patrol | Flywheel and one recovered memory. 85% for eight hours. Spend eight Bassline per successful 90 production seconds, respecting the chosen reserve. Orders continue while active. |
+| Watch | Default defensive offline production at 25% for three minutes, up to six with recorded springs. A distant or sleeping player never commits story choices or loses combat rounds. |
+| Gather | Flywheel upgrade, 65% for an hour. Peaceful regional orders and village production can consume inputs. |
+| Patrol | Flywheel and one recovered memory. 85% for eight hours. Spend eight Bassline per successful 90 production seconds, respecting the chosen reserve. Orders continue while active. Patrol permits March to continue offline up to the attack limit. |
 | Expedition | The lit cistern is authored. The lower route shuffles two salvage rooms and a fight deterministically. Keep the roster producing while the Hero is away. Wounds and unbanked cargo are at risk only on the dangerous path. |
 | Settlement | The loft seats two new residents. Keep them together, charter an ally or provoke a rebellion. The outcome changes production, inherited storage or the next deep fight. |
 | Civilization | Tuning is voluntary. Keep the same Hero's XP, Echo Scars, decisions, memories, allied and rebel counts, and the random stream. Restart staffing, buildings, orders and resources. Each pair of memories increases starting output, capped at ten levels. |
@@ -90,33 +96,16 @@ and [Q1157580](https://www.wikidata.org/wiki/Q1157580) come from the French
 Wikipedia articles [Pernay](https://fr.wikipedia.org/wiki/Pernay) and
 [Saint-Étienne-de-Chigny](https://fr.wikipedia.org/wiki/Saint-%C3%89tienne-de-Chigny).
 These are modern commune coordinates. The fictional settlements remain six
-hexes apart on the game's eastward axis. A regional import must distinguish
-surveyed geography from fictional travel distances and preserve attribution.
+hexes apart on the game's eastward axis. See [Touraine](chapter-region.md) for the survey, source attribution and import instructions.
 
-## Production roadmap
+## Further playtesting
 
-1. **First hour.** Playtest the short opening, the income cap, active bonus,
-   loss warnings and patrol economy. Add returning-player explanations and
-   more specialized workstations. Measure active and idle sessions separately.
-2. **Settlement depth.** Named inhabitants, needs, training, production chains,
-   building placement and upgrades. Compare each Bubble change with the
-   original ripple, occlusion, relays, forward shelters and forced-return rules.
-3. **Exploration.** Import regional terrain and relief offline, generate seeded
-   room graphs with tactical choices by default, preserve authored dungeons
-   and let the Hero spend exposure on traversable routes. The current chamber
-   order is only the first test of generation.
-4. **Long play.** Give the Studio's descendants territorial claims, diplomacy,
-   supply networks and rebellions. Unlock continuous 4X play gradually.
-   Support conditional orders with forecasts, reserves and explicit maximum
-   losses. Keep defensive play viable and name every reward it forgoes.
-5. **Production content.** Aim for an authored spine, contextual scenes and
-   emergent outcomes in roughly a 30/40/30 mix. Extend the painterly assets
-   with moving workers, equipment and building states. Maintain visual
-   equivalents for acoustic feedback, accessible motion and both languages.
-
-Chapter I is a short playable iteration. Multi-hour balance, animated actors,
-full procedural interiors and continuous multi-settlement simulation have yet
-to be built.
+The hand-painted views, carried discoveries, conditional stories, exposure,
+regional strategy and specialist workplaces are playable. Measure how an
+unattended eight-hour patrol compares with an evening of manual play. Check
+how often the same equipment dominates deep runs and whether early players
+discover the council without prompting. Longer campaigns can introduce new
+river basins and additional folklore without rewriting the opening.
 
 ## Acceptance evidence
 

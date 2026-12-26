@@ -16,6 +16,7 @@ Run `npm run docs:check` after changing this map or the routing documents.
 | Change or player outcome | Authoritative layer | Start here | First focused verification |
 | --- | --- | --- | --- |
 | Chapter I actions, offline orders, expedition turns and council | Rust simulation + chapter content and browser | [Chapter I](first-resonance.md), `crates/add-core/src/simulation/chapter.rs`, `packages/add-content/src/content/chapter.ts`, `apps/add-rpg/src/browser/chapter/` | `cargo test -p add-core --lib chapter` and `npm run smoke:chapter:built` |
+| Local field, recordings, village, dungeon runs and regional orders | Rust chapter submodules, protocol, authored content and browser | [Campaign](chapter-campaign.md), [Village](chapter-town.md), [Depths](chapter-depths.md), [Touraine](chapter-region.md) | `cargo test -p add-core --lib chapter` and `npm run smoke:campaign:built` |
 | A gameplay rule, resource transition, timer, combat result, or save field | Rust simulation | `crates/add-core/src/` | `cargo test -p add-core` |
 | A new story beat, objective, role, recipe, station, item, creature, perk, or balance value | Authored ADD content (`@aedventure/add-content`) | `packages/add-content/src/content/` and [content authoring map](add-content-authoring.md) | `npm run content:check` |
 | A content graph, reverse lookup, explainer, fixture, or content-ID investigation | Content inspection tools | `scripts/add-content-registry.cjs`, `scripts/add-content-tools.cjs`, `scripts/add-content-fixtures.cjs` | `npm run content:validate` |
