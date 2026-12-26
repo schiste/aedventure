@@ -53,6 +53,10 @@ async function handleMessage(message: WorkerRequest) {
         runtime = new WebRuntime()
         postFullSnapshot()
         break
+      case 'chapterAction':
+        runtime?.chapterAction(message.action)
+        postSnapshotUpdate()
+        break
       case 'tick':
         runtime?.tick(message.seconds)
         postSnapshotUpdate()

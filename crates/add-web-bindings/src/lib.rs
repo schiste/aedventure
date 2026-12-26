@@ -40,6 +40,8 @@ fn js_error(error: impl std::fmt::Display) -> JsValue {
 struct WebSnapshot<'a> {
     #[serde(flatten)]
     state: &'a GameState,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chapter_actions: Option<Vec<add_core::simulation::chapter::Offer>>,
     command_availability: BTreeMap<String, CommandOutcome>,
     /// Authoritative build estimates, so the browser does not keep a second copy
     /// of the duration formula. Its copy left out the construction-speed perk the
@@ -66,6 +68,7 @@ impl WebRuntime {
     pub fn snapshot(&self) -> Result<JsValue, JsValue> {
         WebSnapshot {
             state: self.simulation.state(),
+            chapter_actions: self.simulation.chapter_offers(),
             command_availability: self.simulation.command_availability(),
             construction: self.simulation.construction_estimate(),
         }
@@ -416,6 +419,12 @@ impl WebRuntime {
     #[wasm_bindgen(js_name = resetBalanceOverrides)]
     pub fn reset_balance_overrides(&mut self) -> Result<JsValue, JsValue> {
         apply_command(&mut self.simulation, GameCommand::ResetBalanceOverrides)
+    }
+
+    #[wasm_bindgen(js_name = chapterAction)]
+    pub fn chapter_action(&mut self, input: JsValue) -> Result<JsValue, JsValue> {
+        let action = serde_wasm_bindgen::from_value(input).map_err(js_error)?;
+        apply_command(&mut self.simulation, GameCommand::Chapter { action })
     }
 
     #[wasm_bindgen(js_name = exportSave)]

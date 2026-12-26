@@ -1,6 +1,9 @@
+pub mod chapter;
+
 use std::collections::BTreeMap;
 
 use crate::command::{BlockerId, CommandOutcome, GameCommand};
+
 use crate::game_data::{
     BalanceSnapshot, BlockerKind, COST_ITEM_SKIN, Condition, ConstructionOptionDef, CostDef,
     CostItemDef, CrystalTrack, EffectDef, ExpeditionRiskDef, ExpeditionTargetDef,
@@ -163,6 +166,13 @@ impl Simulation {
         self.state.events.clear();
         self.command_blocker = None;
         match command {
+            GameCommand::Chapter { action } => self.chapter_action(action),
+            GameCommand::Tick { seconds } if self.state.chapter.is_some() => {
+                self.chapter_tick(seconds, false)
+            }
+            GameCommand::RunOfflineCatchup { elapsed_seconds } if self.state.chapter.is_some() => {
+                self.chapter_tick(elapsed_seconds, true)
+            }
             GameCommand::ChooseStoryOption { beat_id, option_id } => {
                 self.choose_story_option(&beat_id, &option_id)
             }
@@ -2070,7 +2080,9 @@ impl Simulation {
         self.refresh_power_state();
         self.progress_bubble(safe_seconds);
         self.progress_hero_survival(safe_seconds, offline);
-        self.progress_combat(safe_seconds);
+        if self.state.chapter.is_none() {
+            self.progress_combat(safe_seconds);
+        }
         if !offline {
             self.progress_world_action(safe_seconds);
         }

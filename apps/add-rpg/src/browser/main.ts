@@ -2595,6 +2595,13 @@ function startScreenMarkup() {
                     yourself in what comes next.
                   </p>
                   <nav class="start-menu" aria-label="Main menu">
+                    <a class="start-menu-button primary" style="text-decoration:none" href="?chapter=1">
+                      <span>
+                        <strong>The First Resonance</strong>
+                        <small>Chapter I · Idle campaign · Separate save</small>
+                      </span>
+                      <i aria-hidden="true">Play</i>
+                    </a>
                     <button
                       id="start-new-game"
                       type="button"

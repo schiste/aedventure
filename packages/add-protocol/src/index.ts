@@ -508,7 +508,49 @@ export interface CinematicSnapshot {
   seen: readonly string[]
 }
 
+export type ChapterScene = "arrival" | "reply" | "departure" | "threshold" | "cistern" |
+  "gallery" | "fight" | "archive" | "home" | "retreat" | "council"
+export type ChapterAction = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
+  "flywheel" | "storage" | "polish" | "watch" | "gather" | "patrol" | "reserveMore" |
+  "reserveLess" | "travel" | "cross" | "descend" | "listen" | "salvage" | "return" |
+  "strike" | "echo" | "auto" | "manual" | "share" | "keep" | "tune" | "repeat" | "loft" | "stay" | "charter" | "seize"
+export interface ChapterOffer {
+  action: ChapterAction
+  enabled: boolean
+  bass: number
+  chorus: number
+  rings: number
+}
+export interface ChapterSnapshot {
+  scene: ChapterScene
+  cycle: number
+  journeys: number
+  memory: number
+  shared: number
+  kept: number
+  orders: "watch" | "gather" | "patrol"
+  reserve: number
+  cooldown: number
+  automation: boolean
+  overtone: boolean
+  auto: boolean
+  deep: boolean
+  route: ChapterScene[]
+  room: number
+  cargo: number
+  lastHaul: number
+  lastOffline: number
+  lastPatrols: number
+  patrolTime: number
+  lastChoice: "keep" | "share" | null
+  allies: number
+  rebellions: number
+  decision: "stay" | "charter" | "seize" | null
+}
+
 export interface SimulationSnapshot {
+  chapter?: ChapterSnapshot
+  chapterActions?: ChapterOffer[]
   schemaVersion: number
   /** Content catalog identity this save was authored against (see save migration). */
   catalogVersion: number
@@ -1287,6 +1329,7 @@ export interface RecruitmentBalance {
 }
 
 export type WorkerRequest =
+  | { type: 'chapterAction'; action: ChapterAction }
   | { type: 'init' }
   | { type: 'reset' }
   | { type: 'tick'; seconds: number }

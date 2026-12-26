@@ -37,6 +37,8 @@ pub struct GameState {
     /// to the current catalog for saves written before the field existed.
     #[serde(default = "default_catalog_version")]
     pub catalog_version: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chapter: Option<crate::simulation::chapter::Chapter>,
     pub clock_seconds: f64,
     pub resources: ResourcePools,
     pub roster: RosterState,
@@ -251,6 +253,7 @@ impl GameState {
         Self {
             schema_version: CURRENT_SCHEMA_VERSION,
             catalog_version: CURRENT_CATALOG_VERSION,
+            chapter: None,
             clock_seconds: 0.0,
             resources: ResourcePools {
                 bassline: 0.0,
