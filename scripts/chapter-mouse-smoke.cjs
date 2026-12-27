@@ -1,3 +1,4 @@
+const { checkPlan, checkRefusal } = require("./chapter-crossing-smoke.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -172,11 +173,29 @@ async function check(browser, url, width, height, locale) {
   const outside = await saved()
   assert.equal(outside.clockSeconds, 0)
   assert.deepEqual(outside.heroMap, { q: 6, r: 0 })
+  await checkPlan(page)
   await shot("daylight")
-  await click(page, polygon([5, 1]))
-  await page.locator("[data-skill=fear].blocked").waitFor()
+  const fitted = await page.locator(".grid").getAttribute("viewBox")
+  await press('[data-field="closer"]:visible')
+  assert.notEqual(await page.locator(".grid").getAttribute("viewBox"), fitted)
+  await press('[data-field="zoom"]:visible')
+  assert.equal(await page.locator(".grid").getAttribute("viewBox"), fitted)
+  await checkPlan(page)
+  const atBresme = await page.locator(".road-scene").innerText()
+  // The ink is visible but the Studio hex isn't. Use the actual projected
+  // outline center so no DOM automation can bypass world hit testing.
+  const studio = await page.locator('.grid [data-road-stop="6"]').boundingBox()
+  await page.mouse.click(studio.x + studio.width / 2, studio.y + studio.height / 2)
+  await checkRefusal(page, 0, 3, "shiver")
+  assert.equal(await hex([0, 3]).getAttribute("data-sight"), "hidden")
+  assert.equal(await hex([0, 3]).isVisible(), false)
+  assert.equal(await page.locator(".road-scene").innerText(), atBresme)
   await noSpend(outside)
-  await shot("refused")
+  await click(page, polygon([5, 1]))
+  await checkRefusal(page, 5, 1, "shiver")
+  assert.equal(await page.locator(".road-scene").innerText(), atBresme)
+  await noSpend(outside)
+  await shot("shiver")
   const north = Number(await hex([0, 2]).getAttribute("data-hex"))
   const walk = page.locator("[data-map-walk]:visible")
   for (let i = 1; i < course.length; i++) {
@@ -189,7 +208,11 @@ async function check(browser, url, width, height, locale) {
     if (i <= 6) assert.equal(await hex(course[i]).getAttribute("data-road-target"), String(road[i]))
     else assert.equal(await hex(course[i]).getAttribute("aria-pressed"), "true")
     await layout(target)
-    if (i === 1) await page.waitForTimeout(1150) // outlast a whole unconfirmed turn
+    if (i <= 6) {
+      assert.equal(await page.locator("[data-road-refusal]").count(), 0)
+      assert.equal(await page.locator("[data-skill=fear].blocked").count(), 0)
+      await checkPlan(page)
+    }
     await noSpend(before)
     if (i === 5) await shot("cart-track")
     if (i === 1 || i >= 6) await shot("target-" + i)
@@ -231,6 +254,7 @@ async function check(browser, url, width, height, locale) {
     if (i === 1) await review(state)
     if (i === 6) {
       await atStudio(page)
+      assert.equal(await page.locator("[data-road-plan]").count(), 0)
       assert.equal(await page.locator(".grid [data-sight=clear]").count(), 7)
       await shot("arrival")
     }

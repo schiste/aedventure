@@ -1,3 +1,4 @@
+const { checkPlan, checkRefusal } = require("./chapter-crossing-smoke.cjs")
 const { road, atStudio, trackMap } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
@@ -24,7 +25,7 @@ async function check(browser, url, width, height, locale) {
     Date.now = () => Number(sessionStorage.now)
   })
   const snap = async (name) => {
-    await p.waitForTimeout(500)
+    await p.evaluate(() => document.fonts.ready.then(() => undefined))
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     if (process.env.CHAPTER_SHOTS)
       await p.screenshot({
@@ -57,6 +58,7 @@ async function check(browser, url, width, height, locale) {
   assert.equal(await sight(5, 0), "hidden")
   assert.equal(await sight(0, 3), "hidden")
   await snap("grotto")
+  await p.waitForFunction((k) => localStorage.getItem(k) !== null, slot)
   const initial = await saved()
   assert.equal(initial.chapter.crossing.inside, true)
   assert.equal(initial.chapter.crossing.scaredOfEverything, true)
@@ -90,6 +92,8 @@ async function check(browser, url, width, height, locale) {
   assert.notEqual(await outside.locator(".road-scene").innerText(), origin)
   assert.equal(await sight(5, 0), "near")
   assert.equal(await sight(5, 1), "near")
+  await p.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
+  await checkPlan(p)
   await snap("road")
   await tap(".road [data-diary]")
   const diary = p.locator("dialog.pocket-diary[open]")
@@ -99,20 +103,37 @@ async function check(browser, url, width, height, locale) {
   assert.equal(await diary.locator("article p").first().innerText(), origin)
   await p.keyboard.press("ArrowLeft")
   await snap("diary")
-  assert(await diary.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  assert(await diary.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
   await tap(".pocket-diary nav button:first-child")
   assert.match(await diary.locator("section").innerText(), /Julien/)
   await tap("[data-close-diary]")
-  await diary.waitFor({state:"detached"})
+  await diary.waitFor({ state: "detached" })
   assert.deepEqual((await saved()).chapter.crossing, daylight.chapter.crossing)
   assert.equal(await fear.evaluate((el) => el.classList.contains("blocked")), false)
 
   // The Hero must object to a side route, a wrong bearing and a step
   // backwards. Each refusal voices a different thought without a turn.
   const objections = new Set()
-  const refuse = async (action) => {
+  const southWest = async () => {
+    await p.keyboard.down("ArrowDown")
+    await p.keyboard.down("ArrowLeft")
+    await p.keyboard.up("ArrowLeft")
+    await p.keyboard.up("ArrowDown")
+  }
+  const refuse = async (action, q, r) => {
     const before = await saved()
+    const scene = await p.locator(".road-scene").innerText()
+    const projected = () =>
+      at(q, r).evaluate((el) => {
+        const { e, f } = el.getScreenCTM()
+        return [e, f]
+      })
+    const [x, y] = await projected()
     await action()
+    await checkRefusal(p, q, r, width === 320 ? "still" : "shiver")
+    const [a, b] = await projected()
+    assert(Math.hypot(a - x, b - y) < 1, "The refusal shifted the map under the tapped hex")
+    assert.equal(await p.locator(".road-scene").innerText(), scene)
     const reply = p.locator("[data-skill=fear].blocked em")
     await reply.waitFor()
     const line = (await reply.innerText()).trim()
@@ -123,9 +144,18 @@ async function check(browser, url, width, height, locale) {
     for (const key of ["heroMap", "clockSeconds", "discoveredCells"])
       assert.deepEqual(after[key], before[key])
     assert.deepEqual(after.chapter.crossing, before.chapter.crossing)
+    assert.deepEqual(after.chapter.diary, before.chapter.diary)
   }
-  await refuse(() => at(5, 1).tap())
-  await refuse(() => p.keyboard.press("ArrowUp"))
+  await refuse(() => at(5, 1).tap(), 5, 1)
+  await snap("shiver")
+  // Clear the first reaction with a legal *selection* so that the second
+  // check cannot pass by reading the first refusal's marker.
+  await at(5, 0).tap()
+  await p.locator('.grid [data-road-target="1"]').waitFor()
+  assert.equal(await p.locator("[data-road-refusal]").count(), 0)
+  assert.equal(await fear.evaluate((el) => el.classList.contains("blocked")), false)
+  assert.equal((await saved()).clockSeconds, 0)
+  await refuse(southWest, 5, 1)
   await snap("fear")
 
   // Follow the three west and three south-west bearings. An extra
@@ -134,13 +164,10 @@ async function check(browser, url, width, height, locale) {
     const from = (await saved()).chapter.crossing
     assert.deepEqual(from.paths[from.at], [to])
     if (step % 2 === 0) await p.keyboard.press("ArrowLeft")
-    else {
-      await p.keyboard.down("ArrowDown")
-      await p.keyboard.down("ArrowLeft")
-      await p.keyboard.up("ArrowLeft")
-      await p.keyboard.up("ArrowDown")
-    }
+    else await southWest()
     await walking.waitFor()
+    assert.equal(await p.locator("[data-road-refusal]").count(), 0)
+    await checkPlan(p)
     assert.equal(await sight(0, 3), to === 6 ? "near" : "hidden")
     assert.equal(await p.locator(".grid [data-sight=clear]").count(), 1)
     assert.equal((await saved()).chapter.crossing.at, road[step])
@@ -151,11 +178,12 @@ async function check(browser, url, width, height, locale) {
     await fear.waitFor()
     assert.equal((await saved()).chapter.crossing.scaredOfEverything, true)
     assert.equal(await sight(6, 0), "memory")
-    if (to === 1) await refuse(() => p.keyboard.press("ArrowRight"))
-    if (to === 3) await refuse(() => at(2, 1).tap()) // The old mill detour
+    if (to === 1) await refuse(() => p.keyboard.press("ArrowRight"), 6, 0)
+    if (to === 3) await refuse(() => at(2, 1).tap(), 2, 1) // The old mill detour
     if (to === 10) await snap("gate")
   }
   await atStudio(p)
+  assert.equal(await p.locator("[data-road-plan]").count(), 0)
   await p.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
   await p.locator("[data-opening=investigate]").waitFor()
   await sameMap()

@@ -23,6 +23,96 @@ const trips = [
   [1366, 768, "en"],
 ]
 
+// The ink is a projection of the real 3 km cells. It must remain legible
+// even while the terrain and the scene under a future stop are unknown.
+async function checkPlan(page) {
+  const plan = page.locator(".grid [data-road-plan]")
+  const result = await plan.evaluate(
+    async (el, route) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const box = (node) => node.getBoundingClientRect()
+      const top = box(document.querySelector(".road-bar")).bottom
+      const sheet = document.querySelector(".road[data-at]")
+      const bottom = box(sheet).top
+      const stops = [...el.querySelectorAll("path[data-road-stop]")]
+      const issues = [],
+        sight = {}
+      for (const stop of stops) {
+        const id = Number(stop.dataset.roadStop)
+        const [q, r] = route[id] ?? []
+        const cell = document.querySelector('.grid [data-q="' + q + '"][data-r="' + r + '"]')
+        sight[id] = cell?.dataset.sight
+        const b = box(stop)
+        const center = cell?.getScreenCTM()
+        if (!center || Math.hypot(center.e - b.x - b.width / 2, center.f - b.y - b.height / 2) > 1)
+          issues.push("Stop " + id + " missed its world center")
+        if (
+          !b.width ||
+          !b.height ||
+          b.left < -1 ||
+          b.right > innerWidth + 1 ||
+          b.top < top - 1 ||
+          b.bottom > bottom + 1 ||
+          getComputedStyle(stop).visibility !== "visible"
+        )
+          issues.push("Stop " + id + " cropped at " + JSON.stringify([b.left, b.top, b.right, b.bottom]))
+        if (
+          cell?.dataset.sight === "hidden" &&
+          (cell.getAttribute("aria-hidden") !== "true" || getComputedStyle(cell).visibility !== "hidden")
+        )
+          issues.push("Hidden terrain exposed at stop " + id)
+      }
+      return {
+        top,
+        bottom,
+        at: Number(sheet.dataset.at),
+        sight,
+        issues,
+        ids: stops.map((s) => Number(s.dataset.roadStop)),
+        legs: el.querySelectorAll("[data-road-leg]").length,
+      }
+    },
+    Object.fromEntries(road.map((id, i) => [id, course[i]])),
+  )
+  assert.deepEqual(result.issues, [], JSON.stringify(result))
+  assert.deepEqual(
+    result.ids.sort((a, b) => a - b),
+    [...road].sort((a, b) => a - b),
+  )
+  assert.equal(result.legs, 6)
+  const here = road.indexOf(result.at)
+  for (const [i, id] of road.entries()) {
+    const expected = i < here ? "memory" : i === here ? "clear" : i === here + 1 ? "near" : "hidden"
+    assert.equal(result.sight[id], expected, "Wrong sight at stop " + id + " from " + result.at)
+  }
+}
+
+async function checkRefusal(page, q, r, motion) {
+  const cell = page.locator('.grid [data-q="' + q + '"][data-r="' + r + '"]')
+  const index = await cell.getAttribute("data-hex")
+  const mark = page.locator('.grid [data-road-refusal="' + index + '"]')
+  await mark.waitFor()
+  assert((await mark.locator("path").count()) > 0)
+  assert.equal(await mark.getAttribute("data-motion"), motion)
+  const animation = await mark.locator(".red-impression").evaluate((g) => getComputedStyle(g).animationName)
+  assert.equal(animation, motion === "still" ? "none" : "refusal-shiver")
+  // The animated stroke can shift a few pixels. It must still surround
+  // the attempted cell's center, even when that cell is hidden.
+  assert(
+    await mark.evaluate((el, index) => {
+      const b = el.getBoundingClientRect()
+      const { e: x, f: y } = document.querySelector('.grid [data-hex="' + index + '"]').getScreenCTM()
+      return b.left < x && b.right > x && b.top < y && b.bottom > y
+    }, index),
+    "Refusal marker missed " + q + "," + r,
+  )
+  assert.equal(await page.locator(".grid [data-road-refusal]").count(), 1)
+  assert.equal(await page.locator(".grid [data-road-target]").count(), 0)
+  assert.equal(await page.locator("[data-map-walk]:visible").count(), 0)
+  assert(await page.locator("[data-skill=fear].blocked").isVisible())
+  await checkPlan(page)
+}
+
 async function layout(page, at) {
   await page.locator('.road[data-at="' + at + '"]').waitFor()
   const grid = page.locator(".world .grid")
@@ -88,6 +178,7 @@ async function layout(page, at) {
     }
   })
   assert.deepEqual(check.issue, [], "Stop " + at + " " + JSON.stringify(check))
+  if (await page.locator(".road[data-inside=false]").count()) await checkPlan(page)
   assert(check.map[1] >= 290)
   return check.map
 }
@@ -160,6 +251,7 @@ async function run() {
       const entry = await save()
       const grotto = entry.chapter.crossing
       await page.locator(".grid [data-grotto]").waitFor()
+      assert.equal(await page.locator(".grid [data-road-plan]").count(), 0)
       assert.equal(grotto.inside, true)
       assert.equal(grotto.active, true)
       assert.equal(grotto.scaredOfEverything, true)
@@ -206,6 +298,7 @@ async function run() {
       assert.equal(await sight(1), "near")
       assert.equal(await sight(2), "near")
       assert.equal(await sight(6), "hidden")
+      await checkPlan(page)
       await capture("threshold")
 
       if (width === 375) {
@@ -260,6 +353,7 @@ async function run() {
         else await choice.tap()
         if (to === 6) {
           await page.locator(".world[data-walking=true]").waitFor()
+          await checkPlan(page)
           assert.equal(await page.locator("[data-studio-arrival]").count(), 0)
           assert.equal(await sight(6), "near")
           assert.equal((await save()).chapter.crossing.at, 10)
@@ -294,6 +388,7 @@ async function run() {
         }
       }
       await atStudio(page)
+      assert.equal(await page.locator(".grid [data-road-plan]").count(), 0)
       await sameMap()
       assert.equal(await page.locator("[data-skill=fear]").count(), 0)
       assert.equal(await page.locator(".grid [data-sight=clear]").count(), 7)
@@ -343,7 +438,10 @@ async function run() {
     server.close()
   }
 }
-run().catch((e) => {
-  console.error(e)
-  process.exitCode = 1
-})
+module.exports = { checkPlan, checkRefusal }
+
+if (require.main === module)
+  run().catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })

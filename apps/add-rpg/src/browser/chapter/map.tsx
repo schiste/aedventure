@@ -22,7 +22,8 @@ import {
   discoveryTitle,
 } from "./terrain/discovery"
 import type { CrossingController } from "./crossing"
-import { BRESME_ROAD, fieldDiary } from "@aedventure/add-runtime-client"
+import { Itinerary, RefusedHex } from "./terrain/itinerary"
+import { fieldDiary } from "@aedventure/add-runtime-client"
 import { clues, sightPaths } from "./vision"
 import { roadArcs, alongRoad } from "./terrain/roads"
 import { arrowInput, type Bearing, type useJourney } from "./travel"
@@ -380,25 +381,45 @@ export function FieldMap(p: {
     ),
   )
   onCleanup(() => clearTimeout(arrivalTimer))
+  const centerOf = (i: number) => cells[i].xy
+  // Fit the whole inherited itinerary in the free map area. The sheet can
+  // change height at each stop and when the player turns their phone.
+  const journeyView = createMemo<Camera>(() => {
+    if (!crossing()) return { x: 0, y: 0, px: frame().near }
+    const { width, height } = frame()
+    const points = p.road.plan().map(centerOf)
+    const xs = points.map(([x]) => x),
+      ys = points.map(([, y]) => y)
+    const left = Math.min(...xs),
+      right = Math.max(...xs)
+    const top = Math.min(...ys),
+      bottom = Math.max(...ys)
+    const px = Math.min(
+      190,
+      width / ((right - left) / pitch + 1.65),
+      height / ((bottom - top) / pitch + 1.95),
+    )
+    return { x: (left + right) / 2, y: (top + bottom) / 2, px }
+  })
   const camera = createMemo<Camera>(() => {
     const { width, height, near, far } = frame()
     const step = Math.min(190, width / 3.5, height / 3.1)
     if (inside()) {
       const [x, y] = cells[cave].xy
       const close = Math.min(width * 0.92, height * 0.82)
-      return { x, y, px: close + (step - close) * p.road.threshold() }
+      const dest = journeyView()
+      const t = p.road.threshold()
+      const px = close + (dest.px - close) * t
+      // Interpolate on screen so Bresme stays in frame throughout the pullback.
+      const k = (t * dest.px) / px
+      return { x: x + (dest.x - x) * k, y: y + (dest.y - y) * k, px }
     }
     if (overview()) return { x: 0, y: 0, px: far }
     const moved = pan()
     if (moved) return moved
-    if (
-      crossing() ||
-      (!reveal() && picked() === hero() && !p.regional && !incoming() && !following() && height > 125)
-    ) {
-      const move = crossing() && trip()
-      const [x, y] = move
-        ? between(cells[move.from].xy, cells[move.path[1]].xy, progress())
-        : cells[hero()].xy
+    if (crossing()) return journeyView()
+    if (!reveal() && picked() === hero() && !p.regional && !incoming() && !following() && height > 125) {
+      const [x, y] = cells[hero()].xy
       return { x, y, px: step }
     }
     const anchors = f().position == null && !f().walk && (picked() === home || picked() === cave)
@@ -552,11 +573,12 @@ export function FieldMap(p: {
   }
   const zoomBy = (factor: number, sx = frame().x, sy = frame().y) => move(camera(), sx, sy, sx, sy, factor)
   const zoomIn = () => {
-    if (!pan() || overview()) focus(picked(), camera().px * 1.35)
+    if (!pan() || overview()) focus(crossing() ? hero() : picked(), camera().px * 1.35)
     else zoomBy(1.35)
   }
   const showOverview = () => {
-    if (!crossing()) p.onDismiss()
+    if (crossing()) return reset()
+    p.onDismiss()
     setOverview(true)
   }
   const toggleOverview = () => {
@@ -640,6 +662,13 @@ export function FieldMap(p: {
       const { width: w, height: h } = scape.getBoundingClientRect()
       if (!w || !h) return
       const edge = sheet?.getBoundingClientRect()
+      if (edge && crossing() && h > 500) {
+        // Leave space for a spoken refusal before the player taps. When
+        // the line appears, only the ink should move under their finger.
+        const reserve = w < 640 ? 45 : 24
+        const spoken = sheet?.querySelector(".road-feeling em")?.getBoundingClientRect().height ?? 0
+        edge.y -= Math.max(0, reserve - spoken)
+      }
       const upper = lens?.getBoundingClientRect()
       if (w !== size().w || h !== size().h) {
         resize({ w, h })
@@ -723,13 +752,7 @@ export function FieldMap(p: {
   const partyAt = () =>
     "translate(" + alongRoad(outbound(), partyStep() / Math.max(1, routeSteps())).join(" ") + ")"
   const legs = createMemo(() => {
-    if (crossing() && !busy())
-      return p.road.exits().map((id) => ({
-        from: hero(),
-        id,
-        covered: false,
-        points: roadArcs([cells[hero()].xy, cells[id].xy], pitch)[0].join(" "),
-      }))
+    if (crossing()) return []
     if (!busy() && zoomed() && !following() && !incoming() && (localIndex() != null || picked() === hero()))
       return []
     const route = trace()
@@ -802,7 +825,7 @@ export function FieldMap(p: {
   // Keep the landscape still until the walker nears an edge. A camera
   // correction tracks the animated point, never the clicked destination.
   createEffect(() => {
-    if (!busy() || overview() || detail() || still()) return
+    if (!busy() || overview() || detail() || still() || (crossing() && !pan())) return
     const [x, y] = walker()
     const cam = camera()
     const bounds = mapBounds()
@@ -1115,7 +1138,7 @@ export function FieldMap(p: {
   const arrows = arrowInput((b: Bearing) => {
     if (busy() || run() || document.querySelector("dialog[open]") || !grid.getClientRects().length) return
     const preview = b.alt || inspectOnly()
-    const base = preview ? picked() : hero()
+    const base = preview && !crossing() ? picked() : hero()
     const tile = cells[base]
     if (!tile) return
     // The explicit horizontal component always wins. A lone vertical
@@ -1128,11 +1151,10 @@ export function FieldMap(p: {
       return east !== b.shift ? [right, left] : [left, right]
     }
     if (crossing()) {
-      const target = candidates(p.game.hexes[base].r % 2 === 0)
-        .map((n) => tile.neighbours[n])
-        .find((id) => p.road.exits().includes(id))
-      if (preview) p.road.tryCell(target ?? -1)
-      else p.road.step(target ?? -1)
+      const choices = candidates(p.game.hexes[base].r % 2 === 0).map((n) => tile.neighbours[n])
+      const target = choices.find((id) => p.road.exits().includes(id)) ?? choices.find((id) => id >= 0) ?? -1
+      if (preview) p.road.tryCell(target)
+      else p.road.step(target)
       return
     }
     const layout = sections()
@@ -1192,8 +1214,8 @@ export function FieldMap(p: {
     const i = hero()
     if (i < 0) return
     const px = camera().px
-    browse(i)
-    if (px <= frame().near && (i === home || i === cave)) reset()
+    if (!crossing()) browse(i)
+    if (!crossing() && px <= frame().near && (i === home || i === cave)) reset()
     else focus(i, Math.max(frame().near, px))
     grid.focus({ preventScroll: true })
   }
@@ -1230,9 +1252,11 @@ export function FieldMap(p: {
     )
   }
   const fullTitle = () =>
-    overview()
-      ? text("Return to selection", "Revenir à la sélection")
-      : text("Show whole map", "Voir toute la carte")
+    crossing()
+      ? text("Show whole journey", "Voir tout le trajet")
+      : overview()
+        ? text("Return to selection", "Revenir à la sélection")
+        : text("Show whole map", "Voir toute la carte")
   const shortScale = () => !zoomed() && camera().px > Math.min(100, Math.max(72, frame().width - 252))
   const scaleLength = () => (zoomed() ? pitch / 6 : shortScale() ? pitch / 3 : pitch)
   const heroTitle = () => text("Find the Hero", "Retrouver le héros")
@@ -1353,7 +1377,7 @@ export function FieldMap(p: {
             <button
               type="button"
               data-field="zoom"
-              aria-pressed={overview()}
+              aria-pressed={crossing() ? undefined : overview()}
               aria-label={fullTitle()}
               title={fullTitle()}
               onClick={toggleOverview}
@@ -1409,8 +1433,18 @@ export function FieldMap(p: {
                 const index = sections()!.nearest(pt.x, pt.y)
                 previewAt(i, index)
               } else previewAt(i)
-            } else if (crossing()) p.road.refuse()
-            else p.onDismiss()
+            } else if (crossing()) {
+              // Hidden hexes have no hit surface. Project the pointer back
+              // into the same pointy-top grid without revealing a tile.
+              const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+                grid.getScreenCTM()!.inverse(),
+              )
+              const index = cells.findIndex(({ xy: [x, y] }) => {
+                const dx = Math.abs(pt.x - x)
+                return dx <= pitch / 2 && Math.sqrt(3) * Math.abs(pt.y - y) + dx <= pitch
+              })
+              p.road.refuse(index)
+            } else p.onDismiss()
           }}
           aria-label={
             crossing()
@@ -1540,6 +1574,16 @@ export function FieldMap(p: {
               <path d={perimeter()} class="field-shield" />
               <path d={perimeter()} class="field-rim" />
             </Show>
+            <Show when={crossing() && !inside()}>
+              <Itinerary
+                road={p.road}
+                pitch={pitch}
+                pixels={camera().px}
+                xy={centerOf}
+                hidden={(i) => sight()[i] === "hidden"}
+                fr={p.fr}
+              />
+            </Show>
             <Index each={legs()}>
               {(leg) => (
                 <g class="field-leg" classList={{ protected: leg().covered }}>
@@ -1592,7 +1636,7 @@ export function FieldMap(p: {
                 </g>
               )}
             </Index>
-            <Show when={!inside() && camera().px >= 125 && atlas()} keyed>
+            <Show when={!inside() && (!crossing() || zoomed()) && camera().px >= 125 && atlas()} keyed>
               {(a) => (
                 <PlaceNames
                   atlas={a}
@@ -1708,19 +1752,8 @@ export function FieldMap(p: {
                 <use href="#field-walker" transform="translate(2.8 -1) scale(.65)" />
               </g>
             </Show>
-            <Show when={crossing() && !busy() && camera().px >= 64}>
-              <Index each={p.road.exits()}>
-                {(cell) => (
-                  <g transform={at(cell())}>
-                    <text
-                      class="field-place road-label"
-                      transform={"scale(" + world(Math.max(0.86, Math.min(1, camera().px / 100))) + ")"}
-                    >
-                      {text(...BRESME_ROAD[p.road.stopId(cell())!].name)}
-                    </text>
-                  </g>
-                )}
-              </Index>
+            <Show when={crossing() && !inside()}>
+              <RefusedHex road={p.road} pitch={pitch} pixels={camera().px} xy={centerOf} still={still()} />
             </Show>
             <Show when={!crossing() && !zoomed()}>
               <text

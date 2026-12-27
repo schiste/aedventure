@@ -1,6 +1,7 @@
 import { createMemo, createSignal, onCleanup, Show } from "solid-js"
 import {
   BRESME_ROAD,
+  BRESME_ROUTE,
   GROTTO,
   LINDQUIST,
   type CrossingCommand,
@@ -31,6 +32,9 @@ export function useCrossing(
     const id = route().indexOf(i)
     return id < 0 ? undefined : id
   }
+  // Only these stops are on the inherited map. The worker alone chooses
+  // which of them is a legal step, even when the entire plan is visible.
+  const plan = createMemo(() => (active() ? BRESME_ROUTE.map((id) => route()[id]) : []))
   const inside = createMemo(() => active() && !!trip()?.inside)
   const next = createMemo<number | undefined>(() =>
     active() && !inside() ? trip()!.paths[at()]?.[0] : undefined,
@@ -38,7 +42,8 @@ export function useCrossing(
   const exits = createMemo(() => (next() == null ? [] : [route()[next()!]]))
   const remaining = () => (game().hexes[route()[at()]]?.distance ?? 0) * HEX_KM
   const [target, select] = createSignal<number>()
-  const [reaction, react] = createSignal<number>()
+  const [refusal, react] = createSignal<{ cell: number; line: number }>()
+  const reaction = () => refusal()?.line
   const [leaving, setLeaving] = createSignal(false)
   const [threshold, open] = createSignal(0)
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -56,16 +61,16 @@ export function useCrossing(
     select(undefined)
     react(undefined)
   }
-  const refuse = () => {
+  const refuse = (cell = -1) => {
     if (!ready()) return
     clear()
-    react(count++ % GROTTO.refusals.length)
+    react({ cell: cell >= 0 ? cell : route()[at()], line: count++ % GROTTO.refusals.length })
     timer = window.setTimeout(() => react(undefined), 5200)
   }
   const tryCell = (i: number) => {
     if (!ready()) return
     if (i === route()[at()]) return clear()
-    if (!exits().includes(i)) return refuse()
+    if (!exits().includes(i)) return refuse(i)
     clear()
     select(next())
   }
@@ -91,7 +96,7 @@ export function useCrossing(
   const step = (i: number) => {
     if (!ready()) return
     const to = next()
-    if (to == null || !exits().includes(i)) return refuse()
+    if (to == null || !exits().includes(i)) return refuse(i)
     clear()
     const from = at()
     const path = [route()[from], i]
@@ -106,6 +111,8 @@ export function useCrossing(
     at,
     next,
     remaining,
+    plan,
+    refusal,
     stopId,
     exits,
     step,
@@ -190,6 +197,7 @@ export function RoadStory(p: RoadProps & { game: SimulationSnapshot; compact: bo
         <span>
           <b>{text(...LINDQUIST.fear)}</b>
           <Show when={reaction() != null} fallback={text(" · Stay on the road", " · Reste sur la route")}>
+            <span class="road-denied">{text(" · Path blocked", " · Passage bloqué")}</span>
             <em>{text(...GROTTO.refusals[reaction()!])}</em>
           </Show>
         </span>
