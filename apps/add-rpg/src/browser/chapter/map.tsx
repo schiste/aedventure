@@ -29,6 +29,9 @@ import {
 import { bends } from "./terrain/road"
 import { paintPlan } from "./terrain/variants"
 import { compose, fieldSpan, pixelsPerStep, worldWidth, worldHeight } from "./terrain/landscape"
+import { readAtlas, areaOf, key, percent, osmCredit, type Atlas } from "./terrain/geography"
+import { animate, surveyMarks } from "./terrain/weather"
+import { GroundMap } from "./terrain/ground"
 import "./field.css"
 
 // All terrain, hit targets, frontier edges, routes and the scale bar share
@@ -153,6 +156,42 @@ export function FieldMap(p: {
   // edges when coverage changes, including every hole in the Bubble.
   const land = paintPlan(p.game.hexes)
   let painting!: HTMLCanvasElement
+  let weather!: HTMLCanvasElement
+  const [atlas, setAtlas] = createSignal<Atlas>()
+  const [detail, openDetail] = createSignal(false)
+  const surveyData = () => atlas()?.terrain[key(land[picked()].q, land[picked()].r)]
+  const detailed = createMemo(() => {
+    const info = surveyData()
+    return (
+      info &&
+      (selectedSite() >= 0 ||
+        land[picked()].tileId === "tile.river_shallows" ||
+        info.area[0] >= 0.03 * areaOf(atlas()!.pitch) ||
+        info.sections.some((s) => s[3] >= 0.5 * s[2]))
+    )
+  })
+  const hearths = createMemo(() =>
+    c().region.sites.flatMap(({ cell, holder }) => {
+      if (cell === null || holder === "free" || (holder === "studio" && !p.game.base.studioRestored))
+        return []
+      const [x, y] = hexCenter(land[cell].q, land[cell].r)
+      return [[x - 0.075, y - 0.16] as [number, number]]
+    }),
+  )
+  createEffect(() => {
+    const a = atlas()
+    if (!a) return
+    const air = animate(weather, {
+      marks: surveyMarks(a, land),
+      view() {
+        const { x, y, px } = camera()
+        return { x: frame().x - (x * px) / pitch, y: frame().y - (y * px) / pitch, px }
+      },
+      hearths,
+    })
+    createEffect(() => air.pause(detail()))
+    onCleanup(() => air.dispose())
+  })
   const [unpainted, fallback] = createSignal(false)
   const cells = p.game.hexes.map(({ q, r, tileId, distance }, i) => ({
     xy: hexCenter(q, r, pitch),
@@ -356,7 +395,14 @@ export function FieldMap(p: {
     zoomBy(Math.exp(-delta * 0.0025), e.clientX, e.clientY)
   }
   onMount(() => {
-    void compose(painting, land, access().path).catch(() => fallback(true))
+    void compose(
+      painting,
+      land,
+      access().path,
+      readAtlas().catch(() => undefined),
+    )
+      .then((data) => setAtlas(data))
+      .catch(() => fallback(true))
     const sheet = grid.closest(".field")?.querySelector(".here")
     const scape = grid.parentElement!
     const lens = scape.querySelector(".field-title")
@@ -544,6 +590,7 @@ export function FieldMap(p: {
           style={{ transform: panHaze(), width: fieldSpan * pixelsPerStep + "px" }}
         />
         <canvas aria-hidden="true" ref={painting} data-terrain-art="" style={{ transform: panLandscape() }} />
+        <canvas aria-hidden="true" ref={weather} data-weather="" />
         <div class="field-title" style={{ width: frame().width + "px" }}>
           <div class="field-meter">
             <strong>
@@ -564,7 +611,27 @@ export function FieldMap(p: {
               />
             </div>
           </div>
+          <Show when={atlas()}>
+            <a class="field-credit" href={osmCredit} target="_blank" rel="noreferrer">
+              © OpenStreetMap
+            </a>
+          </Show>
           <div class="field-lens">
+            <Show when={detailed()}>
+              <button
+                type="button"
+                data-field="detail"
+                aria-haspopup="dialog"
+                title={text("Local map · 500 m", "Carte locale · 500 m")}
+                aria-label={text("Local map · 500 m", "Carte locale · 500 m")}
+                onClick={() => openDetail(true)}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M10 2l7 4v8l-7 4-7-4V6zM16 15l6 6M10 6v8M6 10h8" />
+                </svg>
+                500 m
+              </button>
+            </Show>
             <button
               type="button"
               class="field-road"
@@ -821,6 +888,20 @@ export function FieldMap(p: {
           </g>
         </svg>
       </div>
+      <Show when={detail() && atlas()} keyed>
+        {(data) => (
+          <GroundMap
+            atlas={data}
+            world={painting}
+            cells={land}
+            index={picked()}
+            fr={p.fr}
+            name={REGION_PLACES[selectedSite()]?.name ?? place(picked())}
+            site={selectedSite()}
+            back={() => openDetail(false)}
+          />
+        )}
+      </Show>
       {p.sheet(
         <>
           <div class="survey">
@@ -1068,6 +1149,16 @@ export function FieldMap(p: {
               </small>
             </Show>
           </div>
+          <Show when={surveyData()}>
+            {(s) => (
+              <small class="field-stat" data-survey="">
+                {text("Near ", "Près de ")}
+                {atlas()!.places[s().nearest].name} · {percent(s().area[0], areaOf(atlas()!.pitch), p.fr)}{" "}
+                {text("water", "d’eau")} · {percent(s().area[1], areaOf(atlas()!.pitch), p.fr)}{" "}
+                {text("woods", "de bois")}
+              </small>
+            )}
+          </Show>
           <details class="field-guide">
             <summary>{text("How the Bubble travels", "Portée et obstacles")}</summary>
             <p>

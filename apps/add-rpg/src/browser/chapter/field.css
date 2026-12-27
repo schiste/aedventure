@@ -156,13 +156,21 @@
   stroke: #ffe2ab66;
   fill: #dd804917;
 }
-.field-scape canvas:not([data-ready]) ~ .grid [data-hex] > path:first-of-type {
+.field-scape [data-terrain-art]:not([data-ready]) ~ .grid [data-hex] > path:first-of-type {
   fill: #a7ad78;
 }
-.field-scape canvas:not([data-ready]) ~ .grid [data-terrain="tile.scrub_patch"] > path:first-of-type {
+.field-scape
+  [data-terrain-art]:not([data-ready])
+  ~ .grid
+  [data-terrain="tile.scrub_patch"]
+  > path:first-of-type {
   fill: #68805c;
 }
-.field-scape canvas:not([data-ready]) ~ .grid [data-terrain="tile.mountain_wall"] > path:first-of-type {
+.field-scape
+  [data-terrain-art]:not([data-ready])
+  ~ .grid
+  [data-terrain="tile.mountain_wall"]
+  > path:first-of-type {
   fill: #596763;
 }
 @media (hover: hover) {
@@ -453,5 +461,56 @@
   }
   .field .field-meter span {
     font-size: 11px;
+  }
+}
+
+[data-weather],
+[data-breeze] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.field .field-lens [data-field="detail"] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0;
+  color: #ffe09f;
+  font-size: 11px;
+  line-height: 1;
+  background: #eac67e13;
+  border-right: 1px solid #efcc7e35;
+}
+.field .field-title .field-credit {
+  position: absolute;
+  left: clamp(12px, 2vw, 18px);
+  top: calc(100% + 33px);
+  color: white;
+  font:
+    11px/1.35 system-ui,
+    sans-serif;
+  text-shadow:
+    0 1px 3px #151b18,
+    1px 0 2px #151b18,
+    -1px -1px 2px #151b18;
+  background: #0f252066;
+  border-radius: 3px;
+  padding: 1px 3px;
+  pointer-events: auto;
+}
+@media (max-width: 355px), (orientation: landscape) and (max-width: 640px) {
+  .field .field-title {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+  .field .field-meter {
+    font-size: 11px;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+  .field .field-meter span {
+    font-size: 10px;
   }
 }

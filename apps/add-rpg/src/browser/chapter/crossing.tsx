@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, For, on, onMount, Show } from "solid-js"
+import { animate, crossingScene } from "./terrain/weather"
+import { createEffect, createMemo, createSignal, For, on, onMount, onCleanup, Show } from "solid-js"
 import {
   BRESME_ROAD,
   type Crossing,
@@ -111,7 +112,10 @@ export function CrossingMap(props: {
   }
   let heading!: HTMLHeadingElement
   let close!: HTMLButtonElement
+  let breeze!: HTMLCanvasElement
   onMount(() => {
+    const air = animate(breeze, crossingScene())
+    onCleanup(() => air.dispose())
     if (!live()) close.focus({ preventScroll: true })
   })
   createEffect(
@@ -182,6 +186,7 @@ export function CrossingMap(props: {
           )}
           fetchpriority="high"
         />
+        <canvas aria-hidden="true" ref={breeze} data-breeze="" />
       </div>
       <div class="road-land">
         <div class="road-grid">

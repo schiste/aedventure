@@ -1,0 +1,232 @@
+dialog.ground {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 42% 42%, #405448, #192f30 48%, #0f1e20 88%);
+  color: #fff1d4;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(9px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  border: none;
+}
+.ground[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  justify-items: center;
+}
+.ground-heading,
+.ground-info {
+  width: min(100%, 520px);
+  min-width: 0;
+}
+.ground-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ground-heading button {
+  min-height: 44px;
+  line-height: 1;
+  padding: 0 12px;
+  color: #ffe4ad;
+  border: 1px solid #dbc38c77;
+  border-radius: 22px;
+  font-size: 14px;
+  gap: 5px;
+}
+.ground-heading button span {
+  font-size: 21px;
+}
+.ground-overline {
+  font-size: 11px;
+  letter-spacing: 1.55px;
+  color: #efd296;
+  text-transform: uppercase;
+}
+.ground-heading h2 {
+  line-height: 1.15;
+  font-size: clamp(21px, 4vw, 30px);
+}
+.ground-plate {
+  height: 100%;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.ground-sheet {
+  position: relative;
+  width: min(99cqw, 85.8cqh);
+  aspect-ratio: 0.8660254;
+  isolation: isolate;
+}
+.ground-plate canvas,
+.ground-plate svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ground-plate canvas {
+  clip-path: polygon(0 25%, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%);
+}
+.ground-plate [data-ground-art] {
+  background: #abac76;
+}
+[data-local-cell] {
+  fill: transparent;
+  stroke: #fff2c267;
+  stroke-width: 6;
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+}
+[data-local-cell]:focus-visible {
+  fill: #fff6bc77;
+}
+@media (hover: hover) {
+  [data-local-cell]:hover {
+    fill: #f4ffce40;
+  }
+}
+.ground-selection {
+  pointer-events: none;
+  stroke: #fff3bd;
+  stroke-width: 19;
+  fill: #ffeb9540;
+  filter: drop-shadow(0 0 7px #302614);
+}
+[data-ground-scale] {
+  position: absolute;
+  width: 16.666667%;
+  border-bottom: 2px solid #faebcb;
+  bottom: 2%;
+  left: 0;
+  font: 12px/1.6 system-ui;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ground-caption,
+.ground-caption button {
+  font-size: 13px;
+  color: var(--gold);
+}
+.ground-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+.ground-caption small {
+  font-size: 12px;
+  color: #ffe9b9;
+}
+.ground-caption button {
+  min-height: 36px;
+  margin-block: -2px;
+}
+.ground-landmarks {
+  display: flex;
+  gap: 12px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-x: auto;
+  font: 21px/1.4 var(--serif);
+}
+.ground-counts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 10px 0;
+  padding: 9px 0;
+  border-block: 1px solid #f7e8ba36;
+  color: #cddacf;
+  font-size: 13px;
+}
+.ground-counts strong {
+  display: block;
+  color: #ffedd2;
+  font-size: clamp(14px, 3vw, 20px);
+  font-weight: 500;
+  line-height: 1.22;
+}
+.ground-counts :first-child strong {
+  color: #a7e9ef;
+}
+.ground-sources {
+  font-size: 12px;
+  line-height: 1.68;
+  color: #b9ccc6;
+}
+.ground a {
+  color: #e4eedc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: #cddacf66;
+}
+@media (orientation: landscape) and (min-width: 540px) {
+  .ground[open] {
+    grid-template-columns: minmax(0, 1fr) min(39vw, 410px);
+    grid-template-rows: 1fr 1.15fr;
+    column-gap: 3vw;
+    padding-inline: 4vw;
+  }
+  .ground-plate {
+    grid-area: 1/1/3/2;
+  }
+  .ground-heading {
+    align-self: end;
+    margin-bottom: 12px;
+  }
+  .ground-info {
+    align-self: start;
+  }
+}
+@media (max-height: 630px) {
+  .ground-counts {
+    margin: 5px 0;
+    padding: 5px 0;
+    font-size: 11px;
+  }
+  .ground-sources {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .ground-landmarks {
+    font-size: 18px;
+  }
+  .ground-heading {
+    gap: 9px;
+    margin-bottom: 0;
+  }
+  .ground-heading h2 {
+    font-size: 19px;
+  }
+  .ground[open] {
+    row-gap: 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .ground[open] {
+    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr) 44vw;
+    align-content: center;
+    padding-inline: 2vw;
+    column-gap: 1vw;
+  }
+  .ground-plate {
+    min-height: 90dvh;
+  }
+}
+
+.ground-sheet [data-breeze] {
+  will-change: transform;
+}
+.ground-plate svg {
+  z-index: 1;
+}

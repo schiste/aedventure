@@ -1,4 +1,6 @@
 import { center, corners, WORLD_RADIUS } from "../world-hex"
+import type { Atlas } from "./geography"
+import { paintLandUse, paintChannels, paintFords } from "./cartography"
 import { paintWater } from "./water"
 import { grain, type PaintedCell } from "./variants"
 import water from "./reflections.webp"
@@ -68,7 +70,12 @@ function disk(cells: readonly PaintedCell[]) {
   return path
 }
 
+// A local view reuses the already decoded sheets. If the field is
+// unmounted its cell array releases the cache, including large images.
+const decoded = new WeakMap<readonly PaintedCell[], Map<string, HTMLImageElement>>()
 export async function plates(cells: readonly PaintedCell[]) {
+  const prior = decoded.get(cells)
+  if (prior) return prior
   const sources = new Set([fields])
   for (const h of cells) {
     if (h.tileId === "tile.river_shallows") sources.add(water)
@@ -86,6 +93,7 @@ export async function plates(cells: readonly PaintedCell[]) {
       images.set(url, image)
     }),
   )
+  decoded.set(cells, images)
   return images
 }
 
@@ -96,6 +104,8 @@ export function paintLandscape(
   cells: readonly PaintedCell[],
   sheets: Map<string, HTMLImageElement>,
   road: readonly number[] = [],
+  atlas?: Atlas,
+  local?: PaintedCell,
 ) {
   ctx.save()
   ctx.clip(disk(cells))
@@ -109,15 +119,20 @@ export function paintLandscape(
   const field = sheets.get(fields)!
   const span = Math.max(width, height) * bleed
   ctx.drawImage(field, left + (width - span) / 2, top + (height - span) / 2, span, span)
+  const nearby = local
+    ? cells.filter((h) => Math.abs(h.r - local.r) <= 1 && Math.abs(h.q - local.q) <= 1)
+    : cells
   const relief = sheets.get(escarpment)
   if (relief) {
-    paintGrove(ctx, cells, relief, "tile.scrub_patch")
-    paintGrove(ctx, cells, relief, "tile.mountain_wall")
+    if (atlas) paintLandUse(ctx, atlas, relief, field, !!local)
+    else paintGrove(ctx, cells, relief, "tile.scrub_patch")
+    if (!local || nearby.some((h) => h.tileId === "tile.mountain_wall"))
+      paintGrove(ctx, cells, relief, "tile.mountain_wall")
   }
   const size = 192
   const dab = brush(size)
   const mask = feather(size)
-  const inOrder = [...cells].sort((a, b) => a.r - b.r || a.q - b.q)
+  const inOrder = [...nearby].sort((a, b) => a.r - b.r || a.q - b.q)
   function stamp(tileId: string, variant: number, x: number, y: number, width: number, height = width) {
     if (!catalog[tileId]) return
     const [sheet, offset] = catalog[tileId]
@@ -167,17 +182,21 @@ export function paintLandscape(
     stamp(tileId, variant, x + ox, y + oy, scale, rock ? scale * 0.78 : scale)
     ctx.restore()
   }
-  paintWater(ctx, inOrder, sheets.get(water))
+  if (atlas) {
+    paintChannels(ctx, atlas, sheets.get(water)!, !!local)
+    if (!local) paintFords(ctx, inOrder)
+  } else paintWater(ctx, inOrder, sheets.get(water))
   // Access and order come from the worker. A protected scouting detour
   // does not change the lane the survivors actually follow.
-  paintLane(
-    ctx,
-    road.map((i) => points[i]),
-  )
+  if (!local)
+    paintLane(
+      ctx,
+      road.map((i) => points[i]),
+    )
   for (const { q, r, tileId, variant } of inOrder) {
     if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") {
       const [x, y] = center(q, r)
-      stamp(tileId, variant, x, y, 1.08)
+      if (!local) stamp(tileId, variant, x, y, atlas ? 0.69 : 1.08)
     }
   }
   const light = ctx.createLinearGradient(left, top, left + width * 0.53, top + height)
@@ -202,14 +221,47 @@ export async function compose(
   canvas: HTMLCanvasElement,
   cells: readonly PaintedCell[],
   road: readonly number[],
+  source?: Promise<Atlas | undefined>,
 ) {
-  const images = await plates(cells)
+  const [images, atlas] = await Promise.all([plates(cells), source])
   if (!canvas.isConnected) return
   canvas.width = worldWidth * pixelsPerStep
   canvas.height = worldHeight * pixelsPerStep
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Missing terrain canvas")
   ctx.setTransform(pixelsPerStep, 0, 0, pixelsPerStep, canvas.width / 2, canvas.height / 2)
-  paintLandscape(ctx, cells, images, road)
+  paintLandscape(ctx, cells, images, road, atlas)
+  canvas.dataset.ready = "true"
+  return atlas
+}
+
+// A local survey omits oversized route and site symbols. Repaint the same
+// field at native resolution in one clipped canvas, with fine line weights.
+export async function paintDetail(
+  canvas: HTMLCanvasElement,
+  cells: PaintedCell[],
+  cell: PaintedCell,
+  atlas: Atlas,
+  world: HTMLCanvasElement,
+) {
+  const [x, y] = center(cell.q, cell.r)
+  const ctx = canvas.getContext("2d")!
+  // Show the original cell immediately. The next frame replaces game
+  // symbols with the survey and resolves narrow features on the same grid.
+  canvas.width = pixelsPerStep
+  canvas.height = Math.round((pixelsPerStep * 2) / Math.sqrt(3))
+  ctx.drawImage(
+    world,
+    canvas.width / 2 - world.width / 2 - pixelsPerStep * x,
+    canvas.height / 2 - world.height / 2 - pixelsPerStep * y,
+  )
+  const images = await plates(cells)
+  await new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready())))
+  if (!canvas.isConnected) return
+  const px = (canvas.width = Math.min(900, Math.max(480, Math.ceil(canvas.clientWidth * 2))))
+  canvas.height = Math.round((px * 2) / Math.sqrt(3))
+  ctx.setTransform(px, 0, 0, px, px * (0.5 - x), canvas.height / 2 - px * y)
+  ctx.clip(disk([cell]))
+  paintLandscape(ctx, cells, images, [], atlas, cell)
   canvas.dataset.ready = "true"
 }

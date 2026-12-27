@@ -36,7 +36,7 @@ export function paintLane(ctx: CanvasRenderingContext2D, stops: Point[]) {
   ctx.lineCap = ctx.lineJoin = "round"
   function stroke(width: number, color: string) {
     ctx.strokeStyle = color
-    ctx.lineWidth = width
+    ctx.lineWidth = width * 0.64
     ctx.stroke(road)
   }
   stroke(0.15, "#71924a32")
@@ -51,7 +51,7 @@ export function paintLane(ctx: CanvasRenderingContext2D, stops: Point[]) {
     const angle = Math.atan2(b - y, a - x)
     for (let j = 0; j < 11; j++) {
       const side = j % 2 ? 1 : -1
-      const across = (0.023 + grain(i, j, 7) * 0.052) * side
+      const across = (0.018 + grain(i, j, 7) * 0.037) * side
       const along = (grain(i, j, 11) - 0.5) * 0.084
       ctx.fillStyle = colors[Math.floor(grain(i, j, 18) * colors.length)]
       ctx.globalAlpha = 0.24 + 0.39 * grain(i, j, 21)
