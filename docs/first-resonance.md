@@ -48,7 +48,7 @@ Use the repository's Node, Rust, wasm-pack and wasm32 setup. After npm ci,
 run `npm --workspace @aedventure/add-rpg run build:browser`, then
 `npm --workspace @aedventure/add-rpg run preview`. Open the printed address
 with `/app/?chapter=1`. Switch English and French in the top bar. Sound is
-opt-in. For the original menu, choose the Aedventure wordmark on desktop or More → Title screen on phones.
+opt-in. For the original menu, tap Bassline and choose **Title screen**.
 
 The slot `aedventure.chapter1.v1` is local to the browser and origin. Actions
 and periodic checkpoints export the normal ADD save. The chapter state is

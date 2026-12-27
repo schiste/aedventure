@@ -29,7 +29,7 @@ The opening offers three ways through the valley. The mill and orchard can both 
 
 Auto-walk resolves actual moves with the same clock, tile visits and exposure. It disappears when the player collects a find. The Studio can only pay out once. Repeating a stop never duplicates an item. Before a risky detour can strand the Hero, the simulation narrows choices to moves that leave enough protection for a path home. A blocked hex removes that option from both automatic and manual travel.
 
-Open **Map → Bresme road** to review the route without moving the Hero, collecting extra finds or changing the saved ledger. The established idle campaign continues. **Reels → Journal** distinguishes the earlier three-person expedition from the places this Hero personally visited. On phones, find Reels under More.
+Tap the winding trail beside the camera controls to review the route without moving the Hero, collecting extra finds or changing the saved ledger. The established idle campaign continues. The journal under the book icon distinguishes the earlier three-person expedition from the places this Hero personally visited.
 
 Older saves retain location IDs, finds and the journal. A player already in the Studio stays there. A player partway across resumes at the matching landmark on the playable grid. The former route is preserved as a historical list. No line or distance is invented for historical jumps between markers. From the first new step onward, only adjacent open world hexes count.
 

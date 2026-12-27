@@ -41,18 +41,16 @@ clock. The game keeps progressing behind an open panel. When hidden or closed,
 it settles elapsed time under the last orders on return. No server runs your
 world while you are away.
 
-On a phone use Story, Studio and Map along the bottom. **More** opens the
-Village, Depths, Touraine, Reels, offline orders and the full resource rates.
-Reels contains the portable save controls. The language and sound controls stay
-in the header. See the [design playtest record](design-playtests.md) for what
-changed across three mobile passes.
+The [full-screen map](continuous-world.md) stays under your hand. Tap the Studio for its people and work, Bresme for its caves or any other marked hex for the people and supply routes there. Unmarked hexes offer field inspection. A tap costs nothing. Confirm a trip or a purchase to commit it. The selected location contains both the scene and the actions that can change it.
+
+The location title expands or shrinks the details. Close them to see more ground. Drag to pan, pinch or use the wheel to zoom. The frame button shows all 127 hexes. The target follows the Hero. On a keyboard focus the map, use Home for Studio Echo and End for Bresme. The flag sets offline orders. The book opens the journal, recordings and portable saves. Tap Bassline for reserves and rates.
 
 1. **Start the drum.** Let Bassline accumulate or play a phrase. Restore the
    Studio and grow the Bubble along the [Bresme road](hex-world.md). Protect the first three hexes and call the two musicians. The trip takes six seconds. Studio offers a flywheel and a choice
    of instruments. A full store stops accumulating that band.
-2. **Choose a journey.** Story takes the Hero to the original archive. The
+2. **Choose a journey.** Follow the signal from the Studio to the archive. The
    lit path is safe. The lower path puts cargo and health at risk. For a
-   full [dungeon run](chapter-depths.md), open **Depths** while at home.
+   full [dungeon run](chapter-depths.md), inspect Bresme and choose **Explore the depths** while at home.
    The shifting drift is procedural. Two other interiors have fixed plans.
    Send the Hero in alone, issue turns or delegate the floor. Every descent
    beyond a cleared gate requires a new decision.
@@ -60,13 +58,12 @@ changed across three mobile passes.
    and hold the vote. The [village](chapter-town.md) has twelve lots, eight
    family lines and four technologies. Link a forge to salvage, feed a
    depot and supply the roads. Train people or automate workplaces.
-4. **Take a position.** On the [atlas](chapter-region.md) chart roads,
+4. **Take a position.** At [marked sites](chapter-region.md) chart roads,
    build outposts, fortify, grant autonomy, trade and settle disputes.
    The council and later petitions can send real branches of the founding
    settlement out into Touraine. A peaceful network can keep earning.
    March opens conquest at the risk of losing walls and entire relays.
-5. **Leave orders.** Orders (More → Offline orders on phones) controls the time allowance. Touraine
-   → Orders sets a regional policy, target, reserve and attack limit. Watch
+5. **Leave orders.** Use the flag to set the time allowance. Convoy orders at a marked site set a policy, target, reserve and attack limit. Watch
    defaults to a short, defensive absence. Gather runs peaceful orders and
    village recipes. Patrol pays for memories from surplus Bassline. Patrol
    and March together permit attacks during an absence. The return ledger
@@ -79,7 +76,7 @@ changed across three mobile passes.
 
 ## The local field
 
-Map shows the actual simulation cells. Every expansion layer costs the sum
+The map shows the actual simulation cells. Every expansion layer costs the sum
 of its terrain impedances. Bassline, Harmonics and polish determine the
 affordable layers. Spending can start the hold and decay sequence. A blocked
 mountain also hides cells along the hex line through it. A loudspeaker can

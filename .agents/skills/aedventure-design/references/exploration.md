@@ -24,7 +24,7 @@ In this chapter the player leaves people who need space, crosses the reach of si
 3. **Offer a legible difference.** Show the fork before commitment. A direct road preserves attention, a detour lets the Hero learn something. Promise the actual benefit before asking for the extra work. Reserve danger for informed consent. Omitting the long route must still let the idle player reach the engine.
 4. **Leave space after loss.** Give an object a job first. When its owner is gone, leave the job unfinished. Avoid loot for grief, a fake rescue fork, an achievement toast or expository dialogue over the reveal. Canon fixes the cousins' fate. Design agency around how the survivor returns.
 5. **Pay off the journey.** Let the Studio change from a distant mark to a place the player can operate. Echo what they learned in a later visit, offer, route or journal. Keep the crossing available from an established save without resetting the campaign. Do not silently repeat a first-run ordeal after Tuning.
-6. **Keep the world playable.** A compact HUD can surround a large field. Give the player a way to restore scale after a close-up. Represent selected, current, searched, impassable and at-risk positions independently. Keep the most relevant commitment reachable from the map without a tour through menus.
+6. **Keep the world playable.** Keep the interactive map edge to edge. Place brief narration and actions together at the selected location. Fold the controls and test a route without ever opening a menu. Give the player a way to restore scale after a close-up. Represent selected, current, searched, impassable and at-risk positions independently. Keep the most relevant commitment reachable from the map without a tour through menus.
 
 ### Direct the map like a scene
 

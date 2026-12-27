@@ -27,8 +27,7 @@ async function run() {
     const entry = url + "/app/?chapter=1"
     const tap = (selector) => page.locator(selector).tap()
     const open = async (id) => {
-      await tap(".more-nav")
-      await tap(".mobile-menu [data-place=" + id + "]")
+      await tap(id === "town" ? "[data-local=town]" : "[data-tool=journal]")
     }
     const saved = () =>
       page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
@@ -47,7 +46,7 @@ async function run() {
     await tap("[data-retry=leave]")
     await open("reels")
     await page.locator(".portable").waitFor()
-    await tap(".passage .leave")
+    await tap("[data-close]")
     await open("town")
     const retry = "[data-retry=area]"
     await page.locator(retry).waitFor()
@@ -89,25 +88,19 @@ async function run() {
     // Transfer the same check to a different area, a stylesheet failure,
     // a second language and a desktop user switching directly between doors.
     await page.setViewportSize({ width: 1280, height: 800 })
-    await tap(".tools button:first-of-type")
+    await tap("[data-tool=language]")
     await page.route(/\/region-[^/]+\.css$/, (route) => route.abort(), { times: 1 })
-    await tap(".docks [data-place=region]")
+    await tap("[data-local=region]")
     await page.locator(retry).waitFor()
-    await tap(".passage [data-place=reels]")
+    await tap("[data-tool=journal]")
     await page.locator(".portable").waitFor()
-    await tap(".passage [data-place=region]")
+    await tap("[data-close]")
+    await tap("[data-local=region]")
     await tap(retry)
-    await page.locator(".rg-pin").first().waitFor()
-    assert.equal(await page.locator(".rg-hex").count(), 127)
-    assert.equal(await page.locator(".rg-pin").count(), 10)
-    assert.equal(await page.locator(".rg-pin[data-site='7']").count(), 0, "Tours lies beyond the grid")
-    assert.equal(
-      await page
-        .locator(".rg-pin")
-        .first()
-        .evaluate((el) => getComputedStyle(el).position),
-      "absolute",
-    )
+    await page.locator(".rg[data-region-site='0'] .rg-credit").waitFor()
+    assert.equal(await page.locator(".grid [data-hex]").count(), 127)
+    assert.equal(await page.locator(".grid [data-site]").count(), 10)
+    assert.equal(await page.locator(".grid [data-site='7']").count(), 0, "Tours lies beyond the grid")
     assert.equal(await page.locator("main").getAttribute("lang"), "en")
     assert.equal((await saved()).chapter.scene, before.chapter.scene)
     assert.deepEqual(errors, [])

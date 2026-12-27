@@ -1,49 +1,110 @@
-/* The survey uses the landscape on desktop. Keep the chapter destinations
-   and the controls in the same document order at every viewport. */
+/* The map is the surface behind every local action. Only the camera uses
+   the open space above / beside a sheet, never the geometry of the hexes. */
 .field .field-scape {
-  display: flex;
-  flex-direction: column;
-  background: radial-gradient(ellipse, #344841, #152628 75%);
-  border: 1px solid #e6ca8447;
-  border-radius: 12px;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(160deg, #102425bc, #12201ed9 56%, #16201db3),
+    url("./bresme-road.webp") center / cover no-repeat,
+    #142423;
+}
+.field .field-scape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 42% 42%, transparent 36%, #09181b21 70%, #08111570 100%);
+}
+.field .field-scape .grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  outline-offset: -3px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+.field .field-scape .grid:active,
+.field .field-scape .grid:active g {
+  cursor: grabbing;
 }
 .field .field-title {
-  padding: 0 6px 0 12px;
-  color: var(--gold);
-  gap: 4px;
-  background: linear-gradient(90deg, #0d1b1d, #172522);
-  font-size: 14px;
+  position: absolute;
+  z-index: 1;
+  top: calc(60px + env(safe-area-inset-top, 0px));
+  left: 0;
+  max-width: 100%;
+  padding: 0 clamp(9px, 2vw, 18px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 5px;
+  pointer-events: none;
 }
-.field .field-title > div {
-  line-height: 1.26;
-  flex: 1;
+.field .field-meter,
+.field .field-lens {
+  color: #ffdfa7;
+  background: linear-gradient(125deg, #101f20f5, #0d1e20e8);
+  border: 1px solid #e6d3a255;
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #05191946;
 }
-.field .field-title span {
+.field .field-meter {
+  font-size: 13px;
+  line-height: 1.22;
+  padding: 5px 8px 0;
+  min-width: 135px;
+  overflow: hidden;
+}
+.field .field-meter span {
   display: block;
   font-size: 12px;
 }
-.field .field-title button {
-  min-width: 44px;
-  min-height: 44px;
+.field .field-meter .field-progress {
+  margin: 5px -8px 0;
+}
+.field .field-lens {
+  display: flex;
+  pointer-events: auto;
+}
+.field .field-lens button {
+  width: 44px;
+  height: 44px;
   justify-content: center;
-  color: var(--gold);
-  gap: 5px;
-  font-size: 13px;
+  border-radius: 8px;
+  color: #ffeecc;
 }
-.field .field-title button:hover,
-.field .field-title button[aria-pressed="true"] {
-  color: white;
-  background: #ffffff0f;
+.field .field-lens svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  fill: none;
 }
-.field .field-scape .grid {
-  width: 100%;
-  height: min(89vw, max(39svh, calc(100svh - var(--foot) - 302px)));
-  max-height: none;
-  margin: 0;
-  flex: 1 1 auto;
-  outline-offset: -3px;
-  background: #142326;
+.field .field-lens button:hover,
+.field .field-lens button[aria-pressed="true"] {
+  color: #fff3da;
+  background: #d7fee923;
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  .field .field-meter {
+    min-width: 174px;
+    font-size: 15px;
+  }
+  .field .field-meter span {
+    font-size: 13px;
+  }
 }
 .field .field-scape .grid [data-hex] > path:first-of-type {
   stroke: #141e2496;
@@ -55,7 +116,7 @@
 }
 .field .field-scape .grid [data-hex].way > path:first-of-type {
   stroke: #fff8bb;
-  stroke-width: 1.15;
+  stroke-width: 0.8;
 }
 .field .field-scape .grid [data-hex].way.danger > path:first-of-type {
   stroke: #ffb183;
@@ -84,7 +145,7 @@
 }
 .field .field-place {
   font-family: Georgia, serif;
-  font-size: 11px;
+  font-size: 14px;
   fill: #fff5da;
   stroke: #102323;
   stroke-width: 2.8;
@@ -103,13 +164,6 @@
 }
 .field .grid .field-trace .hiker {
   stroke: none;
-}
-.world[data-panel="map"] .field .survey {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  gap: 6px;
 }
 .field .survey .field-picks {
   display: grid;
@@ -154,79 +208,6 @@
 .field .survey button.plain {
   min-height: 44px;
 }
-@media (min-width: 761px) and (min-height: 521px), (min-width: 1025px) {
-  .world[data-panel="map"] .field .field-scape {
-    position: absolute;
-    left: var(--pad);
-    right: calc(var(--deck) + var(--pad) * 2);
-    top: clamp(20px, 3.8vh, 52px);
-    bottom: calc(var(--pad) + 77px);
-    box-shadow: 0 10px 24px #020b0c5e;
-  }
-  .world[data-panel="map"] .field-scape .grid {
-    min-height: 0;
-    height: 0;
-  }
-  .world[data-panel="map"] .vista > :not(.docks),
-  .world[data-panel="map"] .docks .bottom {
-    display: none;
-  }
-  .world[data-panel="map"] .docks {
-    width: calc(100% - var(--pad) * 2);
-  }
-  .world[data-panel="map"] .field .field-title {
-    padding: 5px 16px;
-    font-size: 17px;
-  }
-  .world[data-panel="map"] .field .field-title span {
-    font-size: 14px;
-  }
-  .world[data-panel="map"] .field .survey {
-    gap: 12px;
-  }
-}
-@media (max-width: 760px), (max-width: 1024px) and (max-height: 520px) {
-  .world[data-panel="map"] .console .paper {
-    padding: 0 12px 12px;
-  }
-  .field .field-scape {
-    border-radius: 0;
-    margin: 0 -12px 6px;
-    border: 0;
-    border-bottom: 1px solid var(--rule);
-  }
-  .world[data-panel="map"] .field .survey .action {
-    padding: 8px 10px;
-  }
-  .field .field-title strong {
-    font-size: 13px;
-  }
-}
-@media (min-width: 540px) and (max-height: 520px) and (max-width: 1024px) {
-  .world[data-panel="map"] .field {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 12px;
-  }
-  .world[data-panel="map"] .field .field-scape {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    margin: 0 -2px 0 -12px;
-  }
-  .world[data-panel="map"] .field .field-title {
-    padding-left: 6px;
-  }
-  .world[data-panel="map"] .field .field-scape .grid {
-    height: calc(100svh - var(--bar) - var(--foot) - 48px);
-  }
-  .world[data-panel="map"] .field .survey {
-    padding-top: 8px;
-  }
-  .field .field-guide {
-    grid-column: 2;
-  }
-}
 .field .field-place-read {
   color: #f9ddad;
 }
@@ -251,11 +232,6 @@
 @media (max-width: 355px) {
   .field .field-route {
     font-size: 13px;
-  }
-}
-@media (max-width: 355px) and (max-height: 590px) {
-  .field .field-scape .grid {
-    height: 39svh;
   }
 }
 .field .field-leg {
@@ -293,7 +269,7 @@
   align-items: center;
   font-size: 14px;
 }
-.world .field .field-corridor h2 {
+.field .field-corridor h2 {
   font-size: 21px;
   font-weight: 400;
   margin: 2px 0;
@@ -363,7 +339,7 @@
 }
 
 @media (max-width: 355px), (min-width: 540px) and (max-width: 705px) and (max-height: 520px) {
-  .world .field .field-corridor h2 {
+  .field .field-corridor h2 {
     font-size: 18px;
   }
   .field .field-distance {
@@ -371,5 +347,70 @@
   }
   .field .field-corridor p {
     font-size: 13px;
+  }
+}
+
+/* Terrain symbols define their own brush colors. Only the tile beneath a
+   symbol changes state when the player points at it or traces a route. */
+.field .field-scape .grid defs path {
+  stroke: revert-layer;
+  stroke-width: revert-layer;
+}
+.field .field-scape .field-seal {
+  color: #e6c499;
+}
+.field .field-scape .reachable .field-seal {
+  color: #aeefd4;
+}
+.field .field-scape [data-holder="rebel"] .field-seal {
+  color: #ff926e;
+}
+.field .field-scape .seal-ground {
+  fill: #243331;
+}
+.field .field-scape .charted .seal-ground {
+  fill: #293d39;
+}
+.field .field-scape .grid .field-seal .seal-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.field .field-scape .grid .field-flag path {
+  fill: #ffb969;
+  stroke: #351f13;
+  stroke-width: 0.8;
+}
+.field .field-scale {
+  font-size: 12px;
+  stroke: #14211e;
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #121e17);
+}
+.field .field-scale line {
+  filter: drop-shadow(0 1px 1px #0e1e1e);
+}
+.field .survey {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  gap: 8px;
+}
+@media (max-width: 615px) and (orientation: landscape) {
+  .field .field-title {
+    padding: 0 5px;
+  }
+  .field .field-meter {
+    padding-inline: 5px;
+    min-width: 124px;
+    font-size: 12px;
+  }
+  .field .field-meter span {
+    font-size: 11px;
   }
 }

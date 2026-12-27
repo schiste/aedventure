@@ -23,7 +23,13 @@ async function layout(page, at) {
     const issue = []
     const land = rect(document.querySelector(".road-plane"))
     const hero = rect(document.querySelector(".road-walker"))
+    const image = document.querySelector(".road-plane img:not([hidden])")
+    const full = (b) =>
+      b.x === 0 && b.y === 0 && b.width === innerWidth && Math.abs(b.height - innerHeight) <= 1
+    if (!full(land) || (image && !full(rect(image)))) issue.push("Map no longer fills the viewport")
     const overlaps = (a, b) => a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y
+    const reading = rect(document.querySelector(".road-page"))
+    if (overlaps(hero, reading)) issue.push("Hero behind the current decision")
     const names = [...document.querySelectorAll(".road .road-anchor,.road-scale,.road-position")]
     const pts = [...document.querySelectorAll(".road [data-point]")]
     const point = (id) => rect(document.querySelector('[data-point="' + id + '"]'))
@@ -48,6 +54,7 @@ async function layout(page, at) {
     const root = document.documentElement
     if (root.scrollWidth > innerWidth || root.scrollHeight > innerHeight + 1) issue.push("overflow")
     for (const el of document.querySelectorAll(".road button:enabled")) {
+      if (el.closest("[hidden]")) continue
       const b = rect(el)
       if (
         b.width < 44 ||
@@ -58,7 +65,11 @@ async function layout(page, at) {
       )
         issue.push("target " + el.outerHTML.slice(0, 70))
     }
-    return { size: [innerWidth, innerHeight], map: [Math.round(land.width), Math.round(land.height)], issue }
+    return {
+      size: [innerWidth, innerHeight],
+      map: [Math.round(land.width), Math.round(land.height)],
+      issue,
+    }
   })
   assert.deepEqual(check.issue, [], "Stop " + at + " " + JSON.stringify(check))
   assert(check.map[1] >= 290)
@@ -67,7 +78,10 @@ async function layout(page, at) {
 
 async function run() {
   const directory = process.env.CHAPTER_BUILD || path.resolve(__dirname, "../apps/add-rpg/dist-app")
-  const { server, url } = await startStaticAppServer({ directory, basePath: "/app" })
+  const { server, url } = await startStaticAppServer({
+    directory,
+    basePath: "/app",
+  })
   const requests = new Set()
   server.on("request", (req) => {
     const file = new URL(req.url, url).pathname.replace(/^\/app\//, "")
@@ -140,6 +154,11 @@ async function run() {
       assert.deepEqual(coords[0], [6, 0])
       assert.deepEqual(coords[6], [0, 3])
       await capture("start")
+      await tap(".road-fold")
+      await page.locator(".road.folded").waitFor()
+      await layout(page, 0)
+      assert.equal((await save()).clockSeconds, 0)
+      if (width !== 390) await tap(".road-fold")
       const trail = [0]
       let direct = false
       for (const to of route) {
@@ -151,10 +170,11 @@ async function run() {
         }
         const pin = '[data-point="' + to + '"]'
         if (desktop) await page.locator(pin).press("Enter")
-        else if (trail.length === 1) await tap('[data-go="' + to + '"]')
+        else if (trail.length === 1 && width !== 390) await tap('[data-go="' + to + '"]')
         else await tap(pin)
         trail.push(to)
         await layout(page, to)
+        assert(await page.locator(".road-page p").isVisible())
         await page.waitForFunction(
           (n) =>
             JSON.parse(JSON.parse(localStorage["aedventure.chapter1.v1"]).payload).chapter.crossing.trail
@@ -175,6 +195,7 @@ async function run() {
           if (!desktop) {
             await page.setViewportSize({ width: height, height: width })
             await layout(page, to)
+            await capture("rotated")
             await page.setViewportSize({ width, height })
           }
           const clock = (await save()).clockSeconds
@@ -211,8 +232,12 @@ async function run() {
       assert.equal(/verger|orchard/i.test(story), !direct && visited.includes(5))
       await capture("arrive")
       await page.reload()
-      await tap("[data-tab=map]")
-      await tap('.grid [data-hex="87"]')
+      if (desktop) await page.locator(".grid").press("End")
+      else {
+        await tap("[data-field=zoom]")
+        await tap('.grid [data-site="1"]')
+      }
+      await page.locator('.grid [data-hex="87"][aria-pressed=true]').waitFor()
       await tap("[data-field=road]")
       await page.locator(".road.atlas").waitFor()
       await layout(page, trail.at(-1))
@@ -222,10 +247,10 @@ async function run() {
       assert.equal(await page.locator("[data-crossing=enter]").count(), 0)
       await page.keyboard.press("Escape")
       await page.locator("[data-field=road]").waitFor()
-      assert.equal(await page.locator(".survey select").inputValue(), "87")
+      assert.equal(await page.locator(".here").getAttribute("data-index"), "87")
+      assert.equal(await page.locator('.grid [data-site="1"]').getAttribute("aria-pressed"), "true")
       assert.equal(await page.evaluate(() => document.activeElement?.dataset.field), "road")
-      if (!desktop) await tap(".more-nav")
-      await tap((desktop ? ".docks " : ".mobile-menu ") + "[data-place=reels]")
+      await tap("[data-tool=journal]")
       await tap(".log-toggle")
       await tap(".log-pages button:last-child")
       const notes = await page

@@ -13,6 +13,12 @@ For world, story, location, balance or layout work, read [the playable world con
 
 Write the denied case first. Keep stock and apparent reach equal, break just one protected step and verify the resulting lost action. Try it from its shortcut, automated order and after loading a save. Navigation tests come after the geography and cost assertions. Preserve earlier audits as history. They cannot overrule the current mechanic.
 
+## Keep the map in play
+
+Read the [continuous world contract](../../../docs/continuous-world.md). The map fills the viewport from the opening onward. One location owns the people, event, costs, choices and consequences there. Treat every place name proposed for a global navigation control as a prompt to locate its hex. A separate story screen, village menu or regional atlas fails this check. Earlier interface audits are historical evidence.
+
+In a running build, hold a reference to the map element. Select an ordinary hex, then a settlement. Play through a scene and close its controls. Prove the same map remains interactive, and check that inspecting a site changes neither the Hero’s coordinates nor the clock beyond ordinary production. Let the simulation tick with a location open, return from the journal, rotate and retry after a failed download. Confirm the selected hex still owns the action. Test the denied action and the occupied controls as well as the map’s outside dimensions.
+
 ## Start with the experience at risk
 
 Before counting controls, play the old route and the current one. Name one player verb and one feeling the revision must preserve. Identify the first moment they become possible and the first visible consequence. Use the [exploration and opening guide](references/exploration.md) for staging, agency and a before/after test. If a smaller screen hides the world, restore the decision in its landscape and move supporting details out of its way.

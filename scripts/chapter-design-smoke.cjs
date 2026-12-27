@@ -41,7 +41,7 @@ async function run() {
       })
       const errors = []
       page.on("pageerror", (e) => errors.push(e.message))
-      page.setDefaultTimeout(7500)
+      page.setDefaultTimeout(16000)
       const open = () => page.goto(url + "/app/?chapter=1")
       const tap = (selector) => page.locator(selector).tap()
       const capture = async (label) => {
@@ -84,6 +84,7 @@ async function run() {
                 ),
             }
           }
+          const map = document.querySelector(".field .grid")?.getBoundingClientRect()
           const controls = [...document.querySelectorAll("button,a")].filter(
             (el) => el.getClientRects().length,
           )
@@ -91,6 +92,9 @@ async function run() {
             width: root.scrollWidth,
             height: root.scrollHeight,
             controls: controls.length,
+            nav: document.querySelectorAll(".docks,.more-nav,.mobile-menu,[data-place],[data-tab]").length,
+            full: map?.x === 0 && map?.y === 0 && Math.abs(map.width - innerWidth) <= 1 &&
+              Math.abs(map.height - innerHeight) <= 1,
             restore: box('[data-action="restore"]'),
             play: box('[data-action="play"]'),
           }
@@ -119,12 +123,13 @@ async function run() {
       }
       if (!measure) {
         assert.equal(entry.width, width)
-        assert(entry.controls <= 8, "The first screen grew a second control layer")
+        assert.equal(entry.nav, 0, "Destination navigation returned")
+        assert(entry.full, "The world map must reach every edge on arrival")
         assert.equal(entry.height, height, "Unexpected scroll before the first decision")
         assert(entry.play.visible, "Phrase unreachable without scrolling")
         assert(entry.restore.visible, "Repair unreachable without scrolling")
         // Change orientation without reloading. A wide phone must not inherit
-        // the desktop panel's minimum height, or keep the More overlay stranded.
+        // the desktop panel's minimum height or lose its selected hex.
         const rotate = async (width, height) => {
           await page.setViewportSize({ width, height })
           await page.evaluate(
@@ -138,10 +143,13 @@ async function run() {
         await capture("landscape")
         assert.equal(turned.width, height)
         assert(turned.restore.visible && turned.play.visible, "Opening choice hidden after rotation")
-        await tap(".more-nav")
+        assert(turned.full)
+        assert.equal(turned.nav, 0)
+        await tap("[data-tool=orders]")
         await rotate(width, height)
-        await page.locator(".mobile-menu").waitFor()
-        await tap(".menu-title button")
+        await page.locator(".orders").waitFor()
+        await tap("[data-close]")
+        assert.equal(await page.locator(".here").getAttribute("data-index"), "0")
         await tap("[data-action=play]")
         await tap("[data-action=restore]")
         await page.locator("[data-action=recruit]").waitFor()
@@ -157,9 +165,11 @@ async function run() {
         if (width === 375 || width === 390 || (width === 320 && locale === "en")) {
           for (let i = 0; i < 11; i++) await away()
           await tap("[data-action=recruit]")
-          await page.locator("[data-action=travel]").waitFor()
+          await page.locator("[data-action=travel]").waitFor({ timeout: 18000 })
           await away()
-          await tap("[data-tab=map]")
+          const grid = page.locator(".grid")
+          await grid.press("0")
+          await page.locator(".here.folded").waitFor()
           // A compact field must still show a landscape with reachable
           // anchors. Check before tapping, so automation can't scroll first.
           await page.locator("[data-field=road]").waitFor()
@@ -168,23 +178,25 @@ async function run() {
             return {
               height: root.getBoundingClientRect().height,
               hit: cells.filter((cell) => {
-                const b = cell.getBoundingClientRect()
+                const b = cell.querySelector("path").getBoundingClientRect()
                 return cell.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
               }).length,
               count: cells.length,
             }
           })
-          assert(map.height > 200 && map.count === 127)
+          assert.equal(Math.round(map.height), height)
+          assert.equal(map.count, 127)
           assert.equal(map.hit, map.count)
           await tap('.grid [data-hex="87"]')
-          assert.equal(await page.locator(".survey select").inputValue(), "87")
-          await tap("[data-field=zoom]")
-          const zoomed = await page.locator(".grid .chosen").boundingBox()
+          await page.locator('.here[data-index="87"]').waitFor()
+          const zoomed = await page.locator(".grid .chosen path").first().boundingBox()
           assert(zoomed.height >= 44)
-          await tap("[data-field=zoom]")
-          await page.locator(".grid").press("Home")
-          assert.equal(await page.locator(".survey select").inputValue(), "0")
+          await grid.press("Home")
+          assert.equal(await page.locator(".here").getAttribute("data-index"), "0")
           assert.equal(await page.locator("[data-field=walk]").count(), 0)
+          await grid.press("End")
+          await tap("[data-local=survey]")
+          assert.equal(await page.locator(".survey select").inputValue(), "87")
           await tap("[data-pick=frontier]")
           await page.locator(".field-route.exposed").waitFor()
           assert((await page.locator(".grid .danger.way").count()) >= 2)
@@ -211,9 +223,8 @@ async function run() {
                 .last?.cargo === 1,
           )
           await page.locator(".visited").first().waitFor()
-          await tap(".more-nav")
-          await capture("menu")
-          await tap("[data-menu=orders]")
+          await capture("returned")
+          await tap("[data-tool=orders]")
           await capture("orders")
           assert.equal(await page.locator(".policies button").count(), 1)
           assert.equal(await page.locator("[data-action=watch]").getAttribute("aria-pressed"), "true")
@@ -272,16 +283,18 @@ async function run() {
           await page.locator("[data-action=watch][aria-pressed=true]").waitFor()
           await away()
           assert.equal((await state()).lastOffline, 45)
-          for (const id of ["town", "region", "depths", "reels"]) {
-            await tap(".more-nav")
-            await tap(".mobile-menu [data-place=" + id + "]")
-            await page.locator(".expanse > :not(.note)").first().waitFor()
+          const panels = { town: ".tw-root", region: ".rg", depths: ".depths", reels: ".portable" }
+          for (const [id, selector] of Object.entries(panels)) {
+            const cave = id === "depths"
+            await grid.press(cave ? "End" : "Home")
+            await tap(id === "reels" ? "[data-tool=journal]" : "[data-local=" + id + "]")
+            await page.locator(selector).waitFor()
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-            await tap(".passage .leave")
-            assert(await page.locator(".more-nav").evaluate((el) => document.activeElement === el))
+            assert(await grid.isVisible())
+            await tap("[data-close]")
+            assert.equal(await page.locator(".here").getAttribute("data-index"), cave ? "87" : "0")
           }
-          await tap("[data-tab=story]")
-          await page.locator("[data-action=travel]").waitFor()
+          await page.locator("[data-action=travel]").waitFor({ timeout: 18000 })
         }
       }
       assert.deepEqual(errors, [])

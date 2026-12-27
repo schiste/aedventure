@@ -29,7 +29,7 @@ Tune the pressure curve against longer saves with several branches. A later chap
 
 ## Playing the region
 
-Open **Touraine** to inspect the Bubble on the [shared hex map](hex-world.md). A survey costs 4 Bassline. The whole path from Studio Echo must be stabilized. An isolated lit hex, a distant ring, a trade agreement or a past visit cannot supply a route. Coverage applies again on each command and production turn. When the field contracts, surveys and ownership persist. Production, trade and spending along broken routes stop until coverage returns. A retune keeps surveys and resets politics, outposts, reserves and orders.
+Tap a marked settlement on the [shared hex map](hex-world.md) to inspect its access, history and available actions. At Studio Echo and Bresme choose **Supply lines**. A survey costs 4 Bassline. The whole path from Studio Echo must be stabilized. An isolated lit hex, a distant ring, a trade agreement or a past visit cannot supply a route. Coverage applies again on each command and production turn. When the field contracts, surveys and ownership persist. Production, trade and spending along broken routes stop until coverage returns. A retune keeps surveys and resets politics, outposts, reserves and orders.
 
 Finish the hayloft vote to receive four packs. Keeping the crew at home leaves the roads open. A charter founds an ally at an accessible site. A seizure starts a rebellion there. Branches first seek an uncharted place with a friendly trading partner. If no site has shelter, the branch waits in the village. The settlement's later independence petition can create another branch. The town depot and the three supply relays make more packs.
 
@@ -42,7 +42,7 @@ Finish the hayloft vote to receive four packs. Keeping the crew at home leaves t
 
 ## Geography and source data
 
-The world uses the original playable rule, with Studio Echo at (0, 3) and Bresme at (6, 0). The short road takes **six 3 km steps**. The atlas and movement map share the same center, orientation and cell indices. The atlas draws a highlighted corridor from the safe field path. Zoom never moves a site relative to the terrain.
+The world uses the original playable rule, with Studio Echo at (0, 3) and Bresme at (6, 0). The short road takes **six 3 km steps**. The world map draws a highlighted corridor from the safe field path while you inspect a site. Zoom never moves a site relative to the terrain.
 
 | Existing site ID | Site | Axial hex | Status |
 | --- | --- | --- | --- |
@@ -106,7 +106,7 @@ item. These ranges are facts from the municipality infoboxes, consulted on
 The terrain drawing and relay routes are schematic. Local elevations and
 walking times cannot be inferred from those commune-wide ranges.
 
-## Compact atlas review
+## Historical review of the retired atlas
 
 The player should be able to survey a stop, find the next legal connection and evaluate unattended risk with one hand. This pass concerns Chapter I Touraine and its eleven existing anchors. The browser presents the same projected offers, prices, ownership and timers. The Rust graph and content IDs stay unchanged. Compare first arrival, an allied branch, a rebellion and a March preview at 375 × 667, plus a narrower phone and a desktop. The focused browser replay above tests the real command path. A later player study should ask which route a newcomer would take and what they think they could lose.
 

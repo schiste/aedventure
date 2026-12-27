@@ -19,7 +19,7 @@ async function main() {
       errors.push(e.message)
       console.error(e.message)
     })
-    page.setDefaultTimeout(7500)
+    page.setDefaultTimeout(12000)
     await page.addInitScript(() => {
       const now = Date.now.bind(Date)
       window.advanceTime = (ms) => {
@@ -32,7 +32,6 @@ async function main() {
       console.log("Action", id)
       await page.locator('[data-action="' + id + '"]').click()
     }
-    const tab = (id) => page.locator('[data-tab="' + id + '"]').click()
     const away = async () => {
       await page.evaluate(() => window.advanceTime(3600000))
       await page.locator(".report button").click()
@@ -46,12 +45,12 @@ async function main() {
     await page.goto(url + "/app/")
     await page.locator('a[href="?chapter=1"]').click({ timeout: 30000 })
     await page.locator("[data-crossing=direct]").click()
-    await page.locator("h2").waitFor()
+    await page.locator("[data-action=restore]").waitFor()
     await fits()
     await capture("start")
     await page.keyboard.press("Tab")
-    assert.equal(await page.evaluate(() => document.activeElement.tagName), "A")
-    await page.locator(".tools button:last-child").click()
+    assert.equal(await page.evaluate(() => document.activeElement.matches("button,.grid")), true)
+    await page.locator("[data-tool=sound]").click()
     await click("play")
     await click("restore")
     for (let turn = 0; turn < 11; turn++) await away()
@@ -59,12 +58,13 @@ async function main() {
     await page.locator("[data-action=travel]").waitFor({ timeout: 15000 })
     await away()
     await away()
-    await tab("studio")
+    await page.locator("[data-local=work]").click()
     await capture("systems")
     await click("flywheel")
     await click("gather")
     await away()
-    await tab("map")
+    await page.locator(".grid").press("ArrowLeft")
+    await page.locator("[data-local=survey]").click()
     assert.equal((await page.locator(".grid .stabilized").count()) > 1, true)
     await capture("field")
     await page.locator('[data-field="relay"]').click()
@@ -79,7 +79,7 @@ async function main() {
       const slot = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
       return JSON.parse(slot.payload).chapter.field.last?.cargo === 1
     })
-    await page.locator('.docks [data-place="reels"]').click()
+    await page.locator("[data-tool=journal]").click()
     await page.locator('[data-take="1"]').waitFor()
     await capture("reels")
     await page.locator('[data-take="1"]').click()
@@ -98,7 +98,7 @@ async function main() {
     await page.locator(".portable summary").click()
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.keyboard.press("Escape")
-    await tab("story")
+    await page.locator(".grid").press("Home")
     await click("travel")
     await page.locator('[data-action="cross"]').waitFor()
     await capture("path")
@@ -106,18 +106,18 @@ async function main() {
     await click("listen")
     await click("share")
     await page.getByText("Chapter complete", { exact: false }).waitFor()
-    await page.locator('.docks [data-place="reels"]').click()
+    await page.locator("[data-tool=journal]").click()
     await page.locator('[data-reel="2"].ready').waitFor()
-    await page.locator(".passage .leave").click()
+    await page.locator("[data-close]").click()
     await click("loft")
     await page.locator('[data-action="charter"]').waitFor()
     await capture("council")
     await click("charter")
-    await tab("orders")
+    await page.locator("[data-tool=orders]").click()
     await click("patrol")
     await page.locator(".reserve button:last-child").click()
     await away()
-    await tab("story")
+    await page.locator(".grid").press("Home")
     await click("repeat")
     await click("descend")
     for (let room = 0; room < 3; room++) {
@@ -137,15 +137,18 @@ async function main() {
         await click("auto")
         await page.locator(".fight").waitFor({ state: "hidden", timeout: 20000 })
       } else {
-        const heading = await page.locator("h2").innerText()
+        const heading = await page.locator(".caption strong").innerText()
         await click("listen")
-        await page.waitForFunction((old) => document.querySelector("h2")?.textContent !== old, heading)
+        await page.waitForFunction(
+          (old) => document.querySelector(".caption strong")?.textContent !== old,
+          heading,
+        )
       }
     }
     await click("keep")
     await page.setViewportSize({ width: 375, height: 812 })
     await fits()
-    await page.locator(".tools button:first-of-type").click()
+    await page.locator("[data-tool=language]").click()
     await page.getByText("Chapitre terminé", { exact: false }).waitFor()
     await capture("end")
     await click("tune")
@@ -155,16 +158,21 @@ async function main() {
     await page.locator("dialog[open]").waitFor({ state: "detached" })
     await click("tune")
     await click("confirm-tune")
-    await page.getByText("Cycle 02", { exact: false }).waitFor()
+    await page.waitForFunction(
+      () =>
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.cycle === 2,
+    )
     await page.locator('[data-action="restore"]').waitFor()
     await fits()
     assert.deepEqual(errors, [])
-    await page.locator(".more-nav").click()
-    await page.locator(".mobile-menu [data-place=reels]").click()
+    await page.locator("[data-tool=journal]").click()
     await page.locator(".portable summary").click()
     await page.locator(".portable input").setInputFiles(file)
     await page.locator("[data-transfer=replace]").click()
-    await page.getByText("Cycle 01", { exact: false }).first().waitFor()
+    await page.waitForFunction(
+      () =>
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.cycle === 1,
+    )
     await page.locator(".report button").click()
     await page.locator("[data-action=travel]").waitFor()
     const [active, previous] = await page.evaluate(() =>

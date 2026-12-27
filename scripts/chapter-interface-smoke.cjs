@@ -4,7 +4,7 @@ const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 
 // Walk the first decisions before automation has scrolled them into reach.
-// --measure also accepts the prior release. Both builds use the real worker.
+// Keep a reference to the real world surface across actions and local interactions.
 const measure = process.argv.includes("--measure")
 async function run() {
   const { server, url } = await startStaticAppServer({
@@ -32,7 +32,7 @@ async function run() {
       })
       const errors = []
       page.on("pageerror", (e) => errors.push(e.message))
-      page.setDefaultTimeout(11000)
+      page.setDefaultTimeout(20000)
       await page.addInitScript(() => {
         const now = Date.now.bind(Date)
         Date.now = () => now() + Number(sessionStorage.offset || 0)
@@ -73,7 +73,51 @@ async function run() {
       await shot("road")
       await tap("[data-crossing=direct]")
       await page.locator("[data-action=restore]").waitFor()
+      const grid = page.locator(".grid")
+      const surface = await grid.elementHandle()
+      const inWorld = async () => {
+        assert(
+          await surface.evaluate((el) => {
+            const b = el.getBoundingClientRect()
+            return (
+              el === document.querySelector(".grid") &&
+              b.x === 0 &&
+              b.y === 0 &&
+              Math.abs(b.width - innerWidth) < 1 &&
+              Math.abs(b.height - innerHeight) < 1
+            )
+          }),
+          "The map must stay mounted and fill the viewport",
+        )
+        assert.equal(
+          await page.locator("[data-tab],[data-place],.docks,.more-nav,.passage,.mobile-menu").count(),
+          0,
+        )
+        assert.equal(await page.locator(".grid [data-hex]").count(), 127)
+        assert.equal(await page.locator(".grid [data-site]").count(), 10)
+      }
+      await inWorld()
       await shot("studio")
+      await tap("[data-expand]")
+      await page.locator(".encounter .site-painting").evaluate((img) => img.decode())
+      await inWorld()
+      await shot("inspection")
+      await tap("[data-expand]")
+      // Recenter after a drag. Neither gesture may confirm a trip or alter the selected hex.
+      if (width === 375) {
+        const selected = () => page.locator(".here").getAttribute("data-index")
+        const before = await selected()
+        const view = await grid.getAttribute("viewBox")
+        await page.mouse.move(175, 205)
+        await page.mouse.down()
+        await page.mouse.move(210, 264, { steps: 6 })
+        await page.mouse.up()
+        assert.notEqual(await grid.getAttribute("viewBox"), view)
+        assert.equal(await selected(), before)
+        await tap("[data-field=hero]")
+        await inWorld()
+        assert.equal(await selected(), before)
+      }
       if (!measure) {
         assert(await page.locator(".funding .funds").isVisible())
         assert(await page.locator(".play.lead").isEnabled())
@@ -108,7 +152,10 @@ async function run() {
         assert.equal(before.roster.totalCrew, 0)
         assert.equal(before.objectives.recruitmentEnabled, false)
         assert(await page.locator("[data-action=recruit]").isDisabled())
-        await tap("[data-story=bresme]")
+        await tap(".grid [data-site='1']")
+        await page.locator(".here[data-index='87'] [data-action=recruit]").waitFor()
+        await inWorld()
+        await tap("[data-local=survey]")
         await page.locator("[data-field=bresme]").waitFor()
         await shot("corridor")
         await fits("corridor")
@@ -136,32 +183,33 @@ async function run() {
         }
         assert.equal((await inspect()).objectives.recruitmentEnabled, true)
         await shot("ready")
-        await tap("[data-field=story]")
+        await tap("[data-close]")
       }
       await tap("[data-action=recruit]")
       if (!measure) {
         await page.locator("[data-action=recruit]").waitFor({ state: "detached" })
-        await tap("[data-story=bresme]")
         await page.locator("[data-field=crew]").waitFor()
+        await inWorld()
         await shot("crossing-crew")
-        await tap("[data-field=story]")
+        await grid.press("Home")
       }
       await page.locator("[data-action=travel]").waitFor()
-      const rates = await page.locator(".hud .readout em:visible").count()
       await shot("recruited")
+      await tap("[data-tool=stocks]")
+      const rates = await page.locator(".inventory .readout em:visible").count()
+      assert.equal(rates, 3)
+      await shot("resources")
+      await fits("resources")
+      await tap("[data-close]")
       if (phone) {
-        await tap(".more-nav")
-        await shot("menu")
-        await fits("menu")
-        await tap("[data-menu=orders]")
+        await tap("[data-tool=orders]")
         await tap("[data-unlock=gather]")
         const fly = await box("[data-action=flywheel]")
         const focused = await page.evaluate(
           () => document.activeElement?.dataset.action || document.activeElement?.tagName,
         )
         await shot("fly")
-        await tap(".more-nav")
-        await tap(".mobile-menu [data-place=reels]")
+        await tap("[data-tool=journal]")
         await page.locator(".portable").waitFor()
         await fits("reels")
         await shot("reels")
@@ -176,32 +224,28 @@ async function run() {
             )
           assert.equal(small, 0)
         }
-        const jump = await page.locator(".passage [data-switch]:visible").count()
+        assert(play.visible && named)
+        assert(fly.visible && focused === "flywheel")
+        assert(policy.includes("25") && policy.includes("45") && policy.includes("3"))
+        await tap("[data-close]")
+        await tap("[data-local=town]")
+        await page.locator(".tw-root").waitFor()
+        await inWorld()
+        await page.keyboard.press("Escape")
+        await tap("[data-fold]")
+        await page.locator(".here.folded").waitFor()
+        assert.equal(await page.locator(".within:visible").count(), 0)
+        await inWorld()
+        await tap(".grid [data-site='0']")
+        await page.locator("[data-action=travel]").waitFor()
+        await tap("[data-tool=orders]")
+        await page.locator(".orders").waitFor()
+        await inWorld()
         console.log(
           "phone",
           width,
-          JSON.stringify({ play, named, rates, fly, focused, jump, breakdown: policy.includes("25") }),
+          JSON.stringify({ play, named, rates, fly, focused, breakdown: policy.includes("25") }),
         )
-        if (!measure) {
-          assert(jump === 1 && play.visible && named && rates >= 2)
-          assert(fly.visible && focused === "flywheel")
-          assert(policy.includes("25") && policy.includes("45") && policy.includes("3"))
-          await tap("[data-switch]")
-          await tap(".mobile-menu [data-place=town]")
-          await page.locator(".tw-root").waitFor()
-          await tap("[data-switch]")
-          await page.keyboard.press("Escape")
-          await page.locator(".mobile-menu").waitFor({ state: "detached" })
-          await page.keyboard.press("Escape")
-          await page.locator("[data-action=flywheel]").waitFor()
-          assert(await page.locator(".more-nav").evaluate((b) => b === document.activeElement))
-          await tap(".more-nav")
-          await tap(".mobile-menu [data-place=town]")
-          await page.locator(".tw-root").waitFor()
-          await tap("[data-switch]")
-          await tap("[data-menu=orders]")
-          await page.locator(".orders").waitFor()
-        } else await tap(".passage .leave")
         await fits("return")
       } else {
         console.log("desktop", JSON.stringify({ named, rates, play }))

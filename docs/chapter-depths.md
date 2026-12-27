@@ -39,7 +39,7 @@ external service, or live AI is involved.
 
 ## Playing the side route
 After recruiting the first two residents, keep the first three steps of the [Bresme road](hex-world.md) protected. A broken route or exhausted Hero closes entry until recovery.
-Open **Depths** and select **Shifting drift**. The first map changes each visit.
+Tap Bresme, choose **Explore the depths** and select **Shifting drift**. The first map changes each visit.
 Two fixed plans unlock after one and two cleared floors. The Hero leaves their
 Studio job during the run, while residents continue producing resources.
 

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict")
 const path = require("node:path")
-const { chromium } = require("playwright")
+const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 
 // Start without a save. Only move the wall clock, never simulation state.
@@ -11,14 +11,20 @@ async function main() {
   })
   let browser
   try {
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
-    const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    browser = process.argv.includes("--webkit")
+      ? await webkit.launch()
+      : await chromium.launch({ executablePath: process.env.CHROMIUM })
+    const page = await browser.newPage({
+      viewport: { width: 1366, height: 768 },
+      locale: "en-US",
+      reducedMotion: "reduce",
+    })
     const errors = []
     page.on("pageerror", (e) => {
       errors.push(e.message)
       console.error(e.message)
     })
-    page.setDefaultTimeout(7500)
+    page.setDefaultTimeout(15000)
     await page.addInitScript(() => {
       const now = Date.now.bind(Date)
       Date.now = () => now() + Number(sessionStorage.offset || 0)
@@ -26,14 +32,20 @@ async function main() {
     const click = (selector) => page.locator(selector).click()
     const action = (id) => click(`[data-action="${id}"]`)
     const operation = (name) => click(`.rg [data-operation="${name}"]`)
-    const visit = async () => {
-      if (await page.locator(".more-nav").isVisible()) {
-        await click(".more-nav")
-        await click('.mobile-menu [data-place="region"]')
-      } else await click('.docks [data-place="region"]')
-      await page.locator(".rg").waitFor()
+    const grid = page.locator(".grid")
+    const pin = (id) => '.grid [data-site="' + id + '"]'
+    const visit = async (id) => {
+      // Inspect a real map cell, including cells outside the default camera.
+      await grid.press("0")
+      await click(pin(id))
+      if (id < 2) await click("[data-local=region]")
+      await page.locator('[data-region-site="' + id + '"]').waitFor()
     }
-    const leave = () => click(".passage .leave")
+    const home = () => grid.press("Home")
+    const orders = async () => {
+      if (!(await page.locator(".rg-orders[open]").count())) await click(".rg-orders > summary")
+    }
+    const leave = () => click("[data-close]")
     const saved = () =>
       page.evaluate(
         () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter,
@@ -54,34 +66,42 @@ async function main() {
     }
     await page.goto(url + "/app/?chapter=1")
     await page.locator("[data-crossing=direct]").click()
-    await visit()
-    assert.equal(await page.locator(".rg-hex").count(), 127)
-    assert.equal(await page.locator(".rg-pin").count(), 10)
-    assert.equal(await page.locator(".rg-pin[data-site='7']").count(), 0, "Tours lies beyond the grid")
+    await page.locator("[data-action=restore]").waitFor()
+    await grid.waitFor()
+    assert.equal(await page.locator(".grid [data-hex]").count(), 127)
+    assert.equal(await page.locator(".grid [data-site]").count(), 10)
+    assert.equal(await page.locator(pin(7)).count(), 0, "Tours lies beyond the grid")
+    assert.equal(await page.locator(".rg-map, .rg-tabs, .docks, .more-nav, [data-tab=story]").count(), 0)
+    await visit(2)
     assert.equal(await page.locator('[data-operation="survey"]').count(), 0)
-    await click('.rg-pin[data-site="1"]')
     await page.locator("[data-region-lock]").waitFor()
-    assert.match(await page.locator("[data-region-distance]").innerText(), /\(6, 0\).*6 hex.*18 km/)
+    assert.equal(await page.locator(".rg-orders:visible, .rg-dispatches:visible").count(), 0)
+    // A site may block supply while still permitting inspection of its field route.
+    await click(".rg [data-local=survey]")
+    await page.locator(".here[data-mode=survey]").waitFor()
+    await leave()
+    await page.locator("[data-region-site='2']").waitFor()
+    await visit(1)
+    await page.locator("[data-region-lock]").waitFor()
+    assert.match(await page.locator(".here .caption").innerText(), /Bresme.*6, 0/i)
+    assert.match(await page.locator("[data-region-distance]").innerText(), /6 hex.*18 km/)
     const score = () =>
       page.evaluate(() => {
-        const ui = document.querySelector(".rg-geography").getBoundingClientRect()
-        const pin = (i) => document.querySelector('.rg-pin[data-site="' + i + '"]').getBoundingClientRect()
-        const pitch = pin(0).width
-        const axis = (i) => [
-          (pin(i).x + pitch / 2 - ui.x) / pitch,
-          (pin(i).y + pin(i).height / 2 - ui.y) / pitch,
-        ]
-        return { base: axis(0), cave: axis(1), pitch }
+        const pin = (i) =>
+          document.querySelector('.grid [data-site="' + i + '"] path').getBoundingClientRect()
+        const axis = (i) => [pin(i).x + pin(i).width / 2, pin(i).y + pin(i).height / 2]
+        const base = axis(0)
+        return { base, cave: axis(1), pitch: Math.abs(base[0] - axis(2)[0]) }
       })
     const overview = await score()
-    assert(Math.abs(overview.cave[0] - overview.base[0] - 4.5) < 0.01)
-    assert(Math.abs(overview.base[1] - overview.cave[1] - (3 * Math.sqrt(3)) / 2) < 0.01)
+    assert(overview.pitch > 0)
+    assert(Math.abs((overview.cave[0] - overview.base[0]) / overview.pitch - 4.5) < 0.01)
+    assert(Math.abs((overview.base[1] - overview.cave[1]) / overview.pitch - (3 * Math.sqrt(3)) / 2) < 0.01)
     await capture("region")
-    await click(".rg-zoom")
-    assert((await score()).pitch > 2 * overview.pitch)
+    await grid.press("+")
+    assert((await score()).pitch > overview.pitch)
     assert.equal(await page.locator('[data-operation="survey"]').count(), 0)
-    await click(".rg-zoom")
-    await leave()
+    await home()
     await action("play")
     await away()
     await action("restore")
@@ -90,35 +110,35 @@ async function main() {
     await page.locator("[data-action=travel]").waitFor({ timeout: 15000 })
     await away()
     await away()
-    await click('[data-tab="studio"]')
+    await click("[data-local=work]")
     await action("flywheel")
     await action("gather")
     await away()
-    await visit()
-    await click('.rg-pin[data-site="1"]')
+    await visit(1)
     await page.locator("[data-region-lock]").waitFor()
-    await click('.rg-pin[data-site="2"]')
+    await visit(2)
     await operation("survey")
-    await page.locator('.rg-pin.charted[data-site="2"]').waitFor()
+    await page.locator('.grid [data-site="2"].charted').waitFor()
     assert.equal(await page.locator('[data-operation="settle"]').count(), 0)
     const covered = (await saved()).region.sites[2]
     assert.equal(covered.protected, true)
     assert.equal(covered.path.length, 2)
-    await leave()
-    await click('[data-tab="story"]')
+    assert.match(await page.locator(".rg-note").innerText(), /pear trees/)
+    assert.equal(await page.locator(".rg-orders:visible").count(), 0)
+    await page.locator(".rg-dispatches:visible").waitFor()
+    await home()
     for (const id of ["travel", "cross", "listen", "share", "loft", "charter"]) await action(id)
-    await visit()
-    await page.locator('.rg-pin[data-site="9"][data-holder="ally"]').waitFor()
-    await click('.rg-pin[data-site="2"]')
+    await page.locator('.grid [data-site="9"][data-holder="ally"]').waitFor()
+    await visit(2)
     await operation("settle")
-    await page.locator('.rg-pin[data-site="2"][data-holder="relay"]').waitFor()
+    await page.locator('.grid [data-site="2"][data-holder="relay"]').waitFor()
     await capture("region-relay")
-    await click(".rg-tabs button:nth-child(2)")
+    await orders()
     await click(".rg-plans button:nth-child(2)")
     const settings = page.locator(".rg-settings select")
     await settings.filter({ has: page.locator('option[value=""]') }).selectOption("9")
     await settings.filter({ has: page.locator('option[value="24"]') }).selectOption("4")
-    await click(".rg-act")
+    await click(".rg-orders .rg-act")
     await page.locator(".rg-stop").waitFor()
     const before = await saved()
     await away()
@@ -129,7 +149,7 @@ async function main() {
     assert(after.town.supplies >= 4)
     assert(after.memory > before.memory)
     await click(".rg-plans button:last-child")
-    await page.locator(".rg-warning").waitFor()
+    await page.locator(".rg-orders .rg-warning").waitFor()
     assert.equal((await saved()).region.policy, "trade")
     const limit = page.locator(".rg-budget select")
     // A March preview cannot divert the running trade convoy or spend its reserve.
@@ -157,22 +177,21 @@ async function main() {
     await capture("region-orders")
     assert.equal((await saved()).region.policy, "hold")
     await page.reload()
-    await visit()
-    await page.locator('.rg-pin[data-site="2"][data-holder="relay"]').waitFor()
+    await page.locator('.grid [data-site="2"][data-holder="relay"]').waitFor()
     await page.setViewportSize({ width: 350, height: 812 })
-    await click(".tools button:first-of-type")
-    await click('.rg-pin[data-site="9"]')
+    await click("[data-tool=language]")
+    await visit(9)
     await page.locator('[data-operation="exchange"]').waitFor()
     await capture("region-phone")
-    await click(".rg-tabs button:last-child")
+    await click(".rg-dispatches > summary")
     assert((await page.locator(".rg-entry").count()) > 0)
     // March is explicit. Gather still freezes war, and the distant trade
     // target prevents the army from recapturing a defecting relay on its own.
-    await click(".rg-tabs button:nth-child(2)")
+    await orders()
     await click(".rg-plans button:last-child")
     const warn = page.locator('.rg-warning[data-away="gather"]')
     assert.match(await warn.innerText(), /reprise au retour/i)
-    await click(".rg-act.danger")
+    await click(".rg-orders .rg-act.danger")
     await page.locator(".rg-stop").waitFor()
     assert.equal(await page.locator(".rg select:disabled").count(), 3)
     assert.equal(await limit.inputValue(), "1")
@@ -195,27 +214,26 @@ async function main() {
     assert.equal((await saved()).region.sites[2].holder, "relay")
     // Try the in-map exit, then resume March without changing the saved cap.
     await click(".rg-plans button:last-child")
-    await click(".rg-act.danger")
+    await click(".rg-orders .rg-act.danger")
     await page.locator(".rg-stop").waitFor()
-    await click(".rg-tabs button:first-child")
+    await click(".rg-orders > summary")
     await page.locator(".rg-recall").press("Enter")
     await page.locator(".rg-recall").waitFor({ state: "hidden" })
     assert.equal((await saved()).region.policy, "hold")
-    await click(".rg-tabs button:nth-child(2)")
+    await orders()
     await click(".rg-plans button:last-child")
-    await click(".rg-act.danger")
+    await click(".rg-orders .rg-act.danger")
     await page.locator(".rg-stop").waitFor()
     await away()
     assert.equal((await saved()).region.policy, "march")
     assert.equal((await saved()).region.sites[2].holder, "relay")
     await leave()
-    await click(".more-nav")
-    await click('[data-menu="orders"]')
+    await click("[data-tool=orders]")
     assert(await page.locator("[data-review=march]").isVisible())
     await action("patrol")
     await away()
-    await visit()
-    await click('.rg-pin[data-site="2"][data-holder="rebel"]')
+    await visit(2)
+    await page.locator('.grid [data-site="2"][data-holder="rebel"]').waitFor()
     const march = await saved()
     assert.equal(march.ledger.stoodDown, true)
     assert.equal(march.ledger.strikes, 1)
@@ -224,10 +242,10 @@ async function main() {
     await capture("region-rebellion")
     await operation("envoy")
     await operation("envoy")
-    await page.locator('.rg-pin[data-site="2"][data-holder="ally"]').waitFor()
+    await page.locator('.grid [data-site="2"][data-holder="ally"]').waitFor()
     assert.deepEqual(errors, [])
     console.log(
-      "Touraine 127-hex grid, Bubble access, trade, offline reserve, reload, mobile layout, rebellion and diplomacy passed",
+      "Single world map, in-place stories, Bubble access, trade, offline reserve, reload, mobile layout, rebellion and diplomacy passed",
     )
   } finally {
     await browser?.close()

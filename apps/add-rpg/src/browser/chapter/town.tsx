@@ -1121,7 +1121,7 @@ export function TownPanel(props: {
                     <span>{i < opening() ? "✓" : i + 1}</span>
                     <div>
                       <Show when={i === opening()}>
-                        <small>{txt("Next in Story", "Suite du récit")}</small>
+                        <small>{txt("Next at Studio Echo", "Suite au Studio Echo")}</small>
                       </Show>
                       {step()}
                     </div>

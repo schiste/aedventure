@@ -30,12 +30,8 @@ async function main() {
         JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter
     })
     const show = async () => {
-      if (page.viewportSize().width <= 760) {
-        await page.locator(".more-nav").click()
-        await page.locator('.mobile-menu [data-place="depths"]').click()
-      } else {
-        await page.locator('.docks [data-place="depths"]').click()
-      }
+      await page.locator(".grid").press("End")
+      await page.locator("[data-local=depths], [data-local=resume]").click()
       await page.locator(".depths").waitFor()
     }
     const action = (id) => page.locator(`[data-action="${id}"]`).click()
@@ -47,7 +43,7 @@ async function main() {
     const save = () => page.evaluate(() => window.chapterSave())
     const layout = async (name) => {
       const info = await page.evaluate(() => {
-        const panel = document.querySelector(".expanse")
+        const panel = document.querySelector(".within")
         return {
           screen: innerWidth,
           outer: document.documentElement.scrollWidth,
@@ -70,6 +66,7 @@ async function main() {
     await show()
     assert.ok(await button("drift").isDisabled())
     await page.keyboard.press("Escape")
+    await page.locator(".grid").press("Home")
     await action("play")
     await action("restore")
     for (let turn = 0; turn < 11; turn++) await away()
@@ -112,7 +109,7 @@ async function main() {
     await page.locator(".depths-enemy").waitFor()
     assert.deepEqual((await save()).depths.run, before)
     await page.setViewportSize({ width: 350, height: 812 })
-    await page.locator(".tools button:first-of-type").click()
+    await page.locator("[data-tool=language]").click()
     await page.getByText("Manuel", { exact: true }).waitFor()
     await layout("combat-fr")
     const playToGate = async () => {
@@ -180,7 +177,7 @@ async function main() {
     }
     await page.locator(".depths-pocket").click()
     assert.deepEqual((await save()).depths.relics, { mallet: 1, cloak: 1, flask: 1 })
-    await page.locator(".passage .leave").click()
+    await page.locator("[data-close]").click()
     await action("travel")
     await page.locator('[data-action="cross"]').waitFor()
     assert.deepEqual(errors, [])

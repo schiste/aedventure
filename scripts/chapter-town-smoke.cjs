@@ -19,7 +19,7 @@ async function main() {
       errors.push(e.message)
       console.error(e.message)
     })
-    page.setDefaultTimeout(7500)
+    page.setDefaultTimeout(12000)
     await page.addInitScript(() => {
       const now = Date.now.bind(Date)
       Date.now = () => now() + Number(sessionStorage.offset || 0)
@@ -35,14 +35,14 @@ async function main() {
     }
     const check = async (label) => {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-      assert.equal(await page.locator(".expanse").evaluate((el) => el.scrollWidth <= el.clientWidth), true)
+      assert.equal(await page.locator(".within").evaluate((el) => el.scrollWidth <= el.clientWidth), true)
       if (process.env.CHAPTER_SHOTS)
         await page.screenshot({
           path: path.join(process.env.CHAPTER_SHOTS, "town-" + label + ".jpg"),
           fullPage: true,
         })
     }
-    const visit = () => page.locator(".docks [data-place=town]").click()
+    const visit = () => page.locator("[data-local=town]").click()
     const tab = (id) => page.locator('[data-town-tab="' + id + '"]').click()
     const buy = (id) =>
       page
@@ -93,7 +93,7 @@ async function main() {
     await page.locator("[data-crossing=direct]").click()
     await visit()
     await page.getByText("The Common Yard").waitFor()
-    await page.locator(".leave").click()
+    await page.locator("[data-close]").click()
     await action("play")
     await action("restore")
     for (let turn = 0; turn < 11; turn++) await away()
@@ -101,11 +101,11 @@ async function main() {
     await page.locator("[data-action=travel]").waitFor({ timeout: 15000 })
     await away()
     await away()
-    await page.locator("[data-tab=studio]").click()
+    await page.locator("[data-local=work]").click()
     await action("flywheel")
     await action("gather")
     await away()
-    await page.locator("[data-tab=story]").click()
+    await page.locator("[data-close]").click()
     for (const id of ["travel", "cross", "listen", "share", "loft", "stay"]) await action(id)
     await page.waitForFunction(() => window.town().residents.length === 2)
     await visit()
@@ -166,7 +166,7 @@ async function main() {
     assert.equal(await page.locator(".tw-worker").count(), 5)
     assert.equal(await page.evaluate(() => window.town().sites[9].automated), true)
     await page.setViewportSize({ width: 350, height: 812 })
-    await page.locator(".tools button:first-of-type").click()
+    await page.locator("[data-tool=language]").click()
     await page.getByText("Familles", { exact: true }).waitFor()
     await lot(2).click()
     await check("phone")

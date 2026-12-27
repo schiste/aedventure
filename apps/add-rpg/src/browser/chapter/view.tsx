@@ -1,7 +1,9 @@
 import {
   createSignal,
-  createUniqueId,
+  createEffect,
   createMemo,
+  on,
+  createUniqueId,
   ErrorBoundary,
   lazy,
   Suspense,
@@ -14,6 +16,7 @@ import {
 import { render } from "solid-js/web"
 import {
   CHAPTER_ACTIONS,
+  REGION_PLACES,
   CHAPTER_SCENES,
   chapterHints,
   chapterNotes,
@@ -26,27 +29,33 @@ import { useCampaign } from "./campaign"
 import { Icon, type Glyph } from "./glyph"
 import { CrossingMap } from "./crossing"
 import { FieldMap } from "./map"
-import { center, outline, HEX_KM } from "./world-hex"
 import { score } from "./sound"
 import { ART } from "./art"
 import "./style.css"
 import "./expanse.css"
-import "./phone.css"
+import "./world.css"
 
-// Opening the story doesn't need to parse a regional atlas, the village
+// Following the Hero doesn't need to parse the supply plan, the village
 // workshop, a tactical board or the reel reader. Load each on first visit.
-const ReelsPanel = lazy(async () => ({ default: (await import("./reels")).ReelsPanel }))
-const TownPanel = lazy(async () => ({ default: (await import("./town")).TownPanel }))
-const DepthsPanel = lazy(async () => ({ default: (await import("./depths")).DepthsPanel }))
-const RegionPanel = lazy(async () => ({ default: (await import("./region")).RegionPanel }))
+const ReelsPanel = lazy(async () => ({
+  default: (await import("./reels")).ReelsPanel,
+}))
+const TownPanel = lazy(async () => ({
+  default: (await import("./town")).TownPanel,
+}))
+const DepthsPanel = lazy(async () => ({
+  default: (await import("./depths")).DepthsPanel,
+}))
+const RegionPanel = lazy(async () => ({
+  default: (await import("./region")).RegionPanel,
+}))
 
 const destinations = ["town", "depths", "region", "reels"] as const
 type Destination = (typeof destinations)[number]
 
-const panels = ["story", "studio", "orders", "map"] as const
-type Panel = (typeof panels)[number]
-const groups: Record<Panel, ChapterKey[]> = {
-  story: [
+type Activity = Destination | "work" | "orders" | "stocks" | "survey"
+const groups = {
+  encounter: [
     "restore",
     "recruit",
     "travel",
@@ -69,10 +78,7 @@ const groups: Record<Panel, ChapterKey[]> = {
     "return",
   ],
   studio: ["choir", "overtone", "flywheel", "storage", "polish"],
-  orders: [],
-  map: [],
 }
-const pad = (n: number) => String(n).padStart(2, "0")
 const signed = (n: number) => (n > 0 ? "+" : "") + n
 const duration = (s: number) =>
   s >= 3600
@@ -106,7 +112,6 @@ function Chapter() {
   const game = () => campaign.snapshot()!
   const c = () => game().chapter!
   const scene = () => CHAPTER_SCENES[c().scene]
-  const [panel, select] = createSignal<Panel>("story")
   const [fr, language] = createSignal(
     (localStorage.getItem("aedventure.chapter.language") ?? navigator.language).startsWith("fr"),
   )
@@ -117,29 +122,51 @@ function Chapter() {
   const [sound, enable] = createSignal(false)
   const [confirm, arm] = createSignal(false)
   const [pulse, beat] = createSignal(false)
-  const [menu, showMenu] = createSignal(false)
-  const compact = window.matchMedia("(max-width: 760px), (max-width: 1024px) and (max-height: 520px)")
-  const closeMenu = () => showMenu(false)
-  onMount(() => compact.addEventListener("change", closeMenu))
-  onCleanup(() => compact.removeEventListener("change", closeMenu))
-  // Consume the one-shot destination even if a second download fails.
+
+  const [compact, minimize] = createSignal(false)
+  const [expanded, expand] = createSignal(false)
+  const [selected, pick] = createSignal<number>()
+  const [focus, refocus] = createSignal(0)
+  const [review, reviewOrders] = createSignal(false)
+  let sheetBody: HTMLDivElement | undefined
+  const siteCell = (id: number) => c().region.sites[id]?.cell
+  const studio = () => siteCell(0)!
+  const bresme = () => siteCell(1)!
+  const heroCell = () => {
+    const walk = c().field.walk
+    if (walk) return walk.path[walk.cursor]
+    return c().depths.run || scene().place === "bresme" ? bresme() : studio()
+  }
+  const cellIndex = () => selected() ?? c().field.walk?.path.at(-1) ?? heroCell()
+  const site = () => c().region.sites.findIndex((s) => s.cell === cellIndex())
+  const base = () => site() === 0
+  const caves = () => site() === 1
+  const meeting = () =>
+    !c().depths.run &&
+    !c().field.walk &&
+    (cellIndex() === heroCell() || (caves() && !!(offer("travel") || offer("repeat") || offer("recruit"))))
+  // Checkpoint and restore only the failed download and its inspected hex.
+  // Inspecting a place never sends a movement command.
   const reopen = history.state?.chapterDestination
   if (reopen) {
-    const { chapterDestination, ...rest } = history.state
+    const { chapterDestination, chapterHex, ...rest } = history.state
     history.replaceState(rest, "")
+    if (Number.isInteger(chapterHex)) pick(chapterHex)
   }
-  const [place, setPlace] = createSignal<Destination | undefined>(destinations.find((id) => id === reopen))
+  const [activity, setActivity] = createSignal<Activity | undefined>(destinations.find((id) => id === reopen))
+  const place = () => destinations.find((id) => id === activity())
   const [step, pulseStep] = createSignal(-1)
   const [roadOpen, setRoadOpen] = createSignal(false)
   const roadShown = () => roadOpen() || !!campaign.snapshot()?.chapter?.crossing?.active
-  let fieldY = 0
   const closeRoad = () => {
     setRoadOpen(false)
-    window.scrollTo(0, fieldY)
     document.querySelector<HTMLButtonElement>("[data-field=road]")?.focus({ preventScroll: true })
   }
   const music = score(
-    () => ({ game: game(), panel: roadShown() ? "crossing" : (place() ?? panel()) }),
+    () => ({
+      game: game(),
+      panel: roadShown() ? "crossing" : (activity() ?? "map"),
+    }),
     pulseStep,
   )
   const toggleSound = () => {
@@ -147,22 +174,54 @@ function Chapter() {
     else music.start()
     enable(!sound())
   }
-  let homeY = 0
-  const enter = (to?: Destination) => {
-    const from = place()
-    closeMenu()
-    if (to === from) return
-    if (!from) homeY = window.scrollY
-    setPlace(to)
-    window.scrollTo(0, to ? 0 : homeY)
-    document.querySelector(".expanse")?.scrollTo(0, 0)
-    const target = to ? ".passage .leave" : compact.matches ? ".more-nav" : ".docks [data-place=" + from + "]"
-    document.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
+
+  const resetScroll = () => sheetBody?.scrollTo(0, 0)
+  const enter = (to?: Activity) => {
+    arm(false)
+    reviewOrders(false)
+    setActivity(to)
+    minimize(false)
+    expand(!!to && to !== "region" && to !== "survey")
+    resetScroll()
+  }
+  const inspect = (index: number) => {
+    if (!game().hexes[index]) return
+    pick(index)
+    if (site() < 0 || c().field.walk?.path.at(-1) === index) enter("survey")
+    else if (site() > 1) enter("region")
+    else enter()
+    refocus((n) => n + 1)
+  }
+  const follow = () => inspect(c().field.walk?.path.at(-1) ?? heroCell())
+  const showSite = (id: number) => {
+    const i = siteCell(id)
+    if (i == null) return
+    pick(i)
+    enter("region")
+    refocus((n) => n + 1)
+  }
+  const commandPost = () => {
+    const target = c().region.target
+    showSite(target != null && siteCell(target) != null ? target : 0)
+    reviewOrders(true)
+    expand(true)
+  }
+  const dismiss = () => {
+    minimize(true)
+    expand(false)
+    document.querySelector<SVGElement>(".field .grid")?.focus({ preventScroll: true })
+  }
+  const back = () => {
+    if (activity() === "survey" && site() > 1) enter("region")
+    else if (activity() && (base() || caves()) && !c().field.walk) enter()
+    else if (activity() && (activity() === "orders" || activity() === "stocks" || activity() === "reels"))
+      inspect(cellIndex())
+    else dismiss()
   }
   const key = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || document.querySelector("dialog[open]")) return
+    if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return
     if (roadOpen()) closeRoad()
-    else if (place()) enter()
+    else if (!compact() && !c().crossing?.active) back()
   }
   onMount(() => window.addEventListener("keydown", key))
   onCleanup(() => window.removeEventListener("keydown", key))
@@ -173,26 +232,19 @@ function Chapter() {
   onCleanup(music.stop)
   const text = (en: string, french: string) => (fr() ? french : en)
   const label = (id: ChapterKey) => text(...CHAPTER_ACTIONS[id])
-  const tabs = () => [
-    text("Story", "Récit"),
-    text("Studio", "Studio"),
-    text("Orders", "Ordres"),
-    text("Map", "Carte"),
-  ]
+
   const names = () => ({
-    town: text("Village", "Village"),
-    depths: text("Depths", "Grottes"),
-    region: text("Touraine", "Touraine"),
-    reels: text("Reels", "Bandes"),
-  })
-  const destinationsCopy = () => ({
-    town: text("Workshops and council", "Ateliers et conseil"),
-    depths: text("Dungeon expeditions", "Expéditions souterraines"),
-    region: text("Roads and diplomacy", "Routes et diplomatie"),
-    reels: text("Recordings and saves", "Enregistrements et sauvegardes"),
+    town: text("Residents & workshops", "Habitants et ateliers"),
+    depths: text("Explore the depths", "Explorer les profondeurs"),
+    region: text("Supply lines", "Ravitaillement"),
+    reels: text("Journal & saves", "Carnet et sauvegardes"),
+    orders: text("Offline orders", "Ordres hors ligne"),
+    work: text("Tune the Crystal", "Régler le Cristal"),
+    stocks: text("Reserves", "Réserves"),
+    survey: text("Explore", "Explorer"),
   })
   // Browsers and Solid can cache a failed dynamic import for this
-  // document. Reopening its menu cannot reliably retry the same URL.
+  // document. Selecting the hex again cannot reliably retry the same URL.
   // The bundler can mark a failed stylesheet as seen. A second import
   // would then render an unstyled area. Offer recovery until a fresh load.
   const failedAreas = new Set<Destination>()
@@ -210,7 +262,10 @@ function Chapter() {
       controller = attempt
       const timeout = setTimeout(() => attempt.abort(), 8000)
       try {
-        const response = await fetch(location.href, { cache: "no-store", signal: attempt.signal })
+        const response = await fetch(location.href, {
+          cache: "no-store",
+          signal: attempt.signal,
+        })
         if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) throw Error()
         clearTimeout(timeout)
         if (!(await campaign.checkpoint())) {
@@ -220,7 +275,14 @@ function Chapter() {
           return
         }
         if (attempt.signal.aborted || campaign.report() || document.hidden) return
-        history.replaceState({ ...history.state, chapterDestination: place() }, "")
+        history.replaceState(
+          {
+            ...history.state,
+            chapterDestination: place(),
+            chapterHex: cellIndex(),
+          },
+          "",
+        )
         location.reload()
       } catch {
         status(text("Check your connection and try again.", "Vérifie ta connexion et réessaie."))
@@ -244,64 +306,22 @@ function Chapter() {
             : text("Save and reload this area", "Sauvegarder et recharger cette zone")}
         </button>
         <p role="status">{message()}</p>
-        <button class="plain" data-retry="leave" onClick={() => enter()}>
+        <button class="plain" data-retry="leave" onClick={dismiss}>
           <Icon name="back" size={16} />
-          {text("Back to the Studio", "Retour au Studio")}
+          {text("Back to the map", "Retour à la carte")}
         </button>
       </div>
     )
   }
-  const activity = (id: Destination) => {
-    if (id === "depths" && c().depths.run) return text("Expedition in progress", "Expédition en cours")
-    if (id === "reels" && c().chronicle.open.length)
-      return text("Ready to play", "À écouter") + " · " + c().chronicle.open.length
-    if (id === "town" && c().town.nextVote > 0 && c().town.shifts >= c().town.nextVote)
-      return text("Council vote due", "Vote du conseil")
-    return ""
-  }
-  const Doors = (props: { detailed?: boolean }) => (
-    <div class="doors">
-      {destinations.map((id) => (
-        <button data-place={id} aria-pressed={place() === id} onClick={() => enter(id)}>
-          <Icon name={id} size={19} />
-          <span>
-            {names()[id]}
-            <Show when={props.detailed}>
-              <small classList={{ pending: !!activity(id) }}>{activity(id) || destinationsCopy()[id]}</small>
-            </Show>
-          </span>
-          <Show
-            when={props.detailed}
-            fallback={
-              <Show when={activity(id)}>
-                <i role="img" aria-label={activity(id)} />
-              </Show>
-            }
-          >
-            <Icon name={place() === id ? "save" : "arrow"} size={17} />
-          </Show>
-        </button>
-      ))}
-    </div>
-  )
   const council = () => c().scene === "council"
-  const art = () => ART[council() ? "council" : scene().place]
+  const art = () => ART[caves() ? "bresme" : council() ? "council" : "studio"]
   const cave = () => scene().place === "bresme"
-  const bubble = () => game().bubble
   const offer = (id: ChapterKey) => game().chapterActions?.find((o) => o.action === id)
-  const [bresmeFocus, focusBresme] = createSignal(false)
-  const switchTab = (next: Panel, bresme = false) => {
-    focusBresme(bresme)
-    arm(false)
-    closeMenu()
-    if (place()) enter()
-    select(next)
-    document.querySelector(".paper")?.scrollTo(0, 0)
-    if (compact.matches) window.scrollTo(0, 0)
-  }
+
   const findUpgrade = () => {
     const crew = game().roster.totalCrew
-    switchTab(crew ? "studio" : "story")
+    inspect(studio())
+    if (crew) enter("work")
     const next = crew ? "flywheel" : game().base.studioRestored ? "recruit" : "restore"
     const goal = document.querySelector<HTMLButtonElement>(`[data-action=${next}]`)
     goal?.scrollIntoView({ block: "nearest" })
@@ -319,11 +339,8 @@ function Chapter() {
       beat(true)
       setTimeout(() => beat(false), 950)
     }
-    if (action === "flywheel") switchTab("orders")
-    else if (groups.story.includes(action)) {
-      document.querySelector(".paper")?.scrollTo(0, 0)
-      if (compact.matches) window.scrollTo(0, 0)
-    }
+
+    if (action === "flywheel") enter("orders")
   }
   const bassRate = () => game().power.basslineGenerationPerSecond * game().power.basslineOutputMultiplier
   const chorusRate = () =>
@@ -397,7 +414,11 @@ function Chapter() {
         <button
           class="action"
           data-action={id()}
-          classList={{ gold: !!props.first && !risk() && !disabled(), risky: risk(), funding: funding() }}
+          classList={{
+            gold: !!props.first && !risk() && !disabled(),
+            risky: risk(),
+            funding: funding(),
+          }}
           disabled={disabled() && !linkable()}
           aria-disabled={disabled() ? "true" : undefined}
           onClick={() => choose(id())}
@@ -427,12 +448,15 @@ function Chapter() {
       </Show>
     )
   }
-  const options = createMemo(
-    () =>
-      campaign
-        .snapshot()
-        ?.chapterActions?.map((a) => a.action)
-        .filter((id) => groups[panel()].includes(id)) ?? [],
+
+  const options = (group: keyof typeof groups) =>
+    game()
+      .chapterActions?.map((a) => a.action)
+      .filter((id) => groups[group].includes(id)) ?? []
+  const Choices = (p: { group: keyof typeof groups }) => (
+    <div class="choices">
+      <Index each={options(p.group)}>{(id, i) => <ActionButton id={id()} first={i === 0} />}</Index>
+    </div>
   )
   const phraseGain = () => {
     const room = game().resources.basslineCap - game().resources.bassline
@@ -459,72 +483,11 @@ function Chapter() {
     </div>
   )
 
-  const RoadStatus = () => {
-    const recruiting = () => c().crewArrival > 0
-    const base = game().hexes[access().path[0]]
-    const pitch = 13
-    const [x, y] = center(base.q, base.r, pitch)
-    return (
-      <button class="road-status" data-story="bresme" onClick={() => switchTab("map", true)}>
-        <svg aria-hidden="true" viewBox="-8 -42 75 51" width="70">
-          <Index each={access().path}>
-            {(key, i) => {
-              const tile = () => game().hexes[key()]
-              const offset = () => center(tile().q, tile().r, pitch)
-              return (
-                <g transform={`translate(${offset()[0] - x} ${offset()[1] - y})`}>
-                  <path
-                    d={outline(pitch - 0.8)}
-                    stroke={i === 0 || i === access().path.length - 1 ? "var(--gold)" : "#7b9b92"}
-                    stroke-width="0.9"
-                    fill={tile().state === "stabilized" ? "#83c8b7" : "#243439"}
-                  />
-                  <Show
-                    when={
-                      recruiting() &&
-                      Math.ceil(((access().path.length - 1) * c().crewArrival) / access().crewSeconds) === i
-                    }
-                  >
-                    <circle r="4" fill="var(--gold)" stroke="#322003" />
-                  </Show>
-                </g>
-              )
-            }}
-          </Index>
-        </svg>
-        <span>
-          {recruiting()
-            ? text("On the road · ", "En route · ") + Math.ceil(c().crewArrival) + "s"
-            : text("Bresme road", "Route de la Bresme") + " · " + (access().path.length - 1) * HEX_KM + " km"}
-          <small>
-            {text("Protected", "À l’abri")} {access().protectedSteps}/{access().path.length - 1} ·{" "}
-            {text("Map", "Carte")}
-          </small>
-        </span>
-        <Icon name="arrow" size={16} />
-      </button>
-    )
-  }
-  const Story = () => (
-    <>
-      <div class="eyebrow">
-        <Icon name="story" size={17} />
-        {text("Chapter I", "Chapitre I")} · {text("The First Resonance", "La première résonance")}
-      </div>
-      <Show when={c().field.walk}>
-        <button class="action gold" onClick={() => switchTab("map")}>
-          <Icon name="map" />
-          {text("Track the Hero on the map", "Suivre le héros sur la carte")}
-        </button>
+  const Encounter = () => (
+    <article class="encounter" data-scene={c().scene}>
+      <Show when={expanded()}>
+        <img class="site-painting" width="640" height="320" src={art().src} alt={art().alt[fr() ? 1 : 0]} />
       </Show>
-      <Show when={c().depths.run}>
-        <button class="action gold" onClick={() => enter("depths")}>
-          <Icon name="depths" />
-          {text("Rejoin your Hero underground", "Rejoindre le héros sous terre")}
-          <Icon name="arrow" />
-        </button>
-      </Show>
-      <h2 aria-live="polite">{text(...scene().title)}</h2>
       <Show when={c().deep && cave() && c().route.length > 0}>
         <div class="trail">
           {text("Lower tunnels", "Galeries")} {Math.min(c().room + 1, c().route.length)} / {c().route.length}
@@ -537,7 +500,7 @@ function Chapter() {
           </Index>
         </div>
       </Show>
-      <p class="prose">
+      <p class="prose" aria-live="polite">
         {c().crewArrival > 0
           ? text(
               "Two figures leave the caves. The drums keep time until they reach the light.",
@@ -545,25 +508,6 @@ function Chapter() {
             )
           : text(...(crossingArrival(c()) ?? scene().text))}
       </p>
-      <Show when={(offer("recruit") || offer("travel") || offer("repeat")) && access().path.length}>
-        <RoadStatus />
-      </Show>
-      <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
-      <Show when={c().scene === "arrival" && c().cooldown > 0 && offer("restore")?.enabled}>
-        <p class="note">
-          {text(
-            "The Crystal answers. You can restore the Studio.",
-            "Le Cristal répond. Tu peux restaurer le Studio.",
-          )}
-        </p>
-      </Show>
-      <Show when={c().scene === "home" && !c().depths.run && !c().field.walk && c().decision}>
-        <button class="plain" onClick={() => enter("town")}>
-          <Icon name="town" />
-          {text("Manage your village", "Gérer ton village")}
-          <Icon name="arrow" size={16} />
-        </button>
-      </Show>
       <Show when={game().activeCombat}>
         {(fight) => (
           <div class="fight">
@@ -578,9 +522,11 @@ function Chapter() {
           </div>
         )}
       </Show>
-    </>
-  )
 
+      <Choices group="encounter" />
+      <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
+    </article>
+  )
   const Settlement = () => (
     <>
       <div class="eyebrow">
@@ -602,8 +548,8 @@ function Chapter() {
         fallback={
           <p class="note">
             {text(
-              "Restore the Studio and welcome two survivors in Story to unlock work assignments and upgrades.",
-              "Restaure le Studio et accueille deux survivants dans Récit pour débloquer les postes et améliorations.",
+              "Restore the Studio and welcome two survivors to unlock work assignments and upgrades.",
+              "Restaure le Studio et accueille deux survivants pour débloquer les postes et améliorations.",
             )}
           </p>
         }
@@ -678,9 +624,8 @@ function Chapter() {
               "Marche active en Touraine. Les ordres Veille et Collecte suspendent les attaques en ton absence. Patrouilles les autorise. Choisis Veille en Touraine pour les arrêter.",
             )}
           </p>
-          <button class="plain" data-review="march" onClick={() => enter("region")}>
-            {text("Review Touraine orders", "Vérifier les ordres en Touraine")}{" "}
-            <Icon name="arrow" size={16} />
+          <button class="plain" data-review="march" onClick={commandPost}>
+            {text("Review March orders", "Vérifier les ordres de Marche")} <Icon name="arrow" size={16} />
           </button>
         </Show>
         <div class="policies">
@@ -727,7 +672,7 @@ function Chapter() {
           </p>
         </Show>
         <Show when={c().decision}>
-          <button class="plain" onClick={() => enter("region")}>
+          <button class="plain" onClick={commandPost}>
             <Icon name="region" />
             {text("Regional strategy and supply reserve", "Stratégie et réserve de provisions")}
             <Icon name="arrow" size={16} />
@@ -775,382 +720,300 @@ function Chapter() {
       )
     })
   }
-  // Keep the selected hex, zoom and pending actions mounted behind the atlas.
-  const Studio = () => {
+
+  const Stocks = () => (
+    <div class="inventory">
+      <Band
+        icon="bass"
+        name={text("Bassline", "Basses")}
+        amount={game().resources.bassline}
+        cap={game().resources.basslineCap}
+        rate={bassRate()}
+      />
+      <Band
+        icon="chorus"
+        name={text("Chorus", "Chœur")}
+        amount={game().resources.chorus}
+        cap={game().resources.chorusCap}
+        rate={chorusRate()}
+      />
+      <Band
+        icon="harmonics"
+        name={text("Harmonics", "Harmoniques")}
+        amount={game().resources.harmonics}
+        cap={game().resources.harmonicsCap}
+        rate={game().power.harmonicsGenerationPerSecond * game().power.harmonicsOutputMultiplier}
+      />
+
+      <p>
+        {text("Residents", "Habitants")} · {game().base.occupantCount + c().town.residents.length}
+        <br />
+        {text("Memories", "Souvenirs")} · {c().memory} {c().cargo > 0 ? "+" + c().cargo : ""}
+        <br />
+        {text("Viral load", "Charge virale")} · {Math.round(game().heroSurvival.viralLoadRatio * 100)}%
+      </p>
+      <p>
+        Cycle {String(c().cycle).padStart(2, "0")} · {text("Drummer level", "Niveau de percussion")}{" "}
+        {game().heroProgress.drummerLevel}
+      </p>
+      <p class="note">
+        {text(
+          "Stored Bassline carries the Bubble across the land. Spending can shrink the safe ground after ten seconds.",
+          "Les Basses stockées étendent la Bulle. Une dépense peut la réduire après dix secondes.",
+        )}
+      </p>
+      <p>{campaign.saved() ? text("Saved here", "Sauvé ici") : "…"}</p>
+      <a class="plain" href="./">
+        {text("Title screen", "Accueil")}
+      </a>
+    </div>
+  )
+  const Header = () => (
+    <header class="skyline">
+      <button data-tool="stocks" class="ear" aria-label={names().stocks} onClick={() => enter("stocks")}>
+        <Icon name="bass" size={20} />
+        <span>
+          <b>
+            {text("Bassline", "Basses")} {game().resources.bassline.toFixed(1)}
+          </b>
+          <small>
+            {game().resources.bassline >= game().resources.basslineCap
+              ? text("Full", "Plein")
+              : signed(+bassRate().toFixed(2)) + "/s"}
+            <Show when={game().roster.totalCrew}>
+              <span>
+                {" "}
+                · {text("Chorus", "Chœur")} {Math.floor(game().resources.chorus)}
+              </span>
+            </Show>
+          </small>
+        </span>
+      </button>
+      <div class="instruments">
+        <button
+          data-tool="orders"
+          aria-label={names().orders}
+          title={names().orders}
+          classList={{ warned: marching() }}
+          onClick={() => enter("orders")}
+        >
+          <Icon name="orders" />
+          <span>{marching() ? text("March", "Marche") : label(c().orders)}</span>
+        </button>
+        <button
+          data-tool="journal"
+          aria-label={names().reels}
+          title={names().reels}
+          onClick={() => enter("reels")}
+        >
+          <Icon name="story" />
+          <span>{text("Journal", "Carnet")}</span>
+        </button>
+        <button
+          data-tool="language"
+          title={text("Change language", "Changer de langue")}
+          onClick={toggleLanguage}
+        >
+          {fr() ? "EN" : "FR"}
+        </button>
+        <button
+          data-tool="sound"
+          aria-pressed={sound()}
+          aria-label={text("Adaptive sound", "Son adaptatif")}
+          title={text("Adaptive sound", "Son adaptatif")}
+          onClick={toggleSound}
+        >
+          <Icon name={sound() ? "sound" : "muted"} />
+        </button>
+      </div>
+    </header>
+  )
+
+  const title = () =>
+    activity()
+      ? names()[activity()!]
+      : meeting()
+        ? text(...scene().title)
+        : base()
+          ? "Studio Echo"
+          : text("Bresme caves", "Grottes de Bresme")
+  const locationName = () => {
+    const cell = game().hexes[cellIndex()]
     return (
-      <div class="chapter-shell" hidden={roadOpen()}>
-        <header class="hud">
-          <a class="brand" href="./" aria-label={text("Return to title", "Retour à l’accueil")}>
-            <Icon name="crystal" size={34} />
-            <span>Aedventure</span>
-          </a>
-          <div
-            class="bands"
-            classList={{
-              solo:
-                !game().roster.totalCrew && game().resources.chorus === 0 && game().resources.harmonics === 0,
-            }}
-          >
-            <Band
-              icon="bass"
-              name={text("Bassline", "Basses")}
-              amount={game().resources.bassline}
-              cap={game().resources.basslineCap}
-              rate={bassRate()}
-            />
-            <Band
-              icon="chorus"
-              name={text("Chorus", "Chœur")}
-              amount={game().resources.chorus}
-              cap={game().resources.chorusCap}
-              rate={chorusRate()}
-            />
-            <Band
-              icon="harmonics"
-              name={text("Harmonics", "Harmoniques")}
-              amount={game().resources.harmonics}
-              cap={game().resources.harmonicsCap}
-              rate={game().power.harmonicsGenerationPerSecond * game().power.harmonicsOutputMultiplier}
-            />
-          </div>
-          <div class="tools">
-            <span class="saved">
-              <Icon name="save" size={16} />
-              {campaign.saved() ? text("Saved", "Sauvé") : "…"}
-            </span>
-            <button title={text("Change language", "Changer de langue")} onClick={toggleLanguage}>
-              {fr() ? "EN" : "FR"}
-            </button>
-            <button
-              aria-pressed={sound()}
-              aria-label={text("Adaptive sound", "Son adaptatif")}
-              title={text("Adaptive sound", "Son adaptatif")}
-              onClick={toggleSound}
-            >
-              <Icon name={sound() ? "sound" : "muted"} />
-            </button>
-          </div>
-        </header>
-        <div
-          class="world"
-          data-panel={panel()}
-          hidden={!!place()}
-          classList={{
-            cave: cave(),
-            council: council(),
-            repaired: game().base.studioRestored,
-            humming: c().automation,
+      (base()
+        ? "Studio Echo"
+        : caves()
+          ? "Bresme"
+          : site() >= 0
+            ? REGION_PLACES[site()].name
+            : text("Hex", "Case")) +
+      " · " +
+      cell.q +
+      ", " +
+      cell.r
+    )
+  }
+  const routeNow = () =>
+    c().crewArrival > 0
+      ? text("Survivors arrive in ", "Arrivée dans ") + Math.ceil(c().crewArrival) + " s"
+      : text("Bresme · ", "Bresme · ") +
+        access().protectedSteps +
+        "/" +
+        (access().path.length - 1) +
+        text(" sheltered", " à l’abri")
+  const Local = () => (
+    <div class="local">
+      <Show when={meeting()}>
+        <Encounter />
+      </Show>
+      <Show when={caves() && c().depths.run}>
+        <button data-local="resume" class="action gold" onClick={() => enter("depths")}>
+          <Icon name="depths" />
+          {text("Rejoin your Hero underground", "Rejoindre le héros sous terre")}
+          <Icon name="arrow" />
+        </button>
+      </Show>
+      <Show when={c().field.walk}>
+        <button data-local="follow" class="action" onClick={follow}>
+          <Icon name="hero" />
+          {text("Follow the scout", "Suivre l’éclaireur")}
+          <Icon name="arrow" />
+        </button>
+      </Show>
+      <Show when={base()}>
+        <Show when={c().scene !== "arrival"}>
+          <button class="local-link" data-local="route" onClick={() => inspect(bresme())}>
+            <Icon name="route" />
+            {routeNow()}
+            <Icon name="arrow" />
+          </button>
+        </Show>
+        <Show when={game().roster.totalCrew > 0}>
+          <button class="local-link" data-local="work" onClick={() => enter("work")}>
+            <Icon name="crystal" />
+            {text("Upgrade the Studio", "Améliorer le Studio")}
+            <Icon name="arrow" />
+          </button>
+        </Show>
+        <button class="local-link" data-local="town" onClick={() => enter("town")}>
+          <Icon name="town" />
+          {game().roster.totalCrew
+            ? text("Meet the residents", "Retrouver les habitants")
+            : text("Inspect the empty yard", "Examiner la cour déserte")}
+          <Icon name="arrow" />
+        </button>
+      </Show>
+      <Show when={caves()}>
+        <Show when={!c().depths.run}>
+          <button class="local-link" data-local="depths" onClick={() => enter("depths")}>
+            <Icon name="depths" />
+            {names().depths}
+            <Icon name="arrow" />
+          </button>
+        </Show>
+        <button class="local-link" data-local="survey" onClick={() => enter("survey")}>
+          <Icon name="route" />
+          {routeNow()}
+          <Icon name="arrow" />
+        </button>
+      </Show>
+      <Show when={base() || caves()}>
+        <button class="local-link" data-local="region" onClick={() => enter("region")}>
+          <Icon name="region" />
+          {names().region}
+          <Icon name="arrow" />
+        </button>
+      </Show>
+    </div>
+  )
+  const Sheet = (p: { survey: JSX.Element }) => (
+    <aside
+      class="here"
+      data-mode={activity() ?? "local"}
+      data-index={cellIndex()}
+      classList={{
+        folded: compact(),
+        raised: expanded(),
+        broad: !!place() && place() !== "region",
+      }}
+      aria-label={locationName()}
+    >
+      <div class="lip">
+        <Show when={!compact() && !!activity()}>
+          <button class="shutter" data-close="" onClick={back} aria-label={text("Back", "Retour")}>
+            <Icon name="back" />
+          </button>
+        </Show>
+        <button
+          class="caption"
+          data-expand=""
+          aria-expanded={!compact() && expanded()}
+          onClick={() => {
+            if (compact()) minimize(false)
+            else {
+              expand(!expanded())
+              resetScroll()
+            }
           }}
         >
-          <div
-            class="landscape"
-            role="img"
-            aria-label={art().alt[fr() ? 1 : 0]}
-            style={{ "background-image": 'url("' + art().src + '")' }}
-          />
-          <section class="vista">
-            <div class="location">
-              <div class="eyebrow">
-                <i />
-                {text("Touraine · Year 311 AS", "Touraine · An 311 AS")}
-              </div>
-              <h1>
-                {cave()
-                  ? "Les Grottes de la Bresme"
-                  : council()
-                    ? text("The Council", "Le conseil")
-                    : "Studio Echo"}
-              </h1>
-              <div class="where">
-                <Icon name="route" size={16} /> {text("Cycle", "Cycle")} {pad(c().cycle)} <span />{" "}
-                <span class="settlement-type">
-                  {cave() ? text("Expedition", "Expédition") : text("Home settlement", "Village d’origine")}
-                </span>
-              </div>
-            </div>
-            <Show when={!cave() && !council()}>
-              <div
-                class="resonator"
-                style={{ "--radius": 1 + bubble().stabilizedRing * 0.16 }}
-                classList={{ flash: pulse() }}
-              >
-                <i />
-                <i />
-                <i />
-              </div>
-              <div class="glow" aria-hidden="true" />
-              <Show when={game().roster.totalCrew > 0}>
-                <div class="sparks" aria-hidden="true">
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <i
-                      style={{
-                        left: ((i * 17) % 97) + "%",
-                        top: ((i * 29) % 92) + "%",
-                        "animation-delay": -i * 1.1 + "s",
-                      }}
-                    />
-                  ))}
-                </div>
-              </Show>
-              <button
-                type="button"
-                class="pin farm"
-                onClick={() => switchTab("studio")}
-                title={text("Manage Studio", "Gérer le Studio")}
-              >
-                <Icon name="studio" />
-              </button>
-              <button
-                type="button"
-                class="pin quartz"
-                onClick={() => switchTab("map")}
-                title={text("See Bubble", "Voir la Bulle")}
-              >
-                <Icon name="crystal" size={24} />
-              </button>
-              <button
-                type="button"
-                class="pin shift"
-                onClick={() => switchTab("orders")}
-                title={text("Set orders", "Gérer les ordres")}
-              >
-                <Icon name="orders" />
-              </button>
-            </Show>
-            <div class="docks">
-              <div class="bottom">
-                <button class="reach" onClick={() => switchTab("map")}>
-                  <span class="dial" style={{ "--reach": bubble().frontierProgress * 360 + "deg" }}>
-                    <Icon name="bubble" size={28} />
-                  </span>
-                  <span>
-                    <small>{text("Bubble reach", "Portée de la Bulle")}</small>
-                    <strong>
-                      {bubble().reachFromBase} / {Math.max(...game().hexes.map((h) => h.distance))}{" "}
-                      {text("rings", "anneaux")}
-                    </strong>
-                    <em>
-                      {bubble().targetRing < bubble().stabilizedRing
-                        ? text("Shrinking", "Contraction") +
-                          " · " +
-                          Math.ceil(bubble().holdSecondsRemaining) +
-                          "s"
-                        : Math.floor(bubble().frontierProgress * 100) +
-                          "% " +
-                          text("to next ring", "vers l’anneau suivant")}
-                    </em>
-                  </span>
-                </button>
-                <button class="cast" onClick={() => (c().decision ? enter("town") : switchTab("studio"))}>
-                  <Icon name="hero" size={24} />
-                  <span>
-                    <small>{text("People", "Habitants")}</small>
-                    <strong>{game().base.occupantCount + c().town.residents.length}</strong>
-                  </span>
-                </button>
-                <div class="cast">
-                  <Icon name="memory" size={24} />
-                  <span>
-                    <small>{text("Memories", "Souvenirs")}</small>
-                    <strong>
-                      {c().memory}
-                      {c().cargo > 0 ? " + " + c().cargo : ""}
-                    </strong>
-                  </span>
-                </div>
-              </div>
-              <Doors />
-            </div>
-          </section>
-
-          <aside class="console">
-            <nav aria-label={text("Campaign", "Campagne")}>
-              {panels.map((id, i) => (
-                <button data-tab={id} aria-pressed={panel() === id} onClick={() => switchTab(id)}>
-                  <Icon name={id} size={22} />
-                  {tabs()[i]}
-                  <Show when={id === "map" && c().scene !== "arrival" && c().scene !== "reply"}>
-                    <span class="ring-index" aria-label={text("Bubble rings", "Anneaux")}>
-                      {bubble().reachFromBase}
-                    </span>
-                  </Show>
-                </button>
-              ))}
-              <button
-                class="more-nav"
-                aria-pressed={panel() === "orders"}
-                aria-haspopup="dialog"
-                aria-expanded={menu()}
-                onClick={() => showMenu(true)}
-              >
-                <Icon name="more" size={22} />
-                {text("More", "Plus")}
-              </button>
-            </nav>
-            <div class="paper">
-              <Show when={panel() !== "story"}>
-                <h1 class="quiet-status phone-heading">{tabs()[panels.indexOf(panel())]}</h1>
-              </Show>
-              <Show when={panel() === "story"}>
-                <Story />
-              </Show>
-              <Show when={panel() === "studio"}>
-                <Settlement />
-              </Show>
-              <Show when={panel() === "orders"}>
-                <Orders />
-              </Show>
-              <Show when={panel() === "map"}>
-                <FieldMap
-                  fr={fr()}
-                  game={game()}
-                  focusBresme={bresmeFocus()}
-                  onStory={() => switchTab("story")}
-                  onPlay={() => choose("play")}
-                  send={(field) => send({ field })}
-                  onCrossing={() => {
-                    fieldY = window.scrollY
-                    setRoadOpen(true)
-                    window.scrollTo(0, 0)
-                  }}
-                />
-              </Show>
-              <span class="quiet-status" role="status">
-                <Show when={panel() === "story"}>
-                  {offer("restore")?.enabled
-                    ? text("Ready to restore the Studio", "Restauration disponible")
-                    : offer("recruit")?.enabled
-                      ? text("Ready to welcome survivors", "Tu peux accueillir les survivants")
-                      : ""}
-                </Show>
-              </span>
-              <Show when={options().length}>
-                <div class="choices">
-                  <Index each={options()}>{(id, i) => <ActionButton id={id()} first={i === 0} />}</Index>
-                </div>
-              </Show>
-              <Show when={panel() !== "story"}>
-                <button class="plain back-story" onClick={() => switchTab("story")}>
-                  <Icon name="back" size={16} /> {text("Back to story", "Retour au récit")}
-                </button>
-              </Show>
-            </div>
-            <div class="performance">
-              <Show
-                when={offer("play")}
-                fallback={
-                  <div class="away">
-                    <Icon name="route" />
-                    {text("Away from the Studio", "Loin du Studio")} · {text("Cargo", "Butin")} +{c().cargo}
-                  </div>
-                }
-              >
-                <button
-                  class="play"
-                  classList={{
-                    lead: panel() === "story" && !!(openingWait("restore") || openingWait("recruit")),
-                  }}
-                  disabled={!offer("play")?.enabled}
-                  data-action="play"
-                  onClick={() => choose("play")}
-                >
-                  <span class="pulse-icon">
-                    <Icon name="bass" size={21} />
-                  </span>
-                  {label("play")}
-                  <em>{c().cooldown > 0 ? Math.ceil(c().cooldown) + "s" : phraseGain()}</em>
-                  <span class="fill" style={{ width: 100 - (c().cooldown / 12) * 100 + "%" }} />
-                </button>
-              </Show>
-              <button class="policy" onClick={() => switchTab("orders")}>
-                <Icon name="orders" size={15} />
-                {text("Offline", "Hors ligne")} · {label(c().orders)} <Icon name="arrow" size={14} />
-              </button>
-            </div>
-          </aside>
-        </div>
-        <Show when={menu()}>
-          <Prompt close={closeMenu}>
-            <div class="menu-title">
-              <h2>{text("Explore", "Explorer")}</h2>
-              <button onClick={closeMenu} aria-label={text("Close", "Fermer")}>
-                <Icon name="close" />
-              </button>
-            </div>
-            <div class="mobile-menu">
-              <Doors detailed />
-              <button onClick={() => switchTab("orders")} data-menu="orders">
-                <Icon name="orders" />
-                <span>
-                  {text("Offline orders", "Ordres hors ligne")}
-                  <small>{label(c().orders)}</small>
-                </span>
-                <Icon name="arrow" />
-              </button>
-              <details class="stores">
-                <summary>{text("Reserves and rates", "Réserves et production")}</summary>
-                <div>
-                  {text("Bassline", "Basses")} · {game().resources.bassline.toFixed(1)} /{" "}
-                  {game().resources.basslineCap} · {signed(+bassRate().toFixed(2))}/s
-                </div>
-                <div>
-                  {text("Chorus", "Chœur")} · {game().resources.chorus.toFixed(1)} /{" "}
-                  {game().resources.chorusCap} · {signed(+chorusRate().toFixed(2))}/s
-                </div>
-                <div>
-                  {text("Harmonics", "Harmoniques")} · {game().resources.harmonics.toFixed(1)} /{" "}
-                  {game().resources.harmonicsCap} ·{" "}
-                  {signed(
-                    +(
-                      game().power.harmonicsGenerationPerSecond * game().power.harmonicsOutputMultiplier
-                    ).toFixed(2),
-                  )}
-                  /s
-                </div>
-              </details>
-              <div class="menu-tally">
-                <span>
-                  {text("Residents", "Habitants")}{" "}
-                  <b>{game().base.occupantCount + c().town.residents.length}</b>
-                </span>
-                <span>
-                  {text("Memories", "Souvenirs")} <b>{c().memory}</b>
-                </span>
-              </div>
-              <div class="menu-tally">
-                <span>{campaign.saved() ? text("Saved here", "Sauvé ici") : "…"}</span>
-                <a href="./">{text("Title screen", "Accueil")}</a>
-              </div>
-            </div>
-          </Prompt>
+          <span>
+            <small>{locationName()}</small>
+            <strong role="heading" aria-level="1" aria-live="polite">
+              {title()}
+            </strong>
+          </span>
+          <svg
+            width="16"
+            height="12"
+            viewBox="0 0 16 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <path d={!compact() && expanded() ? "M2 3 8 9 14 3" : "M2 9 8 3 14 9"} />
+          </svg>
+        </button>
+        <Show when={!compact()}>
+          <button
+            class="shutter"
+            aria-label={text("Clear the map", "Dégager la carte")}
+            data-fold=""
+            onClick={dismiss}
+          >
+            <Icon name="close" />
+          </button>
+        </Show>
+      </div>
+      <div
+        class="within"
+        ref={sheetBody}
+        hidden={compact()}
+        onClick={(event) => {
+          if ((event.target as Element).closest("summary") && !expanded()) expand(true)
+        }}
+      >
+        <Show when={!activity()}>
+          <Local />
+        </Show>
+        <Show when={activity() === "work"}>
+          <div class="toolshed">
+            <img src={art().src} alt={art().alt[fr() ? 1 : 0]} />
+            <Choices group="studio" />
+            <Settlement />
+          </div>
+        </Show>
+        <Show when={activity() === "stocks"}>
+          <Stocks />
+        </Show>
+        <Show when={activity() === "orders"}>
+          <Orders />
+        </Show>
+        <Show when={activity() === "survey"}>
+          <div class="ground-survey">{p.survey}</div>
         </Show>
         <Show when={place()} keyed>
-          <div class="passage">
-            <button
-              class="leave"
-              onClick={() => enter()}
-              aria-label={text("Back to ", "Retour à ") + tabs()[panels.indexOf(panel())]}
-            >
-              <Icon name="back" />
-              <span>{tabs()[panels.indexOf(panel())]}</span>
-            </button>
-            <h1 class="place-name">{names()[place()!]}</h1>
-            <button data-switch aria-haspopup="dialog" aria-expanded={menu()} onClick={() => showMenu(true)}>
-              <Icon name="more" size={18} />
-              {text("More", "Plus")}
-            </button>
-            <Doors />
-            <button
-              class="passage-orders"
-              onClick={() => {
-                enter()
-                switchTab("orders")
-              }}
-            >
-              <Icon name="orders" size={16} /> {label(c().orders)}
-            </button>
-          </div>
-          <section class="expanse">
+          <section class="local-action">
             <Show when={!failedAreas.has(place()!)} fallback={<Recovery />}>
               <ErrorBoundary fallback={() => <Recovery />}>
                 <Suspense
@@ -1164,7 +1027,15 @@ function Chapter() {
                     <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
                   </Show>
                   <Show when={place() === "region"}>
-                    <RegionPanel game={game()} fr={fr()} send={(region) => send({ region })} />
+                    <RegionPanel
+                      onSurvey={() => enter("survey")}
+                      site={Math.max(0, site())}
+                      orders={review()}
+                      onSite={showSite}
+                      game={game()}
+                      fr={fr()}
+                      send={(region) => send({ region })}
+                    />
                   </Show>
                   <Show when={place() === "depths"}>
                     <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
@@ -1182,6 +1053,80 @@ function Chapter() {
             </Show>
           </section>
         </Show>
+      </div>
+      <Show when={!compact() && !activity() && base() && offer("play")}>
+        <div class="rhythm">
+          <button
+            class="play"
+            classList={{
+              lead: !!(openingWait("restore") || openingWait("recruit")),
+              beat: pulse(),
+            }}
+            disabled={!offer("play")?.enabled}
+            data-action="play"
+            onClick={() => choose("play")}
+          >
+            <Icon name="bass" size={21} />
+            {label("play")}
+            <em>{c().cooldown > 0 ? Math.ceil(c().cooldown) + "s" : phraseGain()}</em>
+            <span class="fill" style={{ width: 100 - (c().cooldown / 12) * 100 + "%" }} />
+          </button>
+        </div>
+      </Show>
+    </aside>
+  )
+
+  const World = () => {
+    if (!game().hexes[cellIndex()]) pick(undefined)
+    if (activity() === "region" && site() < 0) pick(studio())
+    if (!activity() && c().field.walk) enter("survey")
+    if (activity()) expand(true)
+    // Keep an inspected site stable across ticks. Follow an actual move, a
+    // resolved encounter or the end of a field order, never a camera gesture.
+    createEffect(
+      on(
+        createMemo(() => c().scene),
+        (next, old) => {
+          if (c().depths.run || c().field.walk) return
+          if ((old && CHAPTER_SCENES[old].place !== CHAPTER_SCENES[next].place) || next === "arrival")
+            follow()
+          else if (!activity() && meeting()) resetScroll()
+        },
+        { defer: true },
+      ),
+    )
+    createEffect(
+      on(
+        createMemo(() => !!c().field.walk),
+        (walking) => {
+          if (walking) follow()
+          else if (activity() === "survey") resetScroll()
+        },
+        { defer: true },
+      ),
+    )
+    return (
+      <div class="world" hidden={roadOpen()}>
+        <FieldMap
+          game={game()}
+          fr={fr()}
+          selected={cellIndex()}
+          onSelect={inspect}
+          focus={focus()}
+          compact={compact()}
+          onDismiss={dismiss}
+          onSurvey={(index) => {
+            pick(index)
+            enter("survey")
+            refocus((n) => n + 1)
+          }}
+          regional={activity() === "region"}
+          surveying={activity() === "survey"}
+          sheet={(survey) => <Sheet survey={survey} />}
+          send={(field) => send({ field })}
+          onCrossing={() => setRoadOpen(true)}
+        />
+        <Header />
         <Show when={confirm()}>
           <Prompt close={() => arm(false)}>
             <h2>{label("tune")}?</h2>
@@ -1206,7 +1151,10 @@ function Chapter() {
   return (
     <main
       class="campaign"
-      classList={{ downbeat: step() >= 0 && step() % 4 === 0, offbeat: step() >= 0 && step() % 4 === 1 }}
+      classList={{
+        downbeat: step() >= 0 && step() % 4 === 0,
+        offbeat: step() >= 0 && step() % 4 === 1,
+      }}
       lang={fr() ? "fr" : "en"}
     >
       <Show when={campaign.error()}>
@@ -1228,7 +1176,7 @@ function Chapter() {
           />
         </Show>
         <Show when={!c().crossing?.active}>
-          <Studio />
+          <World />
         </Show>
         <Show when={campaign.report()}>
           <Prompt close={campaign.dismiss} explicit={marching()}>
