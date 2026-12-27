@@ -56,7 +56,9 @@ async function check(browser, url, width, height, locale) {
   assert.equal(await names.count(), 0)
   assert.equal(await neighbourhood.count(), 0)
   assert.equal(await scale(), "3 km")
+  assert.equal(await grid.locator("[data-settlement]").count(), 8)
   await capture("world")
+  if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
   const grow = () => (phone ? grid.press("=") : button("[data-field=closer]"))
   for (let i = 0; i < 9 && (await bounds()).width < 160; i++) await grow()
   await page.locator("canvas[data-fine-art][data-fine-ready=true]").waitFor({ state: "attached" })
@@ -67,7 +69,8 @@ async function check(browser, url, width, height, locale) {
   await names.first().waitFor({ state: "attached" })
   assert.equal(await scale(), "500 m")
   assert.equal(await grid.locator("[data-neighbourhood]").count(), 25)
-  assert.equal(await grid.locator("[data-settlement]").count(), 8)
+  assert.equal(await grid.locator("[data-settlement]").count(), 0)
+  assert(await grid.locator("[data-poi]").count() >= 9)
   const b = await bounds()
   const x = b.x + b.width * 0.25,
     y = b.y + b.height * 0.5

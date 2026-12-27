@@ -101,6 +101,7 @@ async function check(browser, url, width, height) {
   const bass = await page.locator("[data-tool=stocks] b").textContent()
   await page.waitForFunction((b) => document.querySelector("[data-tool=stocks] b").textContent !== b, bass)
   await unchanged("studio")
+  if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
   await select(".grid [data-site='1']")
   await page.locator(".here[data-index='87']").waitFor()
   await unchanged("bresme")

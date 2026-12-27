@@ -1,6 +1,23 @@
 import { Show } from "solid-js"
 import type { FootCommand, FootRoutes, FootRoute } from "@aedventure/add-runtime-client"
 
+// All input surfaces consume the worker's same quote. Rare costs require a
+// separate button so a step cannot silently spend the last recovery or a scar.
+export function directStep(
+  routes: FootRoutes | undefined,
+  parent: number,
+  section?: number,
+): FootCommand | undefined {
+  if (!routes) return
+  const local = parent === routes.from
+  const r = local ? (section == null ? undefined : routes.sections[section]) : routes.routes[parent]
+  if (!r?.allowed || r.path.length < 2 || r.limit || r.rescue) return
+  const { limit, exposed } = r
+  return local
+    ? { local: { parent, from: routes.trailhead, section: section!, limit, exposed } }
+    : { move: { from: routes.from, cell: parent, limit, exposed, rescue: false } }
+}
+
 type TravelProps = {
   fr: boolean
   parent: number
@@ -134,6 +151,7 @@ export function WalkPanel(
     blocked: boolean
     load: number
     initial: boolean
+    finding?: boolean
     localInfo?: string
     local?: number
   },
@@ -150,22 +168,22 @@ export function WalkPanel(
       })
   }
   return (
-    <Show when={p.options}>
+    <Show when={p.options && (!p.finding || away())}>
       <Show
         when={p.parent !== from() || away() || p.local != null}
         fallback={
           <Show when={p.initial}>
             <p class="foot-intro">
               {text(
-                "Pick a hex to walk. Zoom for local paths.",
-                "Touche une case pour marcher. Pince pour zoomer.",
+                "Tap to walk · Hold to inspect · Pinch to explore",
+                "Touche pour marcher · Appui long pour observer",
               )}
             </p>
           </Show>
         }
       >
         <section class="foot-panel">
-          <Show when={p.localInfo}>
+          <Show when={!p.finding && p.localInfo}>
             <span class="foot-info">{p.localInfo}</span>
           </Show>
           <Show when={p.parent !== from() && p.parent !== p.home}>
@@ -189,7 +207,7 @@ export function WalkPanel(
               )}
             </Show>
           </Show>
-          <Show when={p.parent === from()}>
+          <Show when={!p.finding && p.parent === from()}>
             <Show when={p.local == null}>
               <div class="foot-here">
                 <strong>

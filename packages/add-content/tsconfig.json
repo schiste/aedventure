@@ -23,5 +23,5 @@
       "path": "../game-world"
     }
   ],
-  "include": ["src", "src/content/recordings.json"]
+  "include": ["src", "src/content/recordings.json", "src/content/discovery-sites.json"]
 }

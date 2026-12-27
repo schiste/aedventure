@@ -3,6 +3,7 @@
 pub mod chronicle;
 pub mod crossing;
 pub mod depths;
+pub mod discovery;
 pub mod field;
 pub mod region;
 pub mod road;
@@ -133,6 +134,8 @@ pub struct Chapter {
     pub ledger: Ledger,
     pub chronicle: chronicle::Chronicle,
     pub field: field::Field,
+    #[serde(skip_serializing_if = "discovery::Journal::empty")]
+    pub discovery: discovery::Journal,
     pub town: town::Town,
     pub depths: depths::Depths,
     pub region: region::Region,
@@ -178,7 +181,7 @@ impl Simulation {
         use Action::*;
         let s = &self.state;
         let c = s.chapter.as_ref()?;
-        if self.crossing_active() {
+        if self.crossing_active() || c.discovery.run.is_some() {
             return Some(vec![]);
         }
         let road = self.bresme_access()?;
@@ -300,6 +303,7 @@ impl Simulation {
         if let Some(old) = previous {
             c.cycle = old.cycle.saturating_add(1);
             c.crossing = old.crossing;
+            c.discovery = old.discovery.retune();
             c.chronicle = old.chronicle;
             c.town = town::retune(&old.town);
             c.depths = depths::retune(&old.depths);
@@ -332,6 +336,15 @@ impl Simulation {
             if !self.foot_command(command) {
                 self.reject(BlockerKind::MissingRequirement);
             }
+            return;
+        }
+        if self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.discovery.run.is_some())
+        {
+            self.reject(BlockerKind::MissingRequirement);
             return;
         }
         if let Crossing(command) = action {
@@ -687,6 +700,7 @@ impl Simulation {
             // Interleave production, staffing and orders. A long absence
             // must not spend resources from the end of the run up front.
             let mut c = self.state.chapter.take().unwrap();
+            discovery::tick(&self.state, &mut c, step);
             town::tick(&mut self.state, &mut c, step, offline);
             field::tick(&mut self.state, &mut c, step, offline);
             depths::tick(&mut self.state, &mut c, step, offline);

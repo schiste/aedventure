@@ -100,6 +100,8 @@
     "narr:reach": "cargo run --quiet --release -p add-scenario-runner -- reach",
     "smoke:crossing:built": "node scripts/chapter-crossing-smoke.cjs",
     "smoke:interface:built": "node scripts/chapter-interface-smoke.cjs",
+    "smoke:discovery:built": "node scripts/chapter-discovery-smoke.cjs",
+    "smoke:input:built": "node scripts/chapter-input-smoke.cjs",
     "smoke:zoom:built": "node scripts/chapter-zoom-smoke.cjs",
     "smoke:roam:built": "node scripts/chapter-roam-smoke.cjs",
     "smoke:living:built": "node scripts/chapter-living-smoke.cjs",

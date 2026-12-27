@@ -1,0 +1,37 @@
+.field-leg {
+  --earth: #885020;
+  --pigment: #d38635;
+  --chalk: #fff1bd;
+}
+.field-leg.protected {
+  --earth: #365e4a;
+  --pigment: #86c3a2;
+  --chalk: #ecffe2;
+}
+.trail-verge {
+  fill: none;
+  stroke: var(--earth);
+  stroke-opacity: 0.53;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trail-wash {
+  fill: var(--pigment);
+}
+.trail-flecks,
+.trail-prints,
+.trail-tip {
+  fill: var(--chalk);
+}
+.trail-flecks {
+  opacity: 0.8;
+}
+.protected .trail-prints {
+  display: none;
+}
+.trail-tip {
+  stroke: var(--earth);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

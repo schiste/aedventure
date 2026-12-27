@@ -146,6 +146,7 @@ async function run() {
       await tap("[data-return=continue]")
       await away()
       await tap("[data-return=continue]")
+      if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
       if (!measure) {
         const inspect = () =>
           page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))

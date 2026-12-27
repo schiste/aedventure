@@ -115,6 +115,8 @@ async function run() {
       const recruit = page.locator("[data-action=recruit]")
       assert.equal(await recruit.isEnabled(), covered === 3)
       await checkRoad(page, covered)
+      const grid = page.locator(".grid")
+      if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
       await tap(page, ".grid [data-site='1']")
       await page.locator(".here[data-index='87']").waitFor()
       await tap(page, "[data-local=survey]")

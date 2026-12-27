@@ -50,3 +50,5 @@ export * from "./content/depths"
 export * from "./content/region"
 export * from "./content/reels"
 export * from "./content/crossing"
+
+export * from "./content/discovery"

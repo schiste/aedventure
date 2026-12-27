@@ -142,8 +142,7 @@
   pointer-events: none;
   filter: drop-shadow(0 1px 1px #0e1e1f8a);
 }
-.road-paths path,
-.road-paths polyline {
+.road-paths > path {
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   fill: none;
@@ -226,11 +225,6 @@
   .road [data-point]:is(:focus-visible, :enabled:hover) .road-site {
     text-shadow: none;
   }
-}
-.road-paths polyline {
-  stroke-width: 2;
-  stroke: #e1ead5;
-  stroke-dasharray: 3 4;
 }
 .road [data-point],
 .road-walker {

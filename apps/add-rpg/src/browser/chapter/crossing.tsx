@@ -1,3 +1,5 @@
+import { Trail } from "./terrain/trail"
+import { bends } from "./terrain/road"
 import { animate, crossingScene } from "./terrain/weather"
 import { createEffect, createMemo, createSignal, For, on, onMount, onCleanup, Show } from "solid-js"
 import {
@@ -100,10 +102,10 @@ export function CrossingMap(props: {
     return props.access.path.slice(0, props.access.protectedSteps + 1).map((i) => props.hexes[i])
   })
   const trace = createMemo(() =>
-    props.trip?.trail
-      .slice(Math.max(0, (props.trip?.legacyCount ?? 0) - 1))
-      .map((i) => xy(stops()[i]).join(","))
-      .join(" "),
+    bends(
+      props.trip?.trail.slice(Math.max(0, (props.trip?.legacyCount ?? 0) - 1)).map((i) => xy(stops()[i])) ??
+        [],
+    ).map((arc) => arc.join(" ")),
   )
   const browse = (offset: number) => choose(all[(all.indexOf(at()) + offset + all.length) % all.length])
   const choose = (to: number) => {
@@ -114,6 +116,33 @@ export function CrossingMap(props: {
   let close!: HTMLButtonElement
   let breeze!: HTMLCanvasElement
   onMount(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (!live() || e.defaultPrevented || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]"))
+        return
+      if (e.key === "Enter" && at() === studio && !(e.target as Element)?.closest?.("button")) {
+        e.preventDefault()
+        props.move("enter")
+        return
+      }
+      const d: Record<string, Coord> = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      }
+      const dir = d[e.key]
+      if (!dir || e.repeat) return
+      e.preventDefault()
+      const [x, y] = xy(stops()[at()])
+      const score = (i: number) => {
+        const [u, v] = xy(stops()[i])
+        return (u - x) * dir[0] + (v - y) * dir[1]
+      }
+      const next = [...exits()].sort((a, b) => score(b) - score(a))[0]
+      if (next != null && score(next) > 0) choose(next)
+    }
+    window.addEventListener("keydown", keys)
+    onCleanup(() => window.removeEventListener("keydown", keys))
     const air = animate(breeze, crossingScene())
     onCleanup(() => air.dispose())
     if (!live()) close.focus({ preventScroll: true })
@@ -219,7 +248,9 @@ export function CrossingMap(props: {
             <For each={protectedRoad()}>
               {(h) => <path class="road-protected" d={outline(91)} transform={position([h.q, h.r])} />}
             </For>
-            <polyline points={trace()} />
+            <g class="field-leg">
+              <For each={trace()}>{(arc) => <Trail points={arc} pixels={90} reverse={false} />}</For>
+            </g>
           </svg>
           <For each={all}>
             {(i) => (

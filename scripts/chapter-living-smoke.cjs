@@ -114,6 +114,7 @@ async function check(browser, url, width, height, locale) {
     assert.equal(await tile.getAttribute("data-hex"), selected)
     assert((await saved()) === payload, "Detail view mutated the game save")
   }
+  if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
   await inspect("studio")
   await page.locator("canvas[data-weather][data-state=running]").waitFor()
   await select(grid.locator("[data-site='1']"))
@@ -150,6 +151,7 @@ async function check(browser, url, width, height, locale) {
   await paint()
   assert.equal(await page.locator("main").getAttribute("lang"), locale === "en" ? "fr" : "en")
   await motion(page, "reduced")
+  if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
   await inspect("reloaded", true)
   const before = JSON.parse(original)
   const after = JSON.parse(await saved())

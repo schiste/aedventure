@@ -1,0 +1,139 @@
+.field .field-meter.inspection {
+  pointer-events: auto;
+  min-height: 44px;
+  background: #ffe5a7;
+  color: #19352b;
+  min-width: 0;
+  padding: 4px 8px;
+}
+.discovery {
+  padding: 0 13px 10px;
+  display: grid;
+  gap: 7px;
+  line-height: 1.28;
+  text-align: left;
+  color: #f3ebd7;
+}
+.discovery .find-scene {
+  display: flex;
+  align-items: center;
+  font:
+    16px/1.26 Georgia,
+    serif;
+  gap: 10px;
+}
+.discovery .find-picture {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 4px #08130b);
+}
+.discovery .find-actions {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+}
+.discovery .find-actions:empty {
+  display: none;
+}
+.discovery .find-actions button,
+.discovery .lead-next,
+.discovery-guide {
+  min-height: 44px;
+  display: flex;
+  width: 100%;
+  border-radius: 7px;
+  justify-content: center;
+  align-items: center;
+  background: #ffdd9e;
+  color: #25332d;
+  padding: 5px 8px;
+  line-height: 1.23;
+  font-size: 14px;
+  font-weight: 650;
+}
+.discovery .find-actions button:disabled {
+  background: #a4a48b27;
+  color: #e3ddc9;
+  border: 1px dashed #edd39b60;
+  opacity: 1;
+}
+.discovery .find-actions .escape,
+.discovery .lead-next,
+.discovery-guide {
+  background: transparent;
+  color: #ffdd9e;
+  border: 1px solid #edd39b55;
+}
+.discovery .find-actions small {
+  color: #ffd69d;
+  margin-top: 3px;
+  display: block;
+}
+.discovery small,
+.find-stock {
+  font-size: 12px;
+  color: #bedbd1;
+}
+.find-stock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 11px;
+  justify-content: space-between;
+}
+.find-stock span:first-child {
+  color: #ffc795;
+}
+.find-stock span.lit:first-child {
+  color: #a5f2d4;
+}
+.find-name {
+  font:
+    20px/1.15 Georgia,
+    serif;
+  color: #ffdd9e;
+}
+.ground-info:has(.discovery),
+.ground-info:has(.foot-turn) {
+  max-height: 39dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ground-info .discovery {
+  padding: 0 3px 8px;
+}
+.here.discovering:not(.folded):not(.raised) {
+  max-height: min(47dvh, 342px);
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .here.discovering:not(.folded):not(.raised) {
+    max-height: calc(100dvh - 90px);
+  }
+  .ground-info:has(.discovery),
+  .ground-info:has(.foot-turn) {
+    max-height: 60dvh;
+  }
+}
+@media (max-width: 355px) {
+  .discovery .find-scene {
+    font-size: 15px;
+  }
+  .discovery .find-actions button {
+    font-size: 13px;
+  }
+}
+.discovery-guide {
+  font-size: 13px;
+  text-align: left;
+  justify-content: space-between;
+  border: none;
+  padding: 4px 0;
+}
+
+.field .field-trace .map-points .site-hit {
+  pointer-events: all;
+  cursor: pointer;
+}
+.find-scene small {
+  display: block;
+}

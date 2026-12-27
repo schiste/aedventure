@@ -1,6 +1,9 @@
-import { createSignal, For, Show, onMount, onCleanup } from "solid-js"
-import { LocalStep } from "./on-foot"
-import type { FootCommand, FootRoutes } from "@aedventure/add-runtime-client"
+import { Trail } from "./trail"
+import { bends } from "./road"
+import { createMemo, createSignal, For, Show, onMount, onCleanup } from "solid-js"
+import { directStep, LocalStep } from "./on-foot"
+import { Discovery, Landmarks, LandmarkDefs, stopsAt } from "./discovery"
+import type { SimulationSnapshot, FootCommand, FootRoutes } from "@aedventure/add-runtime-client"
 import { center, outline } from "../world-hex"
 import {
   sectionOffset as offset,
@@ -18,6 +21,9 @@ import { animate, surveyMarks } from "./weather"
 import "./ground.css"
 
 export function GroundMap(p: {
+  inspect: boolean
+  game: SimulationSnapshot
+  sync: (n: number) => void
   options?: FootRoutes
   commit: (action: FootCommand) => void
   startIndex?: number
@@ -65,16 +71,45 @@ export function GroundMap(p: {
   const landmarks = () => points.filter((mark) => choice() === mark.index)
   const target = (s: Section) => "translate(" + offset(s, local).join(" ") + ")"
   const localName = (s: Section) => text("Cell ", "Case ") + (s[0] + 4) + " · " + (s[1] + 5)
+  const run = () => p.game.chapter?.discovery?.run
+  const onSite = () => p.options?.from === parent && p.options?.discovery.section === choice()
+  let info!: HTMLDivElement
+  let pressed = 0,
+    held = false
+  const trail = createMemo(() =>
+    p.options?.from === parent
+      ? bends((p.options.sections[choice()]?.path ?? []).map((n) => offset(sections[n], local))).map((arc) =>
+          arc.join(" "),
+        )
+      : [],
+  )
+  const toggle = (i: number) =>
+    i === choice() && (onSite() || p.inspect || p.options?.from !== parent) ? -1 : i
+  function go(index: number, preview: boolean) {
+    if (run()) return
+    choose(index)
+    p.sync(index)
+    info?.scrollTo(0, 0)
+    const cmd =
+      !preview &&
+      !p.inspect &&
+      index >= 0 &&
+      p.options?.from === parent &&
+      directStep(p.options, parent, index)
+    if (cmd) p.commit(cmd)
+  }
   function move(e: KeyboardEvent, i: number) {
     const dir = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(e.key)
     if (dir === -1) {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault()
-        choose(i === choice() ? -1 : i)
+        go(toggle(i), e.altKey)
       }
       return
     }
     e.preventDefault()
+    if (e.repeat) return
+    if (p.options?.from === parent && !p.inspect && !e.altKey) i = p.options.trailhead
     const [x, y] = offset(sections[i], local)
     const dx = dir < 2 ? (dir === 0 ? -1 : 1) * local : (e.shiftKey ? -0.5 : 0.5) * local
     const dy = dir < 2 ? 0 : ((dir === 2 ? -1 : 1) * local * Math.sqrt(3)) / 2
@@ -83,7 +118,7 @@ export function GroundMap(p: {
       return Math.abs(a - x - dx) < 1 && Math.abs(b - y - dy) < 1
     })
     if (next >= 0) {
-      choose(next)
+      go(next, e.altKey)
       dialog.querySelector<SVGElement>('[data-local-cell="' + next + '"]')?.focus({ preventScroll: true })
     }
   }
@@ -93,6 +128,12 @@ export function GroundMap(p: {
   const [failed, fail] = createSignal(false)
   onMount(() => {
     dialog.showModal()
+    const keys = (e: KeyboardEvent) => {
+      if (!e.defaultPrevented && e.key.startsWith("Arrow"))
+        move(e, choice() >= 0 ? choice() : (p.options?.trailhead ?? 22))
+    }
+    dialog.addEventListener("keydown", keys)
+    onCleanup(() => dialog.removeEventListener("keydown", keys))
     void paintDetail(painting, p.cells, cell, atlas, p.world).catch(() => fail(true))
     const motion = animate(air, {
       marks: surveyMarks(atlas, p.cells).filter(
@@ -138,6 +179,7 @@ export function GroundMap(p: {
             viewBox={[-pitch / 2, -pitch / Math.sqrt(3), pitch, (pitch * 2) / Math.sqrt(3)].join(" ")}
           >
             <defs>
+              <LandmarkDefs prefix="local-point-" />
               <clipPath id="local-boundary">
                 <path d={outline(pitch)} />
               </clipPath>
@@ -162,7 +204,14 @@ export function GroundMap(p: {
                     tabindex={i() === (choice() < 0 ? sections.length / 2 : choice()) ? 0 : -1}
                     aria-label={localName(s) + " · " + percent(s[3], s[2], p.fr) + text(" water", " d’eau")}
                     onKeyDown={(e) => move(e, i())}
-                    onClick={() => choose(i() === choice() ? -1 : i())}
+                    onPointerDown={(e) => {
+                      pressed = e.timeStamp
+                      held = false
+                    }}
+                    onPointerUp={(e) => {
+                      held = e.timeStamp - pressed >= 450
+                    }}
+                    onClick={(e) => go(toggle(i()), e.altKey || e.shiftKey || !!(e.detail && held))}
                   />
                 )}
               </For>
@@ -181,11 +230,29 @@ export function GroundMap(p: {
                   </g>
                 )}
               </For>
+              <g
+                pointer-events="none"
+                class="field-leg local-trail"
+                classList={{ protected: p.game.hexes[parent].state === "stabilized" }}
+              >
+                <For each={trail()}>{(arc) => <Trail points={arc} pixels={70} reverse={false} />}</For>
+              </g>
+              <Landmarks
+                here={p.options?.from === parent ? p.options.trailhead : undefined}
+                parent={parent}
+                fr={p.fr}
+                prefix="local-point-"
+                sites={stopsAt(cell.q, cell.r)}
+                book={p.game.chapter?.discovery}
+                offset={(k) => offset(sections[k], local)}
+                atlas={atlas}
+                size={local * 0.86}
+              />
               <Show when={p.options?.from === parent && p.options.sections.length}>
                 <use
                   pointer-events="none"
                   href="#field-walker"
-                  transform={target(sections[p.options!.trailhead]) + " scale(18)"}
+                  transform={target(sections[p.options!.trailhead]) + " translate(110 -70) scale(18)"}
                 />
               </Show>
             </g>
@@ -194,7 +261,24 @@ export function GroundMap(p: {
           <span data-ground-scale="">{local} m</span>
         </div>
       </div>
-      <div class="ground-info">
+      <div class="ground-info" ref={info}>
+        <Show
+          when={onSite() || run()}
+          fallback={
+            <LocalStep options={p.options} parent={parent} commit={p.commit} index={choice()} fr={p.fr} />
+          }
+        >
+          <Discovery
+            standalone
+            game={p.game}
+            fr={p.fr}
+            parent={parent}
+            index={p.options?.trailhead ?? choice()}
+            commit={p.commit}
+            atlas={atlas}
+            aim={(n) => go(n, true)}
+          />
+        </Show>
         <div data-ground-readout="" aria-live="polite">
           <div class="ground-caption">
             <Show when={picked()} fallback={<span>{text("Whole hex", "Case entière")} · 3 km</span>}>
@@ -252,7 +336,7 @@ export function GroundMap(p: {
             </For>
           </div>
         </div>
-        <LocalStep options={p.options} parent={parent} commit={p.commit} index={choice()} fr={p.fr} />
+
         <div class="ground-sources">
           <div>
             {text("Modern place", "Localité actuelle")} ·{" "}

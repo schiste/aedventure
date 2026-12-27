@@ -928,7 +928,14 @@ function Chapter() {
       </Show>
     </div>
   )
-  const Sheet = (p: { survey: JSX.Element; walking: JSX.Element }) => (
+  const mapContent = () => !activity() || activity() === "survey" || (activity() === "region" && !review())
+  const Sheet = (p: {
+    survey: JSX.Element
+    walking: JSX.Element
+    findTitle?: string
+    findLevel?: string
+    clear?: () => void
+  }) => (
     <aside
       class="here"
       data-mode={activity() ?? "local"}
@@ -937,12 +944,21 @@ function Chapter() {
         folded: compact(),
         raised: expanded(),
         broad: !!place() && place() !== "region",
+        discovering: !!p.findTitle && mapContent(),
       }}
       aria-label={locationName()}
     >
       <div class="lip">
-        <Show when={!compact() && !!activity()}>
-          <button class="shutter" data-close="" onClick={back} aria-label={text("Back", "Retour")}>
+        <Show when={!compact() && (!!activity() || (p.findTitle && !c().discovery?.run))}>
+          <button
+            class="shutter"
+            data-close=""
+            onClick={() => {
+              if (p.findTitle && mapContent() && !c().discovery?.run) p.clear?.()
+              else back()
+            }}
+            aria-label={text("Back", "Retour")}
+          >
             <Icon name="back" />
           </button>
         </Show>
@@ -959,9 +975,19 @@ function Chapter() {
           }}
         >
           <span>
-            <small>{locationName()}</small>
+            <small>
+              {mapContent() && p.findTitle
+                ? (p.findLevel === "vault"
+                    ? text("Vault", "Souterrain")
+                    : p.findLevel === "world"
+                      ? text("On foot", "À pied")
+                      : "500 m") +
+                  " · " +
+                  locationName()
+                : locationName()}
+            </small>
             <strong role="heading" aria-level="1" aria-live="polite">
-              {title()}
+              {(mapContent() && p.findTitle) || title()}
             </strong>
           </span>
           <svg
@@ -995,71 +1021,75 @@ function Chapter() {
           if ((event.target as Element).closest("summary") && !expanded()) expand(true)
         }}
       >
-        <Show when={!activity() || activity() === "survey" || (activity() === "region" && !review())}>
-          {p.walking}
-        </Show>
-        <Show when={!activity()}>
-          <Local />
-        </Show>
-        <Show when={activity() === "work"}>
-          <div class="toolshed">
-            <img src={art().src} alt={art().alt[fr() ? 1 : 0]} />
-            <Choices group="studio" />
-            <Settlement />
-          </div>
-        </Show>
-        <Show when={activity() === "stocks"}>
-          <Stocks />
-        </Show>
-        <Show when={activity() === "orders"}>
-          <Orders />
-        </Show>
-        <Show when={activity() === "survey"}>
-          <div class="ground-survey">{p.survey}</div>
-        </Show>
-        <Show when={place()} keyed>
-          <section class="local-action">
-            <Show when={!failedAreas.has(place()!)} fallback={<Recovery />}>
-              <ErrorBoundary fallback={() => <Recovery />}>
-                <Suspense
-                  fallback={
-                    <p class="note" role="status">
-                      {text("Opening", "Ouverture")} · {names()[place()!]}
-                    </p>
-                  }
-                >
-                  <Show when={place() === "town"}>
-                    <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
-                  </Show>
-                  <Show when={place() === "region"}>
-                    <RegionPanel
-                      onSurvey={() => enter("survey")}
-                      site={Math.max(0, site())}
-                      orders={review()}
-                      onSite={showSite}
-                      game={game()}
-                      fr={fr()}
-                      send={(region) => send({ region })}
-                    />
-                  </Show>
-                  <Show when={place() === "depths"}>
-                    <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
-                  </Show>
-                  <Show when={place() === "reels"}>
-                    <ReelsPanel
-                      replace={campaign.replace}
-                      game={game()}
-                      fr={fr()}
-                      send={(reel, side) => send({ record: { reel, side } })}
-                    />
-                  </Show>
-                </Suspense>
-              </ErrorBoundary>
-            </Show>
-          </section>
+        <Show when={mapContent()}>{p.walking}</Show>
+        <Show
+          when={
+            !(mapContent() && p.findTitle && p.findLevel !== "world") && !(mapContent() && c().discovery?.run)
+          }
+        >
+          <Show when={!activity()}>
+            <Local />
+          </Show>
+          <Show when={activity() === "work"}>
+            <div class="toolshed">
+              <img src={art().src} alt={art().alt[fr() ? 1 : 0]} />
+              <Choices group="studio" />
+              <Settlement />
+            </div>
+          </Show>
+          <Show when={activity() === "stocks"}>
+            <Stocks />
+          </Show>
+          <Show when={activity() === "orders"}>
+            <Orders />
+          </Show>
+          <Show when={activity() === "survey"}>
+            <div class="ground-survey">{p.survey}</div>
+          </Show>
+          <Show when={place()} keyed>
+            <section class="local-action">
+              <Show when={!failedAreas.has(place()!)} fallback={<Recovery />}>
+                <ErrorBoundary fallback={() => <Recovery />}>
+                  <Suspense
+                    fallback={
+                      <p class="note" role="status">
+                        {text("Opening", "Ouverture")} · {names()[place()!]}
+                      </p>
+                    }
+                  >
+                    <Show when={place() === "town"}>
+                      <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
+                    </Show>
+                    <Show when={place() === "region"}>
+                      <RegionPanel
+                        onSurvey={() => enter("survey")}
+                        site={Math.max(0, site())}
+                        orders={review()}
+                        onSite={showSite}
+                        game={game()}
+                        fr={fr()}
+                        send={(region) => send({ region })}
+                      />
+                    </Show>
+                    <Show when={place() === "depths"}>
+                      <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
+                    </Show>
+                    <Show when={place() === "reels"}>
+                      <ReelsPanel
+                        replace={campaign.replace}
+                        game={game()}
+                        fr={fr()}
+                        send={(reel, side) => send({ record: { reel, side } })}
+                      />
+                    </Show>
+                  </Suspense>
+                </ErrorBoundary>
+              </Show>
+            </section>
+          </Show>
         </Show>
       </div>
-      <Show when={!compact() && !activity() && base() && offer("play")}>
+      <Show when={!compact() && !p.findTitle && !activity() && base() && offer("play")}>
         <div class="rhythm">
           <button
             class="play"
@@ -1137,7 +1167,15 @@ function Chapter() {
           }}
           regional={activity() === "region"}
           surveying={activity() === "survey"}
-          sheet={(survey, walking) => <Sheet survey={survey} walking={walking} />}
+          sheet={(survey, walking, findTitle, findLevel, clear) => (
+            <Sheet
+              survey={survey}
+              walking={walking}
+              findTitle={findTitle()}
+              findLevel={findLevel()}
+              clear={clear}
+            />
+          )}
           onFoot={(foot) => send({ foot })}
           send={(field) => send({ field })}
           onCrossing={() => setRoadOpen(true)}

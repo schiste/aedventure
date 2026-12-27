@@ -289,12 +289,6 @@
     font-size: 13px;
   }
 }
-.field .field-leg {
-  color: #ffc687;
-}
-.field .field-leg.protected {
-  color: #9af9d8;
-}
 .field-progress {
   height: 3px;
   position: relative;
@@ -594,20 +588,6 @@
 .field .grid.fine .field-chosen {
   stroke-width: 2.6px;
   vector-effect: non-scaling-stroke;
-}
-.field .grid.fine .field-leg polyline {
-  vector-effect: non-scaling-stroke;
-  stroke-width: 4px;
-  stroke-dasharray: none;
-}
-.field .grid.fine .field-leg polyline + polyline {
-  stroke-width: 2px;
-}
-.field .grid.fine .field-leg:not(.protected) polyline + polyline {
-  stroke-dasharray: 6 5;
-}
-.field .grid.fine .field-leg circle {
-  display: none;
 }
 .field .grid.fine .field-marker {
   display: none;

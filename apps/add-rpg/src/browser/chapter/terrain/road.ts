@@ -10,16 +10,24 @@ export function bends(stops: Point[]): Point[][] {
     const [ax, ay] = stops[i]
     const [px, py] = stops[i - 1] ?? stops[i]
     const [nx, ny] = stops[i + 2] ?? stops[i + 1]
-    return Array.from({ length: 17 }, (_, j): Point => {
-      const t = j / 16
+    // Sample in fractions of a step so the canvas and overlay agree at
+    // every scale. The verge wanders most halfway between the two stops.
+    const length = Math.hypot(bx - ax, by - ay) || 1
+    const x = Math.round(((ax + bx) * 2) / length)
+    const y = Math.round(((ay + by) * 2) / length)
+    const bow = (grain(x, y, 77) - 0.5) * 0.092
+    const ripple = (grain(x, y, 41) - 0.5) * 0.058
+    return Array.from({ length: 25 }, (_, j): Point => {
+      const t = j / 24
       const u = 1 - t
       const a = u * u * (1 + 2 * t),
         b = t * t * (1 + 2 * u)
       const before = t * u * u * (0.48 + 0.18 * grain(i, 1, 7)),
         after = -t * t * u * (0.48 + 0.18 * grain(i + 1, 1, 7))
+      const drift = 16 * t * t * u * u * (bow + ripple * Math.sin(t * Math.PI * 2))
       return [
-        a * ax + b * bx + before * (bx - px) + after * (nx - ax),
-        a * ay + b * by + before * (by - py) + after * (ny - ay),
+        a * ax + b * bx + before * (bx - px) + after * (nx - ax) - drift * (by - ay),
+        a * ay + b * by + before * (by - py) + after * (ny - ay) + drift * (bx - ax),
       ]
     })
   })
@@ -32,26 +40,24 @@ export function paintLane(ctx: CanvasRenderingContext2D, stops: Point[]) {
   road.moveTo(...points[0])
   for (const p of points) road.lineTo(...p)
   ctx.save()
-  ctx.lineWidth = 0.16
   ctx.lineCap = ctx.lineJoin = "round"
   function stroke(width: number, color: string) {
     ctx.strokeStyle = color
-    ctx.lineWidth = width * 0.64
+    ctx.lineWidth = width
     ctx.stroke(road)
   }
-  stroke(0.15, "#71924a32")
-  stroke(0.09, "#77644f6e")
-  stroke(0.073, "#d1af73")
-  stroke(0.055, "#f2d594")
-  stroke(0.038, "#fff1c6")
-  stroke(0.011, "#cc934894")
+  stroke(0.067, "#9d8b5533")
+  stroke(0.043, "#8c704765")
+  stroke(0.035, "#d8b677bc")
+  stroke(0.022, "#ffe4a8cc")
+  stroke(0.007, "#c996538e")
   const colors = ["#53694b", "#7d9655", "#ebc879", "#d3cd75", "#e9e9c2", "#9a8d62"]
   for (const [i, [x, y]] of points.entries()) {
     const [a, b] = points[i + 1] ?? points[i]
     const angle = Math.atan2(b - y, a - x)
-    for (let j = 0; j < 11; j++) {
+    for (let j = 0; j < 7; j++) {
       const side = j % 2 ? 1 : -1
-      const across = (0.018 + grain(i, j, 7) * 0.037) * side
+      const across = (0.009 + grain(i, j, 7) * 0.031) * side
       const along = (grain(i, j, 11) - 0.5) * 0.084
       ctx.fillStyle = colors[Math.floor(grain(i, j, 18) * colors.length)]
       ctx.globalAlpha = 0.24 + 0.39 * grain(i, j, 21)

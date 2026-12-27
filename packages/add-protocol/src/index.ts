@@ -526,7 +526,22 @@ export interface Chronicle {
   total: number
 }
 export type FieldCommand = {relay:number} | {walk:{cell:number; exposed:boolean}} | "recall"
+export type DiscoveryVerb = 'chart'|'strip'|'coppice'|'draw'|'repair'|'listen'|'share'|'trade'|'rescue'|'archive'|'enter'|'steps'|'channel'|'brace'|'trace'|'sing'|'unwind'|'return'|'bank'|'send'
+export interface DiscoveryBook {
+  done: [number,DiscoveryVerb][]
+  run: {id:number;room:number;mirrored:boolean;cache:boolean}|null
+  timber:number
+  wire:number
+  charts:number
+  ear:boolean
+  lamp:boolean
+  key:boolean
+  mills:number[]
+  delivered:number
+  elapsed:number
+}
 export type FootCommand =
+  | {discover:{parent:number;section:number;verb:DiscoveryVerb}}
   | {move:{from:number; cell:number; exposed:boolean; limit:boolean; rescue:boolean}}
   | {local:{parent:number; from:number; section:number; exposed:boolean; limit:boolean}}
 export type FootRoute = {
@@ -538,6 +553,7 @@ export type FootRoute = {
   rescue:boolean
 }
 export interface FootRoutes {
+  discovery:{section:number;choices:[DiscoveryVerb,string|null][];mills:number}
   from:number
   routes:(FootRoute|null)[]
   trailhead:number
@@ -608,6 +624,7 @@ export interface ChapterSnapshot {
     stoodDown: boolean
   }
   field: AcousticField
+  discovery?: DiscoveryBook
   town: Town
   depths: Depths
   region: Region

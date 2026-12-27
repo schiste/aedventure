@@ -1,6 +1,6 @@
 //! Player-directed travel. Movement is charged in chapter turns, including
 //! every departure, without fast-forwarding income, timers or rival orders.
-use super::{GameState, Scene, Simulation, field::Routes, region, shore};
+use super::{GameState, Scene, Simulation, discovery, field::Routes, region, shore};
 use crate::game_data::tile_def;
 use crate::state::{HexCoordState, HexVisualState};
 use serde::{Deserialize, Serialize};
@@ -9,6 +9,11 @@ use std::collections::VecDeque;
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Command {
+    Discover {
+        parent: usize,
+        section: usize,
+        verb: discovery::Verb,
+    },
     Move {
         from: usize,
         cell: usize,
@@ -40,6 +45,7 @@ pub struct Journey {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RoutesNow {
+    discovery: discovery::Offer,
     from: usize,
     routes: Vec<Option<Journey>>,
     trailhead: usize,
@@ -195,7 +201,7 @@ impl Simulation {
         let (trailhead, paths) = submerged(s, from)
             .map(|mask| local_routes(mask, c.field.local))
             .unwrap_or_default();
-        let sections = paths
+        let sections: Vec<Option<Journey>> = paths
             .into_iter()
             .map(|p| {
                 let path = p?;
@@ -212,7 +218,17 @@ impl Simulation {
                 })
             })
             .collect();
+        let discovery = discovery::offer(
+            s,
+            from,
+            if sections.is_empty() {
+                discovery::WORLD
+            } else {
+                trailhead
+            },
+        );
         Some(RoutesNow {
+            discovery,
             from,
             routes,
             trailhead,
@@ -224,7 +240,26 @@ impl Simulation {
         let Some(now) = self.foot_routes() else {
             return false;
         };
+        if let Command::Discover {
+            parent,
+            section,
+            verb,
+        } = command
+        {
+            if now.from != parent
+                || !discovery::act(&mut self.state, parent, section, verb, &now.discovery)
+            {
+                return false;
+            }
+            self.refresh_hero_survival_state();
+            self.chapter_sync();
+            return true;
+        }
+        if self.state.chapter.as_ref().unwrap().discovery.run.is_some() {
+            return false;
+        }
         let (trip, local) = match command {
+            Command::Discover { .. } => unreachable!(),
             Command::Move {
                 from,
                 cell,

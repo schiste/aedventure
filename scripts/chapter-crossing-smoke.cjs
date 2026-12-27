@@ -232,7 +232,9 @@ async function run() {
       assert.equal(/verger|orchard/i.test(story), !direct && visited.includes(5))
       await capture("arrive")
       await page.reload()
-      if (desktop) await page.locator(".grid").press("End")
+      const grid = page.locator(".grid")
+      if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
+      if (desktop) await grid.press("End")
       else {
         await tap("[data-field=zoom]")
         await tap('.grid [data-site="1"]')

@@ -168,6 +168,7 @@ async function run() {
           await page.locator("[data-action=travel]").waitFor({ timeout: 18000 })
           await away()
           const grid = page.locator(".grid")
+          if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
           await grid.press("0")
           await page.locator(".here.folded").waitFor()
           // A compact field must still show a landscape with reachable
