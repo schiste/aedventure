@@ -16,7 +16,7 @@
 
 Studio Echo is at (0, 3) on the playable 127-cell world. Bresme is at (6, 0). One adjacent step travels **3 km in one game hour**, charged as 60 seconds on the existing world clock. The solo journey opens in a close view of this same map with the playable approach highlighted. Select a neighbouring hex or one of the two suggested moves. The camera may change size, but each hex remains regular and costs the same hour. The score, background painting and dialogue never determine which moves are legal.
 
-The direct route retraces the [original movement test](../crates/add-core/src/lib.rs). From Bresme, pass (5, 0), (4, 1), (3, 1), (2, 2), (1, 2) and (0, 3). This is the same continuous road the Bubble must protect when the first residents make their journey. The displayed distance is the hex distance remaining to the Studio. Hours count real steps including backtracking. The exposure readout uses the current Hero's load, which depends on shelter at the departure hex, the Bubble and the one-time proving restore. Exposure and the clock advance on each step. Reading, closing the tab and waiting offscreen leave the player at the last decision. Studio production starts after entry.
+The direct route retraces the [original movement test](../crates/add-core/src/lib.rs). From Bresme, pass (5, 0), (4, 1), (3, 1), (2, 2), (1, 2) and (0, 3). This is the same continuous road the Bubble must protect when the first residents make their journey. The displayed distance follows the shortest available road to the Studio. Hours count real steps including backtracking. The Hero’s exposure depends on shelter at the departure hex, the Bubble and the one-time proving restore. Exposure and the clock advance on each step. Reading, closing the tab and waiting offscreen leave the player at the last decision. Studio production starts after entry.
 
 The opening offers three ways through the valley. The mill and orchard can both be visited on a detour.
 
@@ -27,13 +27,15 @@ The opening offers three ways through the valley. The mill and orchard can both 
 | Ridge, tower, yard, wall, orchard and Studio | 6 | 7 Bassline |
 | Ford, lane, marker, mill, cart track, orchard and Studio | 7 | 7 Bassline and 2 Chorus |
 
-Auto-walk resolves actual moves with the same clock, tile visits and exposure. It disappears when the player collects a find. The Studio can only pay out once. Repeating a stop never duplicates an item. Before a risky detour can strand the Hero, the simulation narrows choices to moves that leave enough protection for a path home. A blocked hex removes that option from both automatic and manual travel.
+Auto-walk resolves actual moves with the same clock, tile visits and exposure. Stopping auto-walk finishes the current turn. Resume it from any fork. The Studio can only pay out once. Repeating a stop never duplicates an item. Before a risky detour can strand the Hero, the simulation narrows choices to moves that leave enough protection for a path home. A blocked hex removes that option from both automatic and manual travel.
 
-Tap the winding trail beside the camera controls to review the route without moving the Hero, collecting extra finds or changing the saved ledger. The established idle campaign continues. The journal under the book icon distinguishes the earlier three-person expedition from the places this Hero personally visited.
+Consult the Lindquist map under Belongings to review the route without moving the Hero, collecting extra finds or changing the saved ledger. The established idle campaign continues. The journal under the book icon distinguishes the earlier three-person expedition from the places this Hero personally visited.
 
 Older saves retain location IDs, finds and the journal. A player already in the Studio stays there. A player partway across resumes at the matching landmark on the playable grid. The former route is preserved as a historical list. No line or distance is invented for historical jumps between markers. From the first new step onward, only adjacent open world hexes count.
 
-## Evidence on the playable grid
+## Earlier evidence on the playable grid
+
+See [One world](one-world.md) for the current opening and the checks that replaced the separate crossing view.
 
 - `cargo test -p add-core --lib chapter::crossing` covers the original six steps, automatic and manual exposure parity, a blocked road, stale and illegal steps, the last viable retreat, one-time finds and migration from the old journal.
 - `npm run smoke:crossing:built` and the same check with `-- --webkit` exercise touch, keyboard, French and English. They compare each recorded move to the Hero’s saved axial coordinates, the one-hour clock charge and the true neighbor distance. They also check regular hex pitch, 127 underlying world cells, 13 authored stops, a missing background, a rotated fork and a return from the read-only atlas.

@@ -680,11 +680,11 @@
 }
 .field .grid [data-sight="memory"] > path:first-of-type {
   stroke: #f6dfa649;
-  fill: #405d5a50;
+  fill: transparent;
   stroke-dasharray: 2 4;
 }
 .field .grid [data-sight="charted"] > path:first-of-type {
-  fill: #78664369;
+  fill: transparent;
   stroke: #fce5a2;
   stroke-dasharray: 3 2;
 }
@@ -713,4 +713,31 @@
 }
 .chart-updates small {
   color: var(--gold);
+}
+
+.terrain-window .memory-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(222, 224, 208, 0.19);
+}
+.field .grid .road-label {
+  fill: #fff6d8;
+  font:
+    600 14px Georgia,
+    serif;
+  paint-order: stroke;
+  stroke-width: 4px;
+  stroke: #142825dd;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.field .grid [data-exit] > path:first-of-type {
+  stroke: #ffe09ab0;
+  stroke-width: 1.75;
+  cursor: pointer;
+}
+.field-lens button[hidden] {
+  display: none;
 }

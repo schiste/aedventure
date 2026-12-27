@@ -572,9 +572,8 @@ export interface AcousticField {
   endurance: number
 }
 /** First journey from Bresme. All IDs and legal next steps come from Rust. */
-export type CrossingCommand = "start" | "prologue" | "turnPage" | "direct" | "enter" | { go: { from: number; to: number } }
+export type CrossingCommand = "start" | "prologue" | "direct" | "enter" | { go: { from: number; to: number } }
 export interface Crossing {
-  page?: number | null
   scaredOfEverything?: boolean
   stops: [number, number][]
   legacyCount?: number
@@ -613,6 +612,10 @@ export interface ChapterOffer {
   rings: number
 }
 export interface ChapterSnapshot {
+  /** Permanent items carried by the Hero, independent of consumable loot. */
+  inventory: string[]
+  /** Full sight in 3 km hexes. The Studio can see only after first arrival. */
+  vision: { heroRadius: number; studioRadius: number | null }
   opening?: { voiced: boolean; tended: boolean; invitation: number }
   crewArrival: number
   crossing?: Crossing | null

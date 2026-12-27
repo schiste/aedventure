@@ -1,9 +1,10 @@
+import { preferences, pace } from "./preferences"
 import { createSignal, onCleanup } from "solid-js"
 
 // The simulation quotes a game hour as 60 clock units. This is the one
 // playback setting. It never multiplies production, cooldowns or offline time.
 export const hourMs = 1000
-export const travelMs = (cost: number) => (cost * hourMs) / 60
+export const travelMs = (cost: number) => (cost * hourMs * pace()) / 60
 
 export type Bearing = { x: number; y: number; alt: boolean; shift: boolean }
 const arrows = new Map([
@@ -71,6 +72,7 @@ export function useJourney<T>() {
   const [trip, setTrip] = createSignal<T>()
   const [fraction, setFraction] = createSignal(0)
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const still = () => reduced.matches || preferences().reducedMotion
   let handle = 0,
     timer = 0
   const busy = () => trip() !== undefined
@@ -87,16 +89,16 @@ export function useJourney<T>() {
     const departure = performance.now()
     const frame = (now: number) => {
       setFraction(Math.max(0, Math.min(1, (now - departure) / duration)))
-      if (!reduced.matches && now - departure < duration) handle = requestAnimationFrame(frame)
+      if (!still() && now - departure < duration) handle = requestAnimationFrame(frame)
     }
-    if (!reduced.matches) handle = requestAnimationFrame(frame)
+    if (!still()) handle = requestAnimationFrame(frame)
     timer = window.setTimeout(() => {
       cancelAnimationFrame(handle)
       setFraction(1)
       submit(() => setTrip(undefined))
     }, duration)
   }
-  return { start, trip, busy, progress: () => (reduced.matches ? 0 : fraction()) }
+  return { start, trip, busy, progress: () => (still() ? 0 : fraction()) }
 }
 
 type Point = [number, number]

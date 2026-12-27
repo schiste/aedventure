@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, atStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -38,6 +38,7 @@ async function check(browser, url, width, height, locale) {
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
 
   await button("[data-crossing=direct]")
+  await atStudio(page)
   await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
   const tap = async (el) => (phone ? el.tap() : el.click())
   const action = async (v) => {

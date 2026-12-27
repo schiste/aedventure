@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, atStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -52,6 +52,7 @@ async function check(browser, url, width, height, locale) {
       0,
   )
   await button("[data-crossing=direct]")
+  await atStudio(page)
   await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
   const tap = async (el) => (phone ? el.tap() : el.click())
   const at = async (q, r, local) =>
@@ -67,11 +68,13 @@ async function check(browser, url, width, height, locale) {
   await capture("arrival")
   // The new menu must dismiss without walking through it. Inspect mode
   // should preserve both the actual position and the visible Bubble meter.
-  await tap(page.locator("[data-tool=more]"))
-  await page.locator("[data-field=road]").waitFor()
+  await tap(page.locator("[data-game-menu=open]"))
+  const menu = page.locator("dialog[data-game-menu=pause][open]")
+  await menu.waitFor()
   await capture("more")
-  await page.mouse.click(22, Math.round(height * 0.42))
-  await page.locator(".utilities").waitFor({ state: "detached" })
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.press("Escape")
+  await menu.waitFor({ state: "detached" })
   assert.equal(await page.locator(".journey").count(), 0)
   await tap(page.locator("[data-field=inspect]"))
   assert.equal(await grid.getAttribute("data-inspect"), "true")

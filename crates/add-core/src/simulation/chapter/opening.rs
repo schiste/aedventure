@@ -198,7 +198,7 @@ mod tests {
     fn arrive() -> Simulation {
         use crossing::Command::*;
         let mut s = Simulation::new();
-        for cmd in [Prologue, TurnPage, TurnPage, Direct] {
+        for cmd in [Prologue, Direct] {
             assert!(act(&mut s, Action::Crossing(cmd)));
         }
         s

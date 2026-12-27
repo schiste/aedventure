@@ -15,26 +15,26 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["Bresme caves", "Grottes de la Bresme"],
     title: ["The last door", "La dernière porte"],
     scene: [
-      "The latch falls behind you. In the fog you can just make out the ford and the ridge. Both are marked on the map.",
-      "Le verrou retombe. Dans le brouillard, tu distingues à peine le gué et la crête. Les deux figurent sur la carte.",
+      "The drums shelter two thousand under Bresme. The caves are full. The Council sends you back to Studio Echo to build a second home. Alone.",
+      "Les tambours protègent deux mille vies. Les grottes sont pleines. Le Conseil te renvoie au Studio Echo pour y fonder un second foyer. En solitaire.",
     ],
-    hint: ["Follow the drums", "Suivre les tambours"],
+    hint: ["Back to the drums", "Vers les tambours"],
   },
   {
     name: ["The ford", "Le gué"],
     title: ["A river without sound", "Une rivière muette"],
     scene: [
-      "Water boils white below the broken arch. You feel it through the stone. At the far bank the last beat from the caves leaves your feet.",
-      "L’eau écume sous l’arche brisée. La pierre tremble sous tes pieds. Sur l’autre rive, tu perds le dernier battement des grottes.",
+      "White water, no roar. Last time your cousins Julien and Marie took a hand each to steady you. Both died in the Silence before you reached the Studio.",
+      "L’eau écume sans un bruit. Ici, tes cousins Julien et Marie te tenaient la main. Le Silence les a tués avant ton arrivée au Studio.",
     ],
     hint: ["Follow the river", "Longer la rivière"],
   },
   {
     name: ["The ridge", "La crête"],
-    title: ["The size of the Silence", "La taille du Silence"],
+    title: ["The towers of Tours", "Les tours de Tours"],
     scene: [
-      "From here you can see the towers of Tours. A whole city. Julien used to bet you could hear it from this hill if the drums ever stopped.",
-      "D’ici, tu vois les tours de Tours. Une ville entière. Julien pariait qu’on l’entendrait de cette colline si les tambours s’arrêtaient un jour.",
+      "Julien bet you could hear Tours from here if the drums stopped. On your first expedition the Silence took both your cousins. Julien first, then Marie.",
+      "Julien pariait qu’on entendrait Tours d’ici si les tambours cessaient. Lors de ta première expédition, le Silence a emporté tes deux cousins. Julien, puis Marie.",
     ],
     hint: ["Look for Tours", "Chercher Tours"],
   },
@@ -42,8 +42,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["The marker", "La borne"],
     title: ["Three names", "Trois noms"],
     scene: [
-      "Marie drew three little boxes on the return sheet. You sit on the milestone, unfold the paper and put your thumb over the two empty ones.",
-      "Marie a tracé trois cases sur la feuille de retour. Tu t’assieds sur la borne et poses le pouce sur les deux cases vides.",
+      "You sit on the milestone. The doctors called you Resilient. Twenty-four hours outside, they reckon. You keep your thumb over the two empty boxes on Marie’s sheet.",
+      "« Résilience », ont dit les médecins. Vingt-quatre heures dehors. Sur la borne, ton pouce cache les deux cases vides de la feuille de Marie.",
     ],
     hint: ["Read the marks", "Lire les marques"],
   },
@@ -51,8 +51,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["The mill", "Le moulin"],
     title: ["The wheel still turns", "La roue tourne encore"],
     scene: [
-      "A strand of copper hums against your teeth. You coil it around your wrist. Back at the Studio it can carry a second voice.",
-      "Un fil de cuivre vibre contre tes dents. Tu l’enroules autour de ton poignet. Au Studio, il portera une deuxième voix.",
+      "Copper wire hums against your teeth. You coil it round your wrist. A second voice for the Crystal you found in the Studio.",
+      "Un fil de cuivre vibre contre tes dents. Tu l’enroules à ton poignet. Une seconde voix pour le Cristal que tu as trouvé au Studio.",
     ],
     hint: ["+2 Chorus", "+2 Chœur"],
   },
@@ -60,8 +60,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["The orchard", "Le verger"],
     title: ["Under the roots", "Sous les racines"],
     scene: [
-      "The old cable runs under the apple trees. You tap its casing with a stone. Something uphill taps back. You keep the rhythm in your heel.",
-      "Un vieux câble passe sous les pommiers. Tu frappes la gaine avec une pierre. Là-haut, ça répond. Ton talon garde la cadence.",
+      "You tap the cable under the apple trees. Something uphill taps back. Your heel keeps the rhythm. Could it protect a house the way the drums protect the caves?",
+      "Tu frappes le câble sous les pommiers. Là-haut, ça répond. Ton talon garde le rythme. Pourrait-il protéger une maison comme les tambours protègent les grottes ?",
     ],
     hint: ["+3 Bassline", "+3 Basses"],
   },
@@ -69,8 +69,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["Studio Echo", "Studio Echo"],
     title: ["Room for a drum", "La place d’un tambour"],
     scene: [
-      "The door still sticks. Inside, a whole wall of records. You turn Marie’s return sheet over on the console and write the first name on a new drum rota.",
-      "La porte coince toujours. Dedans, tout un mur de vinyles. Tu retournes la feuille de Marie. Sur le dos, tu inscris le premier nom d’une nouvelle relève.",
+      "The door still sticks. Beyond it, the Crystal and a wall of records. You turn Marie’s sheet over and start a drum rota. One name. Room for more.",
+      "La porte coince toujours. Derrière, le Cristal et un mur de vinyles. Au dos de la feuille de Marie, tu notes les tours de tambour. Un nom. De la place pour d’autres.",
     ],
     hint: ["To the farm", "Vers la ferme"],
   },
@@ -78,8 +78,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["The tower", "Le pylône"],
     title: ["A line through the trees", "Un trait dans les arbres"],
     scene: [
-      "You climb three rusted rungs. From here the orchard and the Studio line up. You draw the tower on the sheet so someone else can find the way.",
-      "Tu montes trois échelons rouillés. Le verger et le Studio s’alignent. Tu dessines le pylône sur la feuille pour les suivants.",
+      "From the third rung you can see the caves. When you came back alone after eight hours, you had to give your name twice to get in.",
+      "Du troisième échelon, tu vois les grottes. À ton retour en solitaire après huit heures dehors, tu as dû répéter ton nom pour qu’on t’ouvre.",
     ],
     hint: ["Find a sight line", "Viser la ferme"],
   },
@@ -87,8 +87,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["Hollow lane", "Chemin creux"],
     title: ["Footprints", "Empreintes"],
     scene: [
-      "Under the bank three sets of boot marks survive the rain. You can still pick out Marie’s crooked heel.",
-      "Sous le talus, trois traces de bottes ont survécu à la pluie. Tu reconnais le talon de travers de Marie.",
+      "Three sets of prints under the bank. Marie’s crooked heel. You were due home in four hours. After eight you signed the return sheet alone.",
+      "Trois traces de bottes sous le talus. Le talon de travers de Marie. Retour prévu sous quatre heures. Au bout de huit, une seule signature sur la feuille. La tienne.",
     ],
     hint: ["Follow the prints", "Suivre les traces"],
   },
@@ -96,17 +96,17 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["Cart track", "Les ornières"],
     title: ["Two deep ruts", "Deux sillons"],
     scene: [
-      "A cart once carried records this way. You find a sliver of black vinyl in the mud.",
-      "Une charrette transportait des disques par ici. Tu retrouves un éclat de vinyle noir dans la boue.",
+      "A black sliver in the rut. Vinyl. For ten generations the Lindquists kept Kaylee Jo’s promise that music waited in these hills. You’ve seen the shelves.",
+      "Un éclat noir dans l’ornière. Du vinyle. Depuis dix générations, les Lindquist répètent la promesse de Kaylee Jo. La musique attend dans ces collines. Tu as vu les rayons de disques.",
     ],
     hint: ["Follow the ruts", "Suivre la piste"],
   },
   {
     name: ["The gate", "La barrière"],
-    title: ["One hour left", "Encore une heure"],
+    title: ["Counting windows", "Les fenêtres"],
     scene: [
-      "You lift the latch. A worn path runs straight to the farm, and the light in its window holds steady.",
-      "Tu soulèves le loquet. Un sentier usé mène droit à la ferme. La lumière à la fenêtre reste fixe.",
+      "The latch lifts. You count windows in the farmhouse. How many families could sleep here if you got the Crystal working?",
+      "Le loquet se lève. Tu comptes les fenêtres de la ferme. Combien de familles pourraient dormir ici si tu remettais le Cristal en marche ?",
     ],
     hint: ["Lift the latch", "Lever le loquet"],
   },
@@ -114,8 +114,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["The yard", "La cour"],
     title: ["In the dust", "Dans la poussière"],
     scene: [
-      "You scuff a mark into the yard for the way back. A whole family’s shoes stand in a row by the door.",
-      "Tu traces un repère pour le retour. Les chaussures de toute une famille sont alignées devant la porte.",
+      "Dust fills your boot prints. After the tests, a doctor wrote in the dust on the table. Resilient. Twenty-four hours outside instead of four.",
+      "Tu traces du doigt ce que le médecin a écrit dans la poussière après les tests. Résilience. Vingt-quatre heures dehors au lieu de quatre.",
     ],
     hint: ["Cross the yard", "Traverser la cour"],
   },
@@ -123,8 +123,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["Stone wall", "Le muret"],
     title: ["Windfalls", "Les pommes"],
     scene: [
-      "A split apple rolls down the bank. Behind the wall you see the first row of trees.",
-      "Une pomme fendue dévale le talus. Derrière le muret tu distingues la première rangée d’arbres.",
+      "An apple rolls off the wall. Beyond the trees, ivy hides the farmhouse where you found the Crystal. You can still see the gap you tore in it.",
+      "Une pomme roule du muret. Derrière les arbres, le lierre cache la ferme où tu as trouvé le Cristal. Tu distingues encore la trouée que tu y as faite.",
     ],
     hint: ["Look over", "Voir au-delà"],
   },
@@ -153,8 +153,8 @@ export function crossingArrival(c: ChapterSnapshot): Text | undefined {
     ]
 }
 
-// Both pages precede the second expedition. The family sketch promises
-// neither an inhabited farm nor a surviving Crystal.
+// Written at the caves after the first expedition. The field journal
+// records only the stops reached on the second, playable journey.
 export const LINDQUIST = {
   title: ["The drums never stop", "Les tambours ne s’arrêtent jamais"],
   memory: [
@@ -163,8 +163,8 @@ export const LINDQUIST = {
   ],
   titleMap: ["The Lindquist map", "La carte des Lindquist"],
   instruction: [
-    "The caves are full. If Studio Echo still stands, we might have a second home. Six red marks lead west from Bresme. One hour between each.",
-    "Les grottes sont pleines. Si le Studio Echo tient encore, on pourrait y vivre. Depuis la Bresme, six marques rouges filent vers l’ouest. Une heure entre chaque marque.",
+    "Six red marks lead west from Bresme to Studio Echo, an hour apart. Dotted lines show side trails.",
+    "Six repères rouges vers l’ouest, de la Bresme au Studio Echo. Une heure par étape. Les sentiers sont en pointillé.",
   ],
   fear: ["Scared of everything", "Peur de tout"],
   rule: ["Stay on marked roads until you reach the Studio.", "Reste sur les routes tracées jusqu’au Studio."],

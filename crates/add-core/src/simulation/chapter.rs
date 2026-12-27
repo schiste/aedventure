@@ -11,6 +11,7 @@ pub mod road;
 pub mod roam;
 mod shore;
 pub mod town;
+pub mod vision;
 use super::*;
 use serde::{Deserialize, Serialize};
 
@@ -127,6 +128,9 @@ impl Ledger {
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Chapter {
+    #[serde(default = "vision::heirlooms")]
+    pub inventory: std::collections::BTreeSet<String>,
+    pub vision: vision::Vision,
     #[serde(
         default,
         deserialize_with = "crossing::load",
@@ -303,8 +307,11 @@ impl Simulation {
         Some(out)
     }
 
-    fn chapter_start(&mut self, previous: Option<Chapter>) {
+    fn chapter_start(&mut self, previous: Option<Chapter>, crossing: Option<crossing::Crossing>) {
+        let mut s = GameState::new();
         let mut c = Chapter {
+            crossing,
+            inventory: vision::heirlooms(),
             cycle: 1,
             reserve: 30,
             ..Chapter::default()
@@ -312,6 +319,9 @@ impl Simulation {
         if let Some(old) = previous {
             c.cycle = old.cycle.saturating_add(1);
             c.crossing = old.crossing;
+            c.inventory = old.inventory;
+            c.vision = old.vision;
+            s.discovered_cells = self.state.discovered_cells.clone();
             c.discovery = old.discovery.retune();
             c.chronicle = old.chronicle;
             c.town = town::retune(&old.town);
@@ -325,7 +335,6 @@ impl Simulation {
             c.allies = old.allies;
             c.rebellions = old.rebellions;
         }
-        let mut s = GameState::new();
         s.hero_map = crate::state::HexCoordState::base();
         s.roster.total_crew = 0;
         s.roster.hero_assigned = true;
@@ -367,7 +376,7 @@ impl Simulation {
             return;
         }
         if action == Begin && self.state.chapter.is_none() {
-            self.chapter_start(None);
+            self.chapter_start(None, None);
             return;
         }
         if matches!(action, Depths(depths::Command::Enter(_)))
@@ -567,7 +576,7 @@ impl Simulation {
                 }
             }
             Tune => {
-                self.chapter_start(Some(c));
+                self.chapter_start(Some(c), None);
                 return;
             }
         }
@@ -585,6 +594,7 @@ impl Simulation {
         if self.state.chapter.is_none() {
             return;
         }
+        vision::observe(&mut self.state);
         opening::sync(&mut self.state);
         self.refresh_base_pressure_state();
         self.refresh_power_state();

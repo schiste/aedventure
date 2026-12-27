@@ -412,7 +412,6 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
         let current = w.path[w.cursor];
         let cell = &s.hexes[current];
         s.hero_map = crate::state::HexCoordState::new(cell.q, cell.r);
-        s.discovered_cells.insert(s.hero_map);
         if w.exposed {
             let load = s.hero_survival.viral_load_ratio + cost(source);
             if load >= 1. && !w.forced {
@@ -423,6 +422,7 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
             }
             s.hero_survival.viral_load_ratio = load.min(0.999);
         }
+        c.vision.see_from_hero(s, s.hero_map);
         if current == destination {
             w.cargo = cargo(&s.hexes[current], w.exposed);
             w.returning = true;

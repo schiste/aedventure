@@ -36,7 +36,7 @@ export function clues(game: SimulationSnapshot) {
 }
 
 // Sharp and blurred layers never overlap. Both masks follow the same camera.
-export function sightPaths(sharp: Point[], near: Point[], width: number) {
+export function sightPaths(sharp: Point[], near: Point[], memory: Point[], width: number) {
   const edge = corners(width)
   const draw = (pts: Point[]) =>
     pts
@@ -44,6 +44,8 @@ export function sightPaths(sharp: Point[], near: Point[], width: number) {
         ([x, y]) => "M" + edge.map(([a, b]) => (x + a).toFixed(2) + " " + (y + b).toFixed(2)).join(" ") + "Z",
       )
       .join("")
-  const ring = draw(near)
-  return { land: "path('" + draw(sharp) + "')", fog: "path('" + (ring || "M0 0Z") + "')" }
+  const path = (d: string) => "path('" + (d || "M0 0Z") + "')"
+  const live = draw(sharp),
+    faded = draw(memory)
+  return { land: path(live + faded), clear: path(live), memory: path(faded), fog: path(draw(near)) }
 }

@@ -1,3 +1,4 @@
+import { preferences, changePreference } from "./preferences"
 import {
   createSignal,
   createEffect,
@@ -32,8 +33,8 @@ import { useCampaign } from "./campaign"
 import { Icon, type Glyph } from "./glyph"
 import { FirstSession } from "./first-session"
 import { GameMenu } from "./menu"
-import { Prologue } from "./prologue"
-import { CrossingMap } from "./crossing"
+import { MapItem } from "./prologue"
+import { useCrossing, RoadStory, RoadHeader } from "./crossing"
 import { FieldMap } from "./map"
 import { score } from "./sound"
 import { ART } from "./art"
@@ -166,26 +167,8 @@ function Chapter() {
   const place = () => destinations.find((id) => id === activity())
   const [step, pulseStep] = createSignal(-1)
   const [roadOpen, setRoadOpen] = createSignal(false)
-  const [tools, showTools] = createSignal(false)
-  let more: HTMLButtonElement | undefined
-  const closeTools = () => {
-    showTools(false)
-    more?.focus({ preventScroll: true })
-  }
-  onMount(() => {
-    const outside = (e: Event) => {
-      if (!(e.target as Element)?.closest?.(".journal-tools")) showTools(false)
-    }
-    document.addEventListener("focusin", outside, true)
-    onCleanup(() => {
-      document.removeEventListener("focusin", outside, true)
-    })
-  })
   const roadShown = () => roadOpen() || !!campaign.snapshot()?.chapter?.crossing?.active
-  const closeRoad = () => {
-    setRoadOpen(false)
-    closeTools()
-  }
+  const closeRoad = () => setRoadOpen(false)
   const music = score(
     () => ({
       game: game(),
@@ -195,7 +178,10 @@ function Chapter() {
   )
   const toggleSound = () => {
     if (sound()) music.stop()
-    else music.start()
+    else {
+      if (preferences().muted) changePreference({ muted: false })
+      music.start()
+    }
     enable(!sound())
   }
 
@@ -245,9 +231,9 @@ function Chapter() {
   const key = (e: KeyboardEvent) => {
     if (travel.busy() || e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]"))
       return
-    if (tools()) closeTools()
-    else if (roadOpen()) closeRoad()
-    else if (!compact() && !c().crossing?.active) back()
+    if (roadOpen()) closeRoad()
+    else if (game()?.chapter?.crossing?.active) campaign.openMenu()
+    else if (!compact()) back()
   }
   onMount(() => window.addEventListener("keydown", key))
   onCleanup(() => window.removeEventListener("keydown", key))
@@ -891,84 +877,16 @@ function Chapter() {
           <Icon name="story" />
           <span>{text("Journal", "Carnet")}</span>
         </button>
-        <div class="journal-tools">
-          <button
-            type="button"
-            ref={more}
-            data-tool="more"
-            aria-label={text("Controls and settings", "Commandes et réglages")}
-            aria-expanded={tools()}
-            onClick={() => showTools(!tools())}
-          >
-            <Icon name="more" />
-          </button>
-          <Show when={tools()}>
-            <div
-              class="menu-curtain"
-              aria-hidden="true"
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={closeTools}
-            />
-            <div class="utilities">
-              <button
-                data-game-menu="open"
-                onClick={() => {
-                  closeTools()
-                  campaign.openMenu()
-                }}
-              >
-                <Icon name="story" />
-                {text("Game menu & saves", "Menu et sauvegardes")}
-              </button>
-              <button
-                type="button"
-                data-field="road"
-                onClick={() => {
-                  showTools(false)
-                  setRoadOpen(true)
-                }}
-              >
-                <Icon name="map" />
-                {text("First crossing log", "Carnet de traversée")}
-              </button>
-              <button
-                type="button"
-                data-tool="language"
-                onClick={() => {
-                  toggleLanguage()
-                  closeTools()
-                }}
-              >
-                <b>{fr() ? "EN" : "FR"}</b>
-                {fr() ? "English" : "Français"}
-              </button>
-              <button
-                type="button"
-                data-tool="sound"
-                aria-pressed={sound()}
-                onClick={() => {
-                  toggleSound()
-                  closeTools()
-                }}
-              >
-                <Icon name={sound() ? "sound" : "muted"} />
-                {sound() ? text("Mute sound", "Couper le son") : text("Enable sound", "Activer le son")}
-              </button>
-              <p>
-                {text(
-                  "Tap to walk. Hold to inspect. Pinch to see local sites.",
-                  "Touche pour marcher. Appui long pour observer. Écarte les doigts pour voir les lieux.",
-                )}
-              </p>
-              <p>
-                {text(
-                  "Combine two arrows for a diagonal. I switches between walking and inspecting.",
-                  "Deux flèches pour une diagonale. I pour alterner entre marche et observation.",
-                )}
-              </p>
-            </div>
-          </Show>
-        </div>
+        <button
+          data-tool="more"
+          data-game-menu="open"
+          aria-label="Menu"
+          aria-haspopup="dialog"
+          disabled={p.busy}
+          onClick={campaign.openMenu}
+        >
+          <Icon name="more" />
+        </button>
       </div>
     </header>
   )
@@ -1256,6 +1174,16 @@ function Chapter() {
   )
 
   const World = () => {
+    const road = useCrossing(game, travel, (crossing, ack) => send({ crossing }, ack))
+    createEffect(
+      on(
+        road.active,
+        (active) => {
+          if (!active) follow()
+        },
+        { defer: true },
+      ),
+    )
     if (!game().hexes[cellIndex()]) pick(undefined)
     if (activity() === "region" && site() < 0) pick(studio())
     if (!activity() && c().field.position != null) inspect(heroCell())
@@ -1295,8 +1223,13 @@ function Chapter() {
       ),
     )
     return (
-      <div class="world" hidden={roadOpen()} data-walking={travel.busy() ? "true" : undefined}>
+      <div
+        class="world"
+        classList={{ crossing: road.active() }}
+        data-walking={travel.busy() ? "true" : undefined}
+      >
         <FieldMap
+          road={road}
           reveal={campaign.reveal()}
           travel={travel}
           game={game()}
@@ -1314,20 +1247,29 @@ function Chapter() {
           regional={activity() === "region"}
           surveying={activity() === "survey"}
           sheet={(survey, walking, findTitle, findLevel, clear) => (
-            <Sheet
-              busy={travel.busy()}
-              survey={survey}
-              walking={walking}
-              findTitle={findTitle()}
-              findLevel={findLevel()}
-              clear={clear}
-            />
+            <Show
+              when={road.active()}
+              fallback={
+                <Sheet
+                  busy={travel.busy()}
+                  survey={survey}
+                  walking={walking}
+                  findTitle={findTitle()}
+                  findLevel={findLevel()}
+                  clear={clear}
+                />
+              }
+            >
+              <RoadStory road={road} fr={fr()} compact={compact()} fold={() => minimize(!compact())} />
+            </Show>
           )}
           onFoot={(foot, ack) => send({ foot }, ack)}
           send={(field) => send({ field })}
         />
-        <Header busy={travel.busy()} />
-        <Show when={travel.trip()}>
+        <Show when={road.active()} fallback={<Header busy={travel.busy()} />}>
+          <RoadHeader road={road} fr={fr()} menu={campaign.openMenu} open={() => setRoadOpen(true)} />
+        </Show>
+        <Show when={!road.active() && travel.trip()}>
           {(trip) => (
             <div
               class="journey"
@@ -1371,6 +1313,8 @@ function Chapter() {
   return (
     <main
       class="campaign"
+      data-still={preferences().reducedMotion ? "" : undefined}
+      style={{ "--reading": String(preferences().textScale) }}
       classList={{
         downbeat: step() >= 0 && step() % 4 === 0,
         offbeat: step() >= 0 && step() % 4 === 1,
@@ -1381,6 +1325,10 @@ function Chapter() {
         <div role="alert">{campaign.error()}</div>
       </Show>
       <GameMenu
+        onMap={() => {
+          campaign.resume()
+          setRoadOpen(true)
+        }}
         campaign={campaign}
         fr={fr()}
         toggleLanguage={toggleLanguage}
@@ -1389,32 +1337,9 @@ function Chapter() {
       />
       <Show when={campaign.started()}>
         <Show when={campaign.snapshot()} fallback={<div class="loading">◇ &nbsp; Studio Echo</div>}>
-          <Show when={c().crossing?.page != null}>
-            <Prologue
-              trip={c().crossing!}
-              fr={fr()}
-              menu={campaign.openMenu}
-              next={(ack) => send({ crossing: "turnPage" }, ack)}
-            />
-          </Show>
-          <Show when={roadShown() && c().crossing?.page == null}>
-            <CrossingMap
-              menu={campaign.openMenu}
-              reveal={campaign.reveal()}
-              trip={c().crossing}
-              hexes={game().hexes}
-              survival={game().heroSurvival}
-              access={game().bresmeAccess}
-              fr={fr()}
-              toggleLanguage={toggleLanguage}
-              sound={sound()}
-              toggleSound={toggleSound}
-              move={(crossing, ack) => send({ crossing }, ack)}
-              close={closeRoad}
-            />
-          </Show>
-          <Show when={!c().crossing?.active}>
-            <World />
+          <World />
+          <Show when={roadOpen() && c().inventory.includes("item.lindquist_map")}>
+            <MapItem trip={c().crossing} fr={fr()} hero={game().heroMap} close={closeRoad} />
           </Show>
           <Show when={campaign.report()}>
             <Prompt close={campaign.dismiss} explicit={marching()}>

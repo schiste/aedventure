@@ -1,3 +1,5 @@
+import { preferences } from "./preferences"
+import { effectiveMusicVolume, effectiveSfxVolume } from "../settings/settings-state"
 import { CHAPTER_SCENES, type SimulationSnapshot, type ChapterAction } from "@aedventure/add-runtime-client"
 
 // Original procedural score. Each voice listens to a different part of the
@@ -94,7 +96,9 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
   let beat = 0
   let timer: number | undefined
   let visual: number | undefined
-  function sound(v: Voice, at: number) {
+  function sound(v: Voice, at: number, bed = false) {
+    const volume = (bed ? effectiveMusicVolume : effectiveSfxVolume)(preferences())
+    if (!volume) return
     const ctx = context!
     const tone = ctx.createOscillator()
     const gain = ctx.createGain()
@@ -102,7 +106,7 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
     tone.frequency.setValueAtTime(v.hz, at)
     if (v.end) tone.frequency.exponentialRampToValueAtTime(v.end, at + v.duration * 0.6)
     gain.gain.setValueAtTime(0, at)
-    gain.gain.linearRampToValueAtTime(v.level, at + Math.min(v.duration * 0.12, 0.18))
+    gain.gain.linearRampToValueAtTime(v.level * volume, at + Math.min(v.duration * 0.12, 0.18))
     gain.gain.exponentialRampToValueAtTime(0.0001, at + v.duration)
     tone.connect(gain).connect(ctx.destination)
     tone.start(at)
@@ -113,7 +117,7 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
     if (clock < context.currentTime) clock = context.currentTime + 0.01
     while (clock < context.currentTime + 0.14) {
       const input = frame()
-      for (const voice of voices(input, beat)) sound(voice, clock)
+      for (const voice of voices(input, beat)) sound(voice, clock, true)
       const currentBeat = beat
       visual = window.setTimeout(() => pulse(currentBeat), Math.max(0, clock - context.currentTime) * 1000)
       clock += input.game.activeCombat || input.game.chapter?.depths.run?.fight ? 0.21 : 0.375

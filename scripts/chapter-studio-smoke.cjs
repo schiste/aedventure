@@ -1,3 +1,4 @@
+const { trackMap } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -60,10 +61,12 @@ async function main() {
     }
     await page.goto(url + "/app/?chapter=1")
     await tap("[data-menu=new]")
-    for (const n of [0, 1]) await tap('[data-prologue="' + n + '"] [data-story=next]')
+    await page.locator(".world [data-skill=fear]").waitFor()
+    const sameMap = await trackMap(page)
     await tap("[data-crossing=direct]")
     await ui("investigate").waitFor()
     await page.waitForFunction(() => window.workerSave().chapter.crossing.active === false)
+    await sameMap()
     const first = await saved()
     assert.deepEqual([first.heroMap.q, first.heroMap.r], [0, 3])
     assert.equal(first.base.studioRestored, false)

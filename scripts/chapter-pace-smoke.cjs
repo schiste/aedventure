@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, atStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -39,6 +39,7 @@ async function check(browser, url) {
   const painted = page.locator("canvas[data-terrain-art][data-ready=true]")
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
   await page.locator("[data-crossing=direct]").tap()
+  await atStudio(page)
   await painted.waitFor()
   // Closing a tab before arrival must neither teleport nor charge a turn.
   const original = await saved()

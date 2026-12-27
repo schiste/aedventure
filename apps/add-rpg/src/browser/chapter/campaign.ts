@@ -11,6 +11,8 @@ export function useCampaign() {
   const [menu, setMenu] = createSignal<"title" | "pause" | undefined>(started() ? undefined : "title")
   const [skipRecap, skip] = createSignal(localStorage.getItem(QUICK) === "true")
   const [reveal, setReveal] = createSignal(false)
+  // Bounded metadata only. No command bodies, player saves or worker payloads.
+  const [events, setEvents] = createSignal<string[]>([])
   const [fresh, setFresh] = createSignal(!!history.state?.chapterFresh)
   if (fresh()) {
     const { chapterFresh, ...rest } = history.state
@@ -138,6 +140,16 @@ export function useCampaign() {
       }
     },
     onTrace(entry) {
+      if (entry.dir === "event" && entry.request && entry.request !== "tick") {
+        const row = [
+          entry.seq,
+          entry.request,
+          "→",
+          entry.kind,
+          Math.round(entry.latencyMs ?? 0) + " ms",
+        ].join(" ")
+        setEvents((rows) => [row, ...rows.slice(0, 19)])
+      }
       if (entry.dir === "event" && entry.request === "chapterAction") arrival = actions.shift()
       if (entry.dir === "event" && entry.request === "offlineCatchup" && awaitingReport) nextReport = true
     },
@@ -274,6 +286,7 @@ export function useCampaign() {
     started,
     fresh,
     prepared,
+    events,
     menu,
     openMenu,
     resume,

@@ -37,8 +37,7 @@ body:has(.campaign) {
   pointer-events: none;
 }
 .skyline,
-.here,
-.utilities {
+.here {
   pointer-events: auto;
   background: linear-gradient(115deg, #162d2dfa, #0b181bf7);
   border: 1px solid #e8c5925c;
@@ -88,43 +87,6 @@ body:has(.campaign) {
   bottom: -8px;
   left: 13px;
   right: 0;
-}
-.journal-tools {
-  display: flex;
-  align-items: center;
-}
-.utilities {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  width: min(287px, 92vw);
-  padding: 7px;
-  max-height: calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  overflow: auto;
-}
-.instruments .utilities button {
-  width: 100%;
-  justify-content: flex-start;
-  padding-inline: 11px;
-  font-size: 15px;
-  gap: 12px;
-  border-radius: 7px;
-}
-.utilities b {
-  width: 20px;
-  font-size: 13px;
-}
-.utilities p {
-  color: #d2e6df;
-  font-weight: 400;
-  padding: 6px 11px;
-  line-height: 1.35;
-  font-size: 14px;
-}
-.utilities p:first-of-type {
-  border-top: 1px solid #f1cf933b;
-  padding-top: 12px;
-  margin-top: 3px;
 }
 @media (max-width: 899px) {
   .ear {
@@ -272,7 +234,7 @@ body:has(.campaign) {
   padding: 0 14px 12px;
 }
 .within .encounter .prose {
-  font: 16px/1.32 var(--serif);
+  font: calc(16px * var(--reading, 1)) / 1.32 var(--serif);
   color: #e5e3d6;
   margin: 1px 0 9px;
 }
@@ -397,7 +359,7 @@ body:has(.campaign) {
     width: min(70vw, 970px);
   }
   .here .within .encounter .prose {
-    font-size: 18px;
+    font-size: calc(18px * var(--reading, 1));
     line-height: 1.44;
   }
   .local,
@@ -449,11 +411,11 @@ body:has(.campaign) {
   .local {
     padding: 0 10px 6px;
   }
-  .here:not(.raised):not(.folded) {
+  .here:not(.raised):not(.folded):not(.road) {
     max-height: min(max(228px, 39dvh), calc(100dvh - 70px));
   }
   .here .within .encounter .prose {
-    font-size: 15px;
+    font-size: calc(15px * var(--reading, 1));
     line-height: 1.22;
   }
 }
@@ -464,13 +426,13 @@ body:has(.campaign) {
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .here:not(.raised):not(.folded),
+  .here:not(.raised):not(.folded):not(.road),
   .here.raised {
     max-height: calc(100dvh - 65px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     bottom: max(5px, env(safe-area-inset-bottom));
   }
   .here .within .encounter .prose {
-    font-size: 15px;
+    font-size: calc(15px * var(--reading, 1));
     line-height: 1.22;
   }
   .lip {
@@ -560,17 +522,4 @@ body:has(.campaign) {
   .here:not(.raised):has(.encounter[data-scene="arrival"]) .local-link {
     margin-top: 16px;
   }
-}
-
-.menu-curtain {
-  position: fixed;
-  inset: 0;
-  pointer-events: auto;
-}
-.skyline:has(.utilities) {
-  z-index: 7;
-}
-.journal-tools > button {
-  position: relative;
-  z-index: 1;
 }

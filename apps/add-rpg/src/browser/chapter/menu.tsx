@@ -1,6 +1,7 @@
+import { preferences, changePreference, pace, changePace } from "./preferences"
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js"
 import { FALLBACK, SLOT, type useCampaign } from "./campaign"
-import { inspect, type Preview } from "./portable"
+import { inspect, PortableSave, type Preview } from "./portable"
 import { Icon } from "./glyph"
 import "./menu.css"
 
@@ -10,9 +11,10 @@ type Props = {
   sound: boolean
   toggleLanguage: () => void
   toggleSound: () => void
+  onMap: () => void
 }
 
-type Page = "root" | "slots" | "settings" | "admin"
+type Page = "root" | "slots" | "settings" | "admin" | "inventory" | "dev" | "controls"
 type Slot = { key: string; raw: string | null; name: string; at?: number }
 type Pending =
   | { kind: "new" }
@@ -91,7 +93,8 @@ function Menu(p: Props) {
     list([1, 2, 3].map((i) => read(manual(i))))
     backup(read(FALLBACK))
   }
-  function visit(next: Page) {
+  const history: Page[] = []
+  function visit(next: Page, push = true) {
     if (busy()) return
     say("")
     if (next === "slots") {
@@ -102,6 +105,7 @@ function Menu(p: Props) {
         return
       }
     }
+    if (push) history.push(page())
     show(next)
     focus()
   }
@@ -117,15 +121,22 @@ function Menu(p: Props) {
       ask(undefined)
       say("")
       focus(opener)
-    } else if (page() === "admin") visit("settings")
-    else if (page() !== "root") visit("root")
+    } else if (page() !== "root") visit(history.pop() ?? "root", false)
     else if (!title()) c.resume()
   }
   onMount(() => {
     dialog.showModal()
     focus()
   })
-  onCleanup(() => dialog.close())
+  onCleanup(() => {
+    dialog.close()
+    // WebKit can leave the keyboard focus on the document after a
+    // dialog is removed. Reacquire the current button after a scene change.
+    queueMicrotask(() => {
+      if (!document.querySelector("dialog[open]") && document.activeElement === document.body)
+        document.querySelector<HTMLElement>("[data-game-menu=open]")?.focus({ preventScroll: true })
+    })
+  })
 
   // Compare before writing to catch an edit made by another tab while the
   // confirmation was open. A failed operation leaves the active game mounted.
@@ -190,6 +201,9 @@ function Menu(p: Props) {
     if (pending()?.kind === "load") return text("Load this save?", "Charger cette partie ?")
     if (pending()?.kind === "save") return text("Save this game?", "Sauvegarder cette partie ?")
     if (page() === "slots") return text("Saved games", "Sauvegardes")
+    if (page() === "inventory") return text("Belongings", "Sac du héros")
+    if (page() === "dev") return text("Developer", "Développement")
+    if (page() === "controls") return text("Controls", "Commandes")
     if (page() === "settings") return text("Settings", "Options")
     if (page() === "admin") return text("Admin", "Administration")
     return title() ? "Aedventure" : text("Game menu", "Menu du jeu")
@@ -204,6 +218,9 @@ function Menu(p: Props) {
       classList={{ front: title() && home() }}
       aria-labelledby="menu-heading"
       aria-busy={busy()}
+      onClick={(e) => {
+        if (e.target === dialog && !title() && !pending()) back()
+      }}
       onCancel={(e) => {
         e.preventDefault()
         back()
@@ -236,7 +253,7 @@ function Menu(p: Props) {
           fallback={
             <Switch>
               <Match when={page() === "root"}>
-                <div class="menu-choices">
+                <div class="menu-choices" classList={{ paused: !title() }}>
                   <Show when={c.started()}>
                     <button class="menu-primary" data-menu="resume" onClick={c.resume}>
                       {text("Resume", "Reprendre")}
@@ -258,11 +275,21 @@ function Menu(p: Props) {
                       : text("Load game", "Charger une partie")}
                     <Icon name="reels" />
                   </button>
+                  <Show when={!title()}>
+                    <button data-menu="inventory" onClick={() => visit("inventory")}>
+                      {text("Belongings", "Sac du héros")}
+                      <Icon name="map" />
+                    </button>
+                  </Show>
                   <button data-menu="settings" onClick={() => visit("settings")}>
                     {text("Settings", "Options")}
                     <Icon name="harmonics" />
                   </button>
                   <Show when={!title()}>
+                    <button data-menu="controls" onClick={() => visit("controls")}>
+                      {text("Controls", "Commandes")}
+                      <Icon name="hero" />
+                    </button>
                     <button
                       data-menu="main"
                       onClick={() => {
@@ -275,6 +302,36 @@ function Menu(p: Props) {
                     </button>
                   </Show>
                 </div>
+                <Show when={!title()}>
+                  <nav class="menu-quick">
+                    <button
+                      data-tool="language"
+                      onClick={() => {
+                        p.toggleLanguage()
+                        c.resume()
+                      }}
+                    >
+                      {text("Français", "English")}
+                    </button>
+                    <button
+                      data-tool="sound"
+                      aria-label={text("Sound", "Son")}
+                      aria-pressed={p.sound}
+                      onClick={() => {
+                        p.toggleSound()
+                        c.resume()
+                      }}
+                    >
+                      <Icon name={p.sound ? "sound" : "muted"} />
+                    </button>
+                    <button data-menu="admin" onClick={() => visit("admin")}>
+                      Admin
+                    </button>
+                    <button data-menu="dev" onClick={() => visit("dev")}>
+                      Dev
+                    </button>
+                  </nav>
+                </Show>
                 <Show when={c.error()}>
                   <p role="alert">
                     {text(
@@ -283,6 +340,80 @@ function Menu(p: Props) {
                     )}
                   </p>
                 </Show>
+              </Match>
+              <Match when={page() === "inventory"}>
+                <Show when={c.snapshot()?.chapter}>
+                  {(chapter) => (
+                    <>
+                      <div class="menu-options">
+                        <Show when={chapter().inventory.includes("item.lindquist_map")}>
+                          <button data-paper onClick={p.onMap} aria-haspopup="dialog">
+                            <span>
+                              {text("The Lindquist map", "La carte Lindquist")}
+                              <small>
+                                {text(
+                                  "Family map of the road from Bresme",
+                                  "La route de la Bresme tracée par ta famille",
+                                )}
+                              </small>
+                            </span>
+                            <Icon name="map" />
+                          </button>
+                        </Show>
+                      </div>
+                      <Show when={chapter().discovery}>
+                        {(book) => (
+                          <dl class="menu-status">
+                            <Show when={book().lamp}>
+                              <dt>{text("Lamp", "Lampe")}</dt>
+                              <dd>1</dd>
+                            </Show>
+                            <Show when={book().key}>
+                              <dt>{text("Key", "Clé")}</dt>
+                              <dd>1</dd>
+                            </Show>
+                            <dt>{text("Timber", "Bois")}</dt>
+                            <dd>{book().timber}</dd>
+                            <dt>{text("Wire", "Fil")}</dt>
+                            <dd>{book().wire}</dd>
+                            <dt>{text("Charts", "Relevés")}</dt>
+                            <dd>{book().charts}</dd>
+                          </dl>
+                        )}
+                      </Show>
+                    </>
+                  )}
+                </Show>
+              </Match>
+              <Match when={page() === "controls"}>
+                <div class="menu-guide">
+                  <h2>{text("Walking", "Marche")}</h2>
+                  <p>
+                    {text(
+                      "Tap a neighbouring hex or use the arrow keys. Press two arrows together for a diagonal. Each 3 km step takes an hour in the world.",
+                      "Touche une case voisine ou utilise les flèches. Deux flèches ensemble donnent une diagonale. Chaque pas de 3 km prend une heure de jeu.",
+                    )}
+                  </p>
+                  <p>
+                    {text(
+                      "Until Studio Echo, follow the roads on your family map. Auto-walk follows the shortest route. Stop at a fork to take a detour.",
+                      "Avant le Studio Echo, suis les routes de la vieille carte. La marche auto prend le chemin le plus court. Arrête-toi à un carrefour pour faire un détour.",
+                    )}
+                  </p>
+                  <h2>{text("Exploration", "Exploration")}</h2>
+                  <p>
+                    {text(
+                      "Drag to move the map. Pinch or scroll to zoom. After arrival, hold a hex to inspect it or press I to change modes. Zoom in to find local sites.",
+                      "Fais glisser la carte. Pince ou utilise la molette pour zoomer. Après ton arrivée, appuie longuement pour observer une case ou utilise I pour changer de mode. Zoome pour trouver les lieux.",
+                    )}
+                  </p>
+                  <p>
+                    {text(
+                      "Faded places are memories. The Studio keeps watch over its six neighbours. Check the mint boundary for Bubble protection.",
+                      "Les cases pâles sont tes souvenirs. Le Studio veille sur ses six voisines. Le contour vert indique la protection de la Bulle.",
+                    )}
+                  </p>
+                </div>
               </Match>
               <Match when={page() === "settings"}>
                 <div class="menu-options">
@@ -302,6 +433,62 @@ function Menu(p: Props) {
                       {p.sound ? text("On", "Activé") : text("Off", "Coupé")}
                     </b>
                   </button>
+                  <details class="menu-mix">
+                    <summary>{text("Volume & music", "Volume et musique")}</summary>
+                    <For each={["masterVolume", "musicVolume", "sfxVolume"] as const}>
+                      {(id) => (
+                        <label>
+                          {id === "masterVolume"
+                            ? text("Overall", "Général")
+                            : id === "musicVolume"
+                              ? text("Music", "Musique")
+                              : text("Effects", "Effets")}
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            step="5"
+                            data-mix={id}
+                            value={preferences()[id] * 100}
+                            onInput={(e) => changePreference({ [id]: e.currentTarget.valueAsNumber / 100 })}
+                          />
+                          <output>{Math.round(preferences()[id] * 100)}%</output>
+                        </label>
+                      )}
+                    </For>
+                    <button
+                      data-menu="music"
+                      aria-pressed={!preferences().musicMuted}
+                      onClick={() => changePreference({ musicMuted: !preferences().musicMuted })}
+                    >
+                      {text("Music", "Musique")}
+                      <b>{preferences().musicMuted ? text("Off", "Coupée") : text("On", "Activée")}</b>
+                    </button>
+                  </details>
+                  <button data-menu="pace" onClick={changePace}>
+                    {text("Walk time per hour", "Marche par heure de jeu")}
+                    <b>{pace()} s</b>
+                  </button>
+                  <button
+                    data-menu="motion"
+                    aria-pressed={preferences().reducedMotion}
+                    onClick={() => changePreference({ reducedMotion: !preferences().reducedMotion })}
+                  >
+                    {text("Reduce motion", "Réduire les animations")}
+                    <b>{preferences().reducedMotion ? text("On", "Oui") : text("System", "Système")}</b>
+                  </button>
+                  <button
+                    data-menu="reading"
+                    onClick={() =>
+                      changePreference({
+                        textScale:
+                          preferences().textScale >= 1.25 ? 1 : preferences().textScale >= 1.1 ? 1.25 : 1.1,
+                      })
+                    }
+                  >
+                    {text("Story text", "Texte du récit")}
+                    <b>{Math.round(preferences().textScale * 100)}%</b>
+                  </button>
                   <button
                     data-menu="recap"
                     aria-pressed={c.skipRecap()}
@@ -318,8 +505,8 @@ function Menu(p: Props) {
                       {text("Quick start", "Démarrage rapide")}
                       <small>
                         {text(
-                          "Skip the recap and Studio tutorial on new games",
-                          "Passer le résumé et le tutoriel du Studio au début de chaque nouvelle partie",
+                          "Skip the Studio tutorial after the walk",
+                          "Passer le tutoriel du Studio après la marche",
                         )}
                       </small>
                     </span>
@@ -355,6 +542,8 @@ function Menu(p: Props) {
                       <dd>
                         {state().heroMap.q}, {state().heroMap.r}
                       </dd>
+                      <dt>{text("Exposure", "Exposition")}</dt>
+                      <dd>{Math.round(state().heroSurvival.viralLoadRatio * 100)}%</dd>
                       <dt>{text("Game clock", "Horloge du jeu")}</dt>
                       <dd>{Math.floor(state().clockSeconds)} s</dd>
                       <dt>{text("Bubble ring", "Anneau de la Bulle")}</dt>
@@ -363,9 +552,50 @@ function Menu(p: Props) {
                       <dd>
                         {state().chapter?.cycle} · {state().chapter?.scene}
                       </dd>
+                      <dt>{text("Seen hexes", "Cases vues")}</dt>
+                      <dd>
+                        {state().discoveredCells.length} / {state().hexes.length}
+                      </dd>
+                      <dt>{text("Studio sight", "Vue du Studio")}</dt>
+                      <dd>{state().chapter?.vision.studioRadius ?? "—"}</dd>
+                      <dt>{text("Hero sight", "Vue du héros")}</dt>
+                      <dd>{state().chapter?.vision.heroRadius}</dd>
                       <dt>{text("Autosave", "Sauvegarde auto")}</dt>
                       <dd>{c.saved() ? text("Saved", "À jour") : text("Pending", "En attente")}</dd>
                     </dl>
+                  )}
+                </Show>
+                <div class="menu-options">
+                  <button data-menu="recovery" onClick={() => visit("slots")}>
+                    {text("Save recovery", "Récupération")}
+                    <Icon name="arrow" />
+                  </button>
+                  <button data-menu="dev" onClick={() => visit("dev")}>
+                    {text("Developer", "Développement")}
+                    <Icon name="arrow" />
+                  </button>
+                </div>
+              </Match>
+              <Match when={page() === "dev"}>
+                <Show when={c.snapshot()}>
+                  {(state) => (
+                    <div class="menu-diagnostics">
+                      <p>
+                        {text(
+                          "Worker events · newest first",
+                          "Événements du moteur · plus récents en premier",
+                        )}
+                      </p>
+                      <pre>{c.events().join("\n")}</pre>
+                      <For each={["crossing", "vision", "discovery", "field", "region"] as const}>
+                        {(name) => (
+                          <details>
+                            <summary>{name}</summary>
+                            <pre>{JSON.stringify(state().chapter?.[name], null, 2)}</pre>
+                          </details>
+                        )}
+                      </For>
+                    </div>
                   )}
                 </Show>
               </Match>
@@ -437,6 +667,7 @@ function Menu(p: Props) {
                     {labels()}
                   </button>
                 </Show>
+                <PortableSave fr={p.fr} replace={c.replace} inMenu canDownload={c.started()} />
               </Match>
             </Switch>
           }

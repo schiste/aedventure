@@ -65,7 +65,12 @@ export function inspect(raw: string | { newGame: true; quick: boolean }): Promis
     sandbox.init()
   })
 }
-export function PortableSave(p: { fr: boolean; replace: (data: string) => void }) {
+export function PortableSave(p: {
+  fr: boolean
+  replace: (data: string) => void
+  inMenu?: boolean
+  canDownload?: boolean
+}) {
   const text = (en: string, fr: string) => (p.fr ? fr : en)
   const [candidate, preview] = createSignal<Preview>()
   const [message, setMessage] = createSignal("")
@@ -104,10 +109,12 @@ export function PortableSave(p: { fr: boolean; replace: (data: string) => void }
     <details class="portable">
       <summary>{text("Move a save", "Transférer une partie")}</summary>
       <div>
-        <button data-transfer="download" onClick={download}>
-          <Icon name="save" size={16} />
-          {text("Download", "Télécharger")}
-        </button>
+        <Show when={p.canDownload !== false}>
+          <button data-transfer="download" onClick={download}>
+            <Icon name="save" size={16} />
+            {text("Download", "Télécharger")}
+          </button>
+        </Show>
         <input
           ref={picker}
           hidden
@@ -122,7 +129,7 @@ export function PortableSave(p: { fr: boolean; replace: (data: string) => void }
         <button disabled={busy()} onClick={() => picker.click()}>
           {text("Open a file", "Ouvrir un fichier")}
         </button>
-        <Show when={previous}>
+        <Show when={!p.inMenu && previous}>
           {(data) => (
             <button disabled={busy()} onClick={() => check(data())}>
               {text("Previous slot", "Partie précédente")}
@@ -131,7 +138,9 @@ export function PortableSave(p: { fr: boolean; replace: (data: string) => void }
         </Show>
       </div>
       <Show when={busy()}>…</Show>
-      <small role="status">{message()}</small>
+      <Show when={message()}>
+        <small role="status">{message()}</small>
+      </Show>
       <Show when={candidate()}>
         {(save) => (
           <>

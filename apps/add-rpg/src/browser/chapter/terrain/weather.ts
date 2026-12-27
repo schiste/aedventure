@@ -1,3 +1,5 @@
+import { createEffect, on } from "solid-js"
+import { preferences } from "../preferences"
 import type { Atlas } from "./geography"
 import { center } from "../world-hex"
 import { grain, type PaintedCell } from "./variants"
@@ -79,55 +81,6 @@ export function surveyMarks(atlas: Atlas, cells: PaintedCell[]) {
   }
   surveys.set(atlas, marks)
   return marks
-}
-
-// Hand-placed bands of foliage and reflections on the prologue painting.
-// The original pixels, bridge, route overlay and its hit areas stay fixed.
-export function crossingScene(): Scene {
-  const marks: Mark[] = []
-  for (const [x, y, w, h, kind] of [
-    [5.4, 1.5, 2.4, 0.51, "grass"],
-    [7.7, 3.8, 2.1, 0.94, "grass"],
-    [5.7, 6.1, 1.52, 0.56, "grass"],
-    [2.4, 2.15, 1.6, 0.6, "leaf"],
-    [8.3, 1.7, 1.8, 0.72, "leaf"],
-    [4.4, 4.52, 1.35, 0.67, "leaf"],
-    [7.6, 7.7, 1.8, 0.88, "leaf"],
-    [4.6, 9.3, 1.3, 1, "leaf"],
-    [6, 11.8, 2.7, 0.86, "grass"],
-  ] as const) {
-    for (let i = 0; i < 78; i++) {
-      const t = grain(i, marks.length, 19) * Math.PI * 2
-      const r = Math.sqrt(grain(i, marks.length, 18))
-      marks.push({
-        x: x + w * r * Math.cos(t),
-        y: y + h * r * Math.sin(t),
-        kind,
-        phase: grain(i, marks.length, 91),
-        dx: 0,
-        dy: 0,
-      })
-    }
-  }
-  const stream: Point[] = [
-    [1.2, 4.2],
-    [1.55, 4.6],
-    [1.4, 4.94],
-    [0.55, 5.44],
-    [0.12, 6.12],
-    [0.19, 7.25],
-    [1.02, 8.1],
-    [1.79, 8.86],
-  ]
-  for (let i = 1; i < stream.length; i++) current(marks, stream[i - 1], stream[i], 0.24)
-  return {
-    marks,
-    hearths: () => [[3.88, 0.97]],
-    view(w, h) {
-      const px = Math.max(w / 10.24, h / 15.36)
-      return { x: (w - 10.24 * px) * 0.5, y: (h - 15.36 * px) * 0.2, px }
-    },
-  }
 }
 
 function cloud() {
@@ -261,11 +214,12 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene) {
   function update() {
     cancelAnimationFrame(request)
     last = 0
-    const state = reduced.matches
-      ? "reduced"
-      : paused || !visible || document.hidden || !w || !h
-        ? "paused"
-        : "running"
+    const state =
+      reduced.matches || preferences().reducedMotion
+        ? "reduced"
+        : paused || !visible || document.hidden || !w || !h
+          ? "paused"
+          : "running"
     canvas.dataset.state = state
     if (state === "running") request = requestAnimationFrame(frame)
     else if (state === "reduced") ctx.clearRect(0, 0, w, h)
@@ -283,6 +237,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene) {
     visible = entry.isIntersecting
     update()
   })
+  createEffect(on(() => preferences().reducedMotion, update))
   observer.observe(canvas)
   resize.observe(canvas)
   document.addEventListener("visibilitychange", update)

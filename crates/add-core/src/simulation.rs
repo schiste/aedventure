@@ -156,19 +156,22 @@ impl Simulation {
                     !valid && !chapter::road::at_caves(c) && c.field.walk.is_none();
             }
         }
-        // Old chapter saves only recorded the field cursor or cave scene.
-        // Restore the physical location without charging the trip again.
+        // A saved crossing has priority over an idle Studio position.
+        // Never reveal the Studio for one frame while reloading on the road.
         if let Some(c) = &simulation.state.chapter {
-            simulation.state.hero_map =
-                c.field
-                    .location(&simulation.state.hexes)
-                    .unwrap_or_else(|| {
-                        if chapter::road::at_caves(c) {
-                            HexCoordState::survivor_cave()
-                        } else {
-                            HexCoordState::base()
-                        }
-                    });
+            simulation.state.hero_map = c
+                .crossing
+                .as_ref()
+                .filter(|road| road.active)
+                .map(|road| road.position())
+                .or_else(|| c.field.location(&simulation.state.hexes))
+                .unwrap_or_else(|| {
+                    if chapter::road::at_caves(c) {
+                        HexCoordState::survivor_cave()
+                    } else {
+                        HexCoordState::base()
+                    }
+                });
         }
         simulation.normalize_discovery_state();
         simulation.normalize_assignment();
@@ -181,7 +184,7 @@ impl Simulation {
         simulation.refresh_objectives();
         simulation.refresh_narrative_state();
         simulation.chapter_sync();
-        simulation.restore_crossing();
+        simulation.resume_crossing();
         simulation
     }
 
@@ -3288,6 +3291,10 @@ impl Simulation {
             .collect();
         self.state.discovered_cells.clear();
         self.state.discovered_cells.extend(retained);
+        if self.state.chapter.is_some() {
+            chapter::vision::restore(&mut self.state);
+            return;
+        }
         let mut starting_reveal_count = 0;
         for coord in initial_discovered_cells() {
             if self.state.discovered_cells.insert(coord) {
@@ -3308,6 +3315,11 @@ impl Simulation {
     }
 
     fn reveal_bubble_cells(&mut self) {
+        // The playable chapter tracks actual sight. Classic mode retains
+        // its original automatic mapping of the acoustic frontier.
+        if self.state.chapter.is_some() {
+            return;
+        }
         if self.state.bubble.stabilized_ring == 0 && self.state.bubble.frontier_progress <= 0.0 {
             return;
         }
@@ -3330,6 +3342,12 @@ impl Simulation {
     }
 
     fn reveal_hero_vision_at(&mut self, q: i8, r: i8) {
+        if let Some(chapter) = &self.state.chapter {
+            chapter
+                .vision
+                .see_from_hero(&mut self.state, HexCoordState::new(q, r));
+            return;
+        }
         let coords: Vec<HexCoordState> = self
             .state
             .hexes
