@@ -1,6 +1,7 @@
 import { center, directions, outline } from "../apps/add-rpg/src/browser/chapter/world-hex"
 import { paintLandscape, plates } from "../apps/add-rpg/src/browser/chapter/terrain/landscape"
 import { paintPlan, variations, type PaintedCell } from "../apps/add-rpg/src/browser/chapter/terrain/variants"
+import water from "../apps/add-rpg/src/browser/chapter/terrain/reflections.webp"
 import { paintWater } from "../apps/add-rpg/src/browser/chapter/terrain/water"
 
 const families = {
@@ -20,7 +21,7 @@ function canvas(width: number, height: number) {
   return c.getContext("2d", { willReadFrequently: true })!
 }
 
-function testWater() {
+function testWater(surface: HTMLImageElement) {
   const ctx = canvas(160, 160)
   const river = (q: number, r: number, variant: number) => ({ q, r, variant, tileId: "tile.river_shallows" })
   ctx.setTransform(70, 0, 0, 70, 80, 80)
@@ -30,7 +31,7 @@ function testWater() {
       for (const b of indices) {
         const [x, y] = center(q, r, 35)
         ctx.clearRect(-2, -2, 4, 4)
-        paintWater(ctx, [river(0, 0, a), river(q, r, b)])
+        paintWater(ctx, [river(0, 0, a), river(q, r, b)], surface)
         const { data } = ctx.getImageData(78 + x, 78 + y, 4, 4)
         for (let i = 0; i < data.length; i += 4) {
           if (data[i + 3] !== 255 || data[i + 2] < data[i])
@@ -117,7 +118,7 @@ export async function proof() {
   }
   return {
     png: ctx.canvas.toDataURL(),
-    waterEdges: testWater(),
+    waterEdges: testWater(images.get(water)!),
     uniquePerFamily: variations,
     families: rows.length,
   }

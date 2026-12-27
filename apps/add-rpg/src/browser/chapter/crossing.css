@@ -149,8 +149,8 @@
   fill: none;
 }
 .road-land-hex {
-  stroke: #ffeab952;
-  stroke-width: 1px;
+  stroke: #fff1be2a;
+  stroke-width: 0.8px;
 }
 .road-land-hex[data-terrain="tile.river_shallows"] {
   fill: #76c2e826;
@@ -159,8 +159,8 @@
   fill: #d48f3e19;
 }
 .road-paths .road-step {
-  fill: #091a224f;
-  stroke: #fbebc67a;
+  fill: #091a2236;
+  stroke: #ffedc454;
   stroke-width: 1.2;
 }
 .road-paths .road-step.walked {
@@ -195,7 +195,7 @@
 @container route (max-width: 595px) {
   .road:not(.atlas) [data-point]:enabled .road-site {
     display: block;
-    font: 600 clamp(11px, 3cqw, 14px)/1.13 var(--serif);
+    font: 600 clamp(11px, 3cqw, 14px) / 1.13 var(--serif);
     width: 92%;
     text-align: center;
     text-wrap: balance;

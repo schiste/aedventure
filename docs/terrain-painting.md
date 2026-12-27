@@ -12,6 +12,8 @@
 
 **Verification.** Exercise the terrain renderer with all variants, run the chapter interface and crossing journeys with Chromium and WebKit and run npm run verify. Recheck readability of landmarks in a crowded Bubble and the cost of the new art on phones.
 
+See [Painting across the grid](continuous-landscape.md) for the current landscape treatment and the saved-game test.
+
 ## How the ground is built
 
 The catalog supplies the terrain ID of each axial cell. The [paint plan](../apps/add-rpg/src/browser/chapter/terrain/variants.ts) orders those cells deterministically, scatters the first twelve illustrations of a family and then favors less-used compositions farther from their last appearance. The same saved geography keeps its art when its input order changes, another ring opens or the player switches language. A different set of cells can give a different layout. No variant is written into a save.
@@ -28,11 +30,11 @@ The catalog supplies the terrain ID of each axial cell. The [paint plan](../apps
 
 The radius-six disk never reaches the ridge predicate. The Studio and cave are unique landmarks. Inspect the remaining designs on the review sheet without adding sites or changing the cost of a crossing. The opening still has its own continuous illustration with the same axial geometry.
 
-The six land sets are original AI-generated paintings prepared as three 1536 × 1024 WebP sheets. Each family has two rows of six square plates in reading order. To replace one plate keep the center of the silhouette clear, match the upper-left light and meadow colors, let ground reach all edges and leave room for feathering. Check the plains names in both languages in the inspector. Preserve stable landmarks at the Studio and cave. A drawn path, bridge, wall or building must never imply an extra legal move.
+The six land sets are original AI-generated paintings prepared as three WebP sheets. The meadow and limestone sheets are 768 × 512 pixels. The two landmark sets share a 1152 × 768 sheet. Each family has two rows of six square plates in reading order. To replace one plate keep the center of the silhouette clear, match the upper-left light and meadow colors, let ground reach all edges and leave room for feathering. Check the plains names in both languages in the inspector. Preserve stable landmarks at the Studio and cave. A drawn path, bridge, wall or building must never imply an extra legal move.
 
-The [painter](../apps/add-rpg/src/browser/chapter/terrain/landscape.ts) lays continuous grass beneath the disk, shares low plants along meadow and forest edges, blends the plates, then paints streams, shade and light. [Water](../apps/add-rpg/src/browser/chapter/terrain/water.ts) takes its exits from river neighbors. Across each shared edge the paths meet at the midpoint and agree in direction and width. A mouth in an inland hex gets a wooded spring or shallow pool. Costs, coverage and the exact route come only from the simulation.
+The [painter](../apps/add-rpg/src/browser/chapter/terrain/landscape.ts) lays fields beneath the disk, shapes woods and escarpments from the cell data, blends the plates, then paints streams, the road, landmarks and light. [Water](../apps/add-rpg/src/browser/chapter/terrain/water.ts) takes its exits from river neighbors. Across each shared edge the paths meet at the midpoint and agree in direction and width. A mouth in an inland hex gets a wooded spring or shallow pool. Costs, coverage and the exact route come only from the simulation.
 
-The four images total 1,016,232 bytes. They load on the field. The map uses one 2464 × 2112 backing canvas (about 20 MiB in RGBA, excluding decoded images and browser overhead). Zoom and pan move it with the SVG. Selection, route, risk, labels, actions, Hero and Bubble stay live on top. The underlying map remains usable with vector signs if a sheet fails.
+The six landscape files total 948,148 bytes. They load on the field. The map uses one 2464 × 2112 backing canvas (about 20 MiB in RGBA, excluding decoded images and browser overhead). Zoom and pan move it with the SVG. Selection, route, risk, labels, actions, Hero and Bubble stay live on top. The underlying map remains usable with vector signs if a sheet fails.
 
 ## Repeat the review
 
@@ -44,6 +46,8 @@ npm run qa:terrain -- --webkit
 npm --workspace @aedventure/add-rpg run build:browser
 npm run smoke:terrain:built
 npm run smoke:terrain:built -- --webkit
+npm run smoke:landscape:built
+npm run smoke:landscape:built -- --webkit
 npm run smoke:crossing:built
 npm run smoke:interface:built
 npm run verify

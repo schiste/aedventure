@@ -75,7 +75,7 @@ function course(cell: PaintedCell, neighbors: (string | undefined)[]) {
     path.bezierCurveTo(...handle, ...inward, ...end)
     // A widening shoal follows the drag of the bend. Its outer curve
     // returns to the centreline before the shared edge, with the same handle.
-    const shoal = 0.05 + 0.035 * Math.sin(i + cell.variant * 3)
+    const shoal = 0.05 + 0.046 * Math.sin(i + cell.variant * 3)
     const side = i === a ? 1 : -1
     shore.moveTo(...pivot)
     const pool = joined ? end : add(end, across(out), 0.076 * side)
@@ -91,12 +91,12 @@ function course(cell: PaintedCell, neighbors: (string | undefined)[]) {
           const toe = add(add(end, normal, j * 0.051), out, 0.08 - 0.012 * j * j + 0.017 * Math.sin(j * 4))
           shore.moveTo(...pivot)
           shore.quadraticCurveTo(...end, ...toe)
-          bank.push(add(toe, out, 0.135))
+          bank.push(add(toe, out, 0.154))
         }
       }
       for (let j = 0; j < 8; j++) {
         const rim = rotate((i * Math.PI) / 3 - 1.4 + 0.4 * j)
-        bank.push(add((j - 3.5) * side > 0 ? pool : end, rim, 0.135))
+        bank.push(add((j - 3.5) * side > 0 ? pool : end, rim, 0.151))
       }
     }
     for (let j = 1; j <= 10; j++) {
@@ -108,9 +108,9 @@ function course(cell: PaintedCell, neighbors: (string | undefined)[]) {
         s * s * (handle[k] - pivot[k]) + 2 * s * t * (inward[k] - handle[k]) + t * t * (end[k] - inward[k])
       const normal = across(rotate(Math.atan2(d(1), d(0))))
       const p: Point = [x(0), x(1)]
-      glints.push(add(p, normal, 0.054 * Math.sin(j * 7.5 + i)))
+      glints.push(add(p, normal, 0.067 * Math.sin(j * 7.5 + i)))
       if (joined || j < 6) {
-        const distance = 0.132 + 0.018 * Math.sin(j * 3.5 + cell.variant)
+        const distance = 0.16 + 0.029 * Math.sin(j * 3.5 + cell.variant)
         bank.push(add(p, normal, j % 2 ? distance + 3 * s * s * t * shoal : -distance))
       }
     }
@@ -159,28 +159,63 @@ function decorate(ctx: Brush, reach: ReturnType<typeof course>, variant: number)
       dot(u - 0.14 * r, v - 0.16 * r, 0.26 * r, 0.19 * r, v > y ? "#82a454" : "#c2cb70", a)
     }
   }
-  for (const [x, y] of reach.bank) {
-    dot(x, y, 0.035 + rnd() * 0.023, 0.031, "#53744695", rnd() * 3)
-    for (let i = 0; i < 9; i++)
+  // Build small clusters of broken-colour leaves over the margin. Vary
+  // their scale, including two distinct stands at a spring and a pool.
+  function copse(x: number, y: number, r: number) {
+    const tones = ["#295566", "#316159", "#618757", "#a0b649", "#e2d652"]
+    const shadow = ctx.createRadialGradient(
+      x + r * 0.68,
+      y + r * 0.73,
+      0,
+      x + r * 0.68,
+      y + r * 0.73,
+      r * 1.68,
+    )
+    shadow.addColorStop(0, "#253d69be")
+    shadow.addColorStop(1, "#35396500")
+    ctx.fillStyle = shadow
+    ctx.fillRect(x - 2 * r, y - 2 * r, r * 5, r * 5)
+    for (let i = 0; i < 116; i++) {
+      const a = i * 2.4,
+        h = r * Math.sqrt(rnd()) * (0.87 + 0.2 * Math.sin(5 * a))
+      const dx = h * Math.cos(a),
+        dy = h * Math.sin(a)
+      const tone = Math.floor(2 - ((dx + dy) / r) * 1.28 + 1.35 * rnd())
       dot(
-        x + (rnd() - 0.5) * 0.094,
-        y + (rnd() - 0.5) * 0.088,
-        0.01 + 0.015 * rnd(),
+        x + dx,
+        y + dy,
+        r * (0.07 + rnd() * 0.23),
+        r * (0.045 + rnd() * 0.096),
+        tones[Math.max(0, Math.min(4, tone))],
+        rnd() * 1.8 - 1.6,
+      )
+    }
+  }
+  for (const [x, y] of reach.bank) {
+    dot(x, y, 0.048 + rnd() * 0.044, 0.041, "#3e736581", rnd() * 3)
+    for (let i = 0; i < 18; i++)
+      dot(
+        x + (rnd() - 0.5) * 0.146,
+        y + (rnd() - 0.5) * 0.155,
+        0.011 + 0.015 * rnd(),
         0.006 + rnd() * 0.008,
-        ["#2f594777", "#a1af5eb5", "#f3da948c", "#5d89348c"][i % 4],
+        ["#254c60bc", "#afd55acc", "#f3e590a5", "#4576499c"][i % 4],
         rnd() * 3,
       )
+  }
+  for (const [i, [x, y]] of reach.bank.entries()) {
+    if (i % 5 === 1) copse(x, y - 0.04, 0.042 + rnd() * 0.081)
   }
   for (const [x, y] of reach.glints) {
     dot(
       x - 0.008,
       y + (rnd() - 0.5) * 0.064,
-      0.037,
-      0.016,
+      0.027,
+      0.008,
       rnd() > 0.45 ? "#aefaea57" : "#145b793d",
       rnd() - 0.5,
     )
-    dot(x, y, 0.011 + 0.036 * rnd(), 0.003 + 0.006 * rnd(), rnd() > 0.47 ? "#d1fff29c" : "#14789973", -0.1)
+    dot(x, y, 0.011 + 0.035 * rnd(), 0.002 + 0.004 * rnd(), rnd() > 0.47 ? "#d1fff29c" : "#14789973", -0.1)
     dot(x + 0.031, y + 0.014, 0.013, 0.004, "#fcffdfa1")
   }
 
@@ -202,16 +237,16 @@ function decorate(ctx: Brush, reach: ReturnType<typeof course>, variant: number)
           v = y + 0.034 + rnd() * 0.162
         mark(u, v, u - 0.018, v - 0.056 * rnd(), j % 2 ? "#aebb47" : "#52732f", 0.009)
       }
-      willow(x + 0.028, y - 0.185, 0.089)
-      willow(x + 0.135, y - 0.13, 0.047)
-      stone(x + 0.105, y - 0.094, 0.043)
+      copse(x - 0.064, y - 0.211, 0.138)
+      copse(x + 0.116, y - 0.186, 0.09)
+      stone(x + 0.105, y - 0.146, 0.043)
       stone(x + 0.067, y - 0.056, 0.019)
     } else {
       stone(x - 0.008, y + 0.054, 0.062)
       stone(x + 0.065, y + 0.104, 0.035)
-      willow(x - 0.063, y - 0.053, 0.113)
-      willow(x + 0.028, y - 0.082, 0.068)
-      willow(x - 0.105, y + 0.062, 0.047)
+      copse(x - 0.089, y - 0.084, 0.169)
+      copse(x + 0.068, y - 0.15, 0.106)
+      copse(x - 0.143, y + 0.045, 0.106)
     }
   }
   ctx.save()
@@ -309,7 +344,7 @@ function decorate(ctx: Brush, reach: ReturnType<typeof course>, variant: number)
   ctx.restore()
 }
 
-export function paintWater(ctx: Brush, cells: readonly PaintedCell[]): void {
+export function paintWater(ctx: Brush, cells: readonly PaintedCell[], surface?: HTMLImageElement): void {
   const tiles = new Map(cells.map((h) => [h.q + "," + h.r, h.tileId]))
   const streams = cells
     .filter((h) => h.tileId === river)
@@ -329,23 +364,32 @@ export function paintWater(ctx: Brush, cells: readonly PaintedCell[]): void {
   ctx.lineCap = "round"
   ctx.lineJoin = "round"
   // From riparian vegetation through sand into the cool deeper current.
-  const wash = (width: number, color: string, dy = 0) => {
+  const wash = (width: number, color: string | CanvasPattern, dy = 0) => {
     ctx.strokeStyle = color
     ctx.lineWidth = width
     ctx.translate(0, dy)
     ctx.stroke(width > 0.1 ? shore : bed)
     ctx.translate(0, -dy)
   }
-  wash(0.37, "#7e984827")
-  wash(0.316, "#4c764e70")
-  wash(0.258, "#8d80549d")
-  wash(0.233, "#efd794cc")
-  wash(0.209, "#ffedbc", 0.007)
-  wash(0.19, "#4d9181")
-  wash(0.168, "#78d2bb", 0.006)
-  wash(0.129, "#43a6acaf", -0.004)
-  wash(0.092, "#29809099", -0.015)
-  wash(0.042, "#2a738961", -0.023)
+  wash(0.62, "#33666c0b")
+  wash(0.55, "#46875613")
+  wash(0.46, "#34865824")
+  wash(0.368, "#58945e6d")
+  wash(0.321, "#3e635896")
+  wash(0.296, "#6e8d5d")
+  wash(0.269, "#dcd392")
+  wash(0.241, "#417e89")
+  const reflections = surface && ctx.createPattern(surface, "repeat")
+  if (reflections && surface) {
+    // Reflected light is anchored in world coordinates. Stroke the entire
+    // river together, including forks, with the same piece of water.
+    reflections.setTransform(new DOMMatrix().translate(-1, -1).scale(6 / surface.width))
+    wash(0.218, reflections, 0.004)
+  } else {
+    wash(0.218, "#64acc9")
+  }
+  wash(0.134, "#84d7ed53", 0.019)
+  wash(0.072, "#22488637", -0.058)
   for (const s of streams) decorate(ctx, s, s.variant)
   ctx.restore()
 }

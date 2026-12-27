@@ -1,7 +1,11 @@
-import { center, corners, directions, WORLD_RADIUS } from "../world-hex"
+import { center, corners, WORLD_RADIUS } from "../world-hex"
 import { paintWater } from "./water"
 import { grain, type PaintedCell } from "./variants"
-import grassland from "./grassland.webp"
+import water from "./reflections.webp"
+import fields from "./fields.webp"
+import escarpment from "./escarpment.webp"
+import { paintGrove } from "./groves"
+import { paintLane } from "./road"
 import limestone from "./limestone.webp"
 import meadows from "./meadows.webp"
 import sanctuaries from "./sanctuaries.webp"
@@ -16,7 +20,9 @@ const catalog: Record<string, [string, number]> = {
   "tile.base_core": [sanctuaries, 0],
   "tile.survivor_cave": [sanctuaries, 2],
 }
-const breadth = [0.68, 0.69, 1.06, 0.94, 0.72, 0.57, 0.81, 0.61, 0.85, 0.92, 0.78, 0.65]
+// Landmark scale varies by subject. A crop row can fill a field while
+// a single gate or oak needs open land around it.
+const breadth = [0.43, 0.39, 0.66, 0.55, 0.44, 0.28, 0.5, 0.38, 0.48, 0.62, 0.44, 0.33]
 
 function brush(size: number) {
   const page = document.createElement("canvas")
@@ -34,10 +40,10 @@ function feather(size: number) {
       const dx = Math.abs(((x + 0.5) * 2) / size - 1)
       const dy = Math.abs(((y + 0.5) * 2) / size - 1)
       const square = Math.max(dx, dy)
-      const boundary = Math.max(dx, 0.5 * dx + 0.866 * dy)
-      const fibre = grain(x, y, 7) * 0.09 + grain(x >> 2, y >> 2, 9) * 0.055
+      const boundary = Math.hypot(dx, dy)
+      const fibre = grain(x, y, 7) * 0.06 + grain(x >> 2, y >> 2, 9) * 0.078
       const inset = Math.min(1 - square, (1.02 - boundary) * 0.9)
-      const strength = Math.min(1, Math.max(0, (inset * 1.52 - fibre) * 3.1))
+      const strength = Math.min(1, Math.max(0, (inset * 1.46 - fibre) * 2.45))
       paint.data[(x + y * size) * 4 + 3] = 255 * strength * strength * (3 - 2 * strength)
     }
   }
@@ -63,8 +69,10 @@ function disk(cells: readonly PaintedCell[]) {
 }
 
 export async function plates(cells: readonly PaintedCell[]) {
-  const sources = new Set([grassland])
+  const sources = new Set([fields])
   for (const h of cells) {
+    if (h.tileId === "tile.river_shallows") sources.add(water)
+    if (h.tileId === "tile.scrub_patch" || h.tileId === "tile.mountain_wall") sources.add(escarpment)
     const sheet = catalog[h.tileId]?.[0]
     if (sheet) sources.add(sheet)
   }
@@ -87,21 +95,26 @@ export function paintLandscape(
   ctx: Brush,
   cells: readonly PaintedCell[],
   sheets: Map<string, HTMLImageElement>,
+  road: readonly number[] = [],
 ) {
   ctx.save()
   ctx.clip(disk(cells))
   const points = cells.map((h) => center(h.q, h.r))
-  const left = Math.min(...points.map((p) => p[0])) - 0.65
-  const top = Math.min(...points.map((p) => p[1])) - 0.65
-  const width = Math.max(...points.map((p) => p[0])) + 0.65 - left
-  const height = Math.max(...points.map((p) => p[1])) + 0.65 - top
-  const field = sheets.get(grassland)!
-  const backdrop = () => {
-    const scale = Math.max(width / field.width, height / field.height)
-    ctx.drawImage(field, left, top, field.width * scale, field.height * scale)
+  const left = Math.min(...points.map((p) => p[0])) - margin
+  const top = Math.min(...points.map((p) => p[1])) - margin
+  const width = Math.max(...points.map((p) => p[0])) + margin - left
+  const height = Math.max(...points.map((p) => p[1])) + margin - top
+  // One uninterrupted landscape, including its winding hedgerows,
+  // footpaths, long sloping fields and pools of cloud shadow.
+  const field = sheets.get(fields)!
+  const span = Math.max(width, height) * bleed
+  ctx.drawImage(field, left + (width - span) / 2, top + (height - span) / 2, span, span)
+  const relief = sheets.get(escarpment)
+  if (relief) {
+    paintGrove(ctx, cells, relief, "tile.scrub_patch")
+    paintGrove(ctx, cells, relief, "tile.mountain_wall")
   }
-  backdrop()
-  const size = 208
+  const size = 192
   const dab = brush(size)
   const mask = feather(size)
   const inOrder = [...cells].sort((a, b) => a.r - b.r || a.q - b.q)
@@ -127,103 +140,69 @@ export function paintLandscape(
     dab.drawImage(mask, 0, 0)
     ctx.drawImage(dab.canvas, x - width / 2, y - height / 2, width, height)
   }
-  // Soften the line of a wood with saplings and brambles on its outside.
-  // Paint shared ground before trees and landmarks so they stay legible.
-  const neighbors = new Map(inOrder.map((c) => [c.q + "," + c.r, c.tileId]))
-  const meadow = "tile.plains_open"
-  for (const { q, r, tileId } of inOrder) {
-    if (tileId !== meadow) continue
-    const [x, y] = center(q, r)
-    for (const [i, [dq, dr]] of directions.entries()) {
-      const other = neighbors.get(q + dq + "," + (r + dr))
-      const brushwood = other === "tile.scrub_patch"
-      // Visit a shared meadow edge just once.
-      if (!brushwood && (i >= 3 || other !== meadow || grain(q, r, i + 81) > 0.21)) continue
-      const [dx, dy] = center(dq, dr)
-      const lean = (grain(q, r, i + 117) - 0.5) * 0.51
-      const length = brushwood ? 0.54 : 0.38
-      stamp(
-        meadow,
-        brushwood ? (i % 2 === 0 ? 10 : 5) : 3,
-        x + dx * 0.42 - dy * lean,
-        y + dy * 0.42 + dx * lean,
-        length,
-      )
-    }
-  }
+  // Keep the twelve local illustrations per family. Drift the details
+  // with the land and let the underlying crop, slope or shade show through.
+  // Never lay a line of isolated road symbols across the world.
   for (const { q, r, tileId, variant } of inOrder) {
+    if (!catalog[tileId]) continue
     const [x, y] = center(q, r)
+    if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") continue
     const plain = tileId === "tile.plains_open"
-    const forest = tileId === "tile.scrub_patch"
     const rock = tileId === "tile.mountain_wall"
+    const forest = tileId === "tile.scrub_patch"
     const scale = plain
-      ? breadth[variant] * (0.91 + grain(q, r, 64) * 0.18)
-      : forest
-        ? 1.22
-        : rock
-          ? 1.11
-          : 1.05
-    const jitter = plain ? Math.max(0.03, (1 - scale) * 0.39) : 0
+      ? breadth[variant] * (1.04 + grain(q, r, 64) * 0.38)
+      : rock
+        ? 0.65
+        : forest
+          ? 0.59
+          : 0.87
+    const jitter = plain ? 0.22 : forest || rock ? 0.21 : 0
     const ox = (grain(q, r, 15) * 2 - 1) * jitter
     const oy = (grain(q, r, 45) * 2 - 1) * jitter
-    // Give repeated hedges, walls, poplars and bracken different lengths.
-    // These are details in the painting and have no movement cost.
-    if (plain && [1, 4, 5, 7, 10, 11].includes(variant)) {
-      const drift = grain(q, r, 53)
-      const handed = drift < 0.5 ? -1 : 1
-      const lane = variant === 4 || variant === 5
-      const dx = handed * (lane ? 0.245 : 0.295)
-      const dy = -dx * (lane ? 0.25 : 0.45)
-      stamp(meadow, variant, x + dx, y + dy, scale * (0.52 + drift * 0.32))
-      if (drift < 0.19 || drift > 0.81) stamp(meadow, variant, x - dx, y - dy, scale * 0.54)
-    }
-    stamp(tileId, variant, x + ox, y + oy + (rock ? 0.045 : 0), scale, rock ? 0.94 : scale)
-    // An overgrown farm track ends at a gate and an orchard, well within
-    // the field. Only a route provided by the simulation can cross a hex.
-    if (plain && variant === 8) {
-      stamp(meadow, 7, x + ox - 0.09, y + oy + 0.27 * scale, 0.35)
-      stamp(meadow, 0, x + ox + 0.04, y + oy - 0.31 * scale, 0.43)
+    const crop = plain && [2, 3, 8, 9].includes(variant)
+    ctx.save()
+    ctx.globalAlpha = forest ? 0.23 : rock ? 0.24 : crop ? 0.33 : plain ? 0.46 : 1
+    if (crop) ctx.globalCompositeOperation = "soft-light"
+    stamp(tileId, variant, x + ox, y + oy, scale, rock ? scale * 0.78 : scale)
+    ctx.restore()
+  }
+  paintWater(ctx, inOrder, sheets.get(water))
+  // Access and order come from the worker. A protected scouting detour
+  // does not change the lane the survivors actually follow.
+  paintLane(
+    ctx,
+    road.map((i) => points[i]),
+  )
+  for (const { q, r, tileId, variant } of inOrder) {
+    if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") {
+      const [x, y] = center(q, r)
+      stamp(tileId, variant, x, y, 1.08)
     }
   }
-  paintWater(ctx, cells)
-  // Soft shifts of blue and gold travel across whole groups of cells.
-  // Rocky slopes and forests cast shade over the adjacent meadows.
-  for (const { q, r, tileId } of inOrder) {
-    if (tileId === meadow && grain(q, r, 38) > 0.13) continue
-    const [x, y] = center(q, r)
-    const cliff = tileId === "tile.mountain_wall"
-    const wet = tileId === "tile.river_shallows"
-    if (!cliff && !wet && tileId !== meadow && tileId !== "tile.scrub_patch") continue
-    const radius = tileId === meadow ? 1.95 : wet ? 0.69 : 0.83
-    const shade = ctx.createRadialGradient(x + 0.15, y + 0.18, 0, x + 0.15, y + 0.18, radius)
-    shade.addColorStop(
-      0,
-      wet ? "#40868240" : tileId === meadow ? "#ffdb682b" : cliff ? "#33456640" : "#133c362c",
-    )
-    shade.addColorStop(1, "transparent")
-    ctx.fillStyle = shade
-    ctx.fillRect(x + 0.15 - radius, y + 0.18 - radius, 2 * radius, 2 * radius)
-  }
-  ctx.save()
-  ctx.globalCompositeOperation = "soft-light"
-  ctx.globalAlpha = 0.22
-  backdrop()
-  ctx.restore()
   const light = ctx.createLinearGradient(left, top, left + width * 0.53, top + height)
-  light.addColorStop(0, "#ffeab622")
-  light.addColorStop(0.34, "#c1d6b00b")
-  light.addColorStop(0.68, "#38534e22")
-  light.addColorStop(1, "#e7dc992d")
+  light.addColorStop(0, "#ffedbb20")
+  light.addColorStop(0.38, "#ffebc609")
+  light.addColorStop(0.62, "#8a85bf17")
+  light.addColorStop(1, "#e8c1ad21")
   ctx.fillStyle = light
   ctx.fillRect(left, top, width, height)
   ctx.restore()
 }
 
+// Let farm tracks and hedges carry on into the dim, unplayable margin.
+const margin = 0.65
+const bleed = 1.16
+export const fieldSpan = (2 * WORLD_RADIUS + 2 * margin) * bleed
 export const pixelsPerStep = 176
 export const worldWidth = 2 * (WORLD_RADIUS + 1)
 export const worldHeight = Math.ceil(WORLD_RADIUS * Math.sqrt(3) + 2 / Math.sqrt(3))
 
-export async function compose(canvas: HTMLCanvasElement, cells: readonly PaintedCell[]) {
+export async function compose(
+  canvas: HTMLCanvasElement,
+  cells: readonly PaintedCell[],
+  road: readonly number[],
+) {
   const images = await plates(cells)
   if (!canvas.isConnected) return
   canvas.width = worldWidth * pixelsPerStep
@@ -231,6 +210,6 @@ export async function compose(canvas: HTMLCanvasElement, cells: readonly Painted
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Missing terrain canvas")
   ctx.setTransform(pixelsPerStep, 0, 0, pixelsPerStep, canvas.width / 2, canvas.height / 2)
-  paintLandscape(ctx, cells, images)
+  paintLandscape(ctx, cells, images, road)
   canvas.dataset.ready = "true"
 }

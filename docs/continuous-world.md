@@ -14,7 +14,7 @@ See [the painted landscape](terrain-painting.md) for the twelve compositions per
 
 ## What stays on the map
 
-The painted crossing uses the Hero’s existing route and choices. After entry into the Studio, the full world runs in one SVG. Select a hex to see local choices, dismiss the details to inspect the land, and drag, pinch or zoom without moving the Hero. The map keeps its identity while you inspect a household, manage a convoy, read a recording or run a dungeon. Interiors keep their own rules and scale. The earlier destination switcher and regional atlas are retired.
+The painted crossing uses the Hero’s existing route and choices. After entry into the Studio, the [painted ground](continuous-landscape.md) and a single interactive SVG share one camera. Select a hex to see local choices, dismiss the details to inspect the land, and drag, pinch or zoom without moving the Hero. The map keeps its identity while you inspect a household, manage a convoy, read a recording or run a dungeon. Interiors keep their own rules and scale. The earlier destination switcher and regional atlas are retired.
 
 | Gesture | Result to verify |
 | --- | --- |

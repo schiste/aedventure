@@ -100,6 +100,7 @@
     "narr:reach": "cargo run --quiet --release -p add-scenario-runner -- reach",
     "smoke:crossing:built": "node scripts/chapter-crossing-smoke.cjs",
     "smoke:interface:built": "node scripts/chapter-interface-smoke.cjs",
+    "smoke:landscape:built": "node scripts/chapter-landscape-smoke.cjs",
     "smoke:terrain:built": "node scripts/chapter-terrain-smoke.cjs",
     "qa:terrain": "node scripts/chapter-terrain-proof.mjs",
     "smoke:design:built": "node scripts/chapter-design-smoke.cjs",

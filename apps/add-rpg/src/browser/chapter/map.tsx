@@ -26,8 +26,9 @@ import {
   HEX_KM,
   WORLD_RADIUS,
 } from "./world-hex"
+import { bends } from "./terrain/road"
 import { paintPlan } from "./terrain/variants"
-import { compose, pixelsPerStep, worldWidth, worldHeight } from "./terrain/landscape"
+import { compose, fieldSpan, pixelsPerStep, worldWidth, worldHeight } from "./terrain/landscape"
 import "./field.css"
 
 // All terrain, hit targets, frontier edges, routes and the scale bar share
@@ -262,19 +263,16 @@ export function FieldMap(p: {
   })
   // Move the entire painting with the existing camera. No redraw or
   // image decoding when the Hero moves or the Bubble changes.
-  const panLandscape = createMemo(() => {
-    const { x, y, px } = camera()
-    const { x: sx, y: sy } = frame()
-    return (
-      "translate(" +
-      (sx - (x / pitch + worldWidth / 2) * px) +
-      "px," +
-      (sy - (y / pitch + worldHeight / 2) * px) +
-      "px) scale(" +
-      px / pixelsPerStep +
-      ")"
-    )
-  })
+  const layerPosition = (width: number, height: number) =>
+    createMemo(() => {
+      const { x, y, px } = camera()
+      const { x: sx, y: sy } = frame()
+      const left = sx - (x / pitch + width / 2) * px
+      const top = sy - (y / pitch + height / 2) * px
+      return `translate(${left}px,${top}px) scale(${px / pixelsPerStep})`
+    })
+  const panLandscape = layerPosition(worldWidth, worldHeight)
+  const panHaze = layerPosition(fieldSpan, fieldSpan)
   const view = createMemo(() => {
     const { x, y, px } = camera()
     const { x: screenX, y: screenY, w, h } = frame()
@@ -358,7 +356,7 @@ export function FieldMap(p: {
     zoomBy(Math.exp(-delta * 0.0025), e.clientX, e.clientY)
   }
   onMount(() => {
-    void compose(painting, land).catch(() => fallback(true))
+    void compose(painting, land, access().path).catch(() => fallback(true))
     const sheet = grid.closest(".field")?.querySelector(".here")
     const scape = grid.parentElement!
     const lens = scape.querySelector(".field-title")
@@ -410,15 +408,15 @@ export function FieldMap(p: {
       )
       .join(""),
   )
-  const legs = createMemo(() =>
-    trace()
-      .slice(1)
-      .map((id, i) => {
-        const from = trace()[i]
-        const covered = showRoad() ? i < access().protectedSteps : shield(id) && shield(from)
-        return { from, id, covered, points: cells[from].xy.join(",") + " " + cells[id].xy.join(",") }
-      }),
-  )
+  const legs = createMemo(() => {
+    const route = trace()
+    const arcs = bends(route.map((i) => cells[i].xy))
+    return route.slice(1).map((id, i) => {
+      const from = route[i]
+      const covered = showRoad() ? i < access().protectedSteps : shield(id) && shield(from)
+      return { from, id, covered, points: arcs[i].join(" ") }
+    })
+  })
   const coverage = (i: number) =>
     p.game.hexes[i].state === "blocked"
       ? text("Impassable", "Infranchissable")
@@ -540,6 +538,11 @@ export function FieldMap(p: {
   return (
     <section class="field">
       <div class="field-scape">
+        <div
+          aria-hidden="true"
+          class="field-haze"
+          style={{ transform: panHaze(), width: fieldSpan * pixelsPerStep + "px" }}
+        />
         <canvas aria-hidden="true" ref={painting} data-terrain-art="" style={{ transform: panLandscape() }} />
         <div class="field-title" style={{ width: frame().width + "px" }}>
           <div class="field-meter">
@@ -711,21 +714,24 @@ export function FieldMap(p: {
                   <polyline
                     points={leg().points}
                     stroke="#383326"
-                    stroke-opacity=".88"
-                    stroke-width="1.67"
+                    stroke-opacity=".84"
+                    stroke-width="1.21"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
                     fill="none"
                   />
                   <polyline
                     points={leg().points}
                     stroke="currentColor"
-                    stroke-width=".92"
+                    stroke-width=".66"
+                    stroke-linejoin="round"
                     fill="none"
                     stroke-linecap="round"
                     stroke-dasharray={leg().covered ? "none" : "2.6 1.9"}
                   />
                   <circle
                     transform={at(leg().from)}
-                    r={1.18}
+                    r={0.97}
                     fill="currentColor"
                     stroke="#13211d"
                     stroke-width=".56"

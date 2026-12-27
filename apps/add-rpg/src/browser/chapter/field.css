@@ -6,8 +6,8 @@
   overflow: hidden;
   isolation: isolate;
   background:
-    linear-gradient(160deg, #405654a8, #213e3ed4 50%, #304846c2),
-    url("./bresme-road.webp") center / cover no-repeat,
+    linear-gradient(160deg, #1e3c4dd9, #182f3cd4 50%, #193241ce),
+    url("./bresme-road.webp") center 23% / cover no-repeat,
     #142423;
 }
 .field .field-scape::after {
@@ -17,7 +17,17 @@
   pointer-events: none;
   background: radial-gradient(ellipse at 42% 42%, transparent 47%, #192f2712 78%, #13251c55 100%);
 }
-/* Only this layer is raster. Camera coordinates are shared with the SVG. */
+/* Continue the painting past the last stop. It fades into mist, with no
+   extra hit targets. Both layers follow the exact same camera. */
+.field-scape .field-haze {
+  aspect-ratio: 1;
+
+  background:
+    linear-gradient(145deg, #33496094, #2a455997),
+    url("./terrain/fields.webp") center/cover;
+  mask-image: radial-gradient(closest-side, #000 72%, #000b 86%, transparent 100%);
+}
+.field-scape .field-haze,
 .field-scape [data-terrain-art] {
   position: absolute;
   inset: 0 auto auto 0;
@@ -115,36 +125,36 @@
     font-size: 13px;
   }
 }
-/* Keep the fine hex lattice perceptible even at overview zoom. The
-   occupied line is solid and the exposed one broken at every zoom. */
+/* Shared edges are drawn by both cells. Keep that double stroke quiet.
+   Reserve strong contours for the current choice, the frontier and risk. */
 .field .grid [data-hex] > path:first-of-type {
-  stroke: #263e3689;
+  stroke: #25354434;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  stroke-width: 0.74;
-  fill: #24434328;
+  stroke-width: 0.65;
+  fill: #323e5a15;
   pointer-events: all;
 }
 .field .grid [data-hex] > path.stabilized {
-  fill: #fff6ae0b;
+  fill: #fff5a20d;
 }
 .field .grid [data-hex] > path.blocked {
-  fill: #17334636;
+  fill: #4c476626;
 }
 .field .grid [data-hex] > path.converting {
-  fill: #c9e8c230;
-  stroke: #fffacd;
+  fill: #cbffd21d;
+  stroke: #fffacdb5;
   stroke-dasharray: 3 3;
-  stroke-width: 1.2;
+  stroke-width: 0.84;
 }
 .field .grid [data-hex].way > path:first-of-type {
-  stroke: #edffcccd;
-  stroke-width: 1.14;
-  fill: #d7ffec24;
+  stroke: #d8ffd855;
+  stroke-width: 0.78;
+  fill: #d7ffec13;
 }
 .field .grid [data-hex].way.danger > path:first-of-type {
-  stroke: #ffe2ab;
-  fill: #dd804929;
+  stroke: #ffe2ab66;
+  fill: #dd804917;
 }
 .field-scape canvas:not([data-ready]) ~ .grid [data-hex] > path:first-of-type {
   fill: #a7ad78;
@@ -168,11 +178,11 @@
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
-  stroke-width: 1.98;
+  stroke-width: 1.55;
   stroke: #123f3c;
 }
 .field .grid .field-rim {
-  stroke: #a8ffdb;
+  stroke: #afffde;
   stroke-width: 0.84;
 }
 .field .grid .field-chosen {
@@ -272,7 +282,7 @@
   }
 }
 .field .field-leg {
-  color: #ffb677;
+  color: #ffc687;
 }
 .field .field-leg.protected {
   color: #9af9d8;
