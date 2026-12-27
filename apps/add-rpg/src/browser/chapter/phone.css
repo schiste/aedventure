@@ -1,4 +1,6 @@
 .console nav .more-nav,
+.phone-heading,
+[data-switch],
 .place-name {
   display: none;
 }
@@ -88,9 +90,38 @@
   .band .readout b {
     font-size: 16px;
   }
-  .readout em {
-    display: none;
+  .hud .bands:not(.solo) .readout {
+    display: block;
+    line-height: 17px;
   }
+  .hud .bands:not(.solo) :is(small, em) {
+    display: block;
+    font-size: 12px;
+    line-height: 14px;
+    white-space: nowrap;
+  }
+  .hud .bands:not(.solo) em {
+    color: #b4ccc6;
+  }
+  .passage > [data-switch] {
+    display: flex;
+  }
+  .passage > :is(.leave, [data-switch]) {
+    width: auto;
+    min-width: 0;
+    padding: 0 6px;
+  }
+  .phone-heading {
+    display: block;
+  }
+  .passage .place-name {
+    margin: 0;
+    font: inherit;
+  }
+  html {
+    scroll-padding-block: 60px calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+
   .hud .tools {
     gap: 0;
   }
@@ -238,7 +269,6 @@
   }
   .place-name {
     color: var(--gold);
-    margin-right: var(--pad);
   }
 
   .menu-title,
@@ -257,38 +287,41 @@
     justify-content: center;
   }
   .mobile-menu .doors {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin: 8px 0 12px;
+    flex-direction: column;
+    margin: 8px 0 0;
   }
   .mobile-menu .doors button,
   .mobile-menu > button {
-    background: #ffffff06;
-    border-radius: 9px;
-    border: 1px solid var(--rule);
-    padding: 12px 8px;
-    font-size: 15px;
-    text-align: center;
+    background: transparent;
+    border-bottom: 1px solid var(--rule);
+    min-height: 60px;
+    padding: 8px;
+    font-size: 16px;
+    text-align: left;
     width: 100%;
-    gap: 8px;
+    gap: 14px;
+    justify-content: flex-start;
   }
-  .mobile-menu .doors button {
-    flex-direction: column;
-    height: 100%;
-    gap: 4px;
+  .mobile-menu :is(.doors button, button[data-menu]) svg:first-child {
+    color: var(--gold);
+    width: 22px;
+  }
+  .mobile-menu button svg:last-child {
+    margin-left: auto;
+    color: var(--subtle);
   }
   .mobile-menu small,
   .menu-tally {
     color: var(--subtle);
     font-size: 13px;
   }
-  .mobile-menu > button {
-    text-align: left;
-    padding-inline: 16px;
+  .mobile-menu .pending {
+    color: var(--frost);
   }
-  .mobile-menu > button svg:last-child {
-    margin-left: auto;
+  .mobile-menu button[aria-pressed="true"] {
+    background: #d9af6212;
+    box-shadow: none;
+    color: var(--gold);
   }
   .menu-tally {
     margin-top: 5px;
@@ -568,4 +601,15 @@
 .area-recovery [role="status"] {
   margin-top: 8px;
   color: var(--gold);
+}
+
+@media (min-width: 761px) and (min-height: 521px), (min-width: 1025px) {
+  .passage .place-name {
+    display: block;
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }

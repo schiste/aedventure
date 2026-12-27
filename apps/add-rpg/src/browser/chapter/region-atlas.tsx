@@ -59,7 +59,12 @@ export function Atlas(p: {
   const offset = (percent: number) => Math.min(0, Math.max(100 - scale() * 100, 50 - percent * scale())) + "%"
   const local = (en: string, fr: string) => (p.fr ? fr : en)
   return (
-    <div class="rg-map" role="group" aria-label={local("Relay map", "Carte des relais")}>
+    <div
+      class="rg-map"
+      classList={{ magnified: zoom() }}
+      role="group"
+      aria-label={local("Relay map", "Carte des relais")}
+    >
       <div
         class="rg-geography"
         style={{
@@ -110,7 +115,9 @@ export function Atlas(p: {
               " · " +
               (state().charted
                 ? REGION_HOLDERS[state().holder][p.fr ? 1 : 0]
-                : local("Uncharted", "À relever"))
+                : state().offers.length
+                  ? local("Ready to chart", "À cartographier")
+                  : local("Chart a route first", "Trace un itinéraire d’abord"))
             return (
               <button
                 type="button"

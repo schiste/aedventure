@@ -87,7 +87,24 @@ function Entrance(props: Props) {
       </header>
       <div class="depths-lists">
         <section>
-          <div class="depths-caption">{t("Choose your descent", "Choisis ta descente")}</div>
+          <div class="depths-caption">
+            {ready()
+              ? t("Choose your descent", "Choisis ta descente")
+              : t("Descent locked", "Descente verrouillée")}
+          </div>
+          <p class="depths-rule">
+            {ready()
+              ? t("Retreat or defeat loses your haul.", "En cas de fuite ou de défaite, tu perds le butin.")
+              : here()
+                ? t(
+                    "Wait for the Bubble’s first ring to reach the tunnels.",
+                    "Attends le premier anneau de la Bulle pour entrer.",
+                  )
+                : t(
+                    "Welcome the crew and return to Studio Echo before entering.",
+                    "Accueille l’équipe et rentre au Studio pour entrer.",
+                  )}
+          </p>
           <For each={routes}>
             {(id) => {
               const route = DEPTHS_ROUTES[id]
@@ -122,7 +139,9 @@ function Entrance(props: Props) {
                       </span>
                     }
                   >
-                    <Icon name="arrow" />
+                    <Show when={ready()}>
+                      <Icon name="arrow" />
+                    </Show>
                   </Show>
                 </button>
               )
@@ -178,27 +197,6 @@ function Entrance(props: Props) {
             </For>
           </div>
         </section>
-        <p class="depths-rule">
-          <Show
-            when={ready()}
-            fallback={
-              here()
-                ? t(
-                    "Wait for the Bubble’s first ring to reach the tunnels.",
-                    "Attends le premier anneau de la Bulle pour entrer.",
-                  )
-                : t(
-                    "Welcome the crew and return to Studio Echo before entering.",
-                    "Accueille l’équipe et rentre au Studio pour entrer.",
-                  )
-            }
-          >
-            {t(
-              "Optional relic hunt. Retreat or defeat loses your haul.",
-              "Reliques facultatives. En cas de fuite ou de défaite, tu perds le butin.",
-            )}
-          </Show>
-        </p>
         <div class="depths-record">
           <Icon name="memory" size={16} /> {t("Cleared", "Terminés")} {d().clears} ·{" "}
           {t("Best depth", "Record")} {d().best}
@@ -210,7 +208,7 @@ function Entrance(props: Props) {
 
 type ExpeditionProps = Props & { run: DepthsRun }
 
-function Board(props: ExpeditionProps) {
+function Board(props: ExpeditionProps & { message: string }) {
   const r = () => props.run
   const t = (en: string, fr: string) => (props.fr ? fr : en)
   const tileName = (tile: DepthsTile) => t(...DEPTHS_TILES[tile])
@@ -233,6 +231,11 @@ function Board(props: ExpeditionProps) {
           <span>№ {r().seed.toString(16).padStart(8, "0")}</span>
         </div>
         <h2 class="depths-name">{t(...DEPTHS_ROUTES[r().route].title)}</h2>
+        <Show when={r().fight}>
+          <p class="depths-beat" aria-live="polite">
+            {props.message}
+          </p>
+        </Show>
         <h2 class="depths-aim">
           <DepthsMark name={r().fork ? "gate" : "fork"} size={20} />
           {r().fork ? t("Face the warden", "Affronte le gardien") : t("Find the fork", "Trouve le diapason")}
@@ -270,6 +273,7 @@ function Board(props: ExpeditionProps) {
                   "is-foe": ["rat", "bat", "trap", "gate"].includes(tile()),
                 }}
                 disabled={!manual() || !seen() || tile() === "wall" || hero()}
+                tabindex={tile() === "floor" ? -1 : undefined}
                 title={seen() || signal() ? name() : undefined}
                 aria-label={
                   seen() || signal()
@@ -323,6 +327,55 @@ function Board(props: ExpeditionProps) {
   )
 }
 
+// Match Run::technique and Run::turn. The worker resolves the turn, including
+// the focus cap and the cancellation of a defeated foe’s counterattack.
+function Technique(props: {
+  action: "strike" | "guard" | "burst"
+  run: DepthsRun
+  incoming: number
+  fr: boolean
+  send: Props["send"]
+}) {
+  const t = (en: string, fr: string) => (props.fr ? fr : en)
+  const parry = props.action === "guard"
+  const burst = props.action === "burst"
+  const full = () => props.run.focus === 3
+  const disabled = () => (parry && full()) || (burst && !full())
+  const damage = () => (parry ? 1 : burst ? props.run.attack * 3 + 2 : props.run.attack)
+  const finish = () => damage() >= props.run.fight!.hp
+  const cost = () => (finish() ? 0 : Math.max(0, props.incoming - (parry ? 8 : 0)))
+  const danger = () => cost() >= props.run.hp
+  const focus = () => {
+    if (burst) return full() ? t("−3 focus", "−3 élan") : t("Needs 3 focus", "3 élan requis")
+    if (full()) return parry ? t("Focus full", "Élan max.") : ""
+    return "+" + Math.min(parry ? 2 : 1, 3 - props.run.focus) + t(" focus", " élan")
+  }
+  const result = () => {
+    if (finish()) return t("Finisher", "Coup fatal")
+    if (danger()) return t("Defeat", "Défaite")
+    if (cost() === 0) return t("No HP lost", "Aucune perte")
+    return "−" + cost() + t(" HP", " PV")
+  }
+  return (
+    <button
+      class="depths-btn"
+      classList={{ "is-lethal": !disabled() && finish(), "is-risk": !disabled() && danger() }}
+      data-depths={props.action}
+      disabled={disabled()}
+      onClick={() => props.send(props.action)}
+    >
+      {burst ? "Crescendo" : parry ? t("Parry", "Parade") : t("Strike", "Frappe")}
+      <small>
+        {damage()} {t("damage", damage() === 1 ? "dégât" : "dégâts")}
+        <Show when={focus()}> · {focus()}</Show>
+      </small>
+      <Show when={!disabled()}>
+        <strong classList={{ "has-cost": cost() > 0 }}>{result()}</strong>
+      </Show>
+    </button>
+  )
+}
+
 function Expedition(props: ExpeditionProps) {
   const r = () => props.run
   const t = (en: string, fr: string) => (props.fr ? fr : en)
@@ -338,8 +391,9 @@ function Expedition(props: ExpeditionProps) {
     const text = note === "arrive" ? t(...DEPTHS_ROUTES[r().route].opening) : t(...DEPTHS_NOTES[note])
     if (note === "trap") return text + ` −${r().taken} ${t("HP", "PV")}`
     if (["strike", "guard", "burst"].includes(note))
-      return (
-        text + t(` · dealt ${r().dealt}, took ${r().taken}.`, ` · ${r().dealt} infligés, ${r().taken} subis.`)
+      return text + t(
+        ` · dealt ${r().dealt}, took ${r().taken}.`,
+        ` · ${r().dealt} infligé${r().dealt > 1 ? "s" : ""}, ${r().taken} subi${r().taken > 1 ? "s" : ""}.`,
       )
     return text
   }
@@ -348,7 +402,7 @@ function Expedition(props: ExpeditionProps) {
       class="depths-run"
       classList={{ "is-fighting": !!r().fight, "is-cleared": r().note === "clear", "is-auto": r().auto }}
     >
-      <Board {...props} send={send} />
+      <Board {...props} message={note()} send={send} />
       <section class="depths-journal">
         <div class="depths-status">
           <span>
@@ -362,7 +416,7 @@ function Expedition(props: ExpeditionProps) {
           <i style={{ width: (100 * r().hp) / r().maxHp + "%" }} />
         </div>
         <div class="depths-stats">
-          <span>
+          <span role="img" aria-label={t("Memories", "Souvenirs") + " " + r().haul}>
             <Icon name="memory" size={16} />
             {r().haul}
           </span>
@@ -372,12 +426,16 @@ function Expedition(props: ExpeditionProps) {
               fallback={
                 <>
                   <DepthsMark name="fork" size={17} />
-                  {r().fork ? "1/1" : "0/1"}
+                  <span role="img" aria-label={t(...DEPTHS_TILES.fork) + (r().fork ? " 1/1" : " 0/1")}>
+                    {r().fork ? "1/1" : "0/1"}
+                  </span>
                 </>
               }
             >
               <DepthsMark name="flask" size={17} />
-              <span aria-label={t("Tonics", "Toniques")}>{r().tonics}</span>
+              <span role="img" aria-label={t("Tonics", "Toniques") + " " + r().tonics}>
+                {r().tonics}
+              </span>
             </Show>
           </span>
           <span>
@@ -422,14 +480,17 @@ function Expedition(props: ExpeditionProps) {
                     ? t("Face the warden", "Affronte le gardien")
                     : t("Find the fork", "Trouve le diapason")}
                 </h2>
-                <p>
-                  {r().auto
-                    ? t("Auto stops at the gate and pauses offline.", "Arrêt à la porte. Pause hors ligne.")
-                    : t(
-                        "Choose a lit stone. Short detours avoid visible snares when possible.",
-                        "Choisis une dalle éclairée. Un court détour peut éviter un piège visible.",
+                <Show when={!r().auto}>
+                  <p>
+                    {t("Choose a lit stone.", "Choisis une dalle éclairée.")}
+                    <span class="depths-wide">
+                      {t(
+                        " Short detours avoid visible snares when possible.",
+                        " Un court détour peut éviter un piège visible.",
                       )}
-                </p>
+                    </span>
+                  </p>
+                </Show>
               </div>
             }
           >
@@ -458,40 +519,17 @@ function Expedition(props: ExpeditionProps) {
                 </p>
                 <Show when={!r().auto}>
                   <div class="depths-attacks">
-                    <button class="depths-btn" data-depths="strike" onClick={() => send("strike")}>
-                      {t("Strike", "Frappe")}
-                      <small>
-                        {r().attack >= fight().hp
-                          ? t("Finisher", "Coup fatal")
-                          : r().attack + " " + t("damage", "dégâts") + " · +1"}
-                      </small>
-                    </button>
-                    <button
-                      class="depths-btn"
-                      data-depths="guard"
-                      disabled={r().focus === 3}
-                      onClick={() => send("guard")}
-                    >
-                      {t("Parry", "Parade")}
-                      <small>
-                        {r().focus === 3 ? t("Focus full", "Élan max.") : t("Block 8", "Bloque 8") + " · +2"}
-                      </small>
-                    </button>
-                    <button
-                      class="depths-btn"
-                      data-depths="burst"
-                      classList={{ "is-lethal": r().focus === 3 && r().attack * 3 + 2 >= fight().hp }}
-                      disabled={r().focus < 3}
-                      onClick={() => send("burst")}
-                    >
-                      Crescendo
-                      <small>
-                        {r().attack * 3 + 2 >= fight().hp && r().focus === 3
-                          ? t("Finisher", "Coup fatal")
-                          : r().attack * 3 + 2 + " " + t("damage", "dégâts")}{" "}
-                        · −3 {t("focus", "élan")}
-                      </small>
-                    </button>
+                    <For each={["strike", "guard", "burst"] as const}>
+                      {(action) => (
+                        <Technique
+                          action={action}
+                          run={r()}
+                          incoming={Math.max(0, fight().incoming - armor())}
+                          fr={props.fr}
+                          send={send}
+                        />
+                      )}
+                    </For>
                   </div>
                 </Show>
               </div>
@@ -506,9 +544,15 @@ function Expedition(props: ExpeditionProps) {
           >
             {note()}
           </p>
+          <Show when={r().auto}>
+            <p class="depths-auto" role="status">
+              {t("Auto stops at the gate and pauses offline.", "Arrêt à la porte. Pause hors ligne.")}
+            </p>
+          </Show>
           <div class="depths-controls">
             <button
-              class="depths-btn is-primary"
+              class="depths-btn"
+              classList={{ "is-primary": r().auto || !r().fight }}
               aria-pressed={r().auto}
               data-depths="auto"
               onClick={() => send(r().auto ? "manual" : "auto")}
@@ -530,7 +574,7 @@ function Expedition(props: ExpeditionProps) {
             <Show when={!r().auto && r().hp < r().maxHp && r().tonics > 0}>
               <button class="depths-btn" data-depths="heal" onClick={() => send("heal")}>
                 <DepthsMark name="flask" size={17} />
-                {r().tonics} · +14 {t("HP", "PV")}
+                {t("Heal", "Soin")} +{Math.min(14, r().maxHp - r().hp)} {t("HP", "PV")}
               </button>
             </Show>
             <Show

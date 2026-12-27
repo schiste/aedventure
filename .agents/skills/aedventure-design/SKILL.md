@@ -35,6 +35,7 @@ Use two separate checks. First, see if the player can still *perform* the old ac
 | Player decision | Rules | Place | First check |
 | --- | --- | --- | --- |
 | Start a journey or rediscover a place | [Story and return](references/systems.md) | [Exploration and opening](references/exploration.md) | `npm run smoke:crossing:built`, then load a prior save |
+| Read costs, switch rooms or return to an upgrade | [Player decisions](../../../docs/interface-audit.md) | [Target and focus checks](references/field.md#test-a-decision-across-screens) | `npm run smoke:interface:built`, repeat with `-- --webkit` |
 | Play, wait, return or dispatch | [Economy, story, automation and feedback](references/systems.md) | [Field, encounters and authored spaces](references/field.md) | `npm run smoke:design:built` |
 | Build, assign or split | [Bubble and settlements](references/settlements.md) | [Field](references/field.md) | `npm run smoke:campaign:built` |
 | Recover a closed or unavailable area | [Return and save rules](references/systems.md) | [Alternate exits](references/field.md) | `npm run smoke:recovery:built` |

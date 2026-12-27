@@ -45,10 +45,18 @@
   background: #112022;
   color: #9eafaf;
   border-radius: 4px;
-  padding: 8px;
   justify-content: center;
-  min-width: 36px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  gap: 0;
+  flex-direction: column;
+  font-weight: 600;
   font-size: 13px;
+}
+.tape-select button span:not(:empty) {
+  font-size: 11px;
+  line-height: 12px;
 }
 .tape-select .ready {
   color: var(--gold);

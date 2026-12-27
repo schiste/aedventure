@@ -142,7 +142,7 @@ export function CrossingMap(props: {
             </button>
           }
         >
-          <Show when={!reward()}>
+          <Show when={!reward()} fallback={<output class="road-cargo">{reward()}</output>}>
             <button
               data-crossing="direct"
               aria-label={text("Skip to Studio", "Passer au Studio")}

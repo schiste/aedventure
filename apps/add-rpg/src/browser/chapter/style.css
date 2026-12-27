@@ -516,7 +516,7 @@ h1 {
   color: #ffcb98;
 }
 .action.gold,
-.action:enabled:hover {
+.action:enabled:not([aria-disabled="true"]):hover {
   color: #241e14;
   background: linear-gradient(105deg, #ffdfa5, #e8ba74);
   border-color: #ffe8b5;
@@ -526,7 +526,7 @@ h1 {
   filter: brightness(1.08);
 }
 .action.gold small,
-.action:enabled:hover small {
+.action:enabled:not([aria-disabled="true"]):hover small {
   color: #584328;
 }
 .action:disabled {
@@ -927,4 +927,100 @@ h1 {
 .trail .current {
   border-color: var(--gold);
   color: var(--gold);
+}
+
+html:has(.report[open]) {
+  overflow: hidden;
+}
+.report .plain {
+  min-height: 44px;
+}
+.report .action[data-action="confirm-tune"] {
+  margin-top: 20px;
+}
+.report .tally {
+  grid-template-columns: 1fr;
+  font-size: 15px;
+  gap: 8px;
+  margin: 16px 0;
+}
+.report .tally b {
+  font-weight: 600;
+  color: var(--frost);
+}
+.report .tally .loss {
+  color: #ffc185;
+}
+.report .credit {
+  color: #e4ddcb;
+}
+.report .resting {
+  color: var(--subtle);
+  font-size: 13px;
+}
+.report:has(.credit) h2 {
+  margin: 12px 0 0;
+}
+.quiet-status {
+  position: absolute;
+  margin: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.action[aria-disabled="true"] {
+  border-style: solid;
+  background: #ffffff04;
+  color: #c8d7ce;
+  cursor: default;
+}
+.action[aria-disabled="true"] small {
+  color: #aebfb9;
+}
+.action[aria-disabled="true"]:focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.world .paper .action.funding {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.action.funding > span {
+  width: 100%;
+}
+.action.funding strong {
+  color: #f6e8cd;
+}
+.action.funding .wait {
+  float: right;
+  margin-left: 4px;
+}
+.funds {
+  display: block;
+  margin: 10px 0 1px;
+  background: #374744;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.funds i {
+  display: block;
+  background: var(--frost);
+  height: 4px;
+}
+.world .play.lead:enabled {
+  background: linear-gradient(105deg, #ffdfa5, #e8ba74);
+  border-color: #ffe8b5;
+  color: #241e14;
+  font-weight: 650;
+}
+.world .play.lead:enabled:hover {
+  filter: brightness(1.06);
+}
+.play.lead:enabled em {
+  background: #5037041c;
+}
+.play.lead:enabled .fill {
+  display: none;
 }

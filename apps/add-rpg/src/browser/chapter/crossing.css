@@ -50,6 +50,16 @@
     display: none;
   }
 }
+.road-cargo {
+  max-width: 46%;
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--frost);
+  white-space: normal;
+  padding-inline: 5px;
+  text-wrap: balance;
+}
 .road-tools button {
   min-height: 46px;
   min-width: 44px;

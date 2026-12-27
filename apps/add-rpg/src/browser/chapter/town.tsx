@@ -40,7 +40,7 @@ export function TownPanel(props: {
   const copy = (pair: readonly [string, string]) => txt(...pair)
   // Keep the 44 px hit areas separate on a narrow painting. The rows
   // spread out while the lot IDs and their logical neighbours stay put.
-  const narrow = matchMedia("(max-width: 580px)")
+  const narrow = matchMedia("(max-width: 580px), (max-width: 1000px) and (max-height: 480px)")
   const [compact, compactMode] = createSignal(narrow.matches)
   const onSize = () => compactMode(narrow.matches)
   narrow.addEventListener("change", onSize)
@@ -154,6 +154,15 @@ export function TownPanel(props: {
       toLot(suggest(kind))
     } else change("yard")
   }
+  // Teach the first production chain on the yard itself, without committing
+  // materials or overriding a vacancy, an interruption or a move in progress.
+  const proposal = createMemo(() => {
+    if (moving() || danger() || site()?.status !== "running") return
+    const kind = (["forge", "depot"] as const).find((k) => !t().sites.some((s) => s.kind === k))
+    if (!kind) return
+    const lot = suggest(kind)
+    if (lot !== -1) return { kind, lot, paired: partnerAt(kind, lot) !== -1 }
+  })
   const Buy = (p: { cmd: TownCommand; title: string; description?: string; main?: boolean }) => {
     const current = () => offer(p.cmd)
     return (
@@ -186,7 +195,7 @@ export function TownPanel(props: {
       <summary
         aria-label={[
           txt("View stores and prepare packs", "Voir les réserves et préparer les sacs"),
-          ...provisions.map((k) => copy(TOWN_GOODS[k]) + " " + t()[k]),
+          ...provisions.map((k) => copy(TOWN_GOODS[k]) + " " + t()[k] + (k === "trust" ? "%" : "")),
         ].join(" · ")}
       >
         <div class="tw-stocks">
@@ -241,7 +250,14 @@ export function TownPanel(props: {
     </div>
   )
   const YardMap = () => (
-    <div class="tw-picture">
+    <div
+      class="tw-picture"
+      role="group"
+      aria-label={txt(
+        "Yard lots. Choose a plus to plan a building.",
+        "Parcelles. Choisis un + pour préparer un chantier.",
+      )}
+    >
       <img
         src={painting}
         alt={txt(
@@ -275,6 +291,7 @@ export function TownPanel(props: {
               partner() === i ? txt("Partner", "Partenaire") : "",
               worker(i) >= 0 ? name(worker(i)) : "",
               planning() && aligned(i) ? txt("Pairing bonus", "Bonus de voisinage") : "",
+              proposal()?.lot === i ? txt("Suggested site", "Parcelle proposée") : "",
             ]
               .filter(Boolean)
               .join(" · ")
@@ -292,11 +309,16 @@ export function TownPanel(props: {
                 "tw-asleep": s().status === "exposed",
                 "tw-working": s().status === "running",
                 "tw-pair": planning() && aligned(i),
+                "tw-suggested": proposal()?.lot === i,
                 "tw-destination": moving() && selected() !== i,
                 "tw-target": destination() === i,
               }}
               style={{ left: LOTS[i][0] / 10 + "%", top: row(i) / 5 + "%" }}
-              onClick={() => choose(i)}
+              onClick={() => {
+                const next = proposal()
+                if (next?.lot === i) plan(next.kind)
+                choose(i)
+              }}
             >
               <span>
                 <Engraving
@@ -310,7 +332,7 @@ export function TownPanel(props: {
               <Show when={s().kind}>
                 <small>{label(s())}</small>
               </Show>
-              <Show when={partner() === i || destination() === i}>
+              <Show when={partner() === i || destination() === i || proposal()?.lot === i}>
                 <b class="tw-marker" aria-hidden="true">
                   {lotName(i)}
                 </b>
@@ -335,7 +357,7 @@ export function TownPanel(props: {
         : "+1 " + unit(b().makes) + txt(" beside ", " à côté de ") + copy(TOWN_PLANS[b().partner].title)
     return (
       <div>
-        <h3>{copy(b().title)}</h3>
+        <h3 tabindex="-1">{copy(b().title)}</h3>
         <p>{copy(b().recipe)}</p>
         <Show
           when={match() === -1 && better() !== -1}
@@ -493,30 +515,56 @@ export function TownPanel(props: {
           </button>
         </Show>
         <Show when={p.kind !== "loft" && !["missing", "vacant", "exposed", "paused"].includes(site().status)}>
-          <button
-            class="tw-action tw-primary"
-            data-town-action="help"
-            disabled={!offer({ help: selected() })?.affordable}
-            onClick={() => send({ help: selected() })}
-          >
-            <span>
-              <strong>{txt("Lend a hand", "Donner un coup de main")}</strong>
-              <small>
-                {site().status !== "running"
-                  ? copy(TOWN_STATES[site().status])
-                  : !props.game.roster.heroAssigned
-                    ? txt("The Hero is away.", "Le héros est en route.")
-                    : t().cooldown > 0
-                      ? txt("Ready in ", "Disponible dans ") + Math.ceil(t().cooldown) + " s"
-                      : "+" +
-                        site().output +
-                        " " +
-                        unit(b().makes, site().output) +
-                        (inputs(p.kind) ? txt(" for ", " pour ") + inputs(p.kind) : "")}
-              </small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </button>
+          <div class="tw-options">
+            <button
+              class="tw-action tw-primary"
+              data-town-action="help"
+              disabled={!offer({ help: selected() })?.affordable}
+              onClick={() => send({ help: selected() })}
+            >
+              <span>
+                <strong>{txt("Lend a hand", "Donner un coup de main")}</strong>
+                <small>
+                  {site().status !== "running"
+                    ? copy(TOWN_STATES[site().status])
+                    : !props.game.roster.heroAssigned
+                      ? txt("The Hero is away.", "Le héros est en route.")
+                      : t().cooldown > 0
+                        ? txt("Ready in ", "Disponible dans ") + Math.ceil(t().cooldown) + " s"
+                        : "+" +
+                          site().output +
+                          " " +
+                          unit(b().makes, site().output) +
+                          (inputs(p.kind) ? txt(" for ", " pour ") + inputs(p.kind) : "")}
+                </small>
+              </span>
+              <span aria-hidden="true">→</span>
+            </button>
+            <Show when={proposal()}>
+              {(next) => (
+                <button
+                  class="tw-action tw-preview"
+                  data-town-preview={next().kind}
+                  onClick={() => {
+                    routeTo(next().kind)
+                    root.querySelector<HTMLElement>(".tw-detail h3")?.focus({ preventScroll: true })
+                  }}
+                >
+                  <span>
+                    <strong>
+                      {next().kind === "forge"
+                        ? txt("Preview forge", "Plan de forge")
+                        : txt("Preview depot", "Plan de dépôt")}
+                    </strong>
+                    <small>
+                      {lotName(next().lot)}
+                      <Show when={next().paired}> · ★ +1 {unit(TOWN_PLANS[next().kind].makes)}</Show>
+                    </small>
+                  </span>
+                </button>
+              )}
+            </Show>
+          </div>
         </Show>
         <Show when={site().paused}>
           <button class="tw-action" onClick={() => send({ pause: selected() })}>
@@ -540,6 +588,12 @@ export function TownPanel(props: {
             {partner() !== -1 ? " · ★ " + address(partner()) : ""}
           </summary>
           <p>{copy(b().recipe)}</p>
+          <p>
+            {txt(
+              "Choose a + to plan a building. Dotted paths show neighbours.",
+              "Choisis un + pour préparer un chantier. Les pointillés indiquent les voisins.",
+            )}
+          </p>
           <Show when={site().status === "vacant"}>
             <Buy
               cmd={{ improve: selected() }}
@@ -688,12 +742,6 @@ export function TownPanel(props: {
                   "Away orders keep shifts, meals and recipes running. Watch pauses spending.",
                   "Ces ordres maintiennent les quarts, repas et recettes hors ligne. La garde suspend les dépenses.",
                 )}
-          </p>
-          <p>
-            {txt(
-              "Choose a + to build. Dotted paths show neighbours. Pair a forge with the salvage yard, then add a depot for road packs.",
-              "Sélectionne un + pour construire. Les pointillés indiquent les voisins. Associe une forge à la recyclerie, puis ajoute un dépôt pour les sacs de route.",
-            )}
           </p>
         </details>
       </div>
@@ -1035,23 +1083,52 @@ export function TownPanel(props: {
       </div>
     )
   }
+  const pageNames = () => [
+    txt("Yard", "Cour"),
+    txt("Families", "Familles"),
+    txt("Research", "Études"),
+    txt("Petitions", "Requêtes"),
+  ]
+  const opening = () =>
+    props.game.chapter!.scene === "council" ? 2 : props.game.chapter!.scene === "home" ? 1 : 0
   return (
     <div class="tw-root" ref={root}>
       <Show
         when={t().residents.length > 0}
         fallback={
-          <div>
+          <div class="tw-intro">
             <div class="tw-picture">
               <img src={painting} alt={txt("The Studio courtyard", "La cour du Studio")} />
               <YardLife town={t()} />
             </div>
-            <h3>{txt("The Common Yard", "La cour commune")}</h3>
+            <h2>{txt("The Common Yard", "La cour commune")}</h2>
             <p>
               {txt(
-                "Recover a recording in the caves, build the loft, then settle the council vote. The first free households will move into the courtyard. They work alongside your Crystal crew.",
-                "Rapporte un enregistrement des grottes, aménage le grenier puis tranche le vote du conseil. Les premières familles viendront s’installer dans la cour, aux côtés de l’équipe du Cristal.",
+                "After the council vote, the first families will tend the roof garden and work the salvage yard.",
+                "Après le vote du conseil, les premières familles cultiveront le potager et feront tourner la recyclerie.",
               )}
             </p>
+            <ol>
+              <Index
+                each={[
+                  txt("Bring a recording back from the caves", "Rapporte une bande des grottes"),
+                  txt("Open the hayloft", "Ouvre le grenier"),
+                  txt("Decide the council vote", "Tranche le vote du conseil"),
+                ]}
+              >
+                {(step, i) => (
+                  <li aria-current={i === opening() ? "step" : undefined}>
+                    <span>{i < opening() ? "✓" : i + 1}</span>
+                    <div>
+                      <Show when={i === opening()}>
+                        <small>{txt("Next in Story", "Suite du récit")}</small>
+                      </Show>
+                      {step()}
+                    </div>
+                  </li>
+                )}
+              </Index>
+            </ol>
           </div>
         }
       >
@@ -1060,14 +1137,7 @@ export function TownPanel(props: {
           <Index each={pages}>
             {(key, i) => (
               <button aria-pressed={page() === key()} data-town-tab={key()} onClick={() => change(key())}>
-                {
-                  [
-                    txt("Yard", "Cour"),
-                    txt("Families", "Familles"),
-                    txt("Research", "Études"),
-                    txt("Petitions", "Requêtes"),
-                  ][i]
-                }
+                {pageNames()[i]}
                 <Show when={key() === "votes" && ready()}>
                   <i aria-label={txt("New vote", "Nouveau vote")} />
                 </Show>
@@ -1075,6 +1145,7 @@ export function TownPanel(props: {
             )}
           </Index>
         </div>
+        <h2 class="quiet-status">{pageNames()[pages.indexOf(page())]}</h2>
         <Show when={page() === "yard"}>
           <Yard />
         </Show>

@@ -1,5 +1,6 @@
 import {
   createSignal,
+  createUniqueId,
   createMemo,
   ErrorBoundary,
   lazy,
@@ -74,18 +75,23 @@ const pad = (n: number) => String(n).padStart(2, "0")
 const signed = (n: number) => (n > 0 ? "+" : "") + n
 const duration = (s: number) =>
   s >= 3600
-    ? Math.floor(s / 3600) + "h " + Math.floor((s % 3600) / 60) + "m"
+    ? Math.floor(s / 3600) + "h" + (s % 3600 >= 60 ? " " + Math.floor((s % 3600) / 60) + "m" : "")
     : s >= 60
       ? Math.floor(s / 60) + "m " + Math.floor(s % 60) + "s"
       : Math.floor(s) + "s"
 
 function Prompt(props: { close: () => void; explicit?: boolean; children: JSX.Element }) {
   let dialog!: HTMLDialogElement
-  onMount(() => dialog.showModal())
+  const title = createUniqueId()
+  onMount(() => {
+    dialog.querySelector("h2")!.id = title
+    dialog.showModal()
+  })
   onCleanup(() => dialog.close())
   return (
     <dialog
       class="report"
+      aria-labelledby={title}
       ref={dialog}
       onCancel={(event) => (props.explicit ? event.preventDefault() : props.close())}
     >
@@ -140,11 +146,14 @@ function Chapter() {
     else music.start()
     enable(!sound())
   }
+  let homeY = 0
   const enter = (to?: Destination) => {
     const from = place()
     closeMenu()
+    if (to === from) return
+    if (!from) homeY = window.scrollY
     setPlace(to)
-    window.scrollTo(0, 0)
+    window.scrollTo(0, to ? 0 : homeY)
     document.querySelector(".expanse")?.scrollTo(0, 0)
     const target = to ? ".passage .leave" : compact.matches ? ".more-nav" : ".docks [data-place=" + from + "]"
     document.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
@@ -241,6 +250,14 @@ function Chapter() {
       </div>
     )
   }
+  const activity = (id: Destination) => {
+    if (id === "depths" && c().depths.run) return text("Expedition in progress", "Expédition en cours")
+    if (id === "reels" && c().chronicle.open.length)
+      return text("Ready to play", "À écouter") + " · " + c().chronicle.open.length
+    if (id === "town" && c().town.nextVote > 0 && c().town.shifts >= c().town.nextVote)
+      return text("Council vote due", "Vote du conseil")
+    return ""
+  }
   const Doors = (props: { detailed?: boolean }) => (
     <div class="doors">
       {destinations.map((id) => (
@@ -249,17 +266,18 @@ function Chapter() {
           <span>
             {names()[id]}
             <Show when={props.detailed}>
-              <small>{destinationsCopy()[id]}</small>
+              <small classList={{ pending: !!activity(id) }}>{activity(id) || destinationsCopy()[id]}</small>
             </Show>
           </span>
           <Show
-            when={
-              (id === "depths" && c().depths.run) ||
-              (id === "reels" && c().chronicle.open.length) ||
-              (id === "town" && c().town.nextVote > 0 && c().town.shifts >= c().town.nextVote)
+            when={props.detailed}
+            fallback={
+              <Show when={activity(id)}>
+                <i role="img" aria-label={activity(id)} />
+              </Show>
             }
           >
-            <i aria-label={text("Pending", "En attente")} />
+            <Icon name={place() === id ? "save" : "arrow"} size={17} />
           </Show>
         </button>
       ))}
@@ -273,9 +291,18 @@ function Chapter() {
   const switchTab = (next: Panel) => {
     arm(false)
     closeMenu()
+    if (place()) enter()
     select(next)
     document.querySelector(".paper")?.scrollTo(0, 0)
     if (compact.matches) window.scrollTo(0, 0)
+  }
+  const findUpgrade = () => {
+    const crew = game().roster.totalCrew
+    switchTab(crew ? "studio" : "story")
+    const next = crew ? "flywheel" : game().base.studioRestored ? "recruit" : "restore"
+    const goal = document.querySelector<HTMLButtonElement>(`[data-action=${next}]`)
+    goal?.scrollIntoView({ block: "nearest" })
+    goal?.focus({ preventScroll: true })
   }
   const choose = (action: ChapterKey) => {
     if (!offer(action)?.enabled) return
@@ -318,18 +345,26 @@ function Chapter() {
   }
   const ActionButton = (props: { id: ChapterKey; first?: boolean }) => {
     const id = () => props.id
-    const risk = () => id() === "descend" || id() === "seize"
+    const risk = () => id() === "descend" || id() === "seize" || id() === "tune"
+    const disabled = () => !offer(id())?.enabled
+    const funding = () => !!openingWait(id())
+    // Orders can link to an upgrade before it is affordable. Keep that
+    // target focusable, with eligibility still enforced by choose().
+    const linkable = () => id() === "flywheel" || funding()
     const details = () => {
       const current = offer(id())
-      return current ? [price(current), chapterHints(c(), text)[id()]].filter(Boolean).join(" · ") : ""
+      if (!current) return ""
+      const paid = funding() ? (Math.floor(game().resources.bassline * 10) / 10).toFixed(1) + " / " : ""
+      return [paid + price(current), chapterHints(c(), text)[id()]].filter(Boolean).join(" · ")
     }
     return (
       <Show when={!!offer(id())}>
         <button
           class="action"
           data-action={id()}
-          classList={{ gold: !!props.first, risky: risk() }}
-          disabled={!offer(id())?.enabled}
+          classList={{ gold: !!props.first && !risk() && !disabled(), risky: risk(), funding: funding() }}
+          disabled={disabled() && !linkable()}
+          aria-disabled={disabled() ? "true" : undefined}
           onClick={() => choose(id())}
         >
           <span>
@@ -337,9 +372,16 @@ function Chapter() {
             <Show when={openingWait(id())}>{(wait) => <em class="wait">{wait()}</em>}</Show>
             <Show when={details()}>
               <small>{details()}</small>
+              <Show when={funding()}>
+                <span class="funds" aria-hidden="true">
+                  <i style={{ width: (100 * game().resources.bassline) / offer(id())!.bass + "%" }} />
+                </span>
+              </Show>
             </Show>
           </span>
-          <Icon name={risk() ? "warning" : "arrow"} size={21} />
+          <Show when={!disabled()}>
+            <Icon name={risk() ? "warning" : "arrow"} size={21} />
+          </Show>
         </button>
       </Show>
     )
@@ -366,8 +408,7 @@ function Chapter() {
           <b>{p.amount.toFixed(1)}</b>
           <span> / {p.cap}</span>
           <em>
-            {p.rate >= 0 ? "+" : ""}
-            {p.rate.toFixed(2)}/s
+            {p.amount >= p.cap && p.rate > 0 ? text("Full", "Plein") : signed(+p.rate.toFixed(2)) + "/s"}
           </em>
         </div>
         <div class="track">
@@ -493,21 +534,35 @@ function Chapter() {
   )
 
   const marching = () => c().region.policy === "march"
+  // Display the offline rules from chapter_tick. Elapsed credit and every
+  // change below come from the worker, including partial shifts and caps.
+  const schedules = () => ({
+    watch: { percent: 25, limit: 3 + c().chronicle.springs + " min" },
+    gather: { percent: 65, limit: "1 h" },
+    patrol: { percent: 85, limit: "8 h" },
+  })
+  const schedule = (order: keyof ReturnType<typeof schedules>) => {
+    const { percent, limit } = schedules()[order]
+    return percent + text("% for up to ", " % pendant au plus ") + limit
+  }
   const Orders = () => {
     const policies = ["watch", "gather", "patrol"] as const
     const terms = () => ({
       watch:
-        text("25% for ", "25 % pendant ") +
-        (3 + c().chronicle.springs) +
-        text(" min. No campaigns or village spending.", " min. Aucune campagne ni dépense du village."),
-      gather: text(
-        "65% for 1 hour. Work and trade can spend supplies. No raids.",
-        "65 % pendant 1 h. Les ateliers et le commerce peuvent dépenser des provisions. Pas de raids.",
-      ),
-      patrol: text(
-        "85% for 8 hours. Every 90s of production, spend 8 Bassline above reserve for a memory. The Bubble may shrink. March can attack offline.",
-        "85 % pendant 8 h. Toutes les 90 s de production, 8 Basses au-delà de la réserve donnent un souvenir. La Bulle peut rétrécir. La Marche peut attaquer hors ligne.",
-      ),
+        schedule("watch") +
+        text(". No campaigns or village spending.", ". Aucune campagne ni dépense du village."),
+      gather:
+        schedule("gather") +
+        text(
+          ". Work and trade can spend supplies. No raids.",
+          ". Les ateliers et le commerce peuvent dépenser des provisions. Pas de raids.",
+        ),
+      patrol:
+        schedule("patrol") +
+        text(
+          ". Every 90s of production, spend 8 Bassline above reserve for a memory. The Bubble may shrink. March can attack offline.",
+          ". Toutes les 90 s de production, 8 Basses au-delà de la réserve donnent un souvenir. La Bulle peut rétrécir. La Marche peut attaquer hors ligne.",
+        ),
     })
     return (
       <section class="orders">
@@ -559,11 +614,7 @@ function Chapter() {
               "Installe le volant pour une heure de collecte. Les patrouilles demandent aussi un souvenir.",
             )}
           </p>
-          <button
-            class="plain"
-            data-unlock="gather"
-            onClick={() => switchTab(game().roster.totalCrew ? "studio" : "story")}
-          >
+          <button class="plain" data-unlock="gather" onClick={findUpgrade}>
             {game().roster.totalCrew
               ? text("Find the flywheel", "Trouver le volant")
               : text("Welcome the survivors first", "Accueillir les survivants d’abord")}{" "}
@@ -600,6 +651,33 @@ function Chapter() {
     )
   }
 
+  const Receipt = () => {
+    const l = c().ledger
+    const rows: [string, number, boolean?][] = [
+      [text("Bassline", "Basses"), l.bass],
+      [text("Chorus", "Chœur"), l.chorus],
+      [text("Memories", "Souvenirs"), l.memories],
+      [text("From patrols", "Dont patrouilles"), c().lastPatrols, true],
+      [text("Village shifts", "Quarts"), l.shifts, true],
+      [text("Region turns", "Tours régionaux"), l.turns, true],
+      [text("Packs", "Colis"), l.supplies],
+      [text("Trust", "Confiance"), l.trust],
+      [text("Relays", "Relais"), l.holdings],
+      [text("Attacks", "Attaques"), l.strikes, true],
+    ]
+    const entries = rows.filter(([, v]) => v !== 0)
+    if (!entries.length) return <span>{text("No changes to report.", "Aucun changement.")}</span>
+    return entries.map(([name, value, count]) => {
+      const amount =
+        Math.abs(value) < 0.1 ? (value < 0 ? "−" : "+") + "<0.1" : count ? value : signed(+value.toFixed(1))
+      return (
+        <span>
+          {name}
+          <b classList={{ loss: value < 0 }}>{amount}</b>
+        </span>
+      )
+    })
+  }
   // Keep the selected hex, zoom and pending actions mounted behind the atlas.
   const Studio = () => {
     return (
@@ -813,6 +891,9 @@ function Chapter() {
               </button>
             </nav>
             <div class="paper">
+              <Show when={panel() !== "story"}>
+                <h1 class="quiet-status phone-heading">{tabs()[panels.indexOf(panel())]}</h1>
+              </Show>
               <Show when={panel() === "story"}>
                 <Story />
               </Show>
@@ -834,6 +915,15 @@ function Chapter() {
                   }}
                 />
               </Show>
+              <span class="quiet-status" role="status">
+                <Show when={panel() === "story"}>
+                  {offer("restore")?.enabled
+                    ? text("Ready to restore the Studio", "Restauration disponible")
+                    : offer("recruit")?.enabled
+                      ? text("Ready to welcome survivors", "Tu peux accueillir les survivants")
+                      : ""}
+                </Show>
+              </span>
               <Show when={options().length}>
                 <div class="choices">
                   <Index each={options()}>{(id, i) => <ActionButton id={id()} first={i === 0} />}</Index>
@@ -857,6 +947,9 @@ function Chapter() {
               >
                 <button
                   class="play"
+                  classList={{
+                    lead: panel() === "story" && !!(openingWait("restore") || openingWait("recruit")),
+                  }}
                   disabled={!offer("play")?.enabled}
                   data-action="play"
                   onClick={() => choose("play")}
@@ -936,12 +1029,16 @@ function Chapter() {
             <button
               class="leave"
               onClick={() => enter()}
-              aria-label={text("Return to Studio", "Retour au Studio")}
+              aria-label={text("Back to ", "Retour à ") + tabs()[panels.indexOf(panel())]}
             >
               <Icon name="back" />
-              <span>Studio Echo</span>
+              <span>{tabs()[panels.indexOf(panel())]}</span>
             </button>
-            <span class="place-name">{names()[place()!]}</span>
+            <h1 class="place-name">{names()[place()!]}</h1>
+            <button data-switch aria-haspopup="dialog" aria-expanded={menu()} onClick={() => showMenu(true)}>
+              <Icon name="more" size={18} />
+              {text("More", "Plus")}
+            </button>
             <Doors />
             <button
               class="passage-orders"
@@ -994,10 +1091,10 @@ function Chapter() {
                 "Perte de l’équipe, des stocks, bâtiments, territoires, ordres et relais. Garde l’XP, les cicatrices, souvenirs, reliques, recherches, relevés et bandes. +1 niveau par paire de souvenirs (max. 10).",
               )}
             </p>
-            <button class="action gold" data-action="confirm-tune" onClick={() => choose("tune")}>
+            <button class="action risky" data-action="confirm-tune" onClick={() => choose("tune")}>
               {text("Confirm retuning", "Confirmer l’accord")}
             </button>
-            <button class="plain" onClick={() => arm(false)}>
+            <button autofocus class="plain" onClick={() => arm(false)}>
               {text("Cancel", "Annuler")}
             </button>
           </Prompt>
@@ -1033,50 +1130,18 @@ function Chapter() {
         <Show when={campaign.report()}>
           <Prompt close={campaign.dismiss} explicit={marching()}>
             <div class="eyebrow">
-              {label(c().orders)} · {duration(campaign.returnTime())}
+              {label(c().orders)} · {duration(campaign.returnTime())} {text("away", "d’absence")}
             </div>
-            <h2>{text("While you were away", "En ton absence")}</h2>
-            <p>
-              {duration(c().lastOffline)}{" "}
-              {text(
-                "of production credited. The game is paused while you read.",
-                "de production créditées. Le jeu est en pause pendant ta lecture.",
-              )}
+            <h2>
+              {duration(c().lastOffline)} {text("of production", "de production")}
+            </h2>
+            <p class="credit">
+              {schedule(c().orders)} {text("away.", "d’absence.")}
             </p>
             <div class="tally">
-              <span>
-                {text("Bassline", "Basses")} <b>{signed(+c().ledger.bass.toFixed(1))}</b>
-              </span>
-              <span>
-                {text("Chorus", "Chœur")} <b>{signed(+c().ledger.chorus.toFixed(1))}</b>
-              </span>
-              <span>
-                {text("Memories", "Souvenirs")} <b>+{c().ledger.memories}</b>
-              </span>
-              <span>
-                {text("From patrols", "Dont patrouilles")} <b>+{c().lastPatrols}</b>
-              </span>
-              <Show when={c().decision}>
-                <span>
-                  {text("Village shifts", "Quarts")} <b>{c().ledger.shifts}</b>
-                </span>
-                <span>
-                  {text("Region turns", "Tours régionaux")} <b>{c().ledger.turns}</b>
-                </span>
-                <span>
-                  {text("Packs", "Colis")} <b>{signed(c().ledger.supplies)}</b>
-                </span>
-                <span>
-                  {text("Trust", "Confiance")} <b>{signed(c().ledger.trust)}</b>
-                </span>
-                <span>
-                  {text("Relays", "Relais")} <b>{signed(c().ledger.holdings)}</b>
-                </span>
-                <span>
-                  {text("Attacks", "Attaques")} <b>{c().ledger.strikes}</b>
-                </span>
-              </Show>
+              <Receipt />
             </div>
+            <p class="resting">{text("Paused while you read.", "Jeu en pause pendant ta lecture.")}</p>
             <Show when={c().ledger.stoodDown}>
               <p class="warn">
                 {text(

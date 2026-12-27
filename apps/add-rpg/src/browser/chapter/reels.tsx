@@ -64,7 +64,12 @@ export function ReelsPanel(p: {
     <div class="tapes">
       <div
         class="tape-portrait"
-        style={{ "background-image": 'linear-gradient(0deg,#071619f7,transparent 58%),url("' + hero + '")' }}
+        style={{
+          "background-image":
+            'linear-gradient(90deg,#081418b8,transparent 81%),linear-gradient(0deg,#071619f7,transparent 65%),url("' +
+            hero +
+            '")',
+        }}
       >
         <div class="eyebrow">
           {tr("Persistent Hero", "Héros persistant")} · {pad(c().cycle)}
@@ -97,17 +102,27 @@ export function ReelsPanel(p: {
                 classList={{ heard: done(item().id), ready: ready(item().id) }}
                 data-reel={item().id}
                 title={local(item().title)}
+                aria-label={[
+                  tr("Reel ", "Bande ") + pad(item().id),
+                  local(item().title),
+                  ready(item().id)
+                    ? tr("Ready", "À écouter")
+                    : done(item().id)
+                      ? tr("Answered", "Écoutée")
+                      : tr("Missing", "Manquante"),
+                ].join(" · ")}
                 onClick={() => select(item().id)}
               >
                 {pad(item().id)}
+                <span aria-hidden="true">{ready(item().id) ? "▸" : done(item().id) ? "✓" : ""}</span>
               </button>
             )}
           </Index>
         </div>
         <small>
           {tr(
-            "Gold · ready    /    Teal · answered    /    Grey · missing",
-            "Or · à écouter    /    Vert · écoutée    /    Gris · manquante",
+            "▸ Ready    ·    ✓ Answered    ·    Blank if missing",
+            "▸ À écouter    ·    ✓ Écoutée    ·    Vide si manquante",
           )}
         </small>
         <h2 aria-live="polite">{local(reel().title)}</h2>

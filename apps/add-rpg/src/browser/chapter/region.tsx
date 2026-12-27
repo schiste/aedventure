@@ -133,6 +133,17 @@ export function RegionPanel(p: {
     region()
       .routes.filter((r) => r.includes(picked()))
       .map(([a, b]) => (a === picked() ? b : a))
+  // A survey only opens a new road if its other end could not already be charted.
+  const opens = () =>
+    neighbours()
+      .filter((id) => !region().sites[id].charted && !region().sites[id].offers.length)
+      .map((id) => REGION_PLACES[id].name)
+  const surveyResult = () => {
+    const roads = opens()
+    if (!roads.length) return t("Reveals the field notes.", "Révèle le carnet du lieu.")
+    const names = new Intl.ListFormat(p.fr ? "fr" : "en").format(roads)
+    return t("Opens the road to " + names + ".", "Ouvre la route vers " + names + ".")
+  }
   const status = () => (site().charted ? loc(REGION_HOLDERS[site().holder]) : t("Uncharted", "À relever"))
   const disabled = () =>
     plan() !== "hold" && (!region().founded || !c().automation || (plan() === "march" && c().memory < 1))
@@ -167,15 +178,15 @@ export function RegionPanel(p: {
         "Toute route part d’ici. Choisis un point voisin pour tracer un trajet.",
       ),
       free: site().offers.length
-        ? t(
-            "Build a relay " +
-              (region().founded ? "" : "after the vote ") +
-              "for +" +
+        ? surveyResult() +
+          " " +
+          t(
+            (region().founded ? "A relay" : "After the vote, a relay") +
+              " here yields +" +
               product() +
               " per turn.",
-            "Bâtis un relais " +
-              (region().founded ? "" : "après le vote ") +
-              "pour +" +
+            (region().founded ? "Un relais" : "Après le vote, un relais") +
+              " ici rapporte +" +
               product() +
               " par tour.",
           )
@@ -251,7 +262,7 @@ export function RegionPanel(p: {
         <div class="rg-desk">
           <Show when={pane() === "site"}>
             <div class="rg-heading">
-              <div aria-live="polite">
+              <div aria-live="polite" aria-atomic="true">
                 <span class="rg-label" data-holder={site().holder}>
                   {status()}
                   {site().rank > 0 ? " · " + site().rank + "/3" : ""}
@@ -332,6 +343,10 @@ export function RegionPanel(p: {
                     : offer().bass
                       ? offer().bass + t(" Bassline", " Basses")
                       : ""
+                const waiting = () => p.game.resources.bassline < offer().bass
+                const remaining = () => supplies() - offer().supplies
+                const crossesReserve = () =>
+                  offer().supplies > 0 && remaining() >= 0 && remaining() < region().reserve
                 const act = () => {
                   if (key() === "charter" && !giveAway()) {
                     confirmCharter(true)
@@ -341,27 +356,56 @@ export function RegionPanel(p: {
                   confirmCharter(false)
                 }
                 return (
-                  <button
-                    type="button"
-                    class="rg-act"
-                    data-operation={key()}
-                    classList={{
-                      secondary: key() === "charter" && !giveAway(),
-                      danger: key() === "strike" || (key() === "charter" && giveAway()),
-                    }}
-                    disabled={supplies() < offer().supplies || p.game.resources.bassline < offer().bass}
-                    onClick={act}
-                  >
-                    <span>
-                      {key() === "charter" && giveAway()
-                        ? t("Confirm independence", "Confirmer l’autonomie")
-                        : loc(REGION_ACTIONS[key()])}
-                      <Show when={offer().memory > 0}>
-                        <small>+{memory(offer().memory)}</small>
-                      </Show>
-                    </span>
-                    <span>{cost() || "→"}</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      class="rg-act"
+                      data-operation={key()}
+                      classList={{
+                        secondary: key() === "charter" && !giveAway(),
+                        danger: key() === "strike" || (key() === "charter" && giveAway()),
+                      }}
+                      aria-describedby={waiting() || crossesReserve() ? "rg-cost-" + key() : undefined}
+                      disabled={remaining() < 0 || waiting()}
+                      onClick={act}
+                    >
+                      <span>
+                        {key() === "charter" && giveAway()
+                          ? t("Confirm independence", "Confirmer l’autonomie")
+                          : key() === "survey"
+                            ? t("Chart ", "Cartographier ") + place().name
+                            : loc(REGION_ACTIONS[key()])}
+                        <Show when={offer().memory > 0}>
+                          <small>+{memory(offer().memory)}</small>
+                        </Show>
+                      </span>
+                      <span>{cost() || "→"}</span>
+                    </button>
+                    <Show when={waiting()}>
+                      <p class="rg-hint" id={"rg-cost-" + key()}>
+                        {t(
+                          "Wait for Bassline to refill or play a phrase at Studio Echo.",
+                          "Attends que les Basses remontent ou joue une phrase au Studio Echo.",
+                        )}
+                      </p>
+                    </Show>
+                    <Show when={crossesReserve()}>
+                      <p class="rg-warning" id={"rg-cost-" + key()}>
+                        {t(
+                          "This leaves " +
+                            pack(remaining()) +
+                            ", below your reserve of " +
+                            region().reserve +
+                            ".",
+                          "Il restera " +
+                            pack(remaining()) +
+                            ", sous ta réserve de " +
+                            region().reserve +
+                            ".",
+                        )}
+                      </p>
+                    </Show>
+                  </>
                 )
               }}
             </Index>

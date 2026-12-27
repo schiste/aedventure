@@ -47,3 +47,15 @@ Use the overview to answer “where is home and where does protection end?” an
 Run `npm run smoke:design:built` for the continuous frontier and `npm run smoke:crossing:built` to select the cave, view the old journey, then return to the same selection. Compare the first frame with the most crowded overlay. One clear map can turn unreadable when its path, names and traveller appear together.
 
 Test the production build again after changing what loads first. One small entry bundle left the journal dependent on a failed Village import. Another mounted the title screen over a perfectly valid chapter. Assert the active root, inspect the actual asset requests and open a second area while the first is still unavailable. The player must still be able to export a save.
+
+## Test a decision across screens
+
+Start with the exact words a player could use. “I want my village to gather while I’m gone.” Record the first available action, the price and what will still be true after leaving the screen. Then deliberately arrive *too early* and repeat when funded. A player following the same link should find the same destination in both states.
+
+1. For each primary action, compare waiting, ready, exhausted, unaffordable and dangerous states. Use emphasis for the useful action now. A cost that is already accumulating should look like progress. Name what a risky action could take. Let the player inspect a plan without committing it. Check the underlying inventory and selection before and after the preview.
+2. Follow the actual link, then inspect `document.activeElement`. Calling `focus()` in the test hid a broken link to the flywheel. Do this before the automation can scroll the destination into reach. Check both edges and the center against `elementFromPoint`, including fixed bars. Re-run after a language change and a rotation. Open another room, dismiss its menu and go back to the original selection.
+3. For an atlas, count reachable centers and label collisions on *every selected location*. A clear default view can still cover a neighbour on selection. Preserve the playable extent while resizing text. For small map points offer zoom or roomy controls that reach the same decisions. Do not equate reach with comfort.
+4. Predict the return in words using only the screen. Separate real absence, credited production, net stock change and remaining danger. Compare against the worker after a brief absence, an absence beyond the cap, full stores and a plan that spends while away. Verify that time stays stopped while reading and that safe exit retains the order.
+5. Turn off color, sound and motion cues in turn. Can you distinguish a selected recording from an unanswered one? Can you find the next move without hearing or seeing a flash? Announce discrete changes. Avoid reading every production tick aloud. Verify the spoken result on a device before claiming assistive technology coverage.
+
+See [the interface review](../../../../docs/interface-audit.md) for before and after measurements, a test script and the limits of automated checks.

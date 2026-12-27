@@ -110,7 +110,9 @@ async function run() {
         if (!measure)
           assert(
             !files.some((file) =>
-              /phaser|\.mp3|\/(town|hero|bresme(?!-road-)|depths|loft|region-touraine)-.*\.(webp|svg)/.test(file),
+              /phaser|\.mp3|\/(town|hero|bresme(?!-road-)|depths|loft|region-touraine)-.*\.(webp|svg)/.test(
+                file,
+              ),
             ),
             "Unvisited art, title audio or classic engine loaded on arrival",
           )
@@ -209,13 +211,16 @@ async function run() {
           assert.equal(await page.locator("[data-action=watch]").getAttribute("aria-pressed"), "true")
           assert.equal(await page.locator("[data-action=patrol]").count(), 0)
           await tap("[data-unlock=gather]")
-          await page.locator("[data-action=flywheel]").focus()
+
           assert(
             await page.locator("[data-action=flywheel]").evaluate((el) => {
               const b = el.getBoundingClientRect()
-              return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+              return (
+                document.activeElement === el &&
+                el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+              )
             }),
-            "Fixed bar obscured the focused upgrade",
+            "Upgrade lost focus or was obscured after using Find",
           )
           await tap("[data-action=flywheel]")
           await page.locator("[data-action=patrol]").waitFor()

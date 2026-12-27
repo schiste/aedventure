@@ -144,6 +144,12 @@ async function run() {
               .length === n,
           trail.length,
         )
+        if (trail.includes(4) || trail.includes(5)) {
+          const cargo = await page.locator(".road-cargo").innerText()
+          assert.equal(cargo.includes("+2"), trail.includes(4))
+          assert.equal(cargo.includes("+3"), trail.includes(5))
+          if (to === 4 || to === 5) await capture("found")
+        }
         if (trail.length === 2) {
           await capture("fork")
           if (!desktop) {

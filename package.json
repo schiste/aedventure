@@ -99,6 +99,7 @@
     "narr:graph": "cargo run --quiet --release -p add-scenario-runner -- graph",
     "narr:reach": "cargo run --quiet --release -p add-scenario-runner -- reach",
     "smoke:crossing:built": "node scripts/chapter-crossing-smoke.cjs",
+    "smoke:interface:built": "node scripts/chapter-interface-smoke.cjs",
     "smoke:design:built": "node scripts/chapter-design-smoke.cjs",
     "smoke:recovery:built": "node scripts/chapter-recovery-smoke.cjs"
   },
