@@ -125,6 +125,8 @@ async function run() {
       const play = await box("[data-action=play]")
       await tap("[data-action=play]")
       await page.locator("[data-action=restore].gold").waitFor()
+      const restore = await box("[data-action=restore].gold")
+      if (!measure) assert(restore.visible, `Restore is clipped at ${width} × ${height} before any scrolling`)
       await shot("earned")
       await tap("[data-action=restore]")
       await page.locator("[data-action=recruit]").waitFor()

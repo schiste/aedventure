@@ -157,8 +157,8 @@ export function WalkPanel(
           <Show when={p.initial}>
             <p class="foot-intro">
               {text(
-                "Choose a hex to walk. Zoom for local paths.",
-                "Touche une case pour marcher. Zoome pour voir les sentiers.",
+                "Pick a hex to walk. Zoom for local paths.",
+                "Touche une case pour marcher. Pince pour zoomer.",
               )}
             </p>
           </Show>

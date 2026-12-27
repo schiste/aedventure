@@ -558,10 +558,12 @@
 .rock-warning {
   color: #ffd39e;
 }
-.foot-intro {
+.within > .foot-intro {
+  padding: 0 14px;
+  line-height: 1.2;
   font-size: 13px;
   color: #b1e0cf;
-  margin: 0 0 7px;
+  margin: 0 0 3px;
 }
 .ground-info .foot-turn {
   margin: 4px 0;
@@ -631,8 +633,15 @@
 .within > .foot-panel {
   padding: 0 12px;
 }
-.within > .foot-intro {
-  padding: 0 14px;
+/* On the shortest phones keep the ready story action above Play.
+   Expanding the sheet always brings the tip back. */
+@media (max-height: 700px), (max-width: 360px) {
+  .here:not(.raised) .within:has([data-action="restore"].gold) > .foot-intro {
+    display: none;
+  }
+  .here:not(.raised) .within > .foot-intro {
+    padding: 0 10px;
+  }
 }
 .foot-info {
   font-size: 13px;
