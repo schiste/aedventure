@@ -1,22 +1,6 @@
 .grid g {
   cursor: pointer;
 }
-.grid .shadow path:not(.blocked) {
-  fill: url(#shade);
-}
-.grid .way path {
-  stroke: var(--frost);
-  stroke-width: 1.6;
-}
-.grid .hiker {
-  stroke: #153131;
-  stroke-width: 1;
-}
-.grid g:hover path,
-.grid .chosen path {
-  stroke: #ffdd9b;
-  stroke-width: 2;
-}
 .survey {
   display: grid;
   gap: 12px;
@@ -104,23 +88,6 @@
 }
 .field-picks button:enabled:hover {
   border-color: var(--frost);
-}
-.field .grid .way path {
-  stroke-width: 2;
-  fill: #396863;
-}
-.field .grid .way.danger path {
-  stroke: #eeb07f;
-  fill: #583e2c;
-}
-.field .grid .chosen path {
-  stroke: #fff5bc;
-  stroke-width: 3;
-}
-.field .grid g path.visited {
-  fill: none;
-  stroke: #e7f2c8;
-  stroke-width: 1.6;
 }
 .field-guide {
   margin: 10px 0;

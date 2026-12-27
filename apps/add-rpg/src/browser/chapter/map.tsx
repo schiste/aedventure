@@ -26,6 +26,8 @@ import {
   HEX_KM,
   WORLD_RADIUS,
 } from "./world-hex"
+import { paintPlan } from "./terrain/variants"
+import { compose, pixelsPerStep, worldWidth, worldHeight } from "./terrain/landscape"
 import "./field.css"
 
 // All terrain, hit targets, frontier edges, routes and the scale bar share
@@ -38,165 +40,44 @@ const duration = (s: number) =>
   [s >= 60 ? Math.floor(s / 60) + " min" : "", s % 60 ? Math.ceil(s % 60) + " s" : ""]
     .filter(Boolean)
     .join(" ")
-const inks = ["#b2b35e", "#8ba972", "#b4a75d", "#b8b270", "#9eac60"]
-const dusk = ["#61705a", "#496555", "#766643", "#6a6948", "#516446"]
-export function Landmarks(props: { prefix?: string }) {
-  // Prefix resources when this art is reused by an overlay.
-  const key = (name: string) => (props.prefix ?? "") + name
+// All hit targets and changing state remain SVG. The small contour signs
+// below also keep the game usable if an atlas cannot download.
+function Signs() {
   return (
-    <defs id={key("field-art")}>
-      <radialGradient id={key("mist")}>
-        <stop stop-color="#647965" />
-        <stop offset=".73" stop-color="#293d38" />
-        <stop offset="1" stop-color="#142326" />
-      </radialGradient>
-      <linearGradient id={key("bank")} x2="0" y2="1">
-        <stop stop-color="#cfdcb8" stop-opacity=".24" />
-        <stop offset="1" stop-color="#011817" stop-opacity=".28" />
-      </linearGradient>
+    <defs>
       <pattern
-        id={key("shadow-lines")}
+        id="shadow-lines"
         width="4"
         height="4"
         patternUnits="userSpaceOnUse"
         patternTransform="rotate(32)"
       >
-        <rect width="1" height="4" fill="#192328" opacity=".7" />
+        <rect width=".52" height="4" fill="#192d30" opacity=".54" />
       </pattern>
-      <pattern id={key("field-fleck")} width="22" height="18" patternUnits="userSpaceOnUse">
-        <path d="M1 4h3m8 7h3m-8 3h1m8-11h1m-4 3h2" stroke="#fef3b6" opacity=".25" stroke-width=".34" />
-        <path d="M0 9h3m7-7h4m-9 4h2m12 6h2" stroke="#171819" opacity=".27" stroke-width=".45" />
-      </pattern>
-      <g id={key("field-basis")}>
-        <path
-          d={hex}
-          fill={"url(#" + key("bank") + ")"}
-          stroke="#d0cc90"
-          stroke-opacity=".16"
-          stroke-width=".34"
-        />
-        <path d={hex} fill={"url(#" + key("field-fleck") + ")"} stroke="none" />
+      <g id="field-walker" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse rx="4.7" ry="1.55" cy="5.9" fill="#203132" opacity=".55" />
+        <g stroke="#332c25" stroke-width="1">
+          <path fill="#713f2c" d="M-1 1L-2 5H-3V6H-.5L.5 2L1.8 6H4V5.3L3 5L2 1Z" />
+          <path fill="#e69f41" d="M-1 -3Q-3 -1 -4 3L-2 2L.5 3.4L3.2 2L2 -2Z" />
+          <path fill="#ffe2a1" d="M-1 1L0 -2L2 -1L1 2.4Z" stroke="none" />
+          <path fill="#7d4027" d="M-.7 -2Q-3 -4 -1 -6Q2 -8 3 -5V-2Z" />
+          <path fill="#ffdb9c" d="M.8 -4L3 -5L3.3 -2.6L1 -1.6Z" stroke-width=".58" />
+          <path
+            fill="#c4512a"
+            d="M2 -1Q-.5 -1 -3 -2L-5 -1.5L-7 -3L-6.8 -.9L-4 .2L-2 -.8L2 0Z"
+            stroke-width=".55"
+          />
+          <path d="M4 -2.5L4 5M1.5 -.3L2.4 1L4 .2" fill="none" stroke-width=".85" />
+        </g>
       </g>
-      <g id={key("field-pine")}>
-        <ellipse cy="3" rx="3.3" ry="1.3" fill="#142c2b" opacity=".6" />
-        <path d="M0 4V0" stroke="#302221" stroke-width="1" />
-        <path d="M0-6 -2.2-2 -1.2-2 -3 .3 -1.8 .2 -3.4 2.4 3 2 1.5 .2 2.6.1 1-2.2 2-2Z" fill="#142f2b" />
-        <path d="M0-6 -2.2-2 -1.2-2 -3 .3 -1.8 .2 -3.4 2.4 -.8 1.3Z" fill="#78955d" />
-      </g>
-      <g id={key("scrub_patch")}>
-        <use href={"#" + key("field-pine")} x="-4" y="-2" />
-        <use href={"#" + key("field-pine")} x="3.6" y="-3" />
-        <use href={"#" + key("field-pine")} transform="translate(-.6 1.6) scale(1.34)" />
-        <use href={"#" + key("field-pine")} x="5.6" y="2" />
-      </g>
-      <g id={key("mountain_wall")}>
-        <ellipse cy="4" rx="8" ry="2.8" fill="#08171c" opacity=".7" />
-        <path
-          d="M-10 3 -5-6 -2-3 1-11 5-2 7-4 10 4 3 6Z"
-          fill="#101c22"
-          stroke="#182123"
-          stroke-linejoin="round"
-        />
-        <path
-          d="M-10 3 -5-6 -6-1 -5-.3 -3-2 -1 2 -4 1 -6 3M-6 4 1-11 1-6 -.4-4 .2-1 -2 1 -2 4M6 4 7-4 8.5 2Z"
-          fill="#7d918c"
-        />
-        <path d="M-1.6-5.3 1-11 3.5-5 1-7 0-5.5 -.3-6.2Z" fill="#e2dfb6" />
-        <path d="M-3.5 3 -1 0m3-4 2 5m-2.6-2 2 4" stroke="#485953" stroke-width=".6" />
-      </g>
-      <g id={key("ridge_line")}>
-        <path d="M-10 4Q-4-7 1-2L5-5 10 2" fill="#35573d" stroke="#a8ac64" />
-      </g>
-      <g id={key("river_shallows")}>
-        <path d="M-10 0C-2 0 -7-5 0-3S4 0 10 0" fill="none" stroke="#c7bb79" stroke-width="7.5" />
-        <path d="M-10 0C-2 0 -7-5 0-3S4 0 10 0" fill="none" stroke="#337587" stroke-width="6.3" />
-        <path d="M-10 0C-2 0 -7-5 0-3S4 0 10 0" fill="none" stroke="#5dabb4" stroke-width="3.1" />
-        <path d="M-7 1q2 .5 4-2m2-3q3 .3 5 2M4 0l3 .6" fill="none" stroke="#e6f4ce" stroke-width=".54" />
-
-        <path d="M-1 6l.3-3m1 3 1-2m1 3 1-3M-9-5h2" stroke="#e2bb78" stroke-width=".7" />
-      </g>
-      <g id={key("base_core")}>
-        <ellipse rx="9" ry="4" cy="3" fill="#18261d" />
-        <path d="M-8 4V-2L-3-7 3-2V4Z" fill="#eece86" stroke="#291f1d" />
-        <path d="M-9-2 -3-8H4L9-2H2L-3-6 -8-1Z" fill="#aa482e" stroke="#342220" />
-        <path d="M2-2H8V4H2Z" fill="#633625" />
-        <path d="M-5 4V-1H-2V4" fill="#432b21" />
-        <path d="M3 .3h3" stroke="#fff195" stroke-width="2" />
-        <path d="M-6-4V-12M-8-10h4" stroke="#fff2b0" stroke-width=".8" />
-      </g>
-      <g id={key("survivor_cave")}>
-        <path d="M-10 5 -8-3 -4-8 3-7 7-4 9 4Z" fill="#ddbc8b" stroke="#342c26" />
-        <path d="M-6 5Q-4-11 3-3L6 5Z" fill="#121c1d" />
-        <path d="M-6-2 -4-6 3-5" fill="none" stroke="#fff2c0" />
-        <path d="M-2 4Q0-3 2 4Z" fill="#ffb365" />
-      </g>
-      <g id={key("field-walker")}>
-        <ellipse cy="4" rx="4" ry="1.5" fill="#152120" />
-        <path
-          d="M-1.8-2 -4 3 2.5 3 1-3 M-1 2 -2 5M1 2 2 5M4-3 3 5"
-          stroke="#191d20"
-          stroke-width="1.5"
-          fill="#ffad3f"
-        />
-        <circle cy="-4" r="2.4" fill="#ffd691" stroke="#311e1a" />
-        <path d="M-2-2Q-4 0 -7-1" stroke="#ff7940" stroke-width="1.6" fill="none" />
-      </g>
-      <g id={key("field-grass")}>
-        <path d="M-9 4Q-4-1 0 1T9 0L6 4Q0 5-4 7Z" fill="#aec173" opacity=".32" />
-        <path d="M-8 5L-2 2M0 6L5 3M5-3L8-5" stroke="#f8e696" stroke-width=".34" />
-        <path d="M1 1l.8-.5.9.9H1M-4-5l1-1 1 1Z" fill="#ffe4ae" />
-        <path
-          d="M-6 1l-1-2m2 2v-3m1 3 1-2m5-2-1-2m2 2 .3-2.5M4 3l2-2m-3 2V1"
-          stroke="#283b28"
-          stroke-width=".72"
-          opacity=".65"
-        />
-        <path d="M-6 3h4m1-5h4M0 5h4" stroke="#efdf99" opacity=".65" stroke-width=".5" />
-      </g>
-      <g id={key("field-oak")}>
-        <ellipse rx="5.6" ry="1.6" cx="1" cy="3" fill="#27342b" opacity=".5" />
-        <path d="M.6 4 0-2m0 4 3-4" stroke="#382c23" stroke-width="1.25" />
-        <path d="M-5-3Q-7-6-3-6Q-2-9 1-7Q5-7 4-4Q8-2 4 0Q-1 2-4 0Q-7-1-5-3" fill="#354932" />
-        <path d="M-5-3Q-7-6-3-6Q-2-9 1-7Q-2-6 2-5Q-4-5 -3-2" fill="#8f9b4d" />
-      </g>
-      <g id={key("field-grove")}>
-        <path d="M-9 5Q-4 2 -1 4T9 2L5 6L-1 8Z" fill="#8b9445" />
-        <use href={"#" + key("field-oak")} transform="translate(-5 -3) scale(.67)" />
-        <use href={"#" + key("field-oak")} transform="translate(4 -4) scale(.73)" />
-        <use href={"#" + key("field-oak")} transform="translate(-1 1) scale(.94)" />
-        <use href={"#" + key("field-oak")} transform="translate(5 4) scale(.54)" />
-        <path d="M-7 5l1-1m1 1 .3-2m.5 2 1-1M2 7h3" stroke="#e6da7e" stroke-width=".5" />
-      </g>
-      <g id={key("field-reeds")}>
-        <path d="M-8 2Q-4-3 1-1T9-3Q6 4 2 4T-8 2" fill="#3b6461" />
-        <path
-          d="M-8-4Q-3-7 0-5T8-6M-6 6Q-2 4 3 6"
-          stroke="#c3cf8f"
-          stroke-width=".75"
-          fill="none"
-          opacity=".6"
-        />
-        <path d="M-8 1q2-2 4-1M1 3q4-3 7-1M-4-3h4M-4 4h3" stroke="#d7cc94" stroke-width=".55" fill="none" />
-        <path d="M-3 3l-1-3m2 3 .6-4m3-2 1-2m1 2 1-1" stroke="#34442f" stroke-width=".83" />
-      </g>
-      <g id={key("field-hedge")}>
-        <path d="M-9 2Q-1-2 3-7L-5-7Z M-2 8L1 3L8 0L8 5Z" fill="#81833e" />
-        <path d="M-7 4C-5 0 1-1 6-5" stroke="#817952" stroke-width="2" fill="none" />
-        <path d="M-7 4C-5 0 1-1 6-5" stroke="#cebf81" stroke-width="1.4" fill="none" />
-        <use href={"#" + key("field-oak")} transform="translate(-4 -1) scale(.52)" />
-        <use href={"#" + key("field-oak")} transform="translate(6 2) scale(.45)" />
-        <path d="M-1 5L4 2M0 6L5 3" stroke="#e6d684" stroke-width=".5" />
-      </g>
-      <g id={key("field-furrows")}>
-        <path d="M-9 2L-6-4 0-7 7-2 9 2 4 7-4 6Z" fill="#977036" />
-        <path d="M-9 2Q-2-2-5-5L2-7Q6-3 0 5Z" fill="#b39348" />
-        <path
-          d="M-9 2Q-4-1 -5-4M-6 4Q-1 1 -2-5M-3 5Q2 2 1-6M1 6Q6 1 4-5M5 6Q9 1 7-2"
-          stroke="#dfcf89"
-          fill="none"
-          opacity=".74"
-          stroke-width=".47"
-        />
+      <g id="plain-signs" stroke="#262f31" stroke-width=".65" fill="#eee7c4">
+        <path id="base_core" d="M-7 0L0 -6L7 0L5 0V5H-5V0Z" />
+        <path id="survivor_cave" d="M-8 5L-5 -4L1 -6L6 -3L8 5H5Q0 -7 -5 5Z" />
+        <path id="river_shallows" d="M-10 0Q-4 -5 0 0T10 0" fill="none" stroke="#418cab" stroke-width="3" />
+        <path id="mountain_wall" d="M-8 4L-4 -3L-1 1L3 -6L8 4Z" />
+        <path id="ridge_line" d="M-7 0L3 -4L7 -1L-5 4Z" />
+        <path id="scrub_patch" d="M-7 2L-3 -4L1 2L4 -6L8 3Z" fill="#426c56" />
+        <path id="plains_open" d="M-3 -2L-1 2M0 -3V2L3 -1" fill="none" />
       </g>
     </defs>
   )
@@ -269,12 +150,14 @@ export function FieldMap(p: {
   const ready = () => p.game.roster.heroAssigned && ["home", "departure", "retreat"].includes(c().scene)
   // Topology never changes during an expedition. Recompute just the boundary
   // edges when coverage changes, including every hole in the Bubble.
+  const land = paintPlan(p.game.hexes)
+  let painting!: HTMLCanvasElement
+  const [unpainted, fallback] = createSignal(false)
   const cells = p.game.hexes.map(({ q, r, tileId, distance }, i) => ({
     xy: hexCenter(q, r, pitch),
     kind: tileId.split(".").at(-1)!,
     distance,
-    variant: Math.abs(q * 7 + r * 3 + i * 11) % 5,
-    mirrored: Math.abs((q * 19 + r * 11) % 7) < 3,
+    variant: land[i].variant,
     neighbours: directions.map(([dq, dr]) => p.game.hexes.findIndex((h) => h.q === q + dq && h.r === r + dr)),
   }))
   const home = cells.findIndex((h) => !h.distance)
@@ -291,11 +174,18 @@ export function FieldMap(p: {
     // Local details distinguish fields in the sketch. They all keep the
     // plains rule for movement, shelter and acoustic costs in the simulation.
     return [
-      text("Meadow", "Prairie"),
-      text("Reed bed", "Roseaux"),
-      text("Old field", "Jachère"),
-      text("Hedgerow", "Haie"),
-      text("Oak grove", "Chênaie"),
+      text("Lone oak", "Chêne solitaire"),
+      text("Poppy wall", "Mur aux coquelicots"),
+      text("Stubble field", "Chaumes"),
+      text("Wildflower meadow", "Prairie fleurie"),
+      text("Poplars", "Peupliers"),
+      text("Bracken", "Fougères"),
+      text("Old orchard", "Ancien verger"),
+      text("Rose fence", "Clôture aux roses"),
+      text("Chalk path", "Chemin de craie"),
+      text("Vineyard", "Vignoble"),
+      text("Hedgerow", "Haie vive"),
+      text("Ruined wall", "Mur en ruine"),
     ][h.variant]
   }
   let grid!: SVGSVGElement
@@ -369,6 +259,21 @@ export function FieldMap(p: {
     }
     const [x, y] = cells[(following() ? here() : undefined) ?? picked()].xy
     return { x, y, px: near }
+  })
+  // Move the entire painting with the existing camera. No redraw or
+  // image decoding when the Hero moves or the Bubble changes.
+  const panLandscape = createMemo(() => {
+    const { x, y, px } = camera()
+    const { x: sx, y: sy } = frame()
+    return (
+      "translate(" +
+      (sx - (x / pitch + worldWidth / 2) * px) +
+      "px," +
+      (sy - (y / pitch + worldHeight / 2) * px) +
+      "px) scale(" +
+      px / pixelsPerStep +
+      ")"
+    )
   })
   const view = createMemo(() => {
     const { x, y, px } = camera()
@@ -453,6 +358,7 @@ export function FieldMap(p: {
     zoomBy(Math.exp(-delta * 0.0025), e.clientX, e.clientY)
   }
   onMount(() => {
+    void compose(painting, land).catch(() => fallback(true))
     const sheet = grid.closest(".field")?.querySelector(".here")
     const scape = grid.parentElement!
     const lens = scape.querySelector(".field-title")
@@ -634,6 +540,7 @@ export function FieldMap(p: {
   return (
     <section class="field">
       <div class="field-scape">
+        <canvas aria-hidden="true" ref={painting} data-terrain-art="" style={{ transform: panLandscape() }} />
         <div class="field-title" style={{ width: frame().width + "px" }}>
           <div class="field-meter">
             <strong>
@@ -726,21 +633,7 @@ export function FieldMap(p: {
             "Bulle. Flèches pour explorer, Maj pour changer de diagonale. Début pour le Studio, Fin pour la Bresme. + et − pour zoomer, 0 pour tout voir.",
           )}
         >
-          <Landmarks />
-          <g pointer-events="none" aria-hidden="true">
-            <circle r="175" fill="url(#mist)" opacity=".55" />
-            {Array.from({ length: 10 }, (_, i) => (
-              <ellipse
-                rx={128 + i * 7}
-                ry={115 + i * 7.5}
-                transform={"rotate(" + (-31 + i * 0.6) + ")"}
-                fill="none"
-                stroke="#f8d895"
-                stroke-width=".27"
-                opacity=".17"
-              />
-            ))}
-          </g>
+          <Signs />
           <Index each={p.game.hexes}>
             {(tile, i) => {
               const h = cells[i]
@@ -755,13 +648,11 @@ export function FieldMap(p: {
                   : text("Uncharted", "À relever")
                 return describe(i) + " · " + holder
               }
-              const natural =
-                h.kind === "plains_open"
-                  ? ["field-grass", "field-reeds", "field-furrows", "field-hedge", "field-grove"][h.variant]
-                  : h.kind
               return (
                 <g
                   data-hex={i}
+                  data-terrain={tile().tileId}
+                  data-variant={h.variant}
                   data-q={tile().q}
                   data-r={tile().r}
                   role="button"
@@ -787,50 +678,15 @@ export function FieldMap(p: {
                   transform={at(i)}
                 >
                   <title>{status()}</title>
-                  <path
-                    class={tile().state}
-                    d={hex}
-                    style={{
-                      fill:
-                        tile().state === "blocked"
-                          ? "#333e3e"
-                          : shield(i)
-                            ? inks[h.variant]
-                            : dusk[h.variant],
-                    }}
-                  />
-                  <use href="#field-basis" pointer-events="none" />
-                  <use
-                    href={"#" + natural}
-                    transform={
-                      h.kind === "river_shallows"
-                        ? "scale(" + (tile().q % 2 ? "1 -1" : "1 1") + ")"
-                        : h.kind === "plains_open" || h.kind === "scrub_patch" || h.kind === "mountain_wall"
-                          ? "scale(" +
-                            (h.mirrored ? "-" : "") +
-                            (0.84 + h.variant * 0.035) +
-                            " " +
-                            (0.84 + h.variant * 0.035) +
-                            ")"
-                          : "scale(.86)"
-                    }
-                    pointer-events="none"
-                    opacity={shield(i) || h.kind !== "plains_open" ? 1 : 0.76}
-                  />
-                  <Show when={h.kind === "river_shallows"}>
-                    <use
-                      href="#field-oak"
-                      transform={
-                        tile().q % 2 ? "translate(-3 -4.5) scale(.50)" : "translate(-3 5) scale(.55)"
-                      }
-                      pointer-events="none"
-                    />
+                  <path class={tile().state} d={hex} />
+                  <Show when={unpainted()}>
+                    <use href={"#" + h.kind} pointer-events="none" />
                   </Show>
                   <Show when={f().layers[i] === 255 && tile().state !== "blocked"}>
                     <path d={hex} style="fill:url(#shadow-lines);stroke:none" />
                   </Show>
                   <Show when={siteId >= 2}>
-                    <g class="field-seal" pointer-events="none">
+                    <g class="field-seal" transform="scale(.84)" pointer-events="none">
                       <circle cy="1" r="6.3" fill="#192523" opacity=".72" />
                       <circle r="5.6" fill="currentColor" />
                       <circle r={site()?.charted ? 4.9 : 5.3} class="seal-ground" />
@@ -852,20 +708,27 @@ export function FieldMap(p: {
             <Index each={legs()}>
               {(leg) => (
                 <g class="field-leg" classList={{ protected: leg().covered }}>
-                  <polyline points={leg().points} stroke="#172021" stroke-width="2.55" fill="none" />
+                  <polyline
+                    points={leg().points}
+                    stroke="#383326"
+                    stroke-opacity=".88"
+                    stroke-width="1.67"
+                    fill="none"
+                  />
                   <polyline
                     points={leg().points}
                     stroke="currentColor"
-                    stroke-width="1.37"
+                    stroke-width=".92"
                     fill="none"
-                    stroke-dasharray={leg().covered ? "none" : "3.5 1.5"}
+                    stroke-linecap="round"
+                    stroke-dasharray={leg().covered ? "none" : "2.6 1.9"}
                   />
                   <circle
                     transform={at(leg().from)}
-                    r={1.65}
+                    r={1.18}
                     fill="currentColor"
                     stroke="#13211d"
-                    stroke-width=".72"
+                    stroke-width=".56"
                   />
                 </g>
               )}
@@ -909,15 +772,15 @@ export function FieldMap(p: {
                 class="hiker"
                 transform={
                   at(hero()) +
-                  (hero() === home || hero() === cave ? " translate(6 -5) scale(1.22)" : " scale(1.45)")
+                  (hero() === home || hero() === cave ? " translate(6.7 -5.3) scale(.93)" : " scale(1.14)")
                 }
               />
             </Show>
             <Show when={incoming()}>
               <g data-field="crew" transform={at(access().path[partyStep()])}>
-                <circle r="9" stroke="#1b2c2d" stroke-width="1.5" fill="#b3f4db" />
-                <use href="#field-walker" transform="translate(-2.9 1) scale(.93)" />
-                <use href="#field-walker" transform="translate(2.8 -1) scale(.86)" />
+                <circle r="7.5" stroke="#1b2c2d" stroke-width="1.1" fill="#d7f0d7" />
+                <use href="#field-walker" transform="translate(-2.9 1) scale(.7)" />
+                <use href="#field-walker" transform="translate(2.8 -1) scale(.65)" />
               </g>
             </Show>
             <text class="field-place" transform={labelAnchor(home, false)}>

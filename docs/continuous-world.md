@@ -1,5 +1,7 @@
 # A world you play on
 
+See [the painted landscape](terrain-painting.md) for the twelve compositions per terrain family, the current world distribution and the visual checks.
+
 ## ADD brief
 
 **Outcome.** The player follows the Hero on an edge-to-edge map, touches a site and acts there. The opening, shelter, inhabitants, expeditions and story belong to the same world. No destination bar or separate narrative mode.

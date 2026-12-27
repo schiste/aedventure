@@ -295,28 +295,6 @@ em {
 .reserve button:disabled {
   opacity: 0.35;
 }
-.grid {
-  width: 100%;
-  max-height: 250px;
-  display: block;
-  margin: 10px 0;
-}
-.grid path {
-  stroke: #8ba39b70;
-  stroke-width: 0.7;
-}
-.grid .stabilized {
-  fill: #4da996;
-}
-.grid .converting {
-  fill: #274f4e;
-}
-.grid .inactive {
-  fill: #1e3034;
-}
-.grid .blocked {
-  fill: #060d11;
-}
 .legend,
 .places,
 .source {

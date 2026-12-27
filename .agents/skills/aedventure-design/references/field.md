@@ -59,3 +59,12 @@ Start with the exact words a player could use. “I want my village to gather wh
 5. Turn off color, sound and motion cues in turn. Can you distinguish a selected recording from an unanswered one? Can you find the next move without hearing or seeing a flash? Announce discrete changes. Avoid reading every production tick aloud. Verify the spoken result on a device before claiming assistive technology coverage.
 
 See [the interface review](../../../../docs/interface-audit.md) for before and after measurements, a test script and the limits of automated checks.
+
+## Compose a landscape that preserves the rules
+
+Review the [painted landscape](../../../../docs/terrain-painting.md) at three distances. In the overview trace a connected river and follow the forest edge without reading text. At travel scale identify the first exposed step, the selected hex, the Hero and the return route. At close zoom inspect cliff tips, bank curves, the ends of painted paths and the corners where three different terrains meet.
+
+- Pair the twelve compositions within each world terrain family by shared edge. Use a continuous underpainting and matching lighting. Keep ports and tangents exact on water. Check all six directions and then read a mixed neighborhood. A seam test can pass while a river still looks like a pipe.
+- Compare play against the actual 127-cell save. A gallery may show twelve Studio designs and twelve cave designs. The opening world has one of each and no ridge tiles. Preserve each identity through idle ticks, Bubble growth, reload and camera changes. Never introduce extra geography to showcase an asset.
+- Keep gameplay in the world model. A farm lane through wheat has no bearing on whether a third exposed step is safe. Confirm this by previewing a route across a Bubble hole. Inspect the same selection when a sheet fails to load.
+- Use `npm run qa:terrain` to check the artwork and `npm run smoke:terrain:built` on the playable build. Compare first arrival bytes and memory on a small phone. The visual layer should move with the camera without repainting every tile for an idle tick.

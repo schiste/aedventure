@@ -6,7 +6,7 @@
   overflow: hidden;
   isolation: isolate;
   background:
-    linear-gradient(160deg, #102425bc, #12201ed9 56%, #16201db3),
+    linear-gradient(160deg, #405654a8, #213e3ed4 50%, #304846c2),
     url("./bresme-road.webp") center / cover no-repeat,
     #142423;
 }
@@ -15,7 +15,16 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 42% 42%, transparent 36%, #09181b21 70%, #08111570 100%);
+  background: radial-gradient(ellipse at 42% 42%, transparent 47%, #192f2712 78%, #13251c55 100%);
+}
+/* Only this layer is raster. Camera coordinates are shared with the SVG. */
+.field-scape [data-terrain-art] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
 }
 .field .field-scape .grid {
   position: absolute;
@@ -106,24 +115,52 @@
     font-size: 13px;
   }
 }
-.field .field-scape .grid [data-hex] > path:first-of-type {
-  stroke: #141e2496;
-  stroke-width: 0.64;
+/* Keep the fine hex lattice perceptible even at overview zoom. The
+   occupied line is solid and the exposed one broken at every zoom. */
+.field .grid [data-hex] > path:first-of-type {
+  stroke: #263e3689;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 0.74;
+  fill: #24434328;
+  pointer-events: all;
 }
-.field .field-scape .grid [data-hex] > path.converting {
-  stroke: #adb693;
-  stroke-dasharray: 1.2 1.6;
+.field .grid [data-hex] > path.stabilized {
+  fill: #fff6ae0b;
 }
-.field .field-scape .grid [data-hex].way > path:first-of-type {
-  stroke: #fff8bb;
-  stroke-width: 0.8;
+.field .grid [data-hex] > path.blocked {
+  fill: #17334636;
 }
-.field .field-scape .grid [data-hex].way.danger > path:first-of-type {
-  stroke: #ffb183;
+.field .grid [data-hex] > path.converting {
+  fill: #c9e8c230;
+  stroke: #fffacd;
+  stroke-dasharray: 3 3;
+  stroke-width: 1.2;
 }
-.field .field-scape .grid [data-hex]:hover > path:first-of-type {
-  stroke: #fffed8;
-  stroke-width: 1.25;
+.field .grid [data-hex].way > path:first-of-type {
+  stroke: #edffcccd;
+  stroke-width: 1.14;
+  fill: #d7ffec24;
+}
+.field .grid [data-hex].way.danger > path:first-of-type {
+  stroke: #ffe2ab;
+  fill: #dd804929;
+}
+.field-scape canvas:not([data-ready]) ~ .grid [data-hex] > path:first-of-type {
+  fill: #a7ad78;
+}
+.field-scape canvas:not([data-ready]) ~ .grid [data-terrain="tile.scrub_patch"] > path:first-of-type {
+  fill: #68805c;
+}
+.field-scape canvas:not([data-ready]) ~ .grid [data-terrain="tile.mountain_wall"] > path:first-of-type {
+  fill: #596763;
+}
+@media (hover: hover) {
+  .field .grid [data-hex]:hover > path:first-of-type {
+    stroke: #fff8ce;
+    fill: #fff8db2e;
+    stroke-width: 1.7;
+  }
 }
 .field .grid .field-shield,
 .field .grid .field-rim,
@@ -131,24 +168,24 @@
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
-  stroke-width: 2.9;
-  stroke: #12423b;
+  stroke-width: 1.98;
+  stroke: #123f3c;
 }
 .field .grid .field-rim {
-  stroke: #a7f9dc;
-  stroke-width: 1.05;
+  stroke: #a8ffdb;
+  stroke-width: 0.84;
 }
 .field .grid .field-chosen {
-  stroke: #fffcbe;
-  stroke-width: 1.9;
-  filter: drop-shadow(0 1px 1px #22140d);
+  stroke: #fff5be;
+  stroke-width: 1.18;
+  filter: drop-shadow(0 0.4px 0.36px #201a0a);
 }
 .field .field-place {
   font-family: Georgia, serif;
   font-size: 14px;
   fill: #fff5da;
-  stroke: #102323;
-  stroke-width: 2.8;
+  stroke: #162a28;
+  stroke-width: 2.65;
   stroke-linejoin: round;
   text-anchor: middle;
   paint-order: stroke;
@@ -235,7 +272,7 @@
   }
 }
 .field .field-leg {
-  color: #ffad76;
+  color: #ffb677;
 }
 .field .field-leg.protected {
   color: #9af9d8;
@@ -350,12 +387,6 @@
   }
 }
 
-/* Terrain symbols define their own brush colors. Only the tile beneath a
-   symbol changes state when the player points at it or traces a route. */
-.field .field-scape .grid defs path {
-  stroke: revert-layer;
-  stroke-width: revert-layer;
-}
 .field .field-scape .field-seal {
   color: #e6c499;
 }
