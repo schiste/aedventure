@@ -4929,7 +4929,12 @@ impl Simulation {
                     self.ensure_station_present(STATION_RESEARCH_BOOTH);
                 }
             }
-            FLAG_BASE_TUTORIAL_INVESTIGATED => self.state.base.tutorial_investigated = value,
+            FLAG_BASE_TUTORIAL_INVESTIGATED => {
+                self.state.base.tutorial_investigated = value;
+                if value {
+                    chapter::opening::keep_wire_tag(&mut self.state);
+                }
+            }
             FLAG_BASE_TUTORIAL_EXPLORED => self.state.base.tutorial_explored = value,
             FLAG_BASE_WATER_COLLECTION_UNLOCKED => {
                 self.state.base.water_collection_unlocked = value

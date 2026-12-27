@@ -7,6 +7,16 @@ use crate::game_data::{
     WORLD_ACTION_EXPLORE_BASE, WORLD_ACTION_INVESTIGATE_BASE,
 };
 
+const WIRE_TAG: &str = "item.wire_tag";
+
+/// The label is taken from the copper wire when the floorboard actually
+/// comes up. Starting an action, arriving or reading the map cannot grant it.
+pub(in crate::simulation) fn keep_wire_tag(s: &mut GameState) {
+    if let Some(c) = &mut s.chapter {
+        c.inventory.insert(WIRE_TAG.into());
+    }
+}
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Command {
@@ -375,9 +385,17 @@ mod tests {
         s.apply(GameCommand::RunOfflineCatchup {
             elapsed_seconds: 7200.,
         });
+        assert_eq!(
+            s.state.chapter.as_ref().unwrap().inventory,
+            vision::heirlooms()
+        );
         assert!(!s.state.base.tutorial_investigated);
         tick(&mut s, 4.);
         assert!(s.state.base.tutorial_investigated);
+        let mut s = reload(&s);
+        let items = &s.state.chapter.as_ref().unwrap().inventory;
+        assert!(items.contains(WIRE_TAG));
+        assert_eq!(items.len(), 2);
         assert!(!act(&mut s, Action::Restore));
         do_job(&mut s, Explore);
         tick(&mut s, 13.);

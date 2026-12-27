@@ -19,7 +19,7 @@
   color: var(--tone-ivory);
   font: var(--type-20) / 1.1 var(--serif);
 }
-.road-bar span {
+.road-bar div span {
   color: var(--tone-butter);
   font: var(--type-14) system-ui;
 }
@@ -230,7 +230,7 @@
     font-size: var(--type-16);
     gap: var(--space-1);
   }
-  .road-bar span {
+  .road-bar div span {
     font-size: var(--type-12);
   }
   .road-bar button,

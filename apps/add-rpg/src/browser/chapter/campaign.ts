@@ -1,5 +1,10 @@
 import { batch, createSignal, onCleanup } from "solid-js"
-import { SimulationClient, type SimulationSnapshot, type ChapterAction } from "@aedventure/add-runtime-client"
+import {
+  SimulationClient,
+  type Belonging,
+  type SimulationSnapshot,
+  type ChapterAction,
+} from "@aedventure/add-runtime-client"
 
 // This pre-release starts at a different threshold. Leave older slots
 // untouched instead of resuming outside the new opening.
@@ -10,7 +15,8 @@ type Save = { at: number; payload: string }
 
 export function useCampaign() {
   const [started, setStarted] = createSignal(localStorage.getItem(SLOT) !== null)
-  const [menu, setMenu] = createSignal<"title" | "pause" | undefined>(started() ? undefined : "title")
+  const [bagItem, inspectItem] = createSignal<Belonging>()
+  const [menu, setMenu] = createSignal<"title" | "pause" | "bag" | undefined>(started() ? undefined : "title")
   const [skipRecap, skip] = createSignal(localStorage.getItem(QUICK) === "true")
   const [reveal, setReveal] = createSignal(false)
   // Bounded metadata only. No command bodies, player saves or worker payloads.
@@ -256,9 +262,10 @@ export function useCampaign() {
     client.dispose()
     location.reload()
   }
-  function openMenu() {
+  function pause(screen: "pause" | "bag", item?: Belonging) {
     if (!ready || !started() || menu() || awaitingReport || report()) return
-    setMenu("pause")
+    inspectItem(item)
+    setMenu(screen)
     save()
   }
   function resume() {
@@ -290,7 +297,9 @@ export function useCampaign() {
     prepared,
     events,
     menu,
-    openMenu,
+    openMenu: () => pause("pause"),
+    openBag: (item?: Belonging) => pause("bag", item),
+    bagItem,
     resume,
     begin,
     main: () => setMenu("title"),

@@ -13,8 +13,8 @@ export const FIRST_SESSION: Record<OpeningCommand | "recruit" | "returning", Pas
   explore: {
     title: ["Follow the wire", "Suivre le fil"],
     line: [
-      "A copper wire runs into the yard. Someone tied a label to it. “Do not follow.” Finally, directions.",
-      "Un fil de cuivre file dans la cour. Une étiquette dit « Ne pas suivre ». Enfin, des indications.",
+      "A copper wire runs into the yard. I pocket its tag. “Do not follow.” Finally, directions.",
+      "Un fil de cuivre file dans la cour. Je garde son étiquette. « Ne pas suivre ». Enfin, des indications.",
     ],
   },
   returning: {

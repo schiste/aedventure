@@ -4,6 +4,10 @@
 
 Read the [playable world contract](../../../../docs/hex-world.md). Verify the first camera against Studio (0, 3), Bresme (6, 0), the full game's terrain and one-hour adjacent steps. Before accepting a shortcut compare its charge, exposure, final position and discovery trail against those same manual steps. A shortest walk uses six steps and covers 18 km. A phone layout can change the camera. It cannot remove a step. Keep old non-hex journal entries marked as historical and check a reload mid-route.
 
+## Separate the object from its shortcut
+
+For a map or keepsake, identify who made it, what they could know, and what the hero has added. Check annotations against the actual fogged route at phone size. A rumour cannot unlock a destination. Inspect the item from the shortcut and from the bag. Fold it back to the same selection, then reload immediately before and after the first acquisition. Verify an alternate start which never awards that item. See [the leaflet replay](../../../../docs/fan-map.md).
+
 ## Preserve what the game is about
 
 Read the [creative direction](../../../../docs/add-creative-direction-interface.md), [Hero's origin](../../../../lore/characters/the_hero_origin.md), [home and region](../../../../lore/locations/touraine/README.md), [Studio](../../../../lore/locations/touraine/studio_echo.md) and [original intro](../../../../packages/add-content/src/content/cinematics.ts). Check the status of each source. A draft can suggest a texture. It cannot overturn an established event. Compare the last two releases and the earlier playable loop. Look for an action or an emotion that a previous improvement displaced. List it before cutting anything else.

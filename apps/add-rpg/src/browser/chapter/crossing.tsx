@@ -10,6 +10,7 @@ import {
 } from "@aedventure/add-runtime-client"
 import { preferences } from "./preferences"
 import { CrossingLog } from "./crossing-log"
+import { QuickSlot, type PocketProps } from "./kit"
 import { Icon } from "./glyph"
 import type { FootTrip } from "./map"
 import type { useJourney } from "./travel"
@@ -131,13 +132,10 @@ export function useCrossing(
 export type CrossingController = ReturnType<typeof useCrossing>
 type RoadProps = { road: CrossingController; fr: boolean }
 
-export function RoadHeader(p: RoadProps & { menu: () => void; open: () => void }) {
+export function RoadHeader(p: RoadProps & Omit<PocketProps, "busy"> & { menu: () => void }) {
   return (
     <UI.Header class="skyline road-bar">
-      <UI.Button data-paper onClick={p.open} disabled={p.road.busy()} aria-haspopup="dialog">
-        <Icon name="map" />
-        {p.fr ? "Vieille carte" : "Old map"}
-      </UI.Button>
+      <QuickSlot game={p.game} fr={p.fr} busy={p.road.busy()} onMap={p.onMap} openBag={p.openBag} />
       <UI.Group>
         Studio Echo <UI.Inline>· {p.road.remaining()} km</UI.Inline>
       </UI.Group>

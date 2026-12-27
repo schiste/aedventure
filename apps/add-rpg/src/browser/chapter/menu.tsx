@@ -3,6 +3,7 @@ import { preferences, changePreference, pace, changePace } from "./preferences"
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js"
 import { FALLBACK, SLOT, type useCampaign } from "./campaign"
 import { inspect, PortableSave, type Preview } from "./portable"
+import { Bag } from "./kit"
 import { Icon } from "./glyph"
 import "./design/menu.css"
 
@@ -56,7 +57,8 @@ function Menu(p: Props) {
   const c = p.campaign
   const text = (en: string, fr: string) => (p.fr ? fr : en)
   const title = () => c.menu() === "title"
-  const [page, show] = createSignal<Page>("root")
+  const directBag = c.menu() === "bag"
+  const [page, show] = createSignal<Page>(directBag ? "inventory" : "root")
   const [slots, list] = createSignal<Slot[]>([])
   const [previous, backup] = createSignal<Slot>()
   const [pending, ask] = createSignal<Pending>()
@@ -122,7 +124,8 @@ function Menu(p: Props) {
       ask(undefined)
       say("")
       focus(opener)
-    } else if (page() !== "root") visit(history.pop() ?? "root", false)
+    } else if (directBag) c.resume()
+    else if (page() !== "root") visit(history.pop() ?? "root", false)
     else if (!title()) c.resume()
   }
   onMount(() => {
@@ -135,7 +138,11 @@ function Menu(p: Props) {
     // dialog is removed. Reacquire the current button after a scene change.
     queueMicrotask(() => {
       if (!document.querySelector("dialog[open]") && document.activeElement === document.body)
-        document.querySelector<HTMLElement>("[data-game-menu=open]")?.focus({ preventScroll: true })
+        document
+          .querySelector<HTMLElement>(
+            directBag ? (c.bagItem() ? "[data-quick-slot]" : "[data-bag]") : "[data-game-menu=open]",
+          )
+          ?.focus({ preventScroll: true })
     })
   })
 
@@ -232,7 +239,7 @@ function Menu(p: Props) {
           <Show when={!home() && !pending()}>
             <UI.Button type="button" class="menu-back" data-menu="back" onClick={back} disabled={busy()}>
               <Icon name="back" />
-              {text("Back", "Retour")}
+              {directBag ? text("Close", "Fermer") : text("Back", "Retour")}
             </UI.Button>
           </Show>
           <Show when={home()}>
@@ -346,46 +353,12 @@ function Menu(p: Props) {
               </Match>
               <Match when={page() === "inventory"}>
                 <Show when={c.snapshot()?.chapter}>
-                  {(chapter) => (
-                    <>
-                      <UI.Group class="menu-options">
-                        <Show when={chapter().inventory.includes("item.lindquist_map")}>
-                          <UI.Button data-paper onClick={p.onMap} aria-haspopup="dialog">
-                            <UI.Inline>
-                              {text("The Lindquist map", "La carte Lindquist")}
-                              <UI.Hint>
-                                {text(
-                                  "Family map of the road from Bresme",
-                                  "La route de la Bresme tracée par ta famille",
-                                )}
-                              </UI.Hint>
-                            </UI.Inline>
-                            <Icon name="map" />
-                          </UI.Button>
-                        </Show>
-                      </UI.Group>
-                      <Show when={chapter().discovery}>
-                        {(book) => (
-                          <UI.Ledger class="menu-status">
-                            <Show when={book().lamp}>
-                              <UI.Term>{text("Lamp", "Lampe")}</UI.Term>
-                              <UI.Value>1</UI.Value>
-                            </Show>
-                            <Show when={book().key}>
-                              <UI.Term>{text("Key", "Clé")}</UI.Term>
-                              <UI.Value>1</UI.Value>
-                            </Show>
-                            <UI.Term>{text("Timber", "Bois")}</UI.Term>
-                            <UI.Value>{book().timber}</UI.Value>
-                            <UI.Term>{text("Wire", "Fil")}</UI.Term>
-                            <UI.Value>{book().wire}</UI.Value>
-                            <UI.Term>{text("Charts", "Relevés")}</UI.Term>
-                            <UI.Value>{book().charts}</UI.Value>
-                          </UI.Ledger>
-                        )}
-                      </Show>
-                    </>
-                  )}
+                  <Bag
+                    game={c.snapshot()!}
+                    fr={p.fr}
+                    onMap={p.onMap}
+                    inspect={directBag ? c.bagItem() : undefined}
+                  />
                 </Show>
               </Match>
               <Match when={page() === "controls"}>

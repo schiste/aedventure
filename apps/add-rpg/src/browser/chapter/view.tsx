@@ -37,6 +37,8 @@ import { Icon, type Glyph } from "./glyph"
 import { FirstSession } from "./first-session"
 import { GameMenu } from "./menu"
 import { CrossingLog } from "./crossing-log"
+import { MAP_ID } from "@aedventure/add-runtime-client"
+import { Pockets } from "./kit"
 import { MapItem } from "./prologue"
 import { useCrossing, RoadStory, RoadHeader } from "./crossing"
 import { FieldMap } from "./map"
@@ -174,6 +176,7 @@ function Chapter() {
   const [roadOpen, setRoadOpen] = createSignal(false)
   const roadShown = () => roadOpen() || !!campaign.snapshot()?.chapter?.crossing?.active
   const closeRoad = () => setRoadOpen(false)
+  const openRoad = () => setRoadOpen(true)
   const music = score(
     () => ({
       game: game(),
@@ -820,15 +823,7 @@ function Chapter() {
         : text("Next ", "À ") + Math.ceil(access().nextBass * 10) / 10 + text(" Bassline", " Basses")
   const Header = (p: { busy: boolean }) => (
     <UI.Header class="skyline" classList={{ quiet: !awake() }} inert={p.busy}>
-      <Show
-        when={awake()}
-        fallback={
-          <UI.Button class="map-item" data-paper onClick={() => setRoadOpen(true)} aria-haspopup="dialog">
-            <Icon name="map" />
-            {text("Old map", "Vieille carte")}
-          </UI.Button>
-        }
-      >
+      <Show when={awake()}>
         <UI.Button
           data-tool="stocks"
           class="ear"
@@ -877,6 +872,7 @@ function Chapter() {
           </UI.Inline>
         </UI.Button>
       </Show>
+      <Pockets game={game()} fr={fr()} busy={p.busy} onMap={openRoad} openBag={campaign.openBag} />
       <UI.Group class="instruments">
         <Show when={awake()}>
           <UI.Button
@@ -1316,7 +1312,14 @@ function Chapter() {
           send={(field) => send({ field })}
         />
         <Show when={road.active()} fallback={<Header busy={travel.busy()} />}>
-          <RoadHeader road={road} fr={fr()} menu={campaign.openMenu} open={() => setRoadOpen(true)} />
+          <RoadHeader
+            road={road}
+            fr={fr()}
+            menu={campaign.openMenu}
+            game={game()}
+            onMap={openRoad}
+            openBag={campaign.openBag}
+          />
         </Show>
         <Show when={!road.active() && travel.trip()}>
           {(trip) => (
@@ -1375,8 +1378,8 @@ function Chapter() {
       </Show>
       <GameMenu
         onMap={() => {
-          campaign.resume()
-          setRoadOpen(true)
+          if (campaign.menu() !== "bag") campaign.resume()
+          openRoad()
         }}
         campaign={campaign}
         fr={fr()}
@@ -1387,7 +1390,7 @@ function Chapter() {
       <Show when={campaign.started()}>
         <Show when={campaign.snapshot()} fallback={<UI.Group class="loading">◇ &nbsp; Studio Echo</UI.Group>}>
           <World />
-          <Show when={roadOpen() && c().inventory.includes("item.lindquist_map")}>
+          <Show when={roadOpen() && c().inventory.includes(MAP_ID)}>
             <MapItem game={game()} trip={c().crossing} fr={fr()} hero={game().heroMap} close={closeRoad} />
           </Show>
           <Show when={campaign.report()}>

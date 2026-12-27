@@ -77,6 +77,9 @@ pub(super) fn observe(s: &mut GameState) {
 /// Old saves did not carry the map as an item. Rebuild only actual journal
 /// visits as a lower bound. Keep any older, more extensive explored area.
 pub(crate) fn restore(s: &mut GameState) {
+    if s.base.tutorial_investigated {
+        super::opening::keep_wire_tag(s);
+    }
     let Some(c) = &mut s.chapter else { return };
     c.inventory.insert(LINDQUIST_MAP.into());
     // Keep the first occurrence of each valid index, never infer visits

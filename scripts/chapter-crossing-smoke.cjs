@@ -411,7 +411,7 @@ async function run() {
       await page.locator('.grid [data-hex="87"][aria-pressed=true]').waitFor()
       await tap("[data-game-menu=open]")
       await tap("[data-menu=inventory]")
-      await tap("[data-paper]:visible")
+      await tap("dialog[open] [data-paper]")
       await paper.waitFor()
       await paper.locator('[data-road-pin="6"]').waitFor()
       assert.equal(await page.locator("dialog[data-game-menu][open]").count(), 0)
