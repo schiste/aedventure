@@ -57,7 +57,13 @@ export function paintGrove(
   // The cut in the source is at row 888. Inset by two pixels to exclude
   // the other painting when interpolating at reduced resolution.
   const start = rock ? 890 : 0
-  g.drawImage(image, 0, start, image.width, rock ? image.height - start : 886, left, top, width, height)
+  // Cover long riverbanks or narrow belts of wood by sampling the middle
+  // of the painting. Keep the same brush scale along both axes.
+  const sourceHeight = rock ? image.height - start : 886
+  const pixels = Math.min(image.width / width, sourceHeight / height)
+  const sw = width * pixels
+  const sh = height * pixels
+  g.drawImage(image, (image.width - sw) / 2, start + (sourceHeight - sh) / 2, sw, sh, left, top, width, height)
   ctx.save()
   const wash = (x: number, y: number, r: number, ink: string) => {
     const shade = ctx.createRadialGradient(x, y, 0, x, y, r)
