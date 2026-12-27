@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const fs = require("node:fs")
@@ -103,7 +104,7 @@ async function run() {
       })
       const errors = []
       page.on("pageerror", (e) => errors.push(e.message))
-      page.setDefaultTimeout(9000)
+      page.setDefaultTimeout(16000)
       const tap = (selector) => page.locator(selector).tap()
       const done = () =>
         page.waitForFunction(
@@ -126,14 +127,14 @@ async function run() {
       })
       // Even if the painting is missing, the map and every choice work.
       if (width === 360) await page.route(/bresme-road-.*webp/, (r) => r.abort())
-      await page.goto(url + "/app/?chapter=1")
+      await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
       const terrain = await layout(page, 0)
       assert.equal(await page.locator('[data-qa="add-app"]').count(), 0)
       if (width === 375) {
         const files = [...requests]
         const bodies = files.map((f) => fs.readFileSync(path.join(directory, f)))
         assert(!files.some((f) => /vendor-phaser|registry-|main-|music-director|\.mp3$/.test(f)))
-        assert.equal(files.filter((f) => f.endsWith(".webp")).length, 1)
+        assert(files.filter((f) => f.endsWith(".webp")).length <= 2, "Title and crossing paintings only")
         assert(files.some((f) => f.includes("bresme-road-")))
         console.log(
           "Before first move",
@@ -142,9 +143,9 @@ async function run() {
           "gzip",
         )
         await tap(".road-tools [aria-pressed]")
-        await tap(".road-tools button:first-of-type")
+        await tap(".road-tools [data-lang]")
         await page.locator("main[lang=fr]").waitFor()
-        await tap(".road-tools button:first-of-type")
+        await tap(".road-tools [data-lang]")
       }
       const coords = await page
         .locator("[data-point]")

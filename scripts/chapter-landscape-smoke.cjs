@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -91,7 +92,7 @@ async function run() {
         },
         { slot, record },
       )
-      await page.goto(server.url + "/app/?chapter=1")
+      await quickStart(page, () => page.goto(server.url + "/app/?chapter=1"), true)
       if (record) await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
       return page
     }

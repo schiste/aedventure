@@ -222,6 +222,21 @@ impl Simulation {
             GameCommand::RunOfflineCatchup { elapsed_seconds } if self.state.chapter.is_some() => {
                 self.chapter_tick(elapsed_seconds, true)
             }
+            // A legacy shortcut must not pull the sole builder out of a job,
+            // start the Fire Pit early or bring in one crew member separately.
+            GameCommand::SetHeroAssigned { .. }
+            | GameCommand::SetHeroRole { .. }
+            | GameCommand::StartWorldAction { .. }
+            | GameCommand::StartConstruction { .. }
+            | GameCommand::RecruitFromSurvivorCave
+                if self
+                    .state
+                    .chapter
+                    .as_ref()
+                    .is_some_and(|c| c.opening.is_some()) =>
+            {
+                self.reject(BlockerKind::MissingRequirement)
+            }
             GameCommand::ChooseStoryOption { beat_id, option_id } => {
                 self.choose_story_option(&beat_id, &option_id)
             }
@@ -793,7 +808,15 @@ impl Simulation {
             self.reject(BlockerKind::Busy);
             return;
         }
-        if !self.story_action_allowed(action_id) {
+        // The playable crossing has its own choices. Opening commands
+        // already validate their sequence and use the same authored jobs.
+        if !self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.opening.is_some())
+            && !self.story_action_allowed(action_id)
+        {
             return;
         }
         if self.state.active_world_action.is_some() {

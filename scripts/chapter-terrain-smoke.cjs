@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -43,7 +44,7 @@ async function check(browser, url, width, height) {
     const now = Date.now.bind(Date)
     Date.now = () => now() + Number(sessionStorage.offset || 0)
   })
-  await page.goto(url + "/app/?chapter=1")
+  await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
   await select("[data-crossing=direct]")
   await page.locator("[data-action=restore]").waitFor()
   await art.waitFor()

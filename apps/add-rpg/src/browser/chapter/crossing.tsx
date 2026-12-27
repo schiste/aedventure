@@ -1,10 +1,13 @@
 import { Trail } from "./terrain/trail"
-import { bends } from "./terrain/road"
+import { sketch as xy, segment, inkRoads, Paper } from "./prologue"
+import { alongRoad } from "./terrain/roads"
+import { sightPaths } from "./vision"
 import { animate, crossingScene } from "./terrain/weather"
 import { arrowInput, useJourney, type Bearing } from "./travel"
 import { createEffect, createMemo, createSignal, For, on, onMount, onCleanup, Show } from "solid-js"
 import {
   BRESME_ROAD,
+  LINDQUIST,
   type Crossing,
   type CrossingCommand,
   type SimulationSnapshot,
@@ -13,17 +16,13 @@ import { Icon, type Glyph } from "./glyph"
 import painting from "./bresme-road.webp"
 import "./crossing.css"
 
-import { center, outline, HEX_KM } from "./world-hex"
+import { directions, outline, HEX_KM } from "./world-hex"
 
 // One shared camera for the terrain, walker, landmarks and trace. The
 // viewport spans six horizontal pitches around the route midpoint.
 type Coord = [number, number]
 const pitch = 100
 const shape = outline(pitch)
-const xy = ([q, r]: Coord) => {
-  const [x, y] = center(q, r, pitch)
-  return [x - 75, y + 100] as Coord
-}
 const coords = (qr: Coord) => {
   const [x, y] = xy(qr)
   return { left: x / 6 + "%", top: y / 4.6 + "%" }
@@ -60,6 +59,8 @@ export function CrossingMap(props: {
   hexes: SimulationSnapshot["hexes"]
   survival: SimulationSnapshot["heroSurvival"]
   fr: boolean
+  menu: () => void
+  reveal: boolean
   toggleLanguage: () => void
   sound: boolean
   toggleSound: () => void
@@ -73,13 +74,31 @@ export function CrossingMap(props: {
   const [folded, fold] = createSignal(false)
   const at = createMemo(() => (live() ? props.trip!.at : reading()))
   const ride = useJourney<number>()
-  const walker = () => {
-    const to = ride.trip()
+  const [auto, follow] = createSignal(false)
+  const [mapOpen, unfold] = createSignal(false)
+  const [frame, resize] = createSignal({ left: 0, top: 0, scale: 1 })
+  let grid!: HTMLDivElement
+  let land!: HTMLDivElement
+  const restricted = () => live() && !props.reveal
+  const paths = createMemo(() => {
     const [q, r] = stops()[at()]
-    if (to == null) return coords([q, r])
-    const [u, v] = stops()[to]
-    const t = ride.progress()
-    return coords([q + (u - q) * t, r + (v - r) * t])
+    const pos = (u: number, v: number): Coord => {
+      const [x, y] = xy([q + u, r + v])
+      return [frame().left + x * frame().scale, frame().top + y * frame().scale]
+    }
+    return sightPaths(
+      [pos(0, 0)],
+      directions.map(([u, v]) => pos(u, v)),
+      pitch * frame().scale,
+    )
+  })
+  const fogged = (i: number) => restricted() && !visited(i) && !destination(i) && i !== studio
+  const route = createMemo(() => (props.trip && live() ? inkRoads(props.trip) : []))
+  const arc = createMemo(() => (ride.trip() == null ? [] : [segment(stops(), at(), ride.trip()!)]))
+  const walker = () => {
+    if (!ride.busy()) return coords(stops()[at()])
+    const [x, y] = alongRoad(arc(), ride.progress())
+    return { left: x / 6 + "%", top: y / 4.6 + "%" }
   }
   const stop = () => BRESME_ROAD[at()]
   const text = (en: string, fr: string) => (props.fr ? fr : en)
@@ -111,18 +130,27 @@ export function CrossingMap(props: {
     if (live() || !props.access) return []
     return props.access.path.slice(0, props.access.protectedSteps + 1).map((i) => props.hexes[i])
   })
-  const trace = createMemo(() =>
-    bends(
-      props.trip?.trail.slice(Math.max(0, (props.trip?.legacyCount ?? 0) - 1)).map((i) => xy(stops()[i])) ??
-        [],
-    ).map((arc) => arc.join(" ")),
-  )
+  const trace = createMemo(() => {
+    const trail = props.trip?.trail.slice(Math.max(0, (props.trip?.legacyCount ?? 0) - 1)) ?? []
+    return trail.slice(1).map((id, i) => segment(stops(), trail[i], id).join(" "))
+  })
   const browse = (offset: number) => choose(all[(all.indexOf(at()) + offset + all.length) % all.length])
   const choose = (to: number) => {
     if (!live()) return read(to)
     if (ride.busy() || !exits().includes(to)) return
     const from = at()
-    ride.start(to, 60, (ack) => props.move({ go: { from, to } }, ack))
+    ride.start(to, 60, (ack) => {
+      if (auto() && to === studio) return props.move("direct", ack)
+      props.move({ go: { from, to } }, () => {
+        ack()
+        if (auto())
+          queueMicrotask(() => {
+            const next = exits()[0]
+            if (live() && at() === to && next != null && !document.querySelector("dialog[open]")) choose(next)
+            else follow(false)
+          })
+      })
+    })
   }
   const arrows = arrowInput((b: Bearing) => {
     if (!live() || ride.busy() || document.querySelector("dialog[open]")) return
@@ -153,6 +181,15 @@ export function CrossingMap(props: {
     }
     window.addEventListener("keydown", keys)
     onCleanup(() => window.removeEventListener("keydown", keys))
+    const align = () => {
+      const { x, y, width } = grid.getBoundingClientRect()
+      resize({ left: x, top: y, scale: width / 600 })
+    }
+    const size = new ResizeObserver(align)
+    size.observe(grid)
+    size.observe(land)
+    align()
+    onCleanup(() => size.disconnect())
     const air = animate(breeze, crossingScene())
     onCleanup(() => air.dispose())
     if (!live()) close.focus({ preventScroll: true })
@@ -178,12 +215,50 @@ export function CrossingMap(props: {
       classList={{ atlas: !live(), folded: folded() }}
       aria-label={text("The road to Studio Echo", "La route de Studio Echo")}
     >
+      <Show when={mapOpen() && props.trip}>
+        <dialog
+          ref={(el) => queueMicrotask(() => el.isConnected && el.showModal())}
+          class="ink-reader"
+          onCancel={() => unfold(false)}
+        >
+          <Paper trip={props.trip!} fr={props.fr} />
+          <p>{text(...LINDQUIST.instruction)}</p>
+          <p>
+            <b>{text(...LINDQUIST.fear)}</b> · {text(...LINDQUIST.rule)}
+          </p>
+          <button onClick={() => unfold(false)}>
+            <Icon name="back" />
+            {text("Back to the road", "Retour à la route")}
+          </button>
+        </dialog>
+      </Show>
       <header class="road-tools">
+        <button
+          data-game-menu="open"
+          onClick={() => {
+            follow(false)
+            props.menu()
+          }}
+          aria-label="Menu"
+        >
+          <Icon name="more" />
+        </button>
         <span>
-          <Icon name="route" size={18} />
-          <b>Touraine · </b>311 AS
+          <Show when={live()} fallback="311 AS">
+            <button
+              data-paper=""
+              aria-label={text(...LINDQUIST.titleMap)}
+              onClick={() => {
+                follow(false)
+                unfold(true)
+              }}
+            >
+              <Icon name="map" />
+              <b>{text("Map", "Carte")}</b>
+            </button>
+          </Show>
         </span>
-        <button onClick={props.toggleLanguage} aria-label={text("Français", "English")}>
+        <button data-lang="" onClick={props.toggleLanguage} aria-label={text("Français", "English")}>
           {props.fr ? "EN" : "FR"}
         </button>
         <button
@@ -205,17 +280,22 @@ export function CrossingMap(props: {
           <Show when={!reward() && at() !== studio} fallback={<output class="road-cargo">{reward()}</output>}>
             <button
               data-crossing="direct"
-              disabled={ride.busy()}
-              aria-label={text("Auto-walk", "Marche auto")}
-              onClick={() => props.move("direct")}
+              disabled={ride.busy() && !auto()}
+              onClick={() => {
+                follow(!auto())
+                if (auto()) choose(exits()[0])
+              }}
             >
-              {text("Auto-walk", "Marche auto")}
+              {auto() ? text("Stop", "Arrêt") : text("Auto-walk", "Marche auto")}
               <Icon name="arrow" size={14} />
             </button>
           </Show>
         </Show>
       </header>
-      <div class="road-plane">
+      <Show when={restricted()}>
+        <div class="mist" aria-hidden="true" style={{ "clip-path": paths().fog }} />
+      </Show>
+      <div class="road-plane" style={{ "clip-path": restricted() ? paths().land : undefined }}>
         <img
           onError={(e) => {
             e.currentTarget.hidden = true
@@ -229,8 +309,9 @@ export function CrossingMap(props: {
         />
         <canvas aria-hidden="true" ref={breeze} data-breeze="" />
       </div>
-      <div class="road-land">
-        <div class="road-grid">
+
+      <div class="road-land" ref={land}>
+        <div class="road-grid" ref={grid}>
           <svg class="road-paths" aria-hidden="true" viewBox="0 0 600 460">
             <For each={props.hexes}>
               {(h) => (
@@ -239,15 +320,23 @@ export function CrossingMap(props: {
                   transform={position([h.q, h.r])}
                   data-terrain={h.tileId}
                   class="road-land-hex"
+                  visibility={restricted() ? "hidden" : "visible"}
                 />
               )}
             </For>
+            <g class="sketch-roads">
+              <For each={route()}>{(points) => <polyline points={points} />}</For>
+              <For each={arc()}>
+                {(points) => <polyline class="current-road" points={points.join(" ")} />}
+              </For>
+            </g>
             <For each={all}>
               {(i) => (
                 <path
                   d={shape}
                   transform={position(stops()[i])}
                   class="road-step"
+                  visibility={fogged(i) ? "hidden" : "visible"}
                   classList={{
                     walked: visited(i),
                     open: live() && destination(i),
@@ -269,6 +358,8 @@ export function CrossingMap(props: {
             {(i) => (
               <button
                 data-point={i}
+                data-sight={at() === i ? "clear" : destination(i) ? "near" : fogged(i) ? "hidden" : "known"}
+                aria-hidden={fogged(i) ? "true" : undefined}
                 data-qr={stops()[i].join(",")}
                 style={coords(stops()[i])}
                 disabled={!destination(i) || ride.busy()}
@@ -279,11 +370,15 @@ export function CrossingMap(props: {
                   here: at() === i,
                 }}
                 aria-current={at() === i ? "location" : undefined}
-                aria-label={name(i) + (live() && destination(i) ? " · " + hint(i) + " · 1 h" : "")}
-                title={name(i)}
+                aria-label={
+                  fogged(i)
+                    ? undefined
+                    : name(i) + (live() && destination(i) ? " · " + hint(i) + " · 1 h" : "")
+                }
+                title={fogged(i) ? undefined : name(i)}
                 onClick={() => choose(i)}
               >
-                <Show when={at() !== i}>
+                <Show when={at() !== i && !fogged(i)}>
                   <Icon
                     name={visited(i) && i !== studio && i !== 0 ? "save" : (marks[i] ?? "route")}
                     size={i === studio || destination(i) ? 21 : 15}
@@ -385,6 +480,18 @@ export function CrossingMap(props: {
             {text(...stop().title)}
           </h1>
           <p hidden={folded()}>{text(...stop().scene)}</p>
+          <Show when={!folded() && props.trip?.scaredOfEverything && at() !== studio}>
+            <button
+              data-skill="fear"
+              onClick={() => {
+                follow(false)
+                unfold(true)
+              }}
+            >
+              <Icon name="route" size={15} />
+              {text(...LINDQUIST.fear)} · {text("Roads only", "Routes seules")}
+            </button>
+          </Show>
         </div>
         <Show
           when={live()}

@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium } = require("playwright")
@@ -43,7 +44,7 @@ async function main() {
         await page.screenshot({ path: path.join(process.env.CHAPTER_SHOTS, name + ".jpg"), fullPage: true })
     }
     await page.goto(url + "/app/")
-    await page.locator('a[href="?chapter=1"]').click({ timeout: 30000 })
+    await quickStart(page, () => page.locator('a[href="?chapter=1"]').click({ timeout: 30000 }))
     await page.locator("[data-crossing=direct]").click()
     await page.locator("[data-action=restore]").waitFor()
     await fits()

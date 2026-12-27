@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium } = require("playwright")
@@ -61,7 +62,7 @@ async function main() {
           fullPage: true,
         })
     }
-    await page.goto(url + "/app/?chapter=1")
+    await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
     await page.locator("[data-crossing=direct]").click()
     await show()
     assert.ok(await button("drift").isDisabled())

@@ -32,6 +32,35 @@ const STOPS: [(i8, i8); 13] = [
 const PRIMARY: [usize; 7] = [STUDIO, 10, 9, 3, 8, 1, HOME];
 const N: usize = STOPS.len();
 
+pub(super) fn primary_road() -> [(i8, i8); 7] {
+    PRIMARY.map(|i| STOPS[i])
+}
+
+// The Lindquist sketch records the main road, ridge, mill and orchard
+// branches. Neighbouring hexes across an unmarked verge are not an exit.
+// Only the live crossing has the Scared of everything restriction.
+const BYWAYS: &[(usize, usize)] = &[
+    (0, 2),
+    (1, 2),
+    (2, 7),
+    (2, 8),
+    (7, 11),
+    (11, 12),
+    (12, 5),
+    (5, 6),
+    (3, 4),
+    (4, 10),
+    (4, 9),
+    (9, 5),
+    (11, 9),
+];
+
+fn marked(from: usize, to: usize) -> bool {
+    let edge = |a, b| (a == from && b == to) || (a == to && b == from);
+    adjacent(from, to)
+        && (PRIMARY.windows(2).any(|p| edge(p[0], p[1])) || BYWAYS.iter().any(|&(a, b)| edge(a, b)))
+}
+
 fn stops() -> [(i8, i8); N] {
     STOPS
 }
@@ -64,6 +93,8 @@ pub(super) fn corridor(s: &GameState) -> Vec<usize> {
 #[serde(rename_all = "camelCase")]
 pub enum Command {
     Start,
+    Prologue,
+    TurnPage,
     Direct,
     Enter,
     Go { from: usize, to: usize },
@@ -77,6 +108,10 @@ fn missing_version() -> usize {
 #[serde(rename_all = "camelCase")]
 pub struct Crossing {
     pub active: bool,
+    #[serde(default)]
+    pub page: Option<u8>,
+    #[serde(skip_deserializing)]
+    pub scared_of_everything: bool,
     pub at: usize,
     pub direct: bool,
     pub visited: Vec<usize>,
@@ -95,6 +130,8 @@ impl Crossing {
     fn new() -> Self {
         Self {
             active: true,
+            page: None,
+            scared_of_everything: true,
             at: HOME,
             direct: false,
             visited: vec![HOME],
@@ -145,7 +182,10 @@ pub(super) fn load<'de, D: Deserializer<'de>>(input: D) -> Result<Option<Crossin
         if c.legacy_count == missing_version() {
             c.legacy_count = c.trail.len();
         }
-        let valid = c.visited.first() == Some(&HOME)
+        let valid = c
+            .page
+            .is_none_or(|p| p < 2 && c.active && c.at == HOME && c.trail == [HOME])
+            && c.visited.first() == Some(&HOME)
             && c.visited.len() <= N
             && c.visited
                 .iter()
@@ -204,7 +244,7 @@ impl Simulation {
             let mut queue = VecDeque::from([STUDIO]);
             while let Some(from) = queue.pop_front() {
                 for to in 0..N {
-                    if open[to] && distance[to] == usize::MAX && adjacent(from, to) {
+                    if open[to] && distance[to] == usize::MAX && marked(from, to) {
                         distance[to] = distance[from] + 1;
                         queue.push_back(to);
                     }
@@ -224,13 +264,14 @@ impl Simulation {
             .crossing
             .as_mut()
             .unwrap();
+        c.scared_of_everything = true;
         c.paths = std::array::from_fn(|from| {
             let mut exits: Vec<_> = (0..N)
                 .filter(|&to| {
                     from != STUDIO
                         && open[from]
                         && distance[to] != usize::MAX
-                        && adjacent(from, to)
+                        && marked(from, to)
                         && (survival.exposure.proving_restore_available
                             || (distance[to] + 1) as f64 + 1e-8 < hours_left)
                 })
@@ -272,9 +313,15 @@ impl Simulation {
     }
 
     pub(super) fn crossing_action(&mut self, command: Command) {
-        if command == Command::Start && self.state.chapter.is_none() {
+        if matches!(command, Command::Start | Command::Prologue) && self.state.chapter.is_none() {
             self.chapter_start(None);
-            self.state.chapter.as_mut().unwrap().crossing = Some(Crossing::new());
+            let chapter = self.state.chapter.as_mut().unwrap();
+            let mut crossing = Crossing::new();
+            if command == Command::Prologue {
+                chapter.opening = Some(Default::default());
+                crossing.page = Some(0);
+            }
+            chapter.crossing = Some(crossing);
             self.restore_crossing();
             return;
         }
@@ -283,6 +330,22 @@ impl Simulation {
             return;
         }
         self.restore_crossing();
+        let trip = self
+            .state
+            .chapter
+            .as_mut()
+            .unwrap()
+            .crossing
+            .as_mut()
+            .unwrap();
+        if let Some(page) = trip.page {
+            if command == Command::TurnPage {
+                trip.page = (page == 0).then_some(1);
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
         let road = |s: &Self| {
             s.state
                 .chapter
@@ -343,6 +406,7 @@ impl Simulation {
             .as_mut()
             .unwrap();
         c.active = false;
+        c.scared_of_everything = false;
         c.direct = command == Command::Direct;
         c.paths = Default::default();
         if !c.direct {
@@ -393,6 +457,26 @@ mod tests {
             assert_eq!(sim.state.hero_map, HexCoordState::new(q, r));
         }
         sim
+    }
+    #[test]
+    fn fear_blocks_unmarked_adjacent_shortcuts_and_pages_survive_reload() {
+        let mut s = Simulation::new();
+        assert!(send(&mut s, Prologue));
+        assert!(!send(&mut s, Direct));
+        assert!(send(&mut s, TurnPage));
+        let mut s = resume(&s);
+        assert_eq!(road(&s).page, Some(1));
+        assert!(send(&mut s, TurnPage));
+        assert!(road(&s).scared_of_everything);
+        assert!(send(&mut s, Go { from: 0, to: 1 }));
+        assert!(send(&mut s, Go { from: 1, to: 8 }));
+        let cost = s.state.clock_seconds;
+        assert!(adjacent(8, 11));
+        assert!(!send(&mut s, Go { from: 8, to: 11 }));
+        assert_eq!(cost, s.state.clock_seconds);
+        assert!(send(&mut s, Direct));
+        assert!(!road(&s).scared_of_everything);
+        assert_eq!(s.state.clock_seconds, 360.);
     }
     #[test]
     fn auto_takes_the_original_six_hex_walk_including_exposure() {

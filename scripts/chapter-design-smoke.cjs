@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const fs = require("node:fs")
@@ -61,7 +62,7 @@ async function run() {
         })
         await tap(".report button")
       }
-      await open()
+      await quickStart(page, open, true)
       await page.locator("[data-crossing=direct], [data-action=restore]").first().waitFor()
       if (await page.locator("[data-crossing=direct]").count()) await tap("[data-crossing=direct]")
       await page.locator('[data-action="restore"]').waitFor()

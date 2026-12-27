@@ -15,8 +15,8 @@ export const BRESME_ROAD: readonly Stop[] = [
     name: ["Bresme caves", "Grottes de la Bresme"],
     title: ["The last door", "La dernière porte"],
     scene: [
-      "Behind you, the drums keep two thousand people alive. The Silence took your cousins Julien and Marie. This time you walk to Studio Echo alone.",
-      "Derrière toi, les tambours gardent deux mille personnes en vie. Le Silence a pris tes cousins Julien et Marie. Tu repars en solitaire vers Studio Echo.",
+      "The latch falls behind you. In the fog you can just make out the ford and the ridge. Both are marked on the map.",
+      "Le verrou retombe. Dans le brouillard, tu distingues à peine le gué et la crête. Les deux figurent sur la carte.",
     ],
     hint: ["Follow the drums", "Suivre les tambours"],
   },
@@ -152,3 +152,20 @@ export function crossingArrival(c: ChapterSnapshot): Text | undefined {
       "Ton talon se souvient du verger. Tu frappes deux coups sur le parquet. Le Cristal répond.",
     ]
 }
+
+// Both pages precede the second expedition. The family sketch promises
+// neither an inhabited farm nor a surviving Crystal.
+export const LINDQUIST = {
+  title: ["The drums never stop", "Les tambours ne s’arrêtent jamais"],
+  memory: [
+    "Three hundred and eleven years after the Silence, the drums still protect two thousand of us under Bresme. Last time I went up, Julien and Marie came with me. Eight hours later I came back alone.",
+    "Trois cent onze ans après le Silence, les tambours protègent encore deux mille personnes sous la Bresme. À ma dernière sortie, Julien et Marie m’accompagnaient. Huit heures plus tard, je suis rentré seul.",
+  ],
+  titleMap: ["The Lindquist map", "La carte des Lindquist"],
+  instruction: [
+    "The caves are full. If Studio Echo still stands, we might have a second home. Six red marks lead west from Bresme. One hour between each.",
+    "Les grottes sont pleines. Si le Studio Echo tient encore, on pourrait y vivre. Depuis la Bresme, six marques rouges filent vers l’ouest. Une heure entre chaque marque.",
+  ],
+  fear: ["Scared of everything", "Peur de tout"],
+  rule: ["Stay on marked roads until you reach the Studio.", "Reste sur les routes tracées jusqu’au Studio."],
+} as const

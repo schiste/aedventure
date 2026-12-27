@@ -609,3 +609,90 @@
     animation: none;
   }
 }
+.road {
+  background:
+    linear-gradient(145deg, #172e35ba, #112831e8 66%, #0a1e22),
+    url("./bresme-road.webp") center / cover;
+}
+.road [data-sight="hidden"] {
+  visibility: hidden;
+}
+.road .sketch-roads polyline {
+  fill: none;
+  stroke: #eec381bf;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 3 7;
+}
+.road .sketch-roads .current-road {
+  stroke: #ffe2a0;
+  stroke-width: 5;
+  stroke-dasharray: none;
+}
+.road .road-step.here {
+  fill: #12333838;
+  stroke: #e2fff7a1;
+}
+.road .road-step.open {
+  fill: #67401656;
+}
+.road .road-step.goal {
+  fill: #12373783;
+}
+.road .road-step:not(.here):not(.open):not(.goal) {
+  stroke-width: 1;
+}
+.road .road-step.walked:not(.here) {
+  fill: #123d4180;
+}
+.road > .mist::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./bresme-road.webp") 50% 20% / cover;
+  filter: blur(5px) saturate(0.65);
+}
+.road .road-plane::after {
+  opacity: 0.55;
+}
+.road .road-walker {
+  filter: drop-shadow(0 1px 5px #031318);
+}
+.road .road-tools :is([data-paper], [data-game-menu]) {
+  margin: 0;
+  color: var(--gold);
+}
+.road button[data-skill] {
+  font: 13px/1.3 system-ui;
+  min-height: 44px;
+  color: #ffdb97;
+  margin: -6px 0 4px;
+}
+.road .road-page:has([data-skill]) p {
+  margin-bottom: 7px;
+}
+.ink-reader {
+  width: min(94vw, 630px);
+  padding: 16px;
+  border: 1px solid #dfbf8990;
+  color: var(--gold);
+  background: #152729;
+  text-shadow: none;
+}
+.ink-reader .folded-map {
+  width: 100%;
+  max-height: 58dvh;
+  transform: none;
+  filter: none;
+}
+.ink-reader::backdrop {
+  background: #071819de;
+}
+.ink-reader button {
+  min-height: 44px;
+}
+@media (max-height: 600px) {
+  .road button[data-skill] {
+    margin: -7px 0 0;
+  }
+}

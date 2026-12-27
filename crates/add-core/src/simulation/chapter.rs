@@ -5,6 +5,7 @@ pub mod crossing;
 pub mod depths;
 pub mod discovery;
 pub mod field;
+pub mod opening;
 pub mod region;
 pub mod road;
 pub mod roam;
@@ -17,6 +18,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     Crossing(crossing::Command),
+    Opening(opening::Command),
     Record { reel: u8, side: u8 },
     Field(field::Command),
     Foot(roam::Command),
@@ -131,6 +133,8 @@ pub struct Chapter {
         skip_serializing_if = "Option::is_none"
     )]
     pub crossing: Option<crossing::Crossing>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opening: Option<opening::Opening>,
     pub ledger: Ledger,
     pub chronicle: chronicle::Chronicle,
     pub field: field::Field,
@@ -203,7 +207,11 @@ impl Simulation {
                 && s.resources.chorus >= f64::from(chorus)
                 && s.bubble.reach_from_base >= rings
                 && match action {
-                    Recruit => road.recruit_ready && c.crew_arrival <= 0.,
+                    Recruit => {
+                        road.recruit_ready
+                            && c.crew_arrival <= 0.
+                            && c.opening.as_ref().is_none_or(|o| o.ready(s))
+                    }
                     Travel | Repeat => road.travel_ready,
                     _ => true,
                 }
@@ -218,6 +226,7 @@ impl Simulation {
             });
         };
         match c.scene {
+            Scene::Arrival if c.opening.is_some() => (),
             Scene::Arrival => add(Restore, 8, 0, 0),
             Scene::Reply => add(Recruit, 12, 0, road.required_ring),
             Scene::Departure | Scene::Retreat => add(Travel, 0, 0, road.required_ring),
@@ -258,7 +267,7 @@ impl Simulation {
                 add(Tune, 0, 0, 0);
             }
         }
-        if s.roster.hero_assigned {
+        if s.roster.hero_assigned && (c.opening.is_none() || opening::idle(s)) {
             add(Play, 0, 0, 0);
         }
         if s.roster.total_crew > 0 {
@@ -332,6 +341,12 @@ impl Simulation {
 
     pub(super) fn chapter_action(&mut self, action: Action) {
         use Action::*;
+        if let Opening(command) = action {
+            if !self.opening_action(command) {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
         if let Foot(command) = action {
             if !self.foot_command(command) {
                 self.reject(BlockerKind::MissingRequirement);
@@ -409,6 +424,7 @@ impl Simulation {
         match action {
             Begin
             | Crossing(_)
+            | Opening(_)
             | Foot(_)
             | Record { .. }
             | Field(_)
@@ -432,6 +448,9 @@ impl Simulation {
             Recruit => {
                 // Commit once, inside the existing ten-second Bubble hold.
                 // Crew have their own travel timer, separate from Hero turns.
+                if let Some(opening) = &c.opening {
+                    s.resources.vibes -= opening.invitation;
+                }
                 c.crew_arrival = self.effective_balance.recruitment.recruit_travel_seconds;
             }
             Choir | Overtone => {
@@ -566,6 +585,7 @@ impl Simulation {
         if self.state.chapter.is_none() {
             return;
         }
+        opening::sync(&mut self.state);
         self.refresh_base_pressure_state();
         self.refresh_power_state();
         self.refresh_bubble_state();
@@ -709,6 +729,7 @@ impl Simulation {
             c.crew_arrival = (c.crew_arrival - step).max(0.);
             if arrived {
                 let s = &mut self.state;
+                opening::arrived(s, &mut c);
                 s.roster.total_crew = 2;
                 // The chamber is a workplace. It only draws power once
                 // the flywheel can sustain it without starving the choir.

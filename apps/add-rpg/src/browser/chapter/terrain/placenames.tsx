@@ -157,13 +157,22 @@ function layout(
 
 export function PlaceNames(p: {
   atlas: Atlas
+  visible?: (x: number, y: number) => boolean
   px: number
   bounds: Bounds
   avoid: readonly Point[]
   markers: readonly Point[]
 }) {
   const visible = createMemo(() =>
-    p.px < 125 ? [] : layout(prepare(p.atlas), p.px, p.bounds, p.avoid, p.markers),
+    p.px < 125
+      ? []
+      : layout(
+          prepare(p.atlas).filter(({ x, y }) => p.visible?.(x, y) ?? true),
+          p.px,
+          p.bounds,
+          p.avoid,
+          p.markers,
+        ),
   )
   return (
     <g

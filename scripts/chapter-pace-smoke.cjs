@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -36,7 +37,7 @@ async function check(browser, url) {
   const grid = page.locator(".grid")
   const cell = (q, r) => grid.locator(`[data-q="${q}"][data-r="${r}"] > path`).first()
   const painted = page.locator("canvas[data-terrain-art][data-ready=true]")
-  await page.goto(url + "/app/?chapter=1")
+  await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
   await page.locator("[data-crossing=direct]").tap()
   await painted.waitFor()
   // Closing a tab before arrival must neither teleport nor charge a turn.
@@ -59,7 +60,7 @@ async function check(browser, url) {
   }
   const timings = []
   let spent = 0
-  const trip = async (cost, r, act, local = null) => {
+  const trip = async (cost, r, act, local = null, q = 0) => {
     const index = timings.length
     await act()
     await page.waitForFunction((i) => window.journeys[i]?.ms != null, index, { timeout: 5000 })
@@ -77,7 +78,7 @@ async function check(browser, url) {
     }, start.clockSeconds + spent)
     const state = await saved()
     assert.equal(state.clockSeconds, start.clockSeconds + spent)
-    assert.deepEqual(state.heroMap, { q: 0, r })
+    assert.deepEqual(state.heroMap, { q, r })
     assert.equal(state.chapter.field.local ?? null, local)
   }
 
@@ -108,11 +109,13 @@ async function check(browser, url) {
   await trip(10, 3, () => page.touchscreen.tap(tile.x + tile.width / 4, tile.y + tile.height / 2), 21)
   await trip(10, 3, () => keyboard.press("ArrowRight"), 22)
   await grid.press("0")
-  await trip(120, 1, () => cell(0, 1).tap())
+  // Retrace two steps on the known road. Uncharted cells two steps
+  // north are now deliberately out of sight.
+  await trip(120, 2, () => cell(2, 2).tap(), null, 2)
   await page.reload()
   await painted.waitFor()
   const restored = await saved()
-  assert.deepEqual(restored.heroMap, { q: 0, r: 1 })
+  assert.deepEqual(restored.heroMap, { q: 2, r: 2 })
   assert.equal(restored.clockSeconds, start.clockSeconds + spent)
   assert.deepEqual(errors, [])
   console.log("World, local and multi-step journey durations (ms)", timings)

@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -34,7 +35,7 @@ async function check(browser, url, width, height, locale) {
     sessionStorage.now ||= String(Date.now())
     Date.now = () => Number(sessionStorage.now)
   })
-  await page.goto(url + "/app/?chapter=1")
+  await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
 
   await button("[data-crossing=direct]")
   await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
@@ -88,6 +89,18 @@ async function check(browser, url, width, height, locale) {
       n,
     )
   }
+  const charted = async (q, r) => {
+    assert(await cell(q, r).getAttribute("data-clue"))
+    assert.equal(await cell(q, r).getAttribute("data-sight"), "charted")
+  }
+  for (const [q, r] of [
+    [0, 1],
+    [3, 3],
+    [-1, 1],
+    [-3, 2],
+    [2, 4],
+  ])
+    assert.equal(await cell(q, r).getAttribute("data-clue"), null)
   await captureAt("map")
   await stop(21)
   await captureAt("cart")
@@ -96,11 +109,15 @@ async function check(browser, url, width, height, locale) {
   assert.equal((await state()).wire, 2)
   await stop(8)
   await action("repair")
+  assert.equal(await page.locator("[data-reveal]").count(), 2)
+  await charted(0, 1) // lamp
+  await charted(3, 3) // repair event
   await page.locator("[data-mill]").waitFor()
   assert.equal((await state()).wire, 1)
   await captureAt("mill")
   await stop(23)
   await action("listen")
+  await charted(-1, 1) // trained ear
   await page.locator('[data-lead="33"]').waitFor()
   assert.equal((await state()).ear, true)
   await stop(33)
@@ -109,10 +126,12 @@ async function check(browser, url, width, height, locale) {
   await stop(28)
   await captureAt("traveller")
   await action("share")
+  await charted(-3, 2) // key
   await page.locator('[data-lead="18"]').waitFor()
   assert.equal((await state()).key, true)
   await stop(18)
   await action("archive")
+  await charted(2, 4) // reading three charts
   await page.locator('[data-lead="38"]').waitFor()
   await stop(38)
   const memory = (await saved()).chapter.memory

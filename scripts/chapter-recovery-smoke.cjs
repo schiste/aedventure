@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -31,7 +32,7 @@ async function run() {
     }
     const saved = () =>
       page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
-    await page.goto(entry)
+    await quickStart(page, () => page.goto(entry))
     await page.locator("[data-crossing=direct]").click()
     await tap("[data-action=play]")
     await tap("[data-action=restore]")

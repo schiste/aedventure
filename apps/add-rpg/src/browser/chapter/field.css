@@ -646,3 +646,71 @@
     font-size: 14px;
   }
 }
+.terrain-window,
+.mist {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mist {
+  overflow: hidden;
+  background: #475e60;
+}
+.mist canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: none;
+  transform-origin: 0 0;
+  filter: blur(1.05px) saturate(0.72);
+  opacity: 0.84;
+}
+.mist::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #b4c6bf47;
+}
+.field .grid [data-sight="hidden"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.field .grid [data-sight="near"] > path:first-of-type {
+  stroke: #fff4d35e;
+  fill: #b8cdb21a;
+}
+.field .grid [data-sight="memory"] > path:first-of-type {
+  stroke: #f6dfa649;
+  fill: #405d5a50;
+  stroke-dasharray: 2 4;
+}
+.field .grid [data-sight="charted"] > path:first-of-type {
+  fill: #78664369;
+  stroke: #fce5a2;
+  stroke-dasharray: 3 2;
+}
+.field p.clue {
+  color: var(--gold);
+  font: italic 16px/1.3 var(--serif);
+}
+
+.field .grid .field-chosen,
+.field .grid .field-rim,
+.field .grid .field-shield {
+  vector-effect: non-scaling-stroke;
+}
+.field .grid .field-chosen {
+  stroke-width: 2.4;
+}
+.field .grid .field-shield {
+  stroke-width: 3;
+}
+.field .grid .field-rim {
+  stroke-width: 1.55;
+}
+.field .grid [data-sight="memory"]:not(.way) > path:first-of-type {
+  fill: transparent;
+  stroke: #e5e3bd24;
+}
+.chart-updates small {
+  color: var(--gold);
+}

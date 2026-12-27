@@ -572,8 +572,10 @@ export interface AcousticField {
   endurance: number
 }
 /** First journey from Bresme. All IDs and legal next steps come from Rust. */
-export type CrossingCommand = "start" | "direct" | "enter" | { go: { from: number; to: number } }
+export type CrossingCommand = "start" | "prologue" | "turnPage" | "direct" | "enter" | { go: { from: number; to: number } }
 export interface Crossing {
+  page?: number | null
+  scaredOfEverything?: boolean
   stops: [number, number][]
   legacyCount?: number
   active: boolean
@@ -588,7 +590,10 @@ export interface Crossing {
   /** paths[at] lists legal neighbours while active. */
   paths: number[][]
 }
+export type OpeningCommand = "investigate" | "explore" | "clean" | "gatherStone" | "restore" |
+  "bass" | "chorus" | "firePit" | "vibes"
 export type ChapterAction = ChapterKey
+  | { opening: OpeningCommand }
   | { crossing: CrossingCommand }
   | { field: FieldCommand }
   | { foot: FootCommand }
@@ -608,6 +613,7 @@ export interface ChapterOffer {
   rings: number
 }
 export interface ChapterSnapshot {
+  opening?: { voiced: boolean; tended: boolean; invitation: number }
   crewArrival: number
   crossing?: Crossing | null
   chronicle: Chronicle

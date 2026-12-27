@@ -6,6 +6,9 @@ use crate::state::{HexState, HexVisualState, cube_distance};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
+#[path = "road_weights.rs"]
+mod road_weights;
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Command {
@@ -157,6 +160,33 @@ pub(super) struct Routes {
     previous: Vec<usize>,
 }
 
+// Rank equal-length, equally sheltered walks by the amount of road they
+// follow. The six marked Bresme links count as complete tracks even where
+// the present-day OSM survey no longer has a continuous way.
+fn road(a: &HexState, b: &HexState) -> usize {
+    let mut edge = [(a.q, a.r), (b.q, b.r)];
+    edge.sort_unstable();
+    if super::crossing::primary_road()
+        .windows(2)
+        .any(|p| p == edge)
+    {
+        return 100;
+    }
+    let [(q, r), (u, v)] = edge;
+    if !(-6..=6).contains(&q) || !(-6..=6).contains(&r) {
+        return 0;
+    }
+    let axis = if q == u {
+        1
+    } else if r == v {
+        0
+    } else {
+        2
+    };
+    let key = ((q + 6) as usize * 13 + (r + 6) as usize) * 3 + axis;
+    usize::from(road_weights::WEIGHTS[key])
+}
+
 impl Routes {
     pub(super) fn from_base(hexes: &[HexState], wild: bool) -> Option<Self> {
         let start = hexes.iter().position(|h| h.distance == 0)?;
@@ -168,17 +198,36 @@ impl Routes {
             return None;
         }
         let mut previous = vec![usize::MAX; hexes.len()];
+        let mut depth = vec![usize::MAX; hexes.len()];
+        let mut quality = vec![(0usize, 0usize); hexes.len()];
         let mut open = VecDeque::from([start]);
         previous[start] = start;
+        depth[start] = 0;
         while let Some(cell) = open.pop_front() {
+            let steps = depth[cell] + 1;
             for (i, h) in hexes.iter().enumerate() {
-                if previous[i] == usize::MAX
-                    && dist(&hexes[cell], h) == 1
-                    && !blocked(h)
-                    && (wild || h.state == HexVisualState::Stabilized)
+                let sheltered = h.state == HexVisualState::Stabilized;
+                if depth[i] < steps
+                    || (!wild && !sheltered)
+                    || dist(&hexes[cell], h) != 1
+                    || blocked(h)
                 {
-                    previous[i] = cell;
+                    continue;
+                }
+                // FIFO visits all parents at this depth before any child
+                // departs. A better tie never requires a second enqueue.
+                let (shelter, roads) = quality[cell];
+                let candidate = (
+                    shelter + usize::from(sheltered),
+                    roads + road(&hexes[cell], h),
+                );
+                if depth[i] == usize::MAX {
                     open.push_back(i);
+                }
+                if steps < depth[i] || candidate > quality[i] {
+                    depth[i] = steps;
+                    quality[i] = candidate;
+                    previous[i] = cell;
                 }
             }
         }

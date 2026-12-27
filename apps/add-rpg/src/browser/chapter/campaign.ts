@@ -2,9 +2,21 @@ import { batch, createSignal, onCleanup } from "solid-js"
 import { SimulationClient, type SimulationSnapshot, type ChapterAction } from "@aedventure/add-runtime-client"
 
 export const SLOT = "aedventure.chapter1.v1"
+export const FALLBACK = SLOT + ".previous"
+const QUICK = SLOT + ".skipRecap"
 type Save = { at: number; payload: string }
 
 export function useCampaign() {
+  const [started, setStarted] = createSignal(localStorage.getItem(SLOT) !== null)
+  const [menu, setMenu] = createSignal<"title" | "pause" | undefined>(started() ? undefined : "title")
+  const [skipRecap, skip] = createSignal(localStorage.getItem(QUICK) === "true")
+  const [reveal, setReveal] = createSignal(false)
+  const [fresh, setFresh] = createSignal(!!history.state?.chapterFresh)
+  if (fresh()) {
+    const { chapterFresh, ...rest } = history.state
+    history.replaceState(rest, "")
+  }
+  const [prepared, setPrepared] = createSignal(false)
   const [snapshot, update] = createSignal<SimulationSnapshot>()
   const [error, fail] = createSignal("")
   const [saved, markSaved] = createSignal(false)
@@ -27,16 +39,46 @@ export function useCampaign() {
   const worker = new Worker(new URL("../../workers/add-runtime.worker.ts", import.meta.url), {
     type: "module",
   })
-  worker.onerror = (e) => fail(e.message || "Worker failed to load")
+  function failed(message: string) {
+    active = false
+    fail(message)
+    if (!snapshot()) {
+      setStarted(false)
+      setMenu("title")
+    }
+  }
+  // Prepare the opening so settings can preview the score. Do not write an
+  // autosave for someone who only browsed the title or inspected a manual save.
+  function prepare() {
+    setPrepared(false)
+    const quick = skipRecap()
+    actions.push(() => {
+      if (quick === skipRecap()) setPrepared(true)
+      else {
+        // A setting changed before the opening worker had replied.
+        client.reset()
+        prepare()
+      }
+    })
+    client.chapterAction({ crossing: quick ? "start" : "prologue" })
+  }
+  function setSkipRecap(value: boolean) {
+    localStorage.setItem(QUICK, String(value))
+    skip(value)
+    if (!started() && active && prepared()) {
+      client.reset()
+      prepare()
+    }
+  }
+  worker.onerror = (e) => failed(e.message || "Worker failed to load")
   const client = new SimulationClient({
     worker,
     onReady() {
       try {
         const data = localStorage.getItem(SLOT)
         last = Date.now()
-        if (!data) {
-          actions.push(undefined)
-          client.chapterAction({ crossing: "start" })
+        if (data === null) {
+          prepare()
         } else {
           const record: Save = JSON.parse(data)
           if (!Number.isFinite(record.at) || !JSON.parse(record.payload).chapter)
@@ -45,11 +87,15 @@ export function useCampaign() {
           client.importSave(record.payload)
         }
       } catch (reason) {
-        fail(String(reason))
+        failed(String(reason))
       }
     },
     onSnapshot(s) {
-      if (!active || !s.chapter) return
+      if (!active) return
+      if (!s.chapter) {
+        if (started() && !ready) failed("Unrecognized chapter save")
+        return
+      }
       // No wall time is spent on the turn-based journey, including time
       // between the last movement and entry into the Studio.
       if (snapshot()?.chapter?.crossing?.active) last = Date.now()
@@ -64,7 +110,7 @@ export function useCampaign() {
           catchUp(elapsed, s.chapter.region.policy === "march")
           return
         }
-        save()
+        if (started()) save()
       }
       const acknowledge = arrival
       arrival = undefined
@@ -95,13 +141,10 @@ export function useCampaign() {
       if (entry.dir === "event" && entry.request === "chapterAction") arrival = actions.shift()
       if (entry.dir === "event" && entry.request === "offlineCatchup" && awaitingReport) nextReport = true
     },
-    onError(message) {
-      active = false
-      fail(message)
-    },
+    onError: failed,
   })
   function save(finish?: (ok: boolean) => void) {
-    if (!active || !ready) return finish?.(false)
+    if (!active || !ready || !started()) return finish?.(false)
     exports.push(finish)
     lastSave = Date.now()
     client.exportSave()
@@ -128,7 +171,7 @@ export function useCampaign() {
   function visibility() {
     if (visible === !document.hidden) return
     visible = !document.hidden
-    if (!ready || !active) return
+    if (!ready || !active || !started()) return
     if (snapshot()?.chapter?.crossing?.active) {
       last = Date.now()
       if (!visible) save()
@@ -144,7 +187,7 @@ export function useCampaign() {
     }
   }
   function choose(action: ChapterAction, acknowledged?: () => void) {
-    if (!ready || !active) return acknowledged?.()
+    if (!ready || !active || menu()) return acknowledged?.()
     actions.push(acknowledged)
     client.chapterAction(action)
     save()
@@ -158,7 +201,15 @@ export function useCampaign() {
   client.init()
   document.addEventListener("visibilitychange", visibility)
   const timer = window.setInterval(() => {
-    if (!ready || !active || !visible || awaitingReport || report() || snapshot()?.chapter?.crossing?.active)
+    if (
+      !ready ||
+      !active ||
+      !visible ||
+      menu() ||
+      awaitingReport ||
+      report() ||
+      snapshot()?.chapter?.crossing?.active
+    )
       return
     const now = Date.now()
     const elapsed = (now - last) / 1000
@@ -172,11 +223,65 @@ export function useCampaign() {
     document.removeEventListener("visibilitychange", visibility)
     client.dispose()
   })
-  function replace(data: string) {
-    localStorage.setItem(SLOT, data)
+  function replace(data: string, newGame = false) {
+    const current = localStorage.getItem(SLOT)
+    // Never let a damaged autosave displace an existing recovery copy.
+    const backup = started() ? FALLBACK : SLOT + ".unreadable"
+    const previous = localStorage.getItem(backup)
+    if (current !== null) localStorage.setItem(backup, current)
+    try {
+      if (newGame) history.replaceState({ ...history.state, chapterFresh: true }, "")
+      localStorage.setItem(SLOT, data)
+    } catch (reason) {
+      if (newGame) history.replaceState({ ...history.state, chapterFresh: false }, "")
+      if (previous !== null) localStorage.setItem(backup, previous)
+      else localStorage.removeItem(backup)
+      throw reason
+    }
     active = false
     client.dispose()
     location.reload()
   }
-  return { snapshot, saved, choose, checkpoint, replace, report, returnTime, dismiss, error }
+  function openMenu() {
+    if (!ready || !started() || menu() || awaitingReport || report()) return
+    setMenu("pause")
+    save()
+  }
+  function resume() {
+    if (!started()) return
+    last = Date.now()
+    setMenu(undefined)
+  }
+  function begin() {
+    if (!prepared() || started() || !active) return
+    batch(() => {
+      setFresh(true)
+      setStarted(true)
+      resume()
+    })
+    save()
+  }
+  return {
+    snapshot,
+    saved,
+    choose,
+    checkpoint,
+    replace,
+    report,
+    returnTime,
+    dismiss,
+    error,
+    started,
+    fresh,
+    prepared,
+    menu,
+    openMenu,
+    resume,
+    begin,
+    main: () => setMenu("title"),
+    reveal,
+    setReveal,
+    skipRecap,
+    setSkipRecap,
+  }
 }

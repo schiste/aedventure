@@ -217,3 +217,63 @@ export const VAULT_ROOMS: readonly (readonly [Line, Line])[] = [
     ],
   ],
 ]
+
+// A clue explains why a remote place can be inspected. All conditions
+// refer to durable chapter facts. Each target is an existing playable hex.
+type Clue = {
+  at: readonly [number, number]
+  when:
+    | { object: "lamp" | "key" }
+    | { skill: "ear" | "cartography" }
+    | { event: DiscoveryVerb }
+    | { stop: number }
+    | { story: "arrival" | "crew" }
+  text: Line
+}
+export const HEX_CLUES: readonly Clue[] = [
+  {
+    at: [6, 0],
+    when: { story: "arrival" },
+    text: ["Lindquist map · Bresme caves", "Carte des Lindquist · Grottes de la Bresme"],
+  },
+  {
+    at: [3, 2],
+    when: { stop: 4 },
+    text: ["Copper wire · The second mill", "Fil de cuivre · Le second moulin"],
+  },
+  {
+    at: [2, 3],
+    when: { stop: 5 },
+    text: ["Orchard rhythm · The hill chapel", "Rythme du verger · Chapelle sur la colline"],
+  },
+  {
+    at: [0, 1],
+    when: { object: "lamp" },
+    text: ["Lamplight · A spring to the north", "Lueur de la lampe · Une source au nord"],
+  },
+  {
+    at: [-3, 2],
+    when: { object: "key" },
+    text: ["Brass key · The western manor", "Clé de laiton · Manoir de l’ouest"],
+  },
+  {
+    at: [-1, 1],
+    when: { skill: "ear" },
+    text: ["Trained ear · A buried vault", "Oreille exercée · Une salle enfouie"],
+  },
+  {
+    at: [2, 4],
+    when: { skill: "cartography" },
+    text: ["Three charts · The southern spring", "Trois relevés · La source au sud"],
+  },
+  {
+    at: [3, 3],
+    when: { event: "repair" },
+    text: ["Mill repaired · The downstream wheel", "Moulin réparé · La roue en aval"],
+  },
+  {
+    at: [-2, 3],
+    when: { story: "crew" },
+    text: ["Word from Bresme · A stranded traveller", "Nouvelles de la Bresme · Voyageur en détresse"],
+  },
+]

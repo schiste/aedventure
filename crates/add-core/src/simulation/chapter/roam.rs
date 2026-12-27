@@ -111,6 +111,9 @@ impl Simulation {
         let s = &self.state;
         let c = s.chapter.as_ref()?;
         if self.crossing_active()
+            || s.active_construction.is_some()
+            || s.active_world_action.is_some()
+            || s.hero_survival.return_journey_seconds > 0.
             || c.field.walk.is_some()
             || c.depths.active()
             || self.hero_locked_by_survival()
@@ -377,6 +380,67 @@ mod tests {
         assert_eq!(s.state.hero_map, HexCoordState::new(q, r));
         assert!(s.state.discovered_cells.contains(&s.state.hero_map));
     }
+    #[test]
+    fn maps_choose_the_better_road_without_purchasing_an_extra_turn() {
+        let mut s = arrive();
+        let home = id(&s, 0, 3);
+        let lane = id(&s, 1, 3);
+        let field = id(&s, 0, 4);
+        let end = id(&s, 1, 4);
+        // The earlier lexicographic branch has appreciably less surveyed road.
+        assert!(field < lane);
+        let routes = s.foot_routes().unwrap();
+        let path = routes.routes[end].as_ref().unwrap();
+        assert_eq!(path.path, [home, lane, end]);
+        assert_eq!(path.seconds, 120.);
+        assert!(path.exposed);
+        assert_eq!(routes.routes[field].as_ref().unwrap().path, [home, field]);
+        // A newly protected route still wins over an exposed road.
+        s.state.hexes[field].state = HexVisualState::Stabilized;
+        s.state.hexes[end].state = HexVisualState::Stabilized;
+        let routes = s.foot_routes().unwrap();
+        let protected = routes.routes[end].as_ref().unwrap();
+        assert_eq!(protected.path, [home, field, end]);
+        assert!(!protected.exposed);
+        assert_eq!(protected.seconds, 120.);
+    }
+
+    #[test]
+    fn manual_and_scout_routes_use_the_six_actual_bresme_legs() {
+        let s = arrive();
+        let target = id(&s, 6, 0);
+        let road = crossing::corridor(&s.state);
+        let paths = s.foot_routes().unwrap();
+        let path = paths.routes[target].as_ref().unwrap();
+        assert_eq!(path.seconds, 360.);
+        assert_eq!(path.path, road);
+        let scout = Routes::from_base(&s.state.hexes, true).unwrap();
+        assert_eq!(scout.path(target).unwrap(), road);
+        for pair in road.windows(2) {
+            let a = &s.state.hexes[pair[0]];
+            let b = &s.state.hexes[pair[1]];
+            assert_eq!(crate::state::cube_distance(a.q, a.r, b.q, b.r), 1);
+        }
+    }
+
+    #[test]
+    fn a_quoted_walk_cannot_interrupt_a_hero_job_or_a_return() {
+        let mut s = arrive();
+        let move_out = request(&s, id(&s, 0, 2));
+        s.state.hero_survival.return_journey_seconds = 1.;
+        assert!(!apply(&mut s, move_out));
+        s.state.hero_survival.return_journey_seconds = 0.;
+        s.state.active_world_action = Some(crate::state::WorldAction {
+            action_id: "opening".into(),
+            total_seconds: 6.,
+            remaining_seconds: 3.,
+            hero_assigned_before: true,
+            hero_role_id_before: String::new(),
+        });
+        assert!(!apply(&mut s, move_out));
+        assert_eq!(s.state.hero_map, HexCoordState::base());
+    }
+
     #[test]
     fn step_on_arrival_pays_time_without_harvesting_and_survives_reload() {
         let mut s = arrive();

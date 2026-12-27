@@ -1,0 +1,295 @@
+/* Title and pause use the same keyboard and touch targets. Only the title
+   owns a full painting. Leave the current journey visible behind pause. */
+dialog.campaign-menu {
+  --paper: #fff3da;
+  --brass: #f3cb88;
+  --edge: #e6ce9a42;
+  color: var(--paper);
+  background: linear-gradient(140deg, #1d3836, #0d1d21 76%);
+  width: min(460px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  margin: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 70px #0008;
+}
+.campaign-menu::backdrop {
+  background: #041116a6;
+}
+.campaign-menu .menu-sheet {
+  padding: clamp(18px, 5vw, 32px);
+  overflow-wrap: anywhere;
+}
+.campaign-menu header {
+  margin-bottom: 20px;
+}
+.campaign-menu h1 {
+  font: normal clamp(30px, 6vw, 40px) / 1.08 var(--serif);
+  letter-spacing: -0.025em;
+  outline: none;
+}
+.campaign-menu p {
+  margin-block: 12px;
+  color: #dce7de;
+}
+.campaign-menu .menu-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    650 12px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  color: var(--brass);
+}
+.menu-kicker::after {
+  content: "";
+  flex: 1;
+  background: linear-gradient(90deg, #f8d6969e, transparent);
+  height: 1px;
+}
+.campaign-menu button {
+  min-height: 46px;
+  padding: 7px 4px;
+  font-weight: 580;
+  line-height: 1.25;
+  touch-action: manipulation;
+  color: var(--paper);
+}
+.campaign-menu button:disabled {
+  opacity: 0.46;
+}
+.campaign-menu button svg {
+  color: var(--brass);
+}
+.campaign-menu .menu-choices button,
+.menu-options button {
+  justify-content: space-between;
+  width: 100%;
+  gap: 18px;
+  border-bottom: 1px solid var(--edge);
+}
+.campaign-menu .menu-choices button {
+  padding-inline: 15px;
+}
+.campaign-menu .menu-choices button:last-child,
+.menu-options button:last-child {
+  border-bottom: 0;
+}
+.campaign-menu .menu-choices .menu-primary {
+  background: linear-gradient(105deg, #ffdda0, #e9b86c);
+  border: 1px solid #ffe6af;
+  color: #251e12;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-weight: 730;
+  min-height: 50px;
+}
+.campaign-menu .menu-primary svg {
+  color: inherit;
+}
+@media (hover: hover) {
+  .campaign-menu button:not(:disabled):hover {
+    background-color: #eadebc10;
+    color: #f8d598;
+  }
+  .campaign-menu .menu-primary:not(:disabled):hover {
+    filter: brightness(1.09);
+    color: #251e12;
+  }
+}
+.campaign-menu button:active:not(:disabled) {
+  opacity: 0.8;
+}
+.campaign-menu .menu-back {
+  color: var(--brass);
+  font-size: 14px;
+}
+.campaign-menu header .menu-back {
+  margin-top: -10px;
+  margin-bottom: 10px;
+}
+.menu-options button {
+  min-height: 56px;
+  padding-block: 12px;
+}
+.menu-options small {
+  margin-top: 5px;
+  color: #c1d9d2;
+  font:
+    400 14px/1.4 system-ui,
+    sans-serif;
+}
+.menu-options b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brass);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.menu-options [aria-pressed="true"] b {
+  color: #a7efde;
+}
+.menu-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  color: #c6d9d0;
+  font-size: 14px;
+}
+.menu-status dd {
+  margin: 0;
+  text-align: right;
+  color: var(--paper);
+}
+.menu-slots > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.menu-slots label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: #c5dcd5;
+}
+.menu-slots input {
+  width: 100%;
+  min-width: 0;
+  border-radius: 7px;
+  font:
+    16px system-ui,
+    sans-serif;
+  background: #05141680;
+  color: var(--paper);
+  min-height: 44px;
+  border: 1px solid #e8c6895c;
+  padding: 7px 10px;
+}
+.menu-slots input:focus-visible {
+  outline: 2px solid var(--brass);
+}
+.menu-confirm,
+.menu-slots > div > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.campaign-menu .menu-confirm button,
+.campaign-menu .menu-slots button {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  font-size: 14px;
+}
+.campaign-menu .menu-confirm button:first-child {
+  border-color: #93cab8;
+}
+.campaign-menu [data-menu="confirm"] {
+  color: var(--brass);
+}
+.campaign-menu [role="status"],
+.campaign-menu [role="alert"] {
+  padding: 9px 10px;
+  color: #ffe4ab;
+  background: #091a1c;
+  border-left: 2px solid var(--brass);
+  line-height: 1.35;
+}
+.campaign-menu [role="status"] {
+  position: sticky;
+  bottom: 0;
+}
+/* The traveller and the lit crystal sit left of centre on the vertical
+   cover. Fade towards the type, leaving the skyline and the river intact. */
+dialog.campaign-menu.front[open] {
+  --gutter: clamp(22px, 6vw, 116px);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  width: 100%;
+  max-height: none;
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+  color: var(--paper);
+  background:
+    linear-gradient(90deg, transparent 22%, #08191b1c 38%, #091a1bfc 66%, #071517),
+    url("./hero.webp") left 31% / 68% auto no-repeat,
+    #08191b;
+}
+.campaign-menu.front .menu-sheet {
+  width: min(49%, 680px);
+  padding: max(22px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-bottom)) 0;
+  margin-block: auto;
+  text-shadow: 0 2px 8px #08121885;
+}
+.campaign-menu.front h1 {
+  font-size: clamp(40px, 7vw, 100px);
+  line-height: 1;
+  letter-spacing: -0.053em;
+}
+.campaign-menu.front .menu-subtitle {
+  color: #ebd6ac;
+  font: italic clamp(18px, 2vw, 27px) / 1.2 var(--serif);
+  margin: 10px 0 0;
+}
+.campaign-menu.front header {
+  margin-bottom: clamp(22px, 5vh, 58px);
+}
+.campaign-menu.front .menu-choices {
+  max-width: 375px;
+}
+@media (max-aspect-ratio: 1/1) {
+  dialog.campaign-menu.front[open] {
+    display: block;
+    background:
+      linear-gradient(180deg, transparent 24%, #0515194a 42%, #061719f2 65%, #071517 88%),
+      url("./hero.webp") 46% top / auto max(94dvh, 150vw) no-repeat,
+      #071517;
+  }
+  .campaign-menu.front .menu-sheet {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin-inline: auto;
+    min-height: 100%;
+    padding: max(24dvh, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+      max(22px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+    width: min(100%, 520px);
+  }
+  .campaign-menu.front h1 {
+    font-size: clamp(46px, 15vw, 80px);
+  }
+  .campaign-menu.front .menu-kicker {
+    margin-bottom: 8px;
+  }
+  .campaign-menu.front .menu-choices {
+    max-width: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .campaign-menu.front .menu-sheet {
+    padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+    width: 53%;
+  }
+  .campaign-menu.front header {
+    margin-bottom: 12px;
+  }
+  .campaign-menu.front .menu-subtitle {
+    margin-top: 4px;
+  }
+  .campaign-menu.front .menu-kicker {
+    margin-bottom: 5px;
+  }
+}

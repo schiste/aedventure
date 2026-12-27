@@ -1,23 +1,25 @@
 import { createSignal, Show } from "solid-js"
 import { SimulationClient, type ChapterSnapshot } from "@aedventure/add-runtime-client"
-import { SLOT } from "./campaign"
+import { FALLBACK, SLOT } from "./campaign"
 import { Icon } from "./glyph"
 
-const FALLBACK = SLOT + ".previous"
 type Transfer = { payload: string; at: number }
-type Preview = { data: string; hero: ChapterSnapshot; date: Date }
+export type Preview = { data: string; hero: ChapterSnapshot; date: Date }
 
 // Deserialize in a separate worker, using the game's own migration code.
 // Nothing from a candidate save is written to the live slot during inspection.
-function inspect(raw: string): Promise<Preview> {
+export function inspect(raw: string | { newGame: true; quick: boolean }): Promise<Preview> {
   return new Promise((resolve, reject) => {
-    const data: Transfer = JSON.parse(raw)
+    if (typeof raw === "string" && raw.length > 3 * 1024 * 1024) throw new Error("oversize")
+    const data: Transfer | undefined = typeof raw === "string" ? JSON.parse(raw) : undefined
     if (
-      !Number.isSafeInteger(data.at) ||
-      data.at < 0 ||
-      data.at > Date.now() + 86400000 ||
-      typeof data.payload !== "string" ||
-      !JSON.parse(data.payload).chapter
+      typeof raw === "string" &&
+      (!data ||
+        !Number.isSafeInteger(data.at) ||
+        data.at < 0 ||
+        data.at > Date.now() + 86400000 ||
+        typeof data.payload !== "string" ||
+        !JSON.parse(data.payload).chapter)
     )
       throw new Error("invalid slot")
     const worker = new Worker(new URL("../../workers/add-runtime.worker.ts", import.meta.url), {
@@ -36,10 +38,13 @@ function inspect(raw: string): Promise<Preview> {
     worker.onerror = fail
     const sandbox: SimulationClient = new SimulationClient({
       worker,
-      onReady: () => sandbox.importSave(data.payload),
+      onReady: () => {
+        if (typeof raw === "string") sandbox.importSave(data!.payload)
+        else sandbox.chapterAction({ crossing: raw.quick ? "start" : "prologue" })
+      },
       onSnapshot(s) {
-        if (!s.chapter || hero) return
-        if (!s.chapter.cycle || (s.chapter.depths.run && s.chapter.field.walk)) {
+        if (hero) return
+        if (!s.chapter?.cycle || (s.chapter.depths.run && s.chapter.field.walk)) {
           fail()
           return
         }
@@ -52,7 +57,8 @@ function inspect(raw: string): Promise<Preview> {
           return
         }
         stop()
-        resolve({ data: JSON.stringify({ at: data.at, payload }), hero, date: new Date(data.at) })
+        const at = data?.at ?? Date.now()
+        resolve({ data: JSON.stringify({ at, payload }), hero, date: new Date(at) })
       },
       onError: fail,
     })
@@ -144,8 +150,6 @@ export function PortableSave(p: { fr: boolean; replace: (data: string) => void }
                 data-transfer="replace"
                 onClick={() => {
                   try {
-                    const saved = localStorage.getItem(SLOT)
-                    if (saved) localStorage.setItem(FALLBACK, saved)
                     p.replace(save().data)
                   } catch {
                     setMessage(text("Not enough storage.", "Espace insuffisant."))

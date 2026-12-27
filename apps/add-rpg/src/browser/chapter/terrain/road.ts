@@ -33,10 +33,10 @@ export function bends(stops: Point[]): Point[][] {
   })
 }
 
-export function paintLane(ctx: CanvasRenderingContext2D, stops: Point[]) {
-  if (stops.length < 2) return
+export function paintLane(ctx: CanvasRenderingContext2D, arcs: Point[][]) {
+  if (!arcs.length) return
   const road = new Path2D()
-  const points = bends(stops).flat()
+  const points = arcs.flat()
   road.moveTo(...points[0])
   for (const p of points) road.lineTo(...p)
   ctx.save()

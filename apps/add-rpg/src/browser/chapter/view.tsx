@@ -30,6 +30,9 @@ import {
 } from "@aedventure/add-runtime-client"
 import { useCampaign } from "./campaign"
 import { Icon, type Glyph } from "./glyph"
+import { FirstSession } from "./first-session"
+import { GameMenu } from "./menu"
+import { Prologue } from "./prologue"
 import { CrossingMap } from "./crossing"
 import { FieldMap } from "./map"
 import { score } from "./sound"
@@ -522,6 +525,7 @@ function Chapter() {
     </div>
   )
 
+  const newStudio = () => !!c().opening && !c().crewArrival && !game().roster.totalCrew && base()
   const Encounter = () => (
     <article class="encounter" data-scene={c().scene}>
       <Show when={expanded()}>
@@ -539,31 +543,33 @@ function Chapter() {
           </Index>
         </div>
       </Show>
-      <p class="prose" aria-live="polite">
-        {c().crewArrival > 0
-          ? text(
-              "Two figures leave the caves. The drums keep time until they reach the light.",
-              "Deux silhouettes quittent les grottes. Le tambour marque le pas jusqu’à la lumière.",
-            )
-          : text(...(crossingArrival(c()) ?? scene().text))}
-      </p>
-      <Show when={game().activeCombat}>
-        {(fight) => (
-          <div class="fight">
-            <strong>
-              <Icon name="blade" />
-              {text("Round", "Tour")} {fight().round + 1} · {c().auto ? "Auto" : text("Your move", "À toi")}
-            </strong>
-            <p>
-              {text("Hero", "Héros")} {Math.ceil(fight().heroHp)} / {fight().heroHpMax} ·{" "}
-              {text("Giant rat", "Rat géant")} {Math.ceil(fight().creatureHp)} / {fight().creatureHpMax}
-            </p>
-          </div>
-        )}
-      </Show>
+      <Show when={!newStudio()} fallback={<FirstSession game={game()} fr={fr()} send={send} />}>
+        <p class="prose" aria-live="polite">
+          {c().crewArrival > 0
+            ? text(
+                "Two figures leave the caves. The drums keep time until they reach the light.",
+                "Deux silhouettes quittent les grottes. Le tambour marque le pas jusqu’à la lumière.",
+              )
+            : text(...(crossingArrival(c()) ?? scene().text))}
+        </p>
+        <Show when={game().activeCombat}>
+          {(fight) => (
+            <div class="fight">
+              <strong>
+                <Icon name="blade" />
+                {text("Round", "Tour")} {fight().round + 1} · {c().auto ? "Auto" : text("Your move", "À toi")}
+              </strong>
+              <p>
+                {text("Hero", "Héros")} {Math.ceil(fight().heroHp)} / {fight().heroHpMax} ·{" "}
+                {text("Giant rat", "Rat géant")} {Math.ceil(fight().creatureHp)} / {fight().creatureHpMax}
+              </p>
+            </div>
+          )}
+        </Show>
 
-      <Choices group="encounter" />
-      <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
+        <Choices group="encounter" />
+        <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
+      </Show>
     </article>
   )
   const Settlement = () => (
@@ -904,6 +910,16 @@ function Chapter() {
               onClick={closeTools}
             />
             <div class="utilities">
+              <button
+                data-game-menu="open"
+                onClick={() => {
+                  closeTools()
+                  campaign.openMenu()
+                }}
+              >
+                <Icon name="story" />
+                {text("Game menu & saves", "Menu et sauvegardes")}
+              </button>
               <button
                 type="button"
                 data-field="road"
@@ -1281,6 +1297,7 @@ function Chapter() {
     return (
       <div class="world" hidden={roadOpen()} data-walking={travel.busy() ? "true" : undefined}>
         <FieldMap
+          reveal={campaign.reveal()}
           travel={travel}
           game={game()}
           fr={fr()}
@@ -1363,75 +1380,94 @@ function Chapter() {
       <Show when={campaign.error()}>
         <div role="alert">{campaign.error()}</div>
       </Show>
-      <Show when={campaign.snapshot()} fallback={<div class="loading">◇ &nbsp; Studio Echo</div>}>
-        <Show when={roadShown()}>
-          <CrossingMap
-            trip={c().crossing}
-            hexes={game().hexes}
-            survival={game().heroSurvival}
-            access={game().bresmeAccess}
-            fr={fr()}
-            toggleLanguage={toggleLanguage}
-            sound={sound()}
-            toggleSound={toggleSound}
-            move={(crossing, ack) => send({ crossing }, ack)}
-            close={closeRoad}
-          />
-        </Show>
-        <Show when={!c().crossing?.active}>
-          <World />
-        </Show>
-        <Show when={campaign.report()}>
-          <Prompt close={campaign.dismiss} explicit={marching()}>
-            <div class="eyebrow">
-              {label(c().orders)} · {duration(campaign.returnTime())} {text("away", "d’absence")}
-            </div>
-            <h2>
-              {duration(c().lastOffline)} {text("of production", "de production")}
-            </h2>
-            <p class="credit">
-              {schedule(c().orders)} {text("away.", "d’absence.")}
-            </p>
-            <div class="tally">
-              <Receipt />
-            </div>
-            <p class="resting">{text("Paused while you read.", "Jeu en pause pendant ta lecture.")}</p>
-            <Show when={c().ledger.stoodDown}>
-              <p class="warn">
-                {text(
-                  "Offline attack limit reached. March stood down. See Touraine for the dispatches.",
-                  "Limite d’attaques atteinte. Marche suspendue. Consulte le carnet de Touraine.",
-                )}
+      <GameMenu
+        campaign={campaign}
+        fr={fr()}
+        toggleLanguage={toggleLanguage}
+        sound={sound()}
+        toggleSound={toggleSound}
+      />
+      <Show when={campaign.started()}>
+        <Show when={campaign.snapshot()} fallback={<div class="loading">◇ &nbsp; Studio Echo</div>}>
+          <Show when={c().crossing?.page != null}>
+            <Prologue
+              trip={c().crossing!}
+              fr={fr()}
+              menu={campaign.openMenu}
+              next={(ack) => send({ crossing: "turnPage" }, ack)}
+            />
+          </Show>
+          <Show when={roadShown() && c().crossing?.page == null}>
+            <CrossingMap
+              menu={campaign.openMenu}
+              reveal={campaign.reveal()}
+              trip={c().crossing}
+              hexes={game().hexes}
+              survival={game().heroSurvival}
+              access={game().bresmeAccess}
+              fr={fr()}
+              toggleLanguage={toggleLanguage}
+              sound={sound()}
+              toggleSound={toggleSound}
+              move={(crossing, ack) => send({ crossing }, ack)}
+              close={closeRoad}
+            />
+          </Show>
+          <Show when={!c().crossing?.active}>
+            <World />
+          </Show>
+          <Show when={campaign.report()}>
+            <Prompt close={campaign.dismiss} explicit={marching()}>
+              <div class="eyebrow">
+                {label(c().orders)} · {duration(campaign.returnTime())} {text("away", "d’absence")}
+              </div>
+              <h2>
+                {duration(c().lastOffline)} {text("of production", "de production")}
+              </h2>
+              <p class="credit">
+                {schedule(c().orders)} {text("away.", "d’absence.")}
               </p>
-            </Show>
-            <Show when={marching()}>
-              <p class="warn" data-return="warning">
-                {text(
-                  "March is still active. The next attack could cost a relay as soon as play resumes. Hold stops March and keeps your offline plan.",
-                  "Marche reste active. Dès la reprise, une attaque peut coûter un relais. Veille arrête la Marche sans changer tes ordres hors ligne.",
-                )}
-              </p>
+              <div class="tally">
+                <Receipt />
+              </div>
+              <p class="resting">{text("Paused while you read.", "Jeu en pause pendant ta lecture.")}</p>
+              <Show when={c().ledger.stoodDown}>
+                <p class="warn">
+                  {text(
+                    "Offline attack limit reached. March stood down. See Touraine for the dispatches.",
+                    "Limite d’attaques atteinte. Marche suspendue. Consulte le carnet de Touraine.",
+                  )}
+                </p>
+              </Show>
+              <Show when={marching()}>
+                <p class="warn" data-return="warning">
+                  {text(
+                    "March is still active. The next attack could cost a relay as soon as play resumes. Hold stops March and keeps your offline plan.",
+                    "Marche reste active. Dès la reprise, une attaque peut coûter un relais. Veille arrête la Marche sans changer tes ordres hors ligne.",
+                  )}
+                </p>
+                <button
+                  class="action gold"
+                  data-return="hold"
+                  onClick={() => {
+                    send({ region: { policy: "hold" } })
+                    campaign.dismiss()
+                  }}
+                >
+                  {text("Hold in Touraine and continue", "Veille en Touraine et reprise")}
+                </button>
+              </Show>
               <button
-                class="action gold"
-                data-return="hold"
-                onClick={() => {
-                  send({ region: { policy: "hold" } })
-                  campaign.dismiss()
-                }}
+                class="action"
+                classList={{ gold: !marching(), risky: marching() }}
+                data-return="continue"
+                onClick={campaign.dismiss}
               >
-                {text("Hold in Touraine and continue", "Veille en Touraine et reprise")}
+                {marching() ? text("Resume March", "Reprendre la Marche") : text("Continue", "Continuer")}
+                <Icon name="arrow" />
               </button>
-            </Show>
-            <button
-              class="action"
-              classList={{ gold: !marching(), risky: marching() }}
-              data-return="continue"
-              onClick={campaign.dismiss}
-            >
-              {marching() ? text("Resume March", "Reprendre la Marche") : text("Continue", "Continuer")}
-              <Icon name="arrow" />
-            </button>
-          </Prompt>
+            </Prompt>
+          </Show>
         </Show>
       </Show>
     </main>

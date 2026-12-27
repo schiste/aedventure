@@ -8,6 +8,7 @@ import fields from "./fields.webp"
 import escarpment from "./escarpment.webp"
 import { paintGrove, paintLedges } from "./groves"
 import { paintLane } from "./road"
+import { roadArcs } from "./roads"
 import limestone from "./limestone.webp"
 import meadows from "./meadows.webp"
 import sanctuaries from "./sanctuaries.webp"
@@ -189,7 +190,10 @@ export function paintLandscape(
   if (!local)
     paintLane(
       ctx,
-      road.map((i) => points[i]),
+      roadArcs(
+        road.map((i) => points[i]),
+        1,
+      ),
     )
   for (const { q, r, tileId, variant } of inOrder) {
     if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") {

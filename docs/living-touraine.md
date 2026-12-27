@@ -35,9 +35,12 @@ cache=/tmp/touraine
 python3 scripts/fetch-touraine.py "$cache/osm"
 python3 scripts/fetch-places.py "$cache/places"
 /tmp/aed-geo/bin/python -W error scripts/compile-touraine.py "$cache"
+/tmp/aed-geo/bin/python scripts/compile-roads.py
 ```
 
 The first two scripts fetch current public data. Use a fresh cache when updating. For offline replay keep the full cache and use the places script with `--replay`. The landscape fetcher validates and reuses cached files. The compiler checks the sources, assigns point features and writes `apps/add-rpg/src/browser/chapter/terrain/touraine.geo.gz`. The same compiler writes the section layout and water mask in `crates/add-core/src/simulation/chapter/shore.rs`. Rebuild WASM and the app together after each import. Recheck the Luynes fixture if the underlying survey changes. No credentials or raw query responses enter the distribution.
+
+The final script reads the local survey and produces Rust road weights and matching browser tracks. It found continuous stretches of road or lane for 274 of 342 neighbouring pairs, including pairs on impassable terrain. The remaining links use painted footpaths. A mapped road cannot open a blocked hex, grant shelter or change a travel charge. Among equally short, equally sheltered routes, walkers prefer the marked Bresme road and stretches of mapped road. The Hero follows the same line as the preview, with one hour per step regardless of the bends. The map uses simplified modern geometry and fictional approaches to cell centres.
 
 - [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the public Overpass API. The derived geographic database is available as gzip-compressed JSON under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), linked from each local map. It includes the source timestamps and attribution. Coordinates in the SVG paths are east and south metres from the world origin.
 - [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) under CC0. The snapshot links 76 commune relations and administrative centres to QIDs, entity revisions, French names and INSEE codes. The first 11 entries retain the story site order. The other places support nearest-centre labels.

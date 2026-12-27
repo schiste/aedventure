@@ -52,3 +52,4 @@ export * from "./content/reels"
 export * from "./content/crossing"
 
 export * from "./content/discovery"
+export * from "./content/first-session"

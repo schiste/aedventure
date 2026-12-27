@@ -1,3 +1,4 @@
+const { quickStart } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -68,7 +69,7 @@ async function run() {
         const actual = await page.evaluate(() => document.documentElement.scrollWidth)
         assert.equal(actual, width, label + " overflows horizontally")
       }
-      await page.goto(url + "/app/?chapter=1")
+      await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
       await page.locator("[data-go]").first().waitFor()
       await shot("road")
       await tap("[data-crossing=direct]")
