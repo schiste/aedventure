@@ -13,12 +13,7 @@ fn apply(s: &mut Simulation, action: Action) -> bool {
 }
 
 fn arrive() -> Simulation {
-    let mut s = Simulation::new();
-    assert!(apply(&mut s, Action::Crossing(crossing::Command::Start)));
-    assert!(s.foot_routes().is_none());
-    assert!(apply(&mut s, Action::Crossing(crossing::Command::Direct)));
-    assert_eq!(s.state.hero_map, HexCoordState::new(0, 3));
-    s
+    crossing::arrive(crossing::Command::Start)
 }
 
 fn reload(s: &Simulation) -> Simulation {

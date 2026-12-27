@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium } = require("playwright")
@@ -28,7 +28,7 @@ async function main() {
         sessionStorage.depthsNow = String(Date.now() + ms)
       }
       window.chapterSave = () =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter
     })
     const show = async () => {
       await page.locator(".grid").press("End")
@@ -63,7 +63,7 @@ async function main() {
         })
     }
     await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
-    await page.locator("[data-crossing=direct]").click()
+    await walkToStudio(page)
     await show()
     assert.ok(await button("drift").isDisabled())
     await page.keyboard.press("Escape")
@@ -118,7 +118,7 @@ async function main() {
       for (let i = 0; i < 25 && !(await button("bank").isVisible()); i++) {
         await page.evaluate(() => window.advanceTime(4500))
         await page.waitForFunction(
-          () => JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).at === Date.now(),
+          () => JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).at === Date.now(),
         )
         assert.ok((await save()).depths.run, "Auto lost the first floor")
       }

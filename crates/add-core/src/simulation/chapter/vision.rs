@@ -76,10 +76,13 @@ mod tests {
         GameCommand, export_save, import_save,
         simulation::{
             Simulation,
-            chapter::{Action, Chapter, crossing::Command::*, field, roam},
+            chapter::{
+                Action, Chapter,
+                crossing::{self, Command::*},
+                field, roam,
+            },
         },
     };
-    use serde_json::{Value, json};
 
     fn act(s: &mut Simulation, action: Action) {
         assert!(
@@ -103,13 +106,6 @@ mod tests {
     }
     fn reload(s: &Simulation) -> Simulation {
         restore_save(&export_save(s.state()).unwrap())
-    }
-    fn old_slot(s: &Simulation) -> Value {
-        let mut slot: Value = serde_json::from_str(&export_save(s.state()).unwrap()).unwrap();
-        let chapter = slot["chapter"].as_object_mut().unwrap();
-        chapter.remove("inventory");
-        chapter.remove("vision");
-        slot
     }
     fn studio_view() -> BTreeSet<HexCoordState> {
         [(0, 3), (1, 3), (1, 2), (0, 2), (-1, 3), (-1, 4), (0, 4)]
@@ -136,6 +132,8 @@ mod tests {
             assert!(chapter(&s).inventory.contains(LINDQUIST_MAP));
             let mut seen = BTreeSet::from([HexCoordState::survivor_cave()]);
             assert_eq!(s.state.discovered_cells, seen);
+            act(&mut s, Action::Crossing(Leave));
+            assert_eq!(s.state.discovered_cells, seen);
             let mut from = 0;
             for to in [1, 8, 3, 9, 10, 6] {
                 assert_eq!(chapter(&s).vision.studio_radius, None);
@@ -156,58 +154,12 @@ mod tests {
     }
 
     #[test]
-    fn an_old_page_or_active_trail_keeps_its_memory_and_pays_no_time() {
-        for page in [0, 1] {
-            let mut slot = old_slot(&start(Action::Crossing(Prologue)));
-            slot["chapter"]["crossing"]["page"] = json!(page);
-            // Old fog included adjacent cells. Never erase an existing mark.
-            slot["discoveredCells"] = json!([{"q":6,"r":0},{"q":5,"r":1},{"q":-2,"r":1}]);
-            let mut s = restore_save(&slot.to_string());
-            assert!(chapter(&s).opening.is_some());
-            assert_eq!(s.state.clock_seconds, 0.);
-            assert_eq!(s.state.hero_map, HexCoordState::survivor_cave());
-            assert_eq!(s.state.discovered_cells.len(), 3);
-            assert!(
-                s.state
-                    .discovered_cells
-                    .contains(&HexCoordState::new(-2, 1))
-            );
-            assert!(chapter(&s).inventory.contains(LINDQUIST_MAP));
-            let current = serde_json::to_value(chapter(&s)).unwrap();
-            assert!(current["crossing"].get("page").is_none());
-            assert_eq!(current["inventory"], json!(["item.lindquist_map"]));
-            assert_eq!(
-                current["vision"],
-                json!({"heroRadius":0,"studioRadius":null})
-            );
-            act(&mut s, Action::Crossing(Go { from: 0, to: 1 }));
-            let mut trail = old_slot(&s);
-            trail["chapter"]["crossing"]["scaredOfEverything"] = json!(false);
-            trail["chapter"]["crossing"]["page"] = Value::Null;
-            let again = restore_save(&trail.to_string());
-            assert_eq!(again.state.clock_seconds, 60.);
-            assert_eq!(again.state.discovered_cells, s.state.discovered_cells);
-            assert_eq!(again.state.hero_map, HexCoordState::new(5, 0));
-            assert!(
-                chapter(&again)
-                    .crossing
-                    .as_ref()
-                    .unwrap()
-                    .scared_of_everything
-            );
-        }
-    }
-
-    #[test]
     fn a_studio_investigation_in_progress_resumes_without_another_crossing() {
         use crate::simulation::chapter::opening::Command::Investigate;
-        let mut s = start(Action::Crossing(Prologue));
-        act(&mut s, Action::Crossing(Direct));
+        let mut s = crossing::arrive(Prologue);
         act(&mut s, Action::Opening(Investigate));
         tick(&mut s, 2.);
-        let mut slot = old_slot(&s);
-        slot["chapter"]["crossing"]["page"] = Value::Null;
-        let mut resumed = restore_save(&slot.to_string());
+        let mut resumed = reload(&s);
         assert_eq!(resumed.state.hero_map, HexCoordState::base());
         assert_eq!(resumed.state.clock_seconds, s.state.clock_seconds);
         assert_eq!(
@@ -223,55 +175,17 @@ mod tests {
     }
 
     #[test]
-    fn old_studio_confirmation_converts_to_one_arrival_without_replaying() {
-        let mut s = start(Action::Crossing(Prologue));
-        let mut from = 0;
-        for to in [1, 8, 3, 4, 9, 5] {
-            act(&mut s, Action::Crossing(Go { from, to }));
-            from = to;
-        }
-        let mut shortcut = reload(&s);
-        act(&mut shortcut, Action::Crossing(Direct));
-        assert_eq!(
-            (
-                shortcut.state.resources.chorus,
-                shortcut.state.resources.bassline
-            ),
-            (2., 7.)
-        );
-        let mut slot = old_slot(&shortcut);
-        slot["chapter"]["crossing"]["active"] = json!(true);
-        slot["chapter"]["crossing"]["direct"] = json!(false);
-        slot["resources"]["chorus"] = json!(0.);
-        slot["resources"]["bassline"] = json!(4.);
-        let at_door = restore_save(&slot.to_string());
-        assert_eq!(at_door.state.hero_map, HexCoordState::base());
-        for s in [&at_door, &reload(&at_door)] {
-            let crossing = chapter(s).crossing.as_ref().unwrap();
-            assert!(!crossing.scared_of_everything && !crossing.active);
-            assert!(s.foot_routes().is_some());
-            assert_eq!(s.state.clock_seconds, shortcut.state.clock_seconds);
-            assert_eq!(
-                (s.state.resources.chorus, s.state.resources.bassline),
-                (2., 7.)
-            );
-            assert_eq!(chapter(s).vision.studio_radius, Some(1));
-        }
-    }
-
-    #[test]
     fn sound_cannot_chart_a_hex_but_each_leg_of_a_manual_journey_does() {
-        let mut s = start(Action::Begin);
-        assert_eq!(s.state.discovered_cells, studio_view());
+        let mut s = crossing::arrive(Start);
+        let mut expected = s.state.discovered_cells.clone();
         tick(&mut s, 900.);
         assert!(s.state.bubble.stabilized_ring >= 3);
-        assert_eq!(s.state.discovered_cells, studio_view());
-        let target = index(&s, 6, 0);
+        assert_eq!(s.state.discovered_cells, expected);
+        let target = index(&s, -3, 3);
         let routes = serde_json::to_value(s.foot_routes().unwrap()).unwrap();
         let r = &routes["routes"][target];
-        let mut expected = studio_view();
         let path = r["path"].as_array().unwrap();
-        assert_eq!(path.len(), 7);
+        assert_eq!(path.len(), 4);
         for id in path {
             expected.insert(location(&s, id.as_u64().unwrap() as usize));
         }
@@ -289,26 +203,27 @@ mod tests {
         let away = reload(&s);
         assert_eq!(away.state.discovered_cells, expected);
         assert_eq!(chapter(&away).vision.studio_radius, Some(1));
-        assert_eq!(away.state.hero_map, HexCoordState::survivor_cave());
+        assert_eq!(away.state.hero_map, location(&s, target));
     }
 
     #[test]
     fn timed_scout_records_intermediate_cells_before_return_even_on_one_tick() {
-        let mut s = start(Action::Begin);
+        let mut s = crossing::arrive(Start);
+        let mut expected = s.state.discovered_cells.clone();
         act(&mut s, Action::Play);
         act(&mut s, Action::Restore);
         tick(&mut s, 500.);
         act(&mut s, Action::Recruit);
         tick(&mut s, 300.);
-        assert_eq!(s.state.discovered_cells, studio_view());
-        let target = index(&s, 3, 1);
+        assert_eq!(s.state.discovered_cells, expected);
+        let target = index(&s, -3, 3);
         let quotes = serde_json::to_value(field::plans(&s.state).unwrap()).unwrap();
         let plan = &quotes[target];
-        let mut expected = studio_view();
+        let before = expected.len();
         for cell in plan["path"].as_array().unwrap() {
             expected.insert(location(&s, cell.as_u64().unwrap() as usize));
         }
-        assert!(expected.len() >= 9);
+        assert!(expected.len() >= before + 2);
         act(
             &mut s,
             Action::Field(field::Command::Walk {

@@ -576,8 +576,9 @@ mod tests {
         let act = |simulation: &mut Simulation, action| {
             simulation.apply(GameCommand::Chapter { action }).accepted
         };
-        let mut sim = Simulation::new();
-        for action in [Action::Begin, Action::Play, Action::Restore] {
+        use super::super::crossing;
+        let mut sim = crossing::arrive(crossing::Command::Start);
+        for action in [Action::Play, Action::Restore] {
             assert!(act(&mut sim, action));
         }
         sim.apply(GameCommand::Tick { seconds: 500. });

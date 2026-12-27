@@ -2,36 +2,29 @@
 
 ## ADD brief
 
-**Outcome.** An inhabited home, an exposed crossing, then a Studio the player has reached by hand. Keep exploration available after the opening. The automatic walk takes every step of the shortest route for idle players. A returning player can reopen the landscape without risking progress.
+**Outcome.** Leave the inhabited grotto, commit to the six steps of the road to Studio Echo, then explore freely. Keep the land already seen in view.
 
 **Authority.** Follow the [combined design skill](../.agents/skills/aedventure-design/SKILL.md) and [routing](add-capability-map.md). Rust chapter simulation owns the opening expedition, route, discoveries, completion, offline and save behavior. TypeScript projects it. Hand-authored bilingual content lives in add-content. Keep the existing campaign, map, hero and save slot. No changes to the office archive or classic game's save.
 
 **IDs and references.** First arrival, Studio Echo, Bresme, Hero Lindquist, Julien, Marie, field walks and Tuning. Follow the [original prologue](../packages/add-content/src/content/cinematics.ts), [Hero's origin](../lore/characters/the_hero_origin.md), [geography](../lore/locations/touraine/README.md) and [creative direction](add-creative-direction-interface.md). Year 311 AS. The current journey follows the Hero's eight-hour return and commissions them to go alone. Follow [the playable world](hex-world.md) and its original game scale for travel and access. The earlier geographic prototype has a different origin and scale. Intermediate stops, carried objects and dialogue are proposals.
 
-**Scenarios.** Begin fresh in both languages, choose two different routes, interrupt at a fork, reload, enter the Studio and reopen the world. Check the shortest path, a missed landmark and a detour. Keep a direct path to the established idle start. The old save must bypass the compulsory crossing. Test a rotated phone, reduced motion and keyboard travel. Verify that safe field travel and an exposed opt-in still work.
-
-**Verification and follow-up.** Run chapter Rust tests, a first-crossing browser replay, phone and campaign checks on the production build, docs checks and npm run verify. Record before and after plus limitations. Human recall of the cousins and recognition of the route after arrival need observation.
+**Scenarios.** Begin fresh in both languages. Try a detour, save at the ford and resume. Reach the Studio, check the map, step off the road and return. Run `cargo test -p add-core --lib chapter`, `npm run smoke:crossing:built`, `npm run smoke:prologue:built` and `npm run verify`. Follow up with player observation of how the mission changes after arrival.
 
 ## Playing the opening
 
-Studio Echo is at (0, 3) on the playable 127-cell world. Bresme is at (6, 0). One adjacent step travels **3 km in one game hour**, charged as 60 seconds on the existing world clock. The solo journey opens in a close view of this same map with the playable approach highlighted. Select a neighbouring hex or one of the two suggested moves. The camera may change size, but each hex remains regular and costs the same hour. The score, background painting and dialogue never determine which moves are legal.
+Start inside the [grotto](grotto.md). Step into daylight on the same Bresme hex. On the paper map the six red marks follow the same road the Bubble must eventually protect for recruits. Tap to select a mark on the world, then choose Walk. A directional key takes one step directly. Reading the paper, inspecting a hex and waiting offscreen spend no game hours.
 
-The direct route retraces the [original movement test](../crates/add-core/src/lib.rs). From Bresme, pass (5, 0), (4, 1), (3, 1), (2, 2), (1, 2) and (0, 3). This is the same continuous road the Bubble must protect when the first residents make their journey. The displayed distance follows the shortest available road to the Studio. Hours count real steps including backtracking. The Hero’s exposure depends on shelter at the departure hex, the Bubble and the one-time proving restore. Exposure and the clock advance on each step. Reading, closing the tab and waiting offscreen leave the player at the last decision. Studio production starts after entry.
+| Place | Coordinates | Hours walked |
+| --- | --- | --- |
+| Bresme | (6, 0) | 0 |
+| Ford | (5, 0) | 1 |
+| Hollow lane | (4, 1) | 2 |
+| Marker | (3, 1) | 3 |
+| Cart track | (2, 2) | 4 |
+| Gate | (1, 2) | 5 |
+| Studio Echo | (0, 3) | 6 |
 
-The opening offers three ways through the valley. The mill and orchard can both be visited on a detour.
-
-| Route from Bresme | Game hours | Studio supplies on arrival |
-| --- | ---: | --- |
-| Auto-walk or manual primary path | 6 | 4 Bassline |
-| Ford, hollow lane, marker, mill, gate and Studio | 6 | 4 Bassline and 2 Chorus |
-| Ridge, tower, yard, wall, orchard and Studio | 6 | 7 Bassline |
-| Ford, lane, marker, mill, cart track, orchard and Studio | 7 | 7 Bassline and 2 Chorus |
-
-Auto-walk resolves actual moves with the same clock, tile visits and exposure. Stopping auto-walk finishes the current turn. Resume it from any fork. The Studio can only pay out once. Repeating a stop never duplicates an item. Before a risky detour can strand the Hero, the simulation narrows choices to moves that leave enough protection for a path home. A blocked hex removes that option from both automatic and manual travel.
-
-Consult the Lindquist map under Belongings to review the route without moving the Hero, collecting extra finds or changing the saved ledger. The established idle campaign continues. The journal under the book icon distinguishes the earlier three-person expedition from the places this Hero personally visited.
-
-Older saves retain location IDs, finds and the journal. A player already in the Studio stays there. A player partway across resumes at the matching landmark on the playable grid. The former route is preserved as a historical list. No line or distance is invented for historical jumps between markers. From the first new step onward, only adjacent open world hexes count.
+Each step covers 3 km and costs 60 clock units. The Hero objects to leaving this road. Outside the grotto, the adjacent ring is blurred except where previously discovered. From the gate the Studio stays blurred through the final walk. Arrival removes Scared of everything, reveals the Studio and its six neighbors, and starts the idle campaign with 4 Bassline. The paper remains available in Belongings. The earlier journey with the cousins is distinct from this one.
 
 ## Earlier evidence on the playable grid
 

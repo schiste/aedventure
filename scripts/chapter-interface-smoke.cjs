@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -70,9 +70,9 @@ async function run() {
         assert.equal(actual, width, label + " overflows horizontally")
       }
       await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
-      await page.locator("[data-go]").first().waitFor()
+      await page.locator("[data-crossing=leave]").waitFor()
       await shot("road")
-      await tap("[data-crossing=direct]")
+      await walkToStudio(page, tap)
       await page.locator("[data-action=restore]").waitFor()
       const grid = page.locator(".grid")
       const surface = await grid.elementHandle()
@@ -150,7 +150,9 @@ async function run() {
       if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
       if (!measure) {
         const inspect = () =>
-          page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+          page.evaluate(() =>
+            JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload),
+          )
         const before = await inspect()
         assert(before.resources.bassline >= 12)
         assert.equal(before.roster.totalCrew, 0)

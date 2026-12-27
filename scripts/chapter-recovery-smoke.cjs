@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -31,15 +31,16 @@ async function run() {
       await tap(id === "town" ? "[data-local=town]" : "[data-tool=journal]")
     }
     const saved = () =>
-      page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+      page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
     await quickStart(page, () => page.goto(entry))
-    await page.locator("[data-crossing=direct]").click()
+    await walkToStudio(page, tap)
     await tap("[data-action=play]")
     await tap("[data-action=restore]")
     await page.locator("[data-action=recruit]").waitFor()
     await page.waitForFunction(
       () =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).base.studioRestored,
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).base
+          .studioRestored,
     )
     const before = await saved()
     await page.route(/\/town-[^/]+\.js$/, (route) => route.abort(), { times: 1 })
@@ -64,7 +65,7 @@ async function run() {
     await page.evaluate(() => {
       const write = Storage.prototype.setItem
       Storage.prototype.setItem = function (key, value) {
-        if (key === "aedventure.chapter1.v1") throw new DOMException("Test quota", "QuotaExceededError")
+        if (key === "aedventure.chapter1.grotto") throw new DOMException("Test quota", "QuotaExceededError")
         return write.call(this, key, value)
       }
       window.allowWrites = () => {

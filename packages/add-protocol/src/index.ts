@@ -572,21 +572,18 @@ export interface AcousticField {
   endurance: number
 }
 /** First journey from Bresme. All IDs and legal next steps come from Rust. */
-export type CrossingCommand = "start" | "prologue" | "direct" | "enter" | { go: { from: number; to: number } }
+export type CrossingCommand = "start" | "prologue" | "leave" | { go: { from: number; to: number } }
 export interface Crossing {
-  scaredOfEverything?: boolean
+  /** Inside the grotto. The threshold is part of the Bresme cell. */
+  inside: boolean
+  scaredOfEverything: boolean
   stops: [number, number][]
-  legacyCount?: number
   active: boolean
-  /** Last point reached on foot, including when a shortcut ended the crossing. */
   at: number
-  /** True when the player chose to go directly to the Studio without taking supplies. */
-  direct: boolean
-  /** Distinct locations in discovery order. */
+  /** Locations actually visited, in journal order. */
   visited: number[]
-  /** Up to 64 most recent locations, including backtracking. */
   trail: number[]
-  /** paths[at] lists legal neighbours while active. */
+  /** Only paths[at] may have a next step, after leaving the grotto. */
   paths: number[][]
 }
 export type OpeningCommand = "investigate" | "explore" | "clean" | "gatherStone" | "restore" |

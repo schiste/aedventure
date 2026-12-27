@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -18,7 +18,7 @@ function sample(canvas) {
     terrain: d.terrain,
     variant: +d.variant,
   }))
-  const save = JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload)
+  const save = JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload)
   return {
     pixels: Array.from(ctx.getImageData(0, 0, 64, 64).data),
     size: [canvas.width, canvas.height],
@@ -45,7 +45,7 @@ async function check(browser, url, width, height) {
     Date.now = () => now() + Number(sessionStorage.offset || 0)
   })
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
-  await select("[data-crossing=direct]")
+  await walkToStudio(page, select)
   await page.locator("[data-action=restore]").waitFor()
   await art.waitFor()
   const first = await art.evaluate(sample)

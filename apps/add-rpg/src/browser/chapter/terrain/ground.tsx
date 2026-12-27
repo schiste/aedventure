@@ -86,8 +86,6 @@ export function GroundMap(p: {
     return "translate(" + point.join(" ") + ") translate(110 -70) scale(18)"
   }
   let info!: HTMLDivElement
-  let pressed = 0,
-    held = false
   const trail = createMemo(() =>
     p.options?.from === parent
       ? bends((p.options.sections[choice()]?.path ?? []).map(at)).map((arc) => arc.join(" "))
@@ -137,11 +135,15 @@ export function GroundMap(p: {
   onMount(() => {
     dialog.showModal()
     const keys = (e: KeyboardEvent) => {
+      if (!dialog.open || e.defaultPrevented || document.querySelector("dialog[open]:not([data-ground])"))
+        return
       if (moving() && e.key.startsWith("Arrow")) e.preventDefault()
       else arrows.down(e)
     }
-    dialog.addEventListener("keydown", keys)
-    onCleanup(() => dialog.removeEventListener("keydown", keys))
+    // The Walk button disappears on arrival. WebKit can move focus to
+    // the document at that point, so route arrows to the open local map.
+    window.addEventListener("keydown", keys)
+    onCleanup(() => window.removeEventListener("keydown", keys))
     void paintDetail(painting, p.cells, cell, atlas, p.world).catch(() => fail(true))
     const motion = animate(air, {
       marks: surveyMarks(atlas, p.cells).filter(
@@ -223,14 +225,7 @@ export function GroundMap(p: {
                         if (!e.repeat) go(toggle(i()), e.altKey)
                       }
                     }}
-                    onPointerDown={(e) => {
-                      pressed = e.timeStamp
-                      held = false
-                    }}
-                    onPointerUp={(e) => {
-                      held = e.timeStamp - pressed >= 450
-                    }}
-                    onClick={(e) => go(toggle(i()), e.altKey || e.shiftKey || !!(e.detail && held))}
+                    onClick={() => go(toggle(i()), true)}
                   />
                 )}
               </For>
@@ -310,7 +305,7 @@ export function GroundMap(p: {
               fallback={
                 <small>
                   {canWalk()
-                    ? text("Tap to walk · Hold to inspect", "Touche pour marcher · Appui long pour observer")
+                    ? text("Select a site, then confirm the walk", "Choisis un lieu, puis confirme le trajet")
                     : text("Tap to inspect", "Touche pour observer")}
                 </small>
               }

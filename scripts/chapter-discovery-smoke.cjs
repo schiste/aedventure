@@ -1,4 +1,4 @@
-const { quickStart, atStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -29,7 +29,7 @@ async function check(browser, url, width, height, locale) {
       await page.screenshot({ path: path.join(process.env.CHAPTER_SHOTS, `discovery-${width}-${label}.png`) })
   }
   const saved = () =>
-    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
   // Keep the idle clock still. Only an explicit journey can spend game time.
   await page.addInitScript(() => {
     sessionStorage.now ||= String(Date.now())
@@ -37,8 +37,7 @@ async function check(browser, url, width, height, locale) {
   })
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
 
-  await button("[data-crossing=direct]")
-  await atStudio(page)
+  await walkToStudio(page, button)
   await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
   const tap = async (el) => (phone ? el.tap() : el.click())
   const action = async (v) => {
@@ -50,8 +49,8 @@ async function check(browser, url, width, height, locale) {
     await page.waitForFunction(
       (before) =>
         JSON.stringify(
-          JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.discovery ??
-            {},
+          JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter
+            .discovery ?? {},
         ) !== before,
       prior,
     )
@@ -82,11 +81,14 @@ async function check(browser, url, width, height, locale) {
     assert(x > 0 && x < width && y > 0 && y < height, JSON.stringify({ n, b, x, y }))
     if (phone) await page.touchscreen.tap(x, y)
     else await page.mouse.click(x, y)
+    await page.locator("[data-local-move]").waitFor()
+    assert.equal(await page.locator(".journey").count(), 0)
+    await button("[data-local-move]")
     await page.locator('.within [data-address="' + n + '"]').waitFor()
     await page.waitForFunction(
       (n) =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.field.local ===
-        n,
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.field
+          .local === n,
       n,
     )
   }
@@ -152,7 +154,7 @@ async function check(browser, url, width, height, locale) {
   await page.locator('[data-discover="bank"]').waitFor({ state: "detached" })
   await page.waitForFunction(
     (memory) =>
-      JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.memory ===
+      JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.memory ===
       memory + 1,
     memory,
   )

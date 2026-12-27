@@ -1,7 +1,9 @@
 import { batch, createSignal, onCleanup } from "solid-js"
 import { SimulationClient, type SimulationSnapshot, type ChapterAction } from "@aedventure/add-runtime-client"
 
-export const SLOT = "aedventure.chapter1.v1"
+// This pre-release starts at a different threshold. Leave older slots
+// untouched instead of resuming outside the new opening.
+export const SLOT = "aedventure.chapter1.grotto"
 export const FALLBACK = SLOT + ".previous"
 const QUICK = SLOT + ".skipRecap"
 type Save = { at: number; payload: string }

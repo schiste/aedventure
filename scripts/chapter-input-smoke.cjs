@@ -1,4 +1,4 @@
-const { quickStart, atStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -29,7 +29,7 @@ async function check(browser, url, width, height, locale) {
       await page.screenshot({ path: path.join(process.env.CHAPTER_SHOTS, `input-${width}-${label}.png`) })
   }
   const saved = () =>
-    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
   const hero = async (q, r) => {
     const state = await saved()
     assert.deepEqual(state.heroMap, { q, r })
@@ -43,22 +43,13 @@ async function check(browser, url, width, height, locale) {
     Date.now = () => Number(sessionStorage.now)
   })
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
-  const direct = page.locator("[data-crossing=direct]")
-  await direct.waitFor()
-  await page.keyboard.press("ArrowLeft")
-  await page.waitForFunction(
-    () =>
-      JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.crossing.at !==
-      0,
-  )
-  await button("[data-crossing=direct]")
-  await atStudio(page)
+  await walkToStudio(page, button)
   await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
   const tap = async (el) => (phone ? el.tap() : el.click())
   const at = async (q, r, local) =>
     page.waitForFunction(
       ([q, r, local]) => {
-        const s = JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload)
+        const s = JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload)
         return s.heroMap.q === q && s.heroMap.r === r && (local == null || s.chapter.field.local === local)
       },
       [q, r, local],
@@ -91,14 +82,27 @@ async function check(browser, url, width, height, locale) {
   await page.keyboard.press("ArrowUp")
   await at(0, 2)
   assert.equal((await saved()).clockSeconds, start.clockSeconds + 60)
-  await tap(cell(0, 3).locator(":scope > path").first())
-  await at(0, 3)
-  await tap(cell(0, 2).locator(":scope > path").first())
-  await at(0, 2)
+  // With keyboard inspection off, both the first tap and a repeat on
+  // the selected hex still need the quoted Walk or Home confirmation.
+  const walk = async (r, action) => {
+    const before = await saved()
+    for (let count = 0; count < 2; count++) {
+      await tap(cell(0, r).locator(":scope > path").first())
+      await selected(0, r)
+      assert.equal(await page.locator(".journey").count(), 0)
+      const now = await saved()
+      assert.deepEqual(now.heroMap, before.heroMap)
+      assert.equal(now.clockSeconds, before.clockSeconds)
+    }
+    await button("[data-field=" + action + "]")
+    await at(0, r)
+  }
+  await walk(3, "home")
+  await walk(2, "move")
   assert.equal((await saved()).clockSeconds, start.clockSeconds + 180)
   await page.keyboard.press("ArrowDown")
   await at(0, 3)
-  console.log("Direct arrow and pointer movement", width)
+  console.log("Arrow movement and confirmed world targets", width)
   await capture("return")
   await grid.press("Home")
   await page.locator("[data-field=hero]").click()
@@ -109,16 +113,23 @@ async function check(browser, url, width, height, locale) {
     y = b.y + b.height * 0.5
   if (phone) await page.touchscreen.tap(x, y)
   else await page.mouse.click(x, y)
+  await page.locator("[data-local-move]").waitFor()
+  assert.equal(await page.locator(".journey").count(), 0)
+  assert.equal((await saved()).clockSeconds, start.clockSeconds + 240)
+  await button("[data-local-move]")
   await at(0, 3, 21)
   assert.equal((await saved()).clockSeconds, start.clockSeconds + 250)
   await capture("cart")
   await grid.press("ArrowRight")
   await at(0, 3, 22)
-  console.log("Direct local movement", width)
+  console.log("Local targeting and movement", width)
   await button("[data-field=detail]")
   const ground = page.locator("dialog[data-ground][open]")
   await ground.locator("canvas[data-ground-art][data-ready=true]").waitFor()
   await tap(ground.locator("[data-local-cell='21']"))
+  assert.equal(await page.locator(".journey").count(), 0)
+  assert.equal((await saved()).chapter.field.local, 22)
+  await select(ground.locator("[data-local-move]"))
   await at(0, 3, 21)
   await page.keyboard.press("ArrowRight")
   await at(0, 3, 22)

@@ -1,4 +1,4 @@
-const { quickStart, atStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -55,7 +55,8 @@ async function check(browser, url, width, height, locale) {
   const grid = page.locator(".grid")
   const detail = page.locator("[data-field=detail]")
   const dialog = page.locator("dialog[data-ground][open]")
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload)
+  const saved = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload)
   const paint = () => page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
   const capture = async (label) => {
     if (process.env.CHAPTER_SHOTS)
@@ -68,8 +69,7 @@ async function check(browser, url, width, height, locale) {
     Date.now = () => Number(sessionStorage.now)
   })
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
-  await select(page.locator("[data-crossing=direct]"))
-  await atStudio(page)
+  await walkToStudio(page)
   await paint()
   const moving = await motion(page, "running")
   const original = await saved()

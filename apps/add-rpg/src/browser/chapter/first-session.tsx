@@ -3,6 +3,7 @@ import {
   BALANCE,
   CONSTRUCTION_OPTIONS,
   FIRST_SESSION,
+  crossingArrival,
   WORLD_ACTIONS,
   type ChapterAction,
   type OpeningCommand,
@@ -151,7 +152,11 @@ export function FirstSession(p: {
   return (
     <section data-opening={step()}>
       <p class="prose" aria-live="polite">
-        {text(...FIRST_SESSION[now()].line)}
+        {text(
+          ...(now() === "investigate"
+            ? (crossingArrival(p.game.chapter!) ?? FIRST_SESSION.investigate.line)
+            : FIRST_SESSION[now()].line),
+        )}
       </p>
       <Show when={watch()}>
         <div class="opening-ledger">

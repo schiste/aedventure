@@ -1,4 +1,4 @@
-const { trackMap } = require("./chapter-open.cjs")
+const { walkToStudio, trackMap } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -32,7 +32,8 @@ async function main() {
     await page.addInitScript(() => {
       sessionStorage.now ||= String(Date.now())
       Date.now = () => Number(sessionStorage.now)
-      window.workerSave = () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload)
+      window.workerSave = () =>
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload)
     })
     const saved = () => page.evaluate(() => window.workerSave())
     const tap = (selector) => page.locator(selector).tap()
@@ -63,9 +64,8 @@ async function main() {
     await tap("[data-menu=new]")
     await page.locator(".world [data-skill=fear]").waitFor()
     const sameMap = await trackMap(page)
-    await tap("[data-crossing=direct]")
+    await walkToStudio(page, tap)
     await ui("investigate").waitFor()
-    await page.waitForFunction(() => window.workerSave().chapter.crossing.active === false)
     await sameMap()
     const first = await saved()
     assert.deepEqual([first.heroMap.q, first.heroMap.r], [0, 3])

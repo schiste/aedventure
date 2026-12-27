@@ -5,11 +5,13 @@ description: Design and audit Aedventure gameplay and levels together. Use for f
 
 # Aedventure game and level design
 
-Start with AGENTS.md, [routing](../../../docs/add-capability-map.md), [canon and proposals](../../../docs/first-resonance.md) and the [brief](../../../docs/templates/add-task-brief.md). Keep simulation and saves in Rust, scenes and translations in add-content, presentation in the ADD app. Preserve legacy saves, canon, geography, attribution and stable IDs. Label invention. No live AI or new tracking.
+Start with AGENTS.md, [routing](../../../docs/add-capability-map.md), [canon and proposals](../../../docs/first-resonance.md) and the [brief](../../../docs/templates/add-task-brief.md). Keep simulation and saves in Rust, scenes and translations in add-content, presentation in the ADD app. Preserve canon, geography, attribution and stable IDs. Before v1, test saving and resuming within the current build. Cross-version save compatibility can wait until v1. Label invention. No live AI or new tracking.
 
 ## Identify the governing mechanics first
 
 For world, story, location, balance or layout work, read [the playable world contract](../../../docs/hex-world.md) and inspect the saved coordinates, movement command, access predicates and map selector **before** choosing the composition. Record one path and its cost on the previous build. If the documents disagree, preserve the owner's confirmed map and flag the conflict. For Chapter I that means **3 km per adjacent hex, one game hour, Studio Echo (0, 3) and Bresme (6, 0)**. Each view consumes the same grid. No screen-size exception can change its pitch ratio, shape, step count or access.
+
+The [grotto opening](../../../docs/grotto.md) has one forward road. The Hero steps outside on the same hex and walks six deliberate turns. Reject shortcuts, automatic travel, backtracking and sidetracks until arrival. Use the Hero’s voice for refusals. Keep Studio Echo obscured through the last step. Tap selects at either scale. Walk commits the chosen route. Arrow keys move one step.
 
 Write the denied case first. Keep stock and apparent reach equal, break just one protected step and verify the resulting lost action. Try it from its shortcut, automated order and after loading a save. Navigation tests come after the geography and cost assertions. Preserve earlier audits as history. They cannot overrule the current mechanic.
 
@@ -46,7 +48,7 @@ Use two separate checks. First, see if the player can still *perform* the old ac
 
 | Player decision | Rules | Place | First check |
 | --- | --- | --- | --- |
-| Start a journey or rediscover a place | [Story and return](references/systems.md) | [Exploration and opening](references/exploration.md) | `npm run smoke:crossing:built`, then load a prior save |
+| Start a journey or rediscover a place | [Story and return](references/systems.md) | [Exploration and opening](references/exploration.md) | `npm run smoke:crossing:built`, then resume a mid-route save |
 | Read costs, switch rooms or return to an upgrade | [Player decisions](../../../docs/interface-audit.md) | [Target and focus checks](references/field.md#test-a-decision-across-screens) | `npm run smoke:interface:built`, repeat with `-- --webkit` |
 | Play, wait, return or dispatch | [Economy, story, automation and feedback](references/systems.md) | [Field, encounters and authored spaces](references/field.md) | `npm run smoke:design:built` |
 | Build, assign or split | [Bubble and settlements](references/settlements.md) | [Field](references/field.md) | `npm run smoke:campaign:built` |

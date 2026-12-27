@@ -14,9 +14,9 @@
 
 ## First walk
 
-After the first crossing, select (0, 2) just north of Studio Echo. **Walk here** shows the distance, time and exposure status before confirmation. One step costs an hour in the game and resolves immediately. The Hero stays at the destination. Refresh, walk east to (1, 2) and choose **Return to Studio**. When the crew joins, a field search remains a separate timed order with cargo, recall and a return trip.
+After the first crossing, select (0, 2) just north of Studio Echo. **Walk here** shows the distance, time and exposure status before confirmation. A tap only selects, even if repeated. Each world step takes one hour in the game and one second of playback by default. The Hero stays at the destination. Refresh, walk east to (1, 2) and choose **Return to Studio**. When the crew joins, a field search remains a separate timed order with cargo, recall and a return trip.
 
-The original build let the player inspect this route but only offered a search after recruitment. It also kept the 500 m survey separate. Two regressions to test are the Hero arriving at the Studio already tired and the camera losing sight of Bresme after a drag. A direct crossing leaves about 85% exposure. Departure from the sheltered Studio gives recovery before outdoor costs apply. Compare the projected return against the actual trip.
+The original build let the player inspect this route but only offered a search after recruitment. It also kept the 500 m survey separate. Two regressions to test are the Hero arriving at the Studio already tired and the camera losing sight of Bresme after a drag. The six-step crossing leaves about 85% exposure. Departure from the sheltered Studio gives recovery before outdoor costs apply. Compare the projected return against the actual trip.
 
 ## Movement and access
 

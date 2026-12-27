@@ -390,21 +390,21 @@ function Menu(p: Props) {
                   <h2>{text("Walking", "Marche")}</h2>
                   <p>
                     {text(
-                      "Tap a neighbouring hex or use the arrow keys. Press two arrows together for a diagonal. Each 3 km step takes an hour in the world.",
-                      "Touche une case voisine ou utilise les flèches. Deux flèches ensemble donnent une diagonale. Chaque pas de 3 km prend une heure de jeu.",
+                      "Select a hex to see its route and cost. Use the walk button to set out. Arrow keys move one step. Press two together for a diagonal.",
+                      "Choisis une case pour voir le trajet et son coût. Confirme pour marcher. Les flèches font avancer d’un pas. Combine deux flèches pour une diagonale.",
                     )}
                   </p>
                   <p>
                     {text(
-                      "Until Studio Echo, follow the roads on your family map. Auto-walk follows the shortest route. Stop at a fork to take a detour.",
-                      "Avant le Studio Echo, suis les routes de la vieille carte. La marche auto prend le chemin le plus court. Arrête-toi à un carrefour pour faire un détour.",
+                      "Leave the grotto, then follow the six red marks on the Lindquist map. You can leave the road once you reach Studio Echo.",
+                      "Sors de la grotte, puis suis les six marques rouges de la carte Lindquist. Tu pourras quitter la route à ton arrivée au Studio Echo.",
                     )}
                   </p>
-                  <h2>{text("Exploration", "Exploration")}</h2>
+                  <h2>Exploration</h2>
                   <p>
                     {text(
-                      "Drag to move the map. Pinch or scroll to zoom. After arrival, hold a hex to inspect it or press I to change modes. Zoom in to find local sites.",
-                      "Fais glisser la carte. Pince ou utilise la molette pour zoomer. Après ton arrivée, appuie longuement pour observer une case ou utilise I pour changer de mode. Zoome pour trouver les lieux.",
+                      "Drag to move the map. Pinch or scroll to zoom. After arrival, press I to inspect with the arrow keys. Zoom in to find local sites.",
+                      "Fais glisser la carte. Pince ou utilise la molette pour zoomer. Après ton arrivée, appuie sur I pour explorer avec les flèches. Zoome pour trouver les lieux.",
                     )}
                   </p>
                   <p>
@@ -521,8 +521,8 @@ function Menu(p: Props) {
               <Match when={page() === "admin"}>
                 <p>
                   {text(
-                    "Display only, for this session. Travel and discovery rules stay in force.",
-                    "Affichage local pour cette session. Les règles de déplacement et de découverte restent en vigueur.",
+                    "Reveals terrain after you reach Studio Echo. Lasts for this session and leaves discoveries unchanged.",
+                    "Révèle le terrain après ton arrivée au Studio Echo, pour cette session. Tes découvertes restent inchangées.",
                   )}
                 </p>
                 <div class="menu-options">

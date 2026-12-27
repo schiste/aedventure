@@ -1,10 +1,10 @@
-const { atStudio } = require("./chapter-open.cjs")
+const { walkToStudio, atStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 
-const slot = "aedventure.chapter1.v1"
+const slot = "aedventure.chapter1.grotto"
 async function check(browser, url, width, height, locale) {
   const phone = width < 760
   const page = await browser.newPage({
@@ -58,7 +58,7 @@ async function check(browser, url, width, height, locale) {
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.menu), "cancel")
     await Promise.all([page.waitForEvent("load"), menu("confirm")])
   }
-  const crossing = el('.road[data-at="0"]')
+  const crossing = el('.road[data-at="0"][data-inside=true]')
   const world = el(".world .grid g[data-hex]")
   // Keep the worker's wall clock stationary. All gameplay and save exports
   // still run through the production worker. Only the invalid slot is injected.
@@ -107,7 +107,10 @@ async function check(browser, url, width, height, locale) {
   await menu("reveal")
   assert.equal(await el("[data-menu=reveal]").getAttribute("aria-pressed"), "true")
   assert.equal(await world.count(), 127)
-  assert.equal(await el(".grid [data-sight=hidden]").count(), 0)
+  // Admin reveal is queued until the player reaches the Studio.
+  assert.equal(await el(".grid [data-sight=clear]").count(), 1)
+  assert.equal(await el(".grid [data-sight=near]").count(), 0)
+  assert.equal(await el('.grid [data-q="0"][data-r="3"]').getAttribute("data-sight"), "hidden")
   await shot("admin")
   await menu("back")
   await menu("back")
@@ -133,8 +136,8 @@ async function check(browser, url, width, height, locale) {
   await checkFit()
   await menu("resume")
   await modal.waitFor({ state: "detached" })
-  await tap("[data-crossing=direct]")
-  await atStudio(page)
+  await walkToStudio(page, tap)
+  assert.equal(await el(".grid [data-sight=clear]").count(), 127)
   for (let cycle = 0; cycle < 3; cycle++) {
     await pause()
     if (cycle === 1) await page.keyboard.press("Escape")

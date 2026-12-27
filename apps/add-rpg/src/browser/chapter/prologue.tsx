@@ -1,6 +1,8 @@
 import { createMemo, For, onCleanup, onMount, Show } from "solid-js"
 import {
   BRESME_ROAD,
+  BRESME_ROUTE,
+  GROTTO,
   LINDQUIST,
   type Crossing,
   type SimulationSnapshot,
@@ -12,63 +14,32 @@ import { bends } from "./terrain/road"
 import "./prologue.css"
 
 type Point = [number, number]
-export function sketch([q, r]: Point): Point {
+function sketch([q, r]: Point): Point {
   const [x, y] = center(q, r, 100)
   return [x - 75, y + 100]
 }
 
-// Draw a road with the same bends whichever end we start from.
-export function segment(stops: Record<number, Point>, a: number, b: number) {
-  const points = bends([sketch(stops[Math.min(a, b)]), sketch(stops[Math.max(a, b)])])[0]
-  return a > b ? points.reverse() : points
+// The paper describes one historical road. Reading it never consults the
+// live movement options or grants knowledge of the cells around the Studio.
+const archive: Record<number, Point> = {
+  0: [6, 0],
+  1: [5, 0],
+  8: [4, 1],
+  3: [3, 1],
+  9: [2, 2],
+  10: [1, 2],
+  6: [0, 3],
 }
-
-export function inkRoads(trip: Crossing) {
-  return trip.paths.flatMap((exits, a) =>
-    exits.filter((b) => a < b || !trip.paths[b].includes(a)).map((b) => segment(trip.stops, a, b).join(" ")),
-  )
-}
-
-// These are the lines drawn on a family heirloom, never movement permissions.
-// Keep the original paper intact when a road closes or a completed trip has no
-// legal exits. The archived coordinates also cover saves predating the journey.
-const archive: Point[] = [
-  [6, 0],
-  [5, 0],
-  [5, 1],
-  [3, 1],
-  [2, 1],
-  [1, 3],
-  [0, 3],
-  [4, 2],
-  [4, 1],
-  [2, 2],
-  [1, 2],
-  [3, 2],
-  [2, 3],
-]
-const route = [0, 1, 8, 3, 9, 10, 6]
-const stages = route.slice(1)
-const branches = [
-  [0, 2, 7, 11, 12, 5, 6],
-  [1, 2, 8],
-  [3, 4, 10],
-  [4, 9, 5],
-  [11, 9],
-]
+const stages = BRESME_ROUTE.slice(1)
 const roadKm = stages.length * HEX_KM
-const roadStops = (trip?: Crossing | null) => (trip?.stops?.length === archive.length ? trip.stops : archive)
 
 export function Paper(p: { trip?: Crossing | null; fr: boolean; at?: number }) {
-  // The ink is permanent, only the traveller moves. Don't redraw on clock ticks.
-  const stops = roadStops(p.trip)
-  const line = (ids: number[]) =>
-    ids
-      .slice(1)
-      .flatMap((b, i) => segment(stops, ids[i], b))
-      .join(" ")
+  const stops = p.trip?.stops ?? archive
+  const label = (id: number) => BRESME_ROAD[id].name[p.fr ? 1 : 0]
   const stamp = (id: number) => "translate(" + sketch(stops[id]).join(" ") + ")"
-  const course = line(route)
+  const course = bends(BRESME_ROUTE.map((id) => sketch(stops[id])))
+    .flat()
+    .join(" ")
   const grid = outline(100)
   const row = Math.sqrt(3) * 50
   return (
@@ -141,32 +112,28 @@ export function Paper(p: { trip?: Crossing | null; fr: boolean; at?: number }) {
           stroke-width="3"
         />
         <g stroke-width="3" stroke="#503722">
-          <path d="M40 351V331L57 314L75 332V348H40M58 315L93 318L105 334L75 332M91 318V306H96V323M77 348H100V334M52 348V336H61V348M83 338H89M41 414Q64 417 193 409" />
+          <Show when={p.trip && !p.trip.active && p.trip.visited.includes(6)}>
+            <path
+              data-studio-sketch=""
+              d="M40 351V331L57 314L75 332V348H40M58 315L93 318L105 334L75 332M91 318V306H96V323M77 348H100V334M52 348V336H61V348M83 338H89M41 414Q64 417 193 409"
+            />
+          </Show>
           <path d="M488 105L506 81L525 78L539 86L549 85L564 108M504 106Q520 62 540 106Z" fill="#705033" />
-          <path d="M142 204L154 170L163 204ZM153 180L131 166M153 180L169 157M153 180L174 195M153 180L137 205" />
+          <path d="M215 201L218 174Q226 162 236 173L239 200ZM218 180L235 179" fill="#e1c383" />
+          <path d="M223 186L223 194M228 185L233 194M233 185L228 194" stroke-width="1.8" />
+          <g transform="translate(273 246) rotate(-6)" stroke-width="2.5">
+            <path d="M-21 -10H24L19 4H-16ZM-18 -3H20M0 4H37L48 -2" fill="#ae7247" />
+            <circle cx="-10" cy="8" r="9" fill="#efcb86" />
+            <circle cx="14" cy="8" r="7" fill="#efcb86" />
+            <path d="M-16 2L-4 14M-16 14L-4 2M10 4L18 12M18 4L10 12" stroke-width="1.6" />
+          </g>
+          <path
+            d="M49 288L47 262H53L54 288ZM88 287L87 259H93L94 288ZM53 267L87 265M54 280L86 279M54 280L87 265"
+            fill="#ae7247"
+          />
         </g>
-        <path
-          d="M473 264L488 208L503 264L480 243L496 236L483 229L491 222M468 223H508M474 215H502M475 264L497 244L481 237"
-          stroke-width="2.5"
-        />
-        <path
-          d="M340 302L329 319L309 310L320 292Z M344 295L360 303L348 321L331 316Z M333 282L348 289L356 280L337 275Z"
-          fill="#91522b"
-          opacity=".75"
-        />
-        <For each={branches}>
-          {(ids) => (
-            <g data-byway="">
-              <polyline points={line(ids)} stroke="#f8dfa2" stroke-width="7" opacity=".75" />
-              <polyline points={line(ids)} stroke-width="4.5" stroke-dasharray="1 9" stroke="#473422" />
-            </g>
-          )}
-        </For>
-        <For each={[0, 2, 4, 5, 7, 11, 12]}>
-          {(id) => <circle transform={stamp(id)} r="7" stroke-width="3" stroke="#4b3521" fill="#ffedba" />}
-        </For>
         <polyline points={course} stroke="#f6db98" stroke-width="12" />
-        <polyline points={course} stroke="#a43c20" stroke-width="6" stroke-dasharray="11 8" />
+        <polyline points={course} stroke="#983f29" stroke-width="4.5" />
         <For each={stages}>
           {(id, index) => (
             <g transform={stamp(id)}>
@@ -214,23 +181,20 @@ export function Paper(p: { trip?: Crossing | null; fr: boolean; at?: number }) {
           <text x="485" y="404">
             {HEX_KM} km
           </text>
-          <text x="362" y="68" transform="rotate(-9 362 68)">
-            le Gué
+          <text x="439" y="58" text-anchor="end" transform="rotate(-8 439 58)">
+            {label(1)}
           </text>
-          <text x="491" y="157">
-            Crête
+          <text x="409" y="191" transform="rotate(5 409 191)" font-size="22">
+            {label(8)}
           </text>
-          <text x="400" y="321" transform="rotate(5 400 321)">
-            Pylône
+          <text x="232" y="140" transform="rotate(5 232 140)">
+            {label(3)}
           </text>
-          <text x="135" y="141" transform="rotate(-9 135 141)">
-            Moulin
+          <text x="206" y="352" transform="rotate(-9 206 352)">
+            {label(9)}
           </text>
-          <text x="233" y="148" transform="rotate(6 233 148)">
-            la borne
-          </text>
-          <text x="222" y="400" transform="rotate(8 222 400)">
-            Verger
+          <text x="60" y="240" transform="rotate(-6 60 240)">
+            {label(10)}
           </text>
         </g>
       </g>
@@ -246,11 +210,15 @@ export function MapItem(p: {
 }) {
   const t = (pair: readonly [string, string]) => pair[p.fr ? 1 : 0]
   const at = createMemo(() => {
-    const id = roadStops(p.trip).findIndex(([q, r]) => q === p.hero.q && r === p.hero.r)
-    return id < 0 ? undefined : id
+    const stops = p.trip?.stops ?? archive
+    return BRESME_ROUTE.find((id) => {
+      const [q, r] = stops[id]
+      return q === p.hero.q && r === p.hero.r
+    })
   })
-  // Visits survive backtracking and clipped trails. Do not invent a journey
-  // from the hero's current position or award a find for opening the map.
+  // Both sides of the threshold share a coordinate. Do not write a daylight
+  // entry in the journal until the player has actually left the grotto.
+  const place = (id: number) => (id === 0 && p.trip?.inside ? GROTTO : BRESME_ROAD[id])
   const visits = () => p.trip?.visited.filter((id) => BRESME_ROAD[id]) ?? []
   let dialog!: HTMLDialogElement
   let fold!: HTMLButtonElement
@@ -288,9 +256,9 @@ export function MapItem(p: {
         <div class="map-sheet">
           <Paper trip={p.trip} fr={p.fr} at={at()} />
           <div class="map-location" data-road-position="">
-            <Show when={at() != null} fallback={t(["Off the marked roads", "Hors des routes tracées"])}>
+            <Show when={at() != null} fallback={t(["Beyond this road", "Hors de cette route"])}>
               <span aria-hidden="true" />
-              {t(["You are here", "Ta position"])} · {t(BRESME_ROAD[at()!].name)}
+              {t(["You are here", "Ta position"])} · {t(place(at()!).name)}
             </Show>
           </div>
         </div>
@@ -335,16 +303,11 @@ export function MapItem(p: {
               <For each={visits()}>
                 {(id) => (
                   <article data-journal-stop={id}>
-                    <h4>{t(BRESME_ROAD[id].name)}</h4>
-                    <p>{t(BRESME_ROAD[id].scene)}</p>
-                    <Show when={id === 4 || id === 5}>
-                      <strong data-journal-find={id}>
-                        {id === 4
-                          ? t(["Copper wire", "Fil de cuivre"])
-                          : t(["Orchard rhythm", "Rythme du verger"])}{" "}
-                        · {t(BRESME_ROAD[id].hint)}
-                      </strong>
+                    <h4>{t(place(id).name)}</h4>
+                    <Show when={id === 0 && !p.trip?.inside}>
+                      <p>{t(GROTTO.scene)}</p>
                     </Show>
+                    <p>{t(place(id).scene)}</p>
                   </article>
                 )}
               </For>

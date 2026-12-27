@@ -9,14 +9,9 @@ type Voice = { hz: number; duration: number; level: number; shape?: OscillatorTy
 function voices({ game, panel }: Frame, step: number): Voice[] {
   const c = game.chapter!
   if (panel === "crossing") {
-    // At the door you can still feel the cave drum. Lose it on the far
-    // bank. The orchard answers the Hero before the full ensemble begins.
+    // The drum belongs to the people still inside the grotto.
     if (!c.crossing?.active) return []
-    const site = c.crossing.at
-    if (site === 0 && step % 4 === 0) return [{ hz: 168, end: 62, duration: 0.6, level: 0.14 }]
-    if (site === 4 && step === 1) return [{ hz: 330, end: 326, duration: 2.5, level: 0.038 }]
-    if ((site === 5 || site === 6) && (step === 2 || step === 5))
-      return [{ hz: 216, end: 85, duration: 0.24, level: step === 2 ? 0.11 : 0.06 }]
+    if (c.crossing.inside && step % 4 === 0) return [{ hz: 168, end: 62, duration: 0.6, level: 0.14 }]
     return []
   }
   const scene = CHAPTER_SCENES[c.scene]

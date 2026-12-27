@@ -1,4 +1,4 @@
-const { quickStart, atStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -33,13 +33,12 @@ async function check(browser, url) {
     }).observe(document, { childList: true, subtree: true })
   })
   const saved = () =>
-    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
   const grid = page.locator(".grid")
   const cell = (q, r) => grid.locator(`[data-q="${q}"][data-r="${r}"] > path`).first()
   const painted = page.locator("canvas[data-terrain-art][data-ready=true]")
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
-  await page.locator("[data-crossing=direct]").tap()
-  await atStudio(page)
+  await walkToStudio(page)
   await painted.waitFor()
   // Closing a tab before arrival must neither teleport nor charge a turn.
   const original = await saved()
@@ -74,7 +73,7 @@ async function check(browser, url) {
     timings.push(Math.round(last.ms))
     spent += cost
     await page.waitForFunction((clock) => {
-      const record = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
+      const record = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
       return JSON.parse(record.payload).clockSeconds >= clock
     }, start.clockSeconds + spent)
     const state = await saved()
@@ -107,12 +106,14 @@ async function check(browser, url) {
   const studio = cell(0, 3)
   for (let i = 0; i < 8 && (await studio.boundingBox()).width < 315; i++) await grid.press("=")
   const tile = await studio.boundingBox()
-  await trip(10, 3, () => page.touchscreen.tap(tile.x + tile.width / 4, tile.y + tile.height / 2), 21)
+  await page.touchscreen.tap(tile.x + tile.width / 4, tile.y + tile.height / 2)
+  await trip(10, 3, () => page.locator("[data-local-move]").tap(), 21)
   await trip(10, 3, () => keyboard.press("ArrowRight"), 22)
   await grid.press("0")
   // Retrace two steps on the known road. Uncharted cells two steps
   // north are now deliberately out of sight.
-  await trip(120, 2, () => cell(2, 2).tap(), null, 2)
+  await cell(2, 2).tap()
+  await trip(120, 2, () => page.locator("[data-field=move]").tap(), null, 2)
   await page.reload()
   await painted.waitFor()
   const restored = await saved()

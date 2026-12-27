@@ -1,4 +1,4 @@
-const { quickStart, atStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -29,7 +29,7 @@ async function check(browser, url, width, height, locale) {
       await page.screenshot({ path: path.join(process.env.CHAPTER_SHOTS, `zoom-${width}-${label}.png`) })
   }
   const saved = () =>
-    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
   const hero = async (q, r) => {
     const state = await saved()
     assert.deepEqual(state.heroMap, { q, r })
@@ -43,8 +43,7 @@ async function check(browser, url, width, height, locale) {
     Date.now = () => Number(sessionStorage.now)
   })
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
-  await button("[data-crossing=direct]")
-  await atStudio(page)
+  await walkToStudio(page, button)
   const paint = page.locator("canvas[data-terrain-art][data-ready=true]")
   await paint.waitFor()
   await selected(0, 3)
@@ -88,8 +87,8 @@ async function check(browser, url, width, height, locale) {
   await button("[data-local-move]")
   await page.waitForFunction(
     () =>
-      JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.field.local ===
-      21,
+      JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.field
+        .local === 21,
   )
   const arrival = await hero(0, 3)
   assert.equal(arrival.clockSeconds - start.clockSeconds, 10)

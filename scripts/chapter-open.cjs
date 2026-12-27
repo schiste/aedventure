@@ -3,9 +3,9 @@ const assert = require("node:assert/strict")
 // Existing campaign checks begin with the established short Studio opening.
 // The dedicated prologue, menu and Studio suites exercise a first-time player.
 async function quickStart(page, entry, atlas = false) {
-  await page.addInitScript(() => localStorage.setItem("aedventure.chapter1.v1.skipRecap", "true"))
+  await page.addInitScript(() => localStorage.setItem("aedventure.chapter1.grotto.skipRecap", "true"))
   await entry()
-  const ready = page.locator("[data-menu=new], [data-crossing=direct], .world").first()
+  const ready = page.locator("[data-menu=new], .world").first()
   await ready.waitFor()
   if (!(await page.locator("[data-menu=new]").isVisible())) return
   const menu = (name) => page.locator("[data-menu=" + name + "]").click()
@@ -17,15 +17,29 @@ async function quickStart(page, entry, atlas = false) {
     await menu("back")
   }
   await menu("new")
-  await page.locator(".road[data-at]").waitFor()
+  await page.locator('.road[data-at="0"][data-inside=true]').waitFor()
 }
-// The grid and painting now exist before arrival, even during auto-walk.
+
+// Canonical stop IDs, in order from Bresme to the Studio. The grotto exit
+// is a separate choice on Bresme, never a seventh 3 km journey.
+const road = [0, 1, 8, 3, 9, 10, 6]
+async function walkToStudio(page, activate = (selector) => page.locator(selector).click()) {
+  await activate('.road[data-at="0"][data-inside=true] [data-crossing=leave]')
+  for (let i = 1; i < road.length; i++) {
+    // Scope to the departure. A double command at a previous stop must
+    // never count as a decision at the next one.
+    await activate('.road[data-at="' + road[i - 1] + '"][data-inside=false] [data-go="' + road[i] + '"]')
+  }
+  await atStudio(page)
+}
+
+// The grid and painting now exist before arrival.
 // Wait for the Studio UI and the worker's durable commit independently.
 async function atStudio(page) {
   await page.locator(".world .grid").waitFor()
   await page.locator(".road[data-at]").waitFor({ state: "detached" })
   await page.waitForFunction(() => {
-    const raw = localStorage.getItem("aedventure.chapter1.v1")
+    const raw = localStorage.getItem("aedventure.chapter1.grotto")
     return raw && JSON.parse(JSON.parse(raw).payload).chapter.crossing.active === false
   })
 }
@@ -45,4 +59,4 @@ async function trackMap(page) {
   }
 }
 
-module.exports = { quickStart, atStudio, trackMap }
+module.exports = { quickStart, road, walkToStudio, atStudio, trackMap }

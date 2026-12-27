@@ -71,13 +71,10 @@ export function CrossingLog(p: { fr: boolean; crossing?: Crossing | null }) {
                 )}
               </Index>
             </ol>
-            <Show when={p.crossing && !p.crossing.legacyCount}>
+            <Show when={p.crossing}>
               <footer>
                 {(p.crossing!.trail.length - 1) * HEX_KM} km · {p.crossing!.trail.length - 1} h
               </footer>
-            </Show>
-            <Show when={p.crossing?.direct && p.crossing?.legacyCount}>
-              <footer>{copy(log.shortcut)}</footer>
             </Show>
           </Show>
           <button

@@ -1,4 +1,4 @@
-const { quickStart, atStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -34,7 +34,7 @@ async function check(browser, url, width, height, locale) {
       await page.screenshot({ path: path.join(process.env.CHAPTER_SHOTS, `roam-${width}-${label}.png`) })
   }
   const saved = () =>
-    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
   const hero = async (q, r) => {
     const state = await saved()
     assert.deepEqual(state.heroMap, { q, r })
@@ -50,7 +50,7 @@ async function check(browser, url, width, height, locale) {
     // Wait for the worker's durable export before navigating away.
     await page.waitForFunction(
       ([q, r]) => {
-        const record = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
+        const record = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
         const { heroMap } = JSON.parse(record.payload)
         return heroMap.q === q && heroMap.r === r
       },
@@ -64,8 +64,7 @@ async function check(browser, url, width, height, locale) {
     Date.now = () => Number(sessionStorage.now)
   })
   await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
-  await button("[data-crossing=direct]")
-  await atStudio(page)
+  await walkToStudio(page, button)
   const paint = page.locator("canvas[data-terrain-art][data-ready=true]")
   await paint.waitFor()
   await selected(0, 3)
@@ -106,7 +105,7 @@ async function check(browser, url, width, height, locale) {
   assert.deepEqual((await saved()).chapter.field.local, before)
   await button("[data-local-move]")
   await page.waitForFunction((previous) => {
-    const record = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
+    const record = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
     const { local } = JSON.parse(record.payload).chapter.field
     return local != null && JSON.stringify(local) !== previous
   }, JSON.stringify(before))

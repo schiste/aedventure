@@ -3,16 +3,12 @@
 use super::{BlockerKind, GameState, Simulation};
 use crate::state::{HexCoordState, HexVisualState, cube_distance};
 use serde::{Deserialize, Deserializer, Serialize};
-use std::collections::VecDeque;
 
 const HOME: usize = 0;
-const MILL: usize = 4;
-const ORCHARD: usize = 5;
 const STUDIO: usize = 6;
-const TRAIL_LIMIT: usize = 64;
 
-// The first eight IDs are permanent journal entries. Additional stops fill
-// the gap between landmarks. These are coordinates, never a list of exits.
+// These stable IDs are shared with the paper map and the journal. Only
+// PRIMARY is a permitted journey while the Hero is afraid.
 const STOPS: [(i8, i8); 13] = [
     (crate::state::SURVIVOR_CAVE_Q, crate::state::SURVIVOR_CAVE_R), // Bresme
     (5, 0),                                                         // ford
@@ -34,31 +30,6 @@ const N: usize = STOPS.len();
 
 pub(super) fn primary_road() -> [(i8, i8); 7] {
     PRIMARY.map(|i| STOPS[i])
-}
-
-// The Lindquist sketch records the main road, ridge, mill and orchard
-// branches. Neighbouring hexes across an unmarked verge are not an exit.
-// Only the live crossing has the Scared of everything restriction.
-const BYWAYS: &[(usize, usize)] = &[
-    (0, 2),
-    (1, 2),
-    (2, 7),
-    (2, 8),
-    (7, 11),
-    (11, 12),
-    (12, 5),
-    (5, 6),
-    (3, 4),
-    (4, 10),
-    (4, 9),
-    (9, 5),
-    (11, 9),
-];
-
-fn marked(from: usize, to: usize) -> bool {
-    let edge = |a, b| (a == from && b == to) || (a == to && b == from);
-    adjacent(from, to)
-        && (PRIMARY.windows(2).any(|p| edge(p[0], p[1])) || BYWAYS.iter().any(|&(a, b)| edge(a, b)))
 }
 
 fn stops() -> [(i8, i8); N] {
@@ -94,31 +65,20 @@ pub(super) fn corridor(s: &GameState) -> Vec<usize> {
 pub enum Command {
     Start,
     Prologue,
-    Direct,
-    Enter,
+    Leave,
     Go { from: usize, to: usize },
-}
-
-fn missing_version() -> usize {
-    usize::MAX
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Crossing {
     pub active: bool,
-    #[serde(default, rename = "page", skip_serializing)]
-    legacy_page: Option<u8>,
+    pub inside: bool,
     #[serde(skip_deserializing)]
     pub scared_of_everything: bool,
     pub at: usize,
-    pub direct: bool,
     pub visited: Vec<usize>,
     pub trail: Vec<usize>,
-    /// Prefix from earlier versions. Keep its visits without asserting it
-    /// was a physically walked route or charging for it a second time.
-    #[serde(default = "missing_version")]
-    pub legacy_count: usize,
     #[serde(skip_deserializing, default = "stops")]
     pub stops: [(i8, i8); N],
     #[serde(skip_deserializing)]
@@ -129,13 +89,11 @@ impl Crossing {
     fn new() -> Self {
         Self {
             active: true,
-            legacy_page: None,
+            inside: true,
             scared_of_everything: true,
             at: HOME,
-            direct: false,
             visited: vec![HOME],
             trail: vec![HOME],
-            legacy_count: 0,
             stops: STOPS,
             paths: Default::default(),
         }
@@ -146,72 +104,31 @@ impl Crossing {
         HexCoordState::new(q, r)
     }
 
-    fn step(&mut self, to: usize) {
-        self.at = to;
-        if !self.visited.contains(&to) {
-            self.visited.push(to);
+    /// The Bubble corridor is stored from Studio to Bresme. The opening
+    /// traverses it in reverse. No shortcut exists if a road cell is blocked.
+    fn next(&self, s: &GameState) -> Option<usize> {
+        if self.inside || !self.active || !self.scared_of_everything {
+            return None;
         }
-        if self.trail.len() == TRAIL_LIMIT {
-            self.trail.remove(0);
-            self.legacy_count = self.legacy_count.saturating_sub(1);
-        }
-        self.trail.push(to);
+        let to = PRIMARY.iter().rev().nth(self.trail.len()).copied()?;
+        let (q, r) = STOPS[self.at];
+        let (a, b) = STOPS[to];
+        (cube_distance(q, r, a, b) == 1 && corridor(s).len() == PRIMARY.len()).then_some(to)
     }
 }
 
-fn adjacent(from: usize, to: usize) -> bool {
-    let ((q, r), (a, b)) = (STOPS[from], STOPS[to]);
-    cube_distance(q, r, a, b) == 1
-}
-
-// Only the imported prefix is validated against the retired v4/v5 journal.
-// It can never authorize new movement.
-fn legacy_edge(from: usize, to: usize) -> bool {
-    const OLD: [&[usize]; 8] = [
-        &[1, 2],
-        &[0, 2, 3],
-        &[0, 1, 3, 7],
-        &[1, 2, 4, 5],
-        &[3, 5, 6],
-        &[3, 4, 6, 7],
-        &[4, 5],
-        &[2, 5],
-    ];
-    OLD.get(from).is_some_and(|p| p.contains(&to))
-}
-
+/// A save must represent a prefix of exactly the same six decisions.
+/// Sight, eligible exits and fear are recomputed by the simulation.
 pub(super) fn load<'de, D: Deserializer<'de>>(input: D) -> Result<Option<Crossing>, D::Error> {
-    let mut saved = Option::<Crossing>::deserialize(input)?;
-    if let Some(c) = &mut saved {
-        if c.legacy_count == missing_version() {
-            c.legacy_count = c.trail.len();
-        }
-        let valid = c
-            .legacy_page
-            .is_none_or(|p| p < 2 && c.active && c.at == HOME && c.trail == [HOME])
-            && c.visited.first() == Some(&HOME)
-            && c.visited.len() <= N
-            && c.visited
-                .iter()
-                .enumerate()
-                .all(|(i, site)| *site < N && !c.visited[..i].contains(site))
-            && c.trail.len() <= TRAIL_LIMIT
-            && c.legacy_count <= c.trail.len()
-            && c.trail.last() == Some(&c.at)
-            && c.trail.iter().all(|site| c.visited.contains(site))
-            && c.trail.windows(2).enumerate().all(|(i, pair)| {
-                if i + 1 < c.legacy_count {
-                    legacy_edge(pair[0], pair[1])
-                } else {
-                    adjacent(pair[0], pair[1])
-                }
-            })
-            && if c.active {
-                !c.direct
-            } else {
-                c.at == STUDIO || (c.direct && c.legacy_count == c.trail.len())
-            };
-        if !valid {
+    let saved = Option::<Crossing>::deserialize(input)?;
+    if let Some(c) = &saved {
+        let prefix = PRIMARY.iter().rev().take(c.trail.len());
+        if c.trail.last() != Some(&c.at)
+            || !prefix.eq(&c.trail)
+            || c.visited != c.trail
+            || c.active != (c.at != STUDIO)
+            || (c.inside && c.at != HOME)
+        {
             return Err(serde::de::Error::custom("Invalid first crossing history"));
         }
     }
@@ -219,44 +136,28 @@ pub(super) fn load<'de, D: Deserializer<'de>>(input: D) -> Result<Option<Crossin
 }
 
 impl Simulation {
+    fn crossing(&self) -> Option<&Crossing> {
+        self.state.chapter.as_ref()?.crossing.as_ref()
+    }
+
     pub(crate) fn crossing_active(&self) -> bool {
-        self.state
-            .chapter
-            .as_ref()
-            .and_then(|c| c.crossing.as_ref())
-            .is_some_and(|c| c.active)
+        self.crossing().is_some_and(|c| c.active)
     }
 
-    fn crossing_seconds(&self) -> f64 {
-        self.balance().travel.hex_crossing_game_minutes * crate::exposure::GAME_HOUR_SECONDS / 60.
-    }
-
-    // Versions with the two illustrated pages saved a stationary Hero at
-    // Bresme. Preserve the full Studio opening but never replay those pages.
-    // Other older saves may be sitting on the last Enter confirmation.
     pub(crate) fn resume_crossing(&mut self) {
-        let Some(chapter) = self.state.chapter.as_mut() else {
+        let Some(trip) = self
+            .state
+            .chapter
+            .as_mut()
+            .and_then(|c| c.crossing.as_mut())
+        else {
             return;
         };
-        let Some(c) = chapter.crossing.as_mut() else {
+        trip.scared_of_everything = trip.active;
+        trip.paths = Default::default();
+        let Some(to) = self.crossing().and_then(|c| c.next(&self.state)) else {
             return;
         };
-        if c.legacy_page.take().is_some() {
-            chapter.opening.get_or_insert_with(Default::default);
-        }
-        if c.active && c.at == STUDIO {
-            self.finish_crossing(false);
-        } else {
-            self.restore_crossing();
-        }
-    }
-
-    /// Build routes backwards from shelter. The same distances govern the
-    /// automatic march and the last safe turn back after an optional detour.
-    fn restore_crossing(&mut self) {
-        if !self.crossing_active() {
-            return;
-        }
         let trip = self
             .state
             .chapter
@@ -265,91 +166,7 @@ impl Simulation {
             .crossing
             .as_mut()
             .unwrap();
-        trip.scared_of_everything = trip.at != STUDIO;
-        let afraid = trip.scared_of_everything;
-        let allowed = |from, to| {
-            if afraid {
-                marked(from, to)
-            } else {
-                adjacent(from, to)
-            }
-        };
-        let open = STOPS.map(|(q, r)| {
-            self.state.hexes.iter().any(|h| {
-                h.q == q && h.r == r && h.state != HexVisualState::Blocked && self.hex_is_open(h)
-            })
-        });
-        let mut distance = [usize::MAX; N];
-        if open[STUDIO] {
-            distance[STUDIO] = 0;
-            let mut queue = VecDeque::from([STUDIO]);
-            while let Some(from) = queue.pop_front() {
-                for to in 0..N {
-                    if open[to] && distance[to] == usize::MAX && allowed(from, to) {
-                        distance[to] = distance[from] + 1;
-                        queue.push_back(to);
-                    }
-                }
-            }
-        }
-        let survival = &self.state.hero_survival;
-        // Don't let an introductory side trip strand a first-time player.
-        // Price the remaining way home as open ground, including the last step.
-        let hours_left = (1. - survival.viral_load_ratio) * self.hero_outside_time_seconds_0_to_1()
-            / self.crossing_seconds();
-        let c = self
-            .state
-            .chapter
-            .as_mut()
-            .unwrap()
-            .crossing
-            .as_mut()
-            .unwrap();
-        c.paths = std::array::from_fn(|from| {
-            let mut exits: Vec<_> = (0..N)
-                .filter(|&to| {
-                    from != STUDIO
-                        && open[from]
-                        && distance[to] != usize::MAX
-                        && allowed(from, to)
-                        && (survival.exposure.proving_restore_available
-                            || (distance[to] + 1) as f64 + 1e-8 < hours_left)
-                })
-                .collect();
-            // Break ties towards the canonical Studio-to-Bresme road.
-            exits.sort_by_key(|&to| (distance[to], !PRIMARY.contains(&to), to));
-            exits
-        });
-        let (q, r) = STOPS[c.at];
-        self.state.hero_map = HexCoordState::new(q, r);
-        self.reveal_hero_vision_at(q, r);
-    }
-
-    fn road_step(&mut self, from: usize, to: usize) -> bool {
-        let c = self
-            .state
-            .chapter
-            .as_ref()
-            .unwrap()
-            .crossing
-            .as_ref()
-            .unwrap();
-        if from != c.at || !c.paths[from].contains(&to) {
-            return false;
-        }
-        let seconds = self.crossing_seconds();
-        self.progress_hero_survival(seconds, false);
-        self.state.clock_seconds += seconds;
-        self.state
-            .chapter
-            .as_mut()
-            .unwrap()
-            .crossing
-            .as_mut()
-            .unwrap()
-            .step(to);
-        self.restore_crossing();
-        true
+        trip.paths[trip.at].push(to);
     }
 
     pub(super) fn crossing_action(&mut self, command: Command) {
@@ -360,269 +177,227 @@ impl Simulation {
             }
             return;
         }
-        if !self.crossing_active() {
+        let Some(trip) = self.crossing().filter(|c| c.active) else {
             self.reject(BlockerKind::MissingRequirement);
             return;
-        }
-        self.restore_crossing();
-        let road = |s: &Self| {
-            s.state
-                .chapter
-                .as_ref()
-                .unwrap()
-                .crossing
-                .as_ref()
-                .unwrap()
-                .at
         };
         match command {
-            Command::Go { from, to } => {
-                if !self.road_step(from, to) {
-                    self.reject(BlockerKind::Inaccessible);
-                    return;
-                }
-                if to != STUDIO {
-                    return;
+            Command::Leave if trip.inside => {
+                // Both sides of the threshold occupy (6,0). There is no
+                // extra hour, exposure, reward or second journal entry.
+                self.state
+                    .chapter
+                    .as_mut()
+                    .unwrap()
+                    .crossing
+                    .as_mut()
+                    .unwrap()
+                    .inside = false;
+                self.resume_crossing();
+            }
+            Command::Go { from, to } if from == trip.at && trip.next(&self.state) == Some(to) => {
+                let seconds = self.balance().travel.hex_crossing_game_minutes
+                    * crate::exposure::GAME_HOUR_SECONDS
+                    / 60.;
+                self.progress_hero_survival(seconds, false);
+                self.state.clock_seconds += seconds;
+                let trip = self
+                    .state
+                    .chapter
+                    .as_mut()
+                    .unwrap()
+                    .crossing
+                    .as_mut()
+                    .unwrap();
+                trip.at = to;
+                trip.trail.push(to);
+                trip.visited.push(to);
+                trip.active = to != STUDIO;
+                self.state.hero_map = trip.position();
+                self.resume_crossing();
+                if to == STUDIO {
+                    self.chapter_sync();
+                } else {
+                    super::vision::observe(&mut self.state);
                 }
             }
-            Command::Direct => {
-                // Commit only a complete walk. It spends every game hour
-                // and retains any finds already picked up en route.
-                let mut walk = self.clone();
-                while road(&walk) != STUDIO {
-                    let from = road(&walk);
-                    let Some(to) = walk
-                        .state
-                        .chapter
-                        .as_ref()
-                        .unwrap()
-                        .crossing
-                        .as_ref()
-                        .unwrap()
-                        .paths[from]
-                        .first()
-                        .copied()
-                    else {
-                        self.reject(BlockerKind::Inaccessible);
-                        return;
-                    };
-                    if !walk.road_step(from, to) {
-                        self.reject(BlockerKind::Inaccessible);
-                        return;
-                    }
-                }
-                *self = walk;
-            }
-            Command::Enter if road(self) == STUDIO => (),
-            _ => {
-                self.reject(BlockerKind::MissingRequirement);
-                return;
-            }
+            _ => self.reject(BlockerKind::Inaccessible),
         }
-        self.finish_crossing(command == Command::Direct);
-    }
-
-    fn finish_crossing(&mut self, direct: bool) {
-        let c = self
-            .state
-            .chapter
-            .as_mut()
-            .unwrap()
-            .crossing
-            .as_mut()
-            .unwrap();
-        c.active = false;
-        c.scared_of_everything = false;
-        c.direct = direct;
-        c.paths = Default::default();
-        let resources = &mut self.state.resources;
-        if c.visited.contains(&MILL) {
-            resources.chorus = (resources.chorus + 2.).min(resources.chorus_cap);
-        }
-        if c.visited.contains(&ORCHARD) {
-            resources.bassline = (resources.bassline + 3.).min(resources.bassline_cap);
-        }
-        self.chapter_sync();
     }
 }
 
 #[cfg(test)]
+pub(super) fn arrive(start: Command) -> Simulation {
+    use super::{Action, GameCommand};
+    use Command::*;
+    let mut s = Simulation::new();
+    let mut send = |command| {
+        assert!(
+            s.apply(GameCommand::Chapter {
+                action: Action::Crossing(command)
+            })
+            .accepted,
+            "{command:?}"
+        )
+    };
+    send(start);
+    send(Leave);
+    for [from, to] in [[0, 1], [1, 8], [8, 3], [3, 9], [9, 10], [10, 6]] {
+        send(Go { from, to });
+    }
+    s
+}
+
+#[cfg(test)]
 mod tests {
-    use super::super::{Action, GameCommand, Scene, field};
+    use super::super::{Action, GameCommand, Scene, field, opening};
     use super::*;
     use Command::*;
-    fn send(sim: &mut Simulation, cmd: Command) -> bool {
-        sim.apply(GameCommand::Chapter {
-            action: Action::Crossing(cmd),
+
+    fn send(s: &mut Simulation, command: Command) -> bool {
+        s.apply(GameCommand::Chapter {
+            action: Action::Crossing(command),
         })
         .accepted
     }
-    fn road(sim: &Simulation) -> &Crossing {
-        sim.state()
-            .chapter
-            .as_ref()
-            .unwrap()
-            .crossing
-            .as_ref()
-            .unwrap()
+    fn trip(s: &Simulation) -> &Crossing {
+        s.crossing().unwrap()
     }
-    fn resume(sim: &Simulation) -> Simulation {
-        let slot = crate::export_save(sim.state()).unwrap();
-        Simulation::from_state(crate::import_save(&slot).unwrap())
+    fn resume(s: &Simulation) -> Simulation {
+        let saved = crate::export_save(&s.state).unwrap();
+        Simulation::from_state(crate::import_save(&saved).unwrap())
     }
-    fn walk(sites: &[usize]) -> Simulation {
-        let mut sim = Simulation::new();
-        assert!(send(&mut sim, Start));
-        assert_eq!(sim.state.hero_map, HexCoordState::survivor_cave());
-        for &to in sites {
-            let from = road(&sim).at;
-            assert!(send(&mut sim, Go { from, to }), "step {from} -> {to}");
-            let (q, r) = STOPS[to];
-            assert_eq!(sim.state.hero_map, HexCoordState::new(q, r));
-        }
-        sim
-    }
-    #[test]
-    fn fear_blocks_unmarked_adjacent_shortcuts_until_arrival() {
+    fn opened(start: Command) -> Simulation {
         let mut s = Simulation::new();
-        assert!(send(&mut s, Prologue));
-        let mut s = resume(&s);
-        assert_eq!(s.state.hero_map, HexCoordState::survivor_cave());
-        assert_eq!(s.state.clock_seconds, 0.);
-        assert!(road(&s).scared_of_everything);
-        assert!(send(&mut s, Go { from: 0, to: 1 }));
-        assert!(send(&mut s, Go { from: 1, to: 8 }));
-        let cost = s.state.clock_seconds;
-        assert!(adjacent(8, 11));
-        assert!(!send(&mut s, Go { from: 8, to: 11 }));
-        assert_eq!(cost, s.state.clock_seconds);
-        assert!(send(&mut s, Direct));
-        assert!(!road(&s).scared_of_everything);
-        assert_eq!(s.state.clock_seconds, 360.);
+        assert!(send(&mut s, start));
+        s
     }
-    #[test]
-    fn auto_takes_the_original_six_hex_walk_including_exposure() {
-        let mut auto = walk(&[]);
-        let cells = corridor(auto.state());
-        let positions: Vec<_> = cells
-            .iter()
-            .map(|&id| {
-                let h = &auto.state.hexes[id];
-                (h.q, h.r)
-            })
-            .collect();
-        assert_eq!(
-            positions,
-            [(0, 3), (1, 2), (2, 2), (3, 1), (4, 1), (5, 0), (6, 0)]
-        );
-        assert!(send(&mut auto, Direct));
-        let manual = walk(&[1, 8, 3, 9, 10, 6]);
-        assert_eq!(road(&auto).trail, [0, 1, 8, 3, 9, 10, 6]);
-        assert_eq!(road(&auto).trail, road(&manual).trail);
-        assert_eq!(auto.state.hero_map, HexCoordState::base());
-        assert_eq!(
-            auto.state.clock_seconds,
-            6. * crate::exposure::GAME_HOUR_SECONDS
-        );
-        assert_eq!(auto.state.clock_seconds, manual.state.clock_seconds);
-        assert!(auto.state.hero_survival.viral_load_ratio > 0.);
-        assert_eq!(auto.state.hero_survival, manual.state.hero_survival);
-        assert_eq!(auto.state.resources.bassline, 4.);
-        assert_eq!(auto.state.resources.chorus, 0.);
-        assert!(!send(&mut auto, Direct));
-        assert_eq!(road(&resume(&auto)), road(&auto));
+    fn denied(s: &mut Simulation, cmd: Command) {
+        let snapshot = s.state.clone();
+        assert!(!send(s, cmd), "{cmd:?}");
+        assert_eq!(s.state, snapshot);
     }
+
     #[test]
-    fn physical_steps_only_even_when_old_journal_would_allow_a_jump() {
-        let mut sim = walk(&[1]);
-        for to in [3, 6, 999] {
-            assert!(!send(&mut sim, Go { from: 1, to }));
-        }
-        assert!(!send(&mut sim, Go { from: 0, to: 2 }));
-        assert_eq!(sim.state.clock_seconds, crate::exposure::GAME_HOUR_SECONDS);
-        let id = corridor(sim.state())[4];
-        sim.state.hexes[id].state = HexVisualState::Blocked;
-        assert!(corridor(sim.state()).is_empty());
-        assert!(!send(&mut sim, Go { from: 1, to: 8 }));
-        assert!(send(&mut sim, Direct));
-        assert!(!road(&sim).trail.contains(&8));
-        assert!(road(&sim).trail.windows(2).all(|p| adjacent(p[0], p[1])));
-        assert!(road(&sim).trail.len() > 7);
-    }
-    #[test]
-    fn closed_until_arrival_and_finds_pay_once() {
-        for (route, bass, chorus) in [
-            (&[1, 8, 3, 4, 10, 6][..], 4., 2.),
-            (&[2, 7, 11, 12, 5, 6], 7., 0.),
-            (&[1, 8, 3, 4, 3, 4, 9, 5, 6], 7., 2.),
-        ] {
-            let mut s = resume(&walk(&route[..2]));
-            let clock = s.state.clock_seconds;
+    fn the_threshold_is_persistent_and_free_and_is_the_only_first_move() {
+        for start in [Start, Prologue] {
+            let mut s = resume(&opened(start));
+            assert!(trip(&s).inside);
+            assert!(trip(&s).active);
+            assert!(trip(&s).scared_of_everything);
+            assert!(trip(&s).paths.iter().all(Vec::is_empty));
+            assert!(s.foot_routes().is_none());
+            assert!(field::plans(&s.state).is_none());
             assert!(s.chapter_offers().unwrap().is_empty());
-            assert!(s.command_availability().is_empty());
-            assert!(field::plans(s.state()).is_none());
+            denied(&mut s, Go { from: 0, to: 1 });
+            denied(&mut s, start);
+            let health = s.state.hero_survival.clone();
             for cmd in [
                 GameCommand::Tick { seconds: 180. },
                 GameCommand::RunOfflineCatchup {
-                    elapsed_seconds: 86400.,
+                    elapsed_seconds: 7200.,
                 },
                 GameCommand::Chapter {
                     action: Action::Play,
                 },
+                GameCommand::Chapter {
+                    action: Action::Opening(opening::Command::Investigate),
+                },
+                GameCommand::Chapter {
+                    action: Action::Begin,
+                },
                 GameCommand::ResetRun,
-                GameCommand::CompletePreArrivalRoute,
             ] {
                 assert!(!s.apply(cmd).accepted);
             }
-            assert_eq!(s.state.clock_seconds, clock);
-            for &to in &route[2..] {
-                let from = road(&s).at;
-                assert!(send(&mut s, Go { from, to }));
-            }
-            assert!(!road(&s).active);
-            assert!(!road(&s).scared_of_everything);
-            assert!(s.foot_routes().is_some());
-            assert!(!send(&mut s, Enter));
-            assert_eq!(s.state.chapter.as_ref().unwrap().scene, Scene::Arrival);
+            assert!(send(&mut s, Leave));
             let mut s = resume(&s);
-            for denied in [Enter, Direct, Start, Go { from: 6, to: 5 }] {
-                assert!(!send(&mut s, denied));
+            assert!(!trip(&s).inside);
+            assert_eq!(trip(&s).paths[HOME], [1]);
+            assert_eq!(s.state.hero_map, HexCoordState::survivor_cave());
+            assert_eq!(s.state.clock_seconds, 0.);
+            assert_eq!(s.state.hero_survival, health);
+            assert_eq!(trip(&s).trail, [HOME]);
+            denied(&mut s, Leave);
+        }
+        let mut s = Simulation::new();
+        assert!(
+            s.apply(GameCommand::Chapter {
+                action: Action::Begin
+            })
+            .accepted
+        );
+        assert!(trip(&s).inside);
+        for id in ["direct", "enter", "turnPage"] {
+            assert!(serde_json::from_value::<Command>(serde_json::json!(id)).is_err());
+        }
+    }
+
+    #[test]
+    fn every_stop_only_accepts_the_next_leg_once() {
+        let mut s = opened(Prologue);
+        assert!(send(&mut s, Leave));
+        let cells = corridor(&s.state);
+        let route: Vec<_> = cells
+            .iter()
+            .map(|&i| (s.state.hexes[i].q, s.state.hexes[i].r))
+            .collect();
+        assert_eq!(
+            route,
+            [(0, 3), (1, 2), (2, 2), (3, 1), (4, 1), (5, 0), (6, 0)]
+        );
+        let mut from = 0;
+        for (n, to) in [1, 8, 3, 9, 10, 6].into_iter().enumerate() {
+            assert_eq!(trip(&s).paths[from], [to]);
+            assert_eq!(trip(&s).paths.iter().flatten().count(), 1);
+            assert!(trip(&s).scared_of_everything);
+            assert!(!s.state.discovered_cells.contains(&HexCoordState::base()));
+            for other in (0..N).chain([usize::MAX]) {
+                if other != to {
+                    denied(&mut s, Go { from, to: other });
+                }
             }
-            assert_eq!(
-                (s.state.resources.bassline, s.state.resources.chorus),
-                (bass, chorus)
+            denied(
+                &mut s,
+                Go {
+                    from: usize::MAX,
+                    to,
+                },
             );
+            assert!(send(&mut s, Go { from, to }));
+            s = resume(&s);
+            denied(&mut s, Go { from, to });
+            assert_eq!(s.state.clock_seconds, (n + 1) as f64 * 60.);
+            from = to;
         }
-    }
-    #[test]
-    fn first_exhaustion_proves_the_hero_but_never_strands_them() {
-        let mut s = walk(&[1, 8, 1, 8, 1, 8, 1]);
-        assert!(s.state.hero_survival.exposure.immunity_proven());
-        for _ in 0..50 {
-            let from = road(&s).at;
-            let to = if from == 1 { 8 } else { 1 };
-            if !send(&mut s, Go { from, to }) {
-                break;
-            }
-        }
-        assert!(road(&s).trail.len() < 50);
-        assert!(send(&mut s, Direct));
+        assert_eq!(trip(&s).trail, [0, 1, 8, 3, 9, 10, 6]);
+        assert_eq!(trip(&s).visited, trip(&s).trail);
+        assert!(!trip(&s).active && !trip(&s).scared_of_everything);
+        assert_eq!(s.state.chapter.as_ref().unwrap().scene, Scene::Arrival);
+        assert!(s.foot_routes().is_some());
         assert_eq!(s.state.hero_map, HexCoordState::base());
-        assert!(!s.state.hero_survival.exposure.fatal);
+        assert!(s.state.hero_survival.viral_load_ratio > 0.);
+        assert_eq!(s.state.resources.bassline, 4.);
+        assert_eq!(s.state.resources.chorus, 0.);
     }
+
     #[test]
-    fn legacy_journal_never_redraws_the_road_or_invents_visits() {
-        let mut old: serde_json::Value =
-            serde_json::from_str(&crate::export_save(walk(&[]).state()).unwrap()).unwrap();
-        old["chapter"]["crossing"] = serde_json::json!({"active":true,"direct":false,"at":3,"visited":[0,1,3],"trail":[0,1,3],"paths":[[],[],[],[6]]});
-        old["heroMap"] = serde_json::json!({"q":0,"r":3});
-        let mut s = Simulation::from_state(crate::import_save(&old.to_string()).unwrap());
-        assert_eq!(road(&s).legacy_count, 3);
-        assert_eq!(s.state.hero_map, HexCoordState::new(3, 1));
-        assert!(!send(&mut s, Go { from: 3, to: 6 }));
-        assert!(send(&mut s, Go { from: 3, to: 4 }));
-        assert_eq!(road(&resume(&s)).trail, [0, 1, 3, 4]);
-        old["chapter"]["crossing"]["trail"] = serde_json::json!([0, 3]);
-        assert!(crate::import_save(&old.to_string()).is_err());
+    fn cached_exits_and_invalid_histories_cannot_authorize_a_shortcut() {
+        let mut s = opened(Start);
+        assert!(send(&mut s, Leave));
+        let mut slot: serde_json::Value =
+            serde_json::from_str(&crate::export_save(&s.state).unwrap()).unwrap();
+        slot["chapter"]["crossing"]["paths"][0] = serde_json::json!([2, 6]);
+        slot["chapter"]["crossing"]["scaredOfEverything"] = serde_json::json!(false);
+        let mut s = Simulation::from_state(crate::import_save(&slot.to_string()).unwrap());
+        assert!(trip(&s).scared_of_everything);
+        denied(&mut s, Go { from: 0, to: 2 });
+        let ford = corridor(&s.state)[5];
+        s.state.hexes[ford].state = HexVisualState::Blocked;
+        denied(&mut s, Go { from: 0, to: 1 });
+        slot["chapter"]["crossing"]["trail"] = serde_json::json!([0, 2]);
+        slot["chapter"]["crossing"]["visited"] = serde_json::json!([0, 2]);
+        slot["chapter"]["crossing"]["at"] = serde_json::json!(2);
+        assert!(crate::import_save(&slot.to_string()).is_err());
     }
 }

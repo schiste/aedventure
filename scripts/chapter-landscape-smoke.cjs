@@ -1,12 +1,11 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 
-// Set CHAPTER_PREVIOUS_BUILD to play the source saves on a previous release.
 // Only advance wall time. Every transferred slot comes straight from the worker.
-const slot = "aedventure.chapter1.v1"
+const slot = "aedventure.chapter1.grotto"
 const road = [
   [0, 3],
   [1, 2],
@@ -66,14 +65,12 @@ async function run() {
   const directory = process.env.CHAPTER_BUILD || path.resolve(__dirname, "../apps/add-rpg/dist-app")
   const target = await startStaticAppServer({ directory })
   const errors = []
-  let browser, previous
+  let browser
   try {
-    if (process.env.CHAPTER_PREVIOUS_BUILD)
-      previous = await startStaticAppServer({ directory: process.env.CHAPTER_PREVIOUS_BUILD })
     browser = process.argv.includes("--webkit")
       ? await webkit.launch()
       : await chromium.launch({ executablePath: process.env.CHROMIUM })
-    const open = async (server, record = null) => {
+    const open = async (record = null) => {
       const page = await browser.newPage({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
@@ -92,14 +89,14 @@ async function run() {
         },
         { slot, record },
       )
-      await quickStart(page, () => page.goto(server.url + "/app/?chapter=1"), true)
+      await quickStart(page, () => page.goto(target.url + "/app/?chapter=1"), true)
       if (record) await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
       return page
     }
 
-    const source = await open(previous || target)
-    for (const choice of ["[data-crossing=direct]", "[data-action=play]", "[data-action=restore]"])
-      await tap(source, choice)
+    const source = await open()
+    await walkToStudio(source, (s) => tap(source, s))
+    for (const choice of ["[data-action=play]", "[data-action=restore]"]) await tap(source, choice)
     await source.locator("[data-action=recruit]").waitFor()
     // At ring two the missing third step leaves four hours exposed.
     // At ring three the first crew can cross. Neither save grants a supply line.
@@ -112,7 +109,7 @@ async function run() {
       const before = read(record)
       assert.equal(before.bubble.stabilizedRing, covered)
       assert.equal(before.objectives.recruitmentEnabled, covered === 3)
-      const page = await open(target, record)
+      const page = await open(record)
       const recruit = page.locator("[data-action=recruit]")
       assert.equal(await recruit.isEnabled(), covered === 3)
       await checkRoad(page, covered)
@@ -185,7 +182,6 @@ async function run() {
     console.log("Saved ring 2 and 3, six 3 km steps, inspection, crew access and round trip passed")
   } finally {
     await browser?.close()
-    previous?.server.close()
     target.server.close()
   }
 }

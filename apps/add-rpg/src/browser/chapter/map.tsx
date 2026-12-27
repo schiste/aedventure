@@ -1,3 +1,4 @@
+import { ART } from "./art"
 import { preferences } from "./preferences"
 import {
   createEffect,
@@ -137,6 +138,9 @@ export function FieldMap(p: {
   // of inferring safety from the modern villages' latitudes.
   const text = (en: string, fr: string) => (p.fr ? fr : en)
   const crossing = p.road.active
+  const inside = p.road.inside
+  // The Hero must reach the Studio before a map overlay can show it.
+  const reveal = () => !crossing() && p.reveal
   const { trip, busy, progress } = p.travel
   const c = () => p.game.chapter!
   const f = () => c().field
@@ -201,6 +205,9 @@ export function FieldMap(p: {
     return here() ?? p.game.hexes.findIndex((h) => h.q === q && h.r === r)
   })
   const eye = createMemo(() => {
+    // At the last bend the Studio is still just a blur. The arrival
+    // snapshot releases fear and adds the watch radius in one update.
+    if (crossing()) return hero()
     const r = trip()
     return r && !r.local ? r.path[Math.round(progress() * (r.path.length - 1))] : hero()
   })
@@ -233,7 +240,8 @@ export function FieldMap(p: {
     const discovered = new Set(p.game.discoveredCells.map((m) => m.q + "," + m.r))
     return p.game.hexes.map(({ q, r, distance }, i) => {
       const d = h ? Math.max(Math.abs(h.q - q), Math.abs(h.r - r), Math.abs(h.q + h.r - q - r)) : Infinity
-      if (p.reveal || d <= heroRadius || (studioRadius != null && distance <= studioRadius)) return "clear"
+      if (inside()) return i === eye() ? "clear" : "hidden"
+      if (reveal() || d <= heroRadius || (studioRadius != null && distance <= studioRadius)) return "clear"
       if (discovered.has(q + "," + r)) return "memory"
       if (!crossing() && (notes().has(i) || records().has(i))) return "charted"
       return d === heroRadius + 1 ? "near" : "hidden"
@@ -329,14 +337,15 @@ export function FieldMap(p: {
     const right = side ? (sheet && !p.compact ? w - sheet.left : Math.min(390, w * 0.46)) + 6 : 0
     const bottom = side ? 0 : (sheet ? h - sheet.top : Math.min(300, h * 0.34)) + 4
     const width = Math.max(192, w - right)
-    const height = Math.max(43, h - top() - bottom)
+    const upper = inside() ? top() - 45 * (1 - p.road.threshold()) : top()
+    const height = Math.max(43, h - upper - bottom)
     return {
       w,
       h,
       width,
       height,
       x: width / 2,
-      y: top() + height / 2,
+      y: upper + height / 2,
       near: Math.min(width / 6.7, Math.max(45, height / 5.05), Math.max(98, width / 11)),
       far: Math.min(width / 13.65, height / 12.35),
     }
@@ -353,20 +362,41 @@ export function FieldMap(p: {
     setPan(undefined)
     setOverview(false)
   }
+  const [firstLight, setFirstLight] = createSignal(false)
+  let arrivalTimer: number | undefined
+  createEffect(
+    on(
+      crossing,
+      (active, was) => {
+        if (!was || active) return
+        reset()
+        setFirstLight(true)
+        arrivalTimer = window.setTimeout(() => setFirstLight(false), 2400)
+      },
+      { defer: true },
+    ),
+  )
+  onCleanup(() => clearTimeout(arrivalTimer))
   const camera = createMemo<Camera>(() => {
     const { width, height, near, far } = frame()
+    const step = Math.min(190, width / 3.5, height / 3.1)
+    if (inside()) {
+      const [x, y] = cells[cave].xy
+      const close = Math.min(width * 0.92, height * 0.82)
+      return { x, y, px: close + (step - close) * p.road.threshold() }
+    }
     if (overview()) return { x: 0, y: 0, px: far }
     const moved = pan()
     if (moved) return moved
     if (
       crossing() ||
-      (!p.reveal && picked() === hero() && !p.regional && !incoming() && !following() && height > 125)
+      (!reveal() && picked() === hero() && !p.regional && !incoming() && !following() && height > 125)
     ) {
       const move = crossing() && trip()
       const [x, y] = move
         ? between(cells[move.from].xy, cells[move.path[1]].xy, progress())
         : cells[hero()].xy
-      return { x, y, px: Math.min(190, width / 3.5, height / 3.1) }
+      return { x, y, px: step }
     }
     const anchors = f().position == null && !f().walk && (picked() === home || picked() === cave)
     if (anchors && height >= 155) {
@@ -398,7 +428,7 @@ export function FieldMap(p: {
     const [x, y] = cells[(following() ? here() : undefined) ?? picked()].xy
     return { x, y, px: near }
   })
-  const zoomed = createMemo(() => camera().px >= 245)
+  const zoomed = createMemo(() => !inside() && camera().px >= 245)
   const localInfo = createMemo(() => {
     const i = localIndex(),
       a = atlas(),
@@ -443,7 +473,7 @@ export function FieldMap(p: {
       return `translate(${left}px,${top}px) scale(${px / resolution})`
     })
   const lens = createMemo(() => {
-    if (p.reveal) return
+    if (reveal()) return
     const { x, y, px } = camera(),
       { x: sx, y: sy } = frame()
     const screen = (i: number): [number, number] => [
@@ -462,7 +492,7 @@ export function FieldMap(p: {
   })
   const namesIn = createMemo(() => cells.filter((_, i) => readable(i)))
   const visibleName = (x: number, y: number) =>
-    p.reveal ||
+    reveal() ||
     namesIn().some((h) => {
       const dx = Math.abs(x - h.xy[0]),
         dy = Math.abs(y - h.xy[1])
@@ -544,8 +574,6 @@ export function FieldMap(p: {
   }
   let start: ReturnType<typeof position>
   const [inspectOnly, setInspectOnly] = createSignal(false)
-  let pressedAt = 0,
-    held = false
   let moved = false
   const down = (e: PointerEvent) => {
     if (busy()) {
@@ -557,8 +585,6 @@ export function FieldMap(p: {
     const target = e.target as Element
     if (target.hasPointerCapture(e.pointerId) || e.isTrusted) target.setPointerCapture(e.pointerId)
     fingers.set(e.pointerId, e)
-    pressedAt = e.timeStamp
-    held = false
     start = position()
     moved = fingers.size > 1
   }
@@ -568,15 +594,15 @@ export function FieldMap(p: {
     const { x, y, span } = position()
     if (!moved && Math.hypot(start.x - x, start.y - y) < 6) return
     moved = true
+    if (inside()) return
     move(start.origin, start.x, start.y, x, y, start.span ? span / start.span : 1)
   }
   const release = (e: PointerEvent) => {
-    if (e.type === "pointerup") held = e.timeStamp - pressedAt >= 450
     if (fingers.delete(e.pointerId) && fingers.size) start = position()
   }
   const wheel = (e: WheelEvent) => {
     e.preventDefault()
-    if (busy()) return
+    if (busy() || inside()) return
     const delta = e.deltaY * (e.deltaMode ? 16 : 1)
     zoomBy(Math.exp(-delta * 0.0025), e.clientX, e.clientY)
   }
@@ -745,6 +771,13 @@ export function FieldMap(p: {
   const walker = () => {
     const r = trip(),
       w = f().walk
+    if (inside()) {
+      // Walk out of the cave mouth to the head of the road while the
+      // camera settles. No world step has been taken yet.
+      const t = Math.max(0, 2 * p.road.threshold() - 1)
+      const [x, y] = between(cells[cave].xy, point(cave), t)
+      return [x, y + Math.sin(4 * Math.PI * t) * 0.22]
+    }
     if (!r && (!w || still())) return point(hero(), localHero())
     if (!road().length) return point(hero())
     const t = r
@@ -914,8 +947,10 @@ export function FieldMap(p: {
       }
     }
   })
-  const visit = (i: number, local?: number, preview = false) => {
-    if (crossing()) return p.road.tryCell(i)
+  // Pointer input is always a preview. An explicit walk action or a
+  // keyboard direction can spend time against the current worker quote.
+  const visit = (i: number, local?: number, preview = true) => {
+    if (crossing()) return preview ? p.road.tryCell(i) : p.road.step(i)
     if (busy() || i < 0 || !cells[i] || sight()[i] === "hidden") return
     if (run()) {
       browse(hero())
@@ -954,6 +989,12 @@ export function FieldMap(p: {
       if (e.key.startsWith("Arrow")) e.preventDefault()
       return
     }
+    if (crossing() && e.key === "Enter") {
+      e.preventDefault()
+      if (!e.repeat && (inside() || p.road.target() != null)) p.road.confirm()
+      return
+    }
+    if (inside() && !e.key.startsWith("Arrow")) return
     if (!crossing() && e.key.toLowerCase() === "i") {
       e.preventDefault()
       setInspectOnly((v) => !v)
@@ -971,7 +1012,9 @@ export function FieldMap(p: {
       "=": () => zoomIn(),
       "-": () => zoomBy(1 / 1.35),
       "0": showOverview,
-      Enter: () => visit(picked(), localIndex()),
+      Enter: () => {
+        if (!e.repeat) visit(picked(), localIndex(), false)
+      },
       " ": () => browse(picked()),
       Home: () => browse(home),
       End: () => browse(cave),
@@ -1003,7 +1046,8 @@ export function FieldMap(p: {
       const target = candidates(p.game.hexes[base].r % 2 === 0)
         .map((n) => tile.neighbours[n])
         .find((id) => p.road.exits().includes(id))
-      p.road.tryCell(target ?? -1)
+      if (preview) p.road.tryCell(target ?? -1)
+      else p.road.step(target ?? -1)
       return
     }
     const layout = sections()
@@ -1109,7 +1153,11 @@ export function FieldMap(p: {
   const heroTitle = () => text("Find the Hero", "Retrouver le héros")
   return (
     <section class="field">
-      <div class="field-scape">
+      <div
+        class="field-scape"
+        classList={{ "in-grotto": inside() }}
+        style={{ "--cave-shade": inside() ? 1 - p.road.threshold() : 0 }}
+      >
         <div class="mist" hidden={!lens()} style={{ "clip-path": lens()?.fog }} aria-hidden="true">
           <canvas
             ref={impression}
@@ -1141,7 +1189,7 @@ export function FieldMap(p: {
           />
           <canvas aria-hidden="true" style={{ "clip-path": lens()?.clear }} ref={weather} data-weather="" />
         </div>
-        <div class="field-title" inert={busy()} style={{ width: frame().width + "px" }}>
+        <div class="field-title" inert={busy() || inside()} style={{ width: frame().width + "px" }}>
           <div class="field-lens">
             <button
               type="button"
@@ -1149,8 +1197,8 @@ export function FieldMap(p: {
               hidden={crossing()}
               aria-pressed={inspectOnly()}
               data-field="inspect"
-              title={text("Toggle inspection · I", "Alterner marche et observation · I")}
-              aria-label={text("Inspect without walking", "Observer sans marcher")}
+              title={text("Arrow keys · I", "Flèches · I")}
+              aria-label={text("Inspect with arrow keys", "Observer avec les flèches")}
               onClick={() => setInspectOnly(!inspectOnly())}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -1163,7 +1211,7 @@ export function FieldMap(p: {
                   <path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0" />
                 </Show>
               </svg>
-              {inspectOnly() ? text("Inspect", "Observer") : text("Walk", "Marcher")}
+              {inspectOnly() ? text("Inspect", "Observer") : text("Arrows", "Flèches")}
             </button>
             <button
               type="button"
@@ -1265,23 +1313,30 @@ export function FieldMap(p: {
             const tile = site?.closest("[data-sites-for]") ?? origin.closest("[data-hex]")
             if (tile) {
               const i = Number(tile.getAttribute(site ? "data-sites-for" : "data-hex"))
-              const preview = event.altKey || event.shiftKey || !!(event.detail && held)
               grid.focus({ preventScroll: true })
               const a = atlas()
-              if (site) visit(i, Number(site.getAttribute("data-section")), preview)
+              if (site) visit(i, Number(site.getAttribute("data-section")))
               else if (zoomed() && a && supports(i)) {
                 const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(
                   (tile as SVGGElement).getScreenCTM()!.inverse(),
                 )
                 const index = sections()!.nearest(pt.x, pt.y)
-                visit(i, index, preview)
-              } else visit(i, undefined, preview)
-            } else if (!crossing()) p.onDismiss()
+                visit(i, index)
+              } else visit(i)
+            } else if (crossing()) p.road.refuse()
+            else p.onDismiss()
           }}
-          aria-label={text(
-            "Bubble coverage. Tap or arrows walk. Hold or Alt to inspect. I switches inspection. Shift changes diagonal. Home for Studio, End for Bresme. + and − change scale, 0 shows all.",
-            "Bulle. Touche ou flèches pour marcher. Appui long ou Alt pour observer. I change de mode. Maj change de diagonale. Début pour le Studio, Fin pour la Bresme. + et − pour zoomer, 0 pour tout voir.",
-          )}
+          aria-label={
+            crossing()
+              ? text(
+                  "Select the next stop on the road and confirm, or use the arrow keys.",
+                  "Choisis la prochaine étape et confirme ou utilise les flèches.",
+                )
+              : text(
+                  "Select a hex and confirm to walk. Arrows walk. I toggles arrow inspection. Shift changes diagonal. Home for Studio, End for Bresme. + and − change scale, 0 shows all.",
+                  "Choisis une case et confirme. Les flèches font avancer. I pour observer. Maj change de diagonale. Début pour le Studio, Fin pour la Bresme. + et − pour zoomer, 0 pour tout voir.",
+                )
+          }
         >
           <Signs />
           <defs>
@@ -1310,6 +1365,11 @@ export function FieldMap(p: {
                   data-point={p.road.stopId(i)}
                   data-qr={tile().q + "," + tile().r}
                   data-exit={crossing() && p.road.exits().includes(i) ? "" : undefined}
+                  data-road-target={
+                    p.road.target() != null && p.road.stopId(i) === p.road.target()
+                      ? p.road.target()
+                      : undefined
+                  }
                   data-sight={sight()[i]}
                   data-clue={notes().get(i)?.[p.fr ? 1 : 0]}
                   aria-hidden={sight()[i] === "hidden" ? "true" : undefined}
@@ -1321,7 +1381,9 @@ export function FieldMap(p: {
                   data-site={!crossing() && siteId >= 0 ? siteId : undefined}
                   data-holder={site()?.holder}
                   aria-label={status()}
-                  aria-pressed={picked() === i}
+                  aria-pressed={
+                    p.road.target() != null ? p.road.stopId(i) === p.road.target() : picked() === i
+                  }
                   classList={{
                     charted: site()?.charted,
                     target: target(),
@@ -1444,7 +1506,7 @@ export function FieldMap(p: {
                 </g>
               )}
             </Index>
-            <Show when={camera().px >= 125 && atlas()} keyed>
+            <Show when={!inside() && camera().px >= 125 && atlas()} keyed>
               {(a) => (
                 <PlaceNames
                   atlas={a}
@@ -1485,7 +1547,49 @@ export function FieldMap(p: {
                 )}
               </Index>
             </Show>
-            <path class="field-chosen" transform={at(picked())} d={hex} />
+            <Show when={inside()}>
+              <g transform={at(cave)} data-grotto="" opacity={Math.max(0, 1 - p.road.threshold() * 1.75)}>
+                <image
+                  href={ART.bresme.src}
+                  clip-path="url(#world-cell)"
+                  x={-pitch * 1.735}
+                  y={-pitch * 0.58}
+                  width={pitch * 2.32}
+                  height={pitch * 1.16}
+                  preserveAspectRatio="xMidYMid slice"
+                />
+                <path d={hex} fill="none" stroke="#ffe0a6" stroke-width={world(1.7)} />
+              </g>
+            </Show>
+            <Show when={firstLight() && !busy() && picked() === home && !overview() && !pan()}>
+              <g transform={at(home)} data-studio-arrival="">
+                <image
+                  class="first-view"
+                  href={ART.studio.src}
+                  clip-path="url(#world-cell)"
+                  x={-pitch * 1.16}
+                  y={-pitch * 0.58}
+                  width={pitch * 2.32}
+                  height={pitch * 1.16}
+                  preserveAspectRatio="xMidYMid slice"
+                />
+                <path class="first-light" d={hex} />
+                <Index each={directions}>
+                  {(dir) => (
+                    <path
+                      class="first-light overlook"
+                      transform={"translate(" + hexCenter(...dir(), pitch).join(" ") + ")"}
+                      d={hex}
+                    />
+                  )}
+                </Index>
+              </g>
+            </Show>
+            <path
+              class="field-chosen"
+              transform={at(p.road.target() != null ? (p.road.exits()[0] ?? picked()) : picked())}
+              d={hex}
+            />
             <circle
               class="field-marker"
               cx={cells[picked()].xy[0]}
@@ -1500,6 +1604,7 @@ export function FieldMap(p: {
               <use
                 href="#field-walker"
                 class="hiker"
+                opacity={inside() ? Math.max(0, p.road.threshold() * 2 - 1) : 1}
                 transform={
                   "translate(" +
                   walker().join(" ") +
@@ -1554,6 +1659,7 @@ export function FieldMap(p: {
               </Show>
             </Show>
             <g
+              style={{ visibility: inside() ? "hidden" : "visible" }}
               class="field-scale"
               transform={`translate(${camera().x + world(18 - frame().x)} ${camera().y + world(top() - 33 - frame().y)})`}
             >

@@ -60,49 +60,68 @@
     calc(16px * var(--reading, 1)) / 1.34 Georgia,
     serif;
 }
-.road-exits,
-.road-foot {
+.road-exits {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
+  margin: 8px 0 6px;
 }
-.road-exits button {
-  align-self: stretch;
+.road .road-exits button {
   flex: 1;
-  justify-content: center;
-  padding: 3px 6px;
-  border: 1px solid #dabc8554;
-  background: #50796d30;
+  background: linear-gradient(110deg, #f6da9d, #eabc77);
+  padding: 5px 13px;
+  min-height: 46px;
+  text-align: left;
+  justify-content: space-between;
+  color: #26200f;
+  font-weight: 650;
+  border: 1px solid #ffebbe;
 }
-.road-exits button:first-child,
-.road-exits button:first-child:hover {
-  background: #eed5a2;
-  color: #1b332f;
+.road-exits small {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  margin-left: auto;
 }
 .road-exits svg {
+  width: 18px;
   flex: none;
-  width: 17px;
 }
-.road-foot {
-  margin-top: 5px;
+.road .road-exits button.aimed,
+.road .road-exits button:hover {
+  background: #ffe0a2;
+  box-shadow: 0 0 0 2px #f4cb8540;
 }
-.road [data-skill] b {
+.road .road-exits button:disabled {
+  opacity: 0.7;
+}
+.road .road-feeling {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.road-feeling svg {
+  flex: none;
+  color: #f1c179;
+}
+.road-feeling b {
+  font-weight: 550;
+  color: #f3d9aa;
+}
+.road .road-feeling.blocked {
+  color: #ffdaa3;
+}
+.road-feeling em {
   display: block;
-  color: #ead39f;
-  font-weight: 600;
+  color: #ffdfb6;
+  font:
+    italic 16px/1.26 Georgia,
+    serif;
+  padding-top: 3px;
 }
-.road [data-skill].blocked {
-  color: #ffd39e;
-}
-.road [data-crossing] {
-  flex: none;
-  padding: 0 5px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.road [data-crossing][aria-pressed="true"] {
-  color: #f6bf8c;
+.world .here.road.folded {
+  width: auto;
+  left: max(var(--space), env(safe-area-inset-left));
 }
 @media (max-width: 410px) {
   .road-bar div {
@@ -141,9 +160,6 @@
   .road-fold strong {
     font-size: 18px;
   }
-  .road-foot {
-    margin-top: 0;
-  }
 }
 
 @media (max-height: 600px) and (max-width: 380px), (max-height: 360px) {
@@ -157,8 +173,5 @@
   }
   .road .road-fold {
     gap: 6px;
-  }
-  .road-foot {
-    margin-top: 0;
   }
 }

@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const fs = require("node:fs")
@@ -63,8 +63,7 @@ async function run() {
         await tap(".report button")
       }
       await quickStart(page, open, true)
-      await page.locator("[data-crossing=direct], [data-action=restore]").first().waitFor()
-      if (await page.locator("[data-crossing=direct]").count()) await tap("[data-crossing=direct]")
+      await walkToStudio(page, tap)
       await page.locator('[data-action="restore"]').waitFor()
       const read = () =>
         page.evaluate(() => {
@@ -94,7 +93,10 @@ async function run() {
             height: root.scrollHeight,
             controls: controls.length,
             nav: document.querySelectorAll(".docks,.more-nav,.mobile-menu,[data-place],[data-tab]").length,
-            full: map?.x === 0 && map?.y === 0 && Math.abs(map.width - innerWidth) <= 1 &&
+            full:
+              map?.x === 0 &&
+              map?.y === 0 &&
+              Math.abs(map.width - innerWidth) <= 1 &&
               Math.abs(map.height - innerHeight) <= 1,
             restore: box('[data-action="restore"]'),
             play: box('[data-action="play"]'),
@@ -158,8 +160,8 @@ async function run() {
         await capture("reply")
         await page.waitForFunction(
           () =>
-            JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.scene ===
-            "reply",
+            JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter
+              .scene === "reply",
         )
         await page.reload()
         await page.locator("[data-action=recruit]").waitFor()
@@ -214,14 +216,14 @@ async function run() {
           await away()
           await away()
           const enRoute = await page.evaluate(() =>
-            JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload),
+            JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload),
           )
           assert.equal(enRoute.chapter.field.walk.cursor, 1)
           assert.equal(enRoute.chapter.field.walk.returning, true)
           await away()
           await page.waitForFunction(
             () =>
-              JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.field
+              JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.field
                 .last?.cargo === 1,
           )
           await page.locator(".visited").first().waitFor()
@@ -258,10 +260,10 @@ async function run() {
           // Observe the decision on the other side of a rotation. Reading
           // this report must not spend any of the player's next work shift.
           await rotate(height, width)
-          const stamp = () => page.evaluate(() => localStorage.getItem("aedventure.chapter1.v1"))
+          const stamp = () => page.evaluate(() => localStorage.getItem("aedventure.chapter1.grotto"))
           await page.waitForFunction(
             () =>
-              JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter
+              JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter
                 .lastOffline === 2340,
           )
           const beforeReading = await stamp()
@@ -278,7 +280,8 @@ async function run() {
           await rotate(width, height)
           const state = () =>
             page.evaluate(
-              () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter,
+              () =>
+                JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter,
             )
           assert.equal((await state()).lastOffline, 2340)
           await tap("[data-action=watch]")

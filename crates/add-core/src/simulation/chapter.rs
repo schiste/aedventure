@@ -376,7 +376,7 @@ impl Simulation {
             return;
         }
         if action == Begin && self.state.chapter.is_none() {
-            self.chapter_start(None, None);
+            self.crossing_action(crossing::Command::Start);
             return;
         }
         if matches!(action, Depths(depths::Command::Enter(_)))
@@ -814,8 +814,7 @@ mod tests {
         });
     }
     fn ready() -> Simulation {
-        let mut s = Simulation::new();
-        act(&mut s, Begin);
+        let mut s = crossing::arrive(crossing::Command::Start);
         act(&mut s, Play);
         assert!(!s.apply(GameCommand::Chapter { action: Play }).accepted);
         act(&mut s, Restore);
@@ -830,10 +829,10 @@ mod tests {
     }
     #[test]
     fn idle_cap_and_choir_persist() {
-        let mut s = Simulation::new();
-        act(&mut s, Begin);
+        let mut s = crossing::arrive(crossing::Command::Start);
+        let arrival = s.state.clock_seconds;
         away(&mut s);
-        assert_eq!(s.state.clock_seconds, 45.);
+        assert_eq!(s.state.clock_seconds, arrival + 45.);
         assert!(s.state.resources.bassline > 4. && s.state.resources.bassline < 15.);
         let mut s = ready();
         act(&mut s, Overtone);
@@ -1009,8 +1008,7 @@ mod tests {
     }
     #[test]
     fn bresme_uses_the_actual_road_and_rechecks_at_dispatch() {
-        let mut sim = Simulation::new();
-        act(&mut sim, Begin);
+        let mut sim = crossing::arrive(crossing::Command::Start);
         act(&mut sim, Play);
         act(&mut sim, Restore);
         let mut known = vec![];

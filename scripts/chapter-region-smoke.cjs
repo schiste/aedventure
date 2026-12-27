@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -49,7 +49,7 @@ async function main() {
     const leave = () => click("[data-close]")
     const saved = () =>
       page.evaluate(
-        () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter,
+        () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter,
       )
     const capture = async (name) => {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -66,7 +66,7 @@ async function main() {
       await click(".report [data-return=continue]")
     }
     await quickStart(page, () => page.goto(url + "/app/?chapter=1"), true)
-    await page.locator("[data-crossing=direct]").click()
+    await walkToStudio(page)
     await page.locator("[data-action=restore]").waitFor()
     await grid.waitFor()
     assert.equal(await page.locator(".grid [data-hex]").count(), 127)
@@ -166,13 +166,13 @@ async function main() {
     await limit.selectOption("3")
     await page.waitForFunction(
       () =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.region
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.region
           .budget === 3,
     )
     await limit.selectOption("1")
     await page.waitForFunction(
       () =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.region
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.region
           .budget === 1,
     )
     await capture("region-orders")

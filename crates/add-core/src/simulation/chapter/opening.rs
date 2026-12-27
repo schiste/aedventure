@@ -196,12 +196,7 @@ mod tests {
         Simulation::from_state(crate::import_save(&crate::export_save(&s.state).unwrap()).unwrap())
     }
     fn arrive() -> Simulation {
-        use crossing::Command::*;
-        let mut s = Simulation::new();
-        for cmd in [Prologue, Direct] {
-            assert!(act(&mut s, Action::Crossing(cmd)));
-        }
-        s
+        crossing::arrive(crossing::Command::Prologue)
     }
     fn wait_idle(s: &mut Simulation) {
         for _ in 0..60 {

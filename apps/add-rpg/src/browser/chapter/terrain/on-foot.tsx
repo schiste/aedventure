@@ -177,7 +177,7 @@ export function WalkPanel(
             <p class="foot-intro">
               {p.inspect
                 ? text("Tap the eye to resume walking", "Touche l’œil pour reprendre la marche")
-                : text("Tap to walk · Hold to inspect", "Touche pour marcher · Appui long pour observer")}
+                : text("Select a hex, then confirm the walk", "Choisis une case, puis confirme le trajet")}
             </p>
           </Show>
         }

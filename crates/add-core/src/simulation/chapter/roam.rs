@@ -350,11 +350,7 @@ mod tests {
         s.apply(GameCommand::Chapter { action: a }).accepted
     }
     fn arrive() -> Simulation {
-        let mut s = Simulation::new();
-        assert!(apply(&mut s, Action::Crossing(crossing::Command::Start)));
-        assert!(s.foot_routes().is_none());
-        assert!(apply(&mut s, Action::Crossing(crossing::Command::Direct)));
-        s
+        crossing::arrive(crossing::Command::Start)
     }
     fn id(s: &Simulation, q: i8, r: i8) -> usize {
         s.state

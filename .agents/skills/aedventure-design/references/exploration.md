@@ -13,15 +13,15 @@ In this chapter the player leaves people who need space, crosses the reach of si
 | Promise | Evidence on screen | Counterexample to try |
 | --- | --- | --- |
 | The landscape goes on without me | A visible horizon, a home, an unknown and a named destination with physical separation | Remove labels. Does the composition still suggest a way through? |
-| I am responsible for this crossing | The Hero occupies a place, the player picks a path and the world reacts | Choose both branches from the same start. If only adjectives change, restore a difference in information, distance, ability or what is left behind. |
+| I am responsible for this crossing | The Hero occupies a place, the player picks a path and the world reacts | Try a side road while afraid. Then take the same action after arrival. Verify the rule changes at the stated moment. |
 | What happened matters | An object specific to a person reappears after a journey | Mute audio, skip a stop, come back later. Does the game invent a memory? |
-| I can live with my decision | A readable risk, safe alternative, pause and clear route back | Background the game, load a pre-feature save, interrupt a step and repeat the same command. Check for double rewards or a stranded Hero. |
+| I can live with my decision | A readable risk, safe alternative, pause and clear route back | Background the game, resume the same build, interrupt a step and repeat the same command. Check for double rewards or a stranded Hero. |
 
 ## Direct scale, attention and time
 
 1. **Establish home.** Let the player see the inhabited place, a human obligation and the thing that keeps it alive. Give a name to someone who would notice a departure. Avoid a wall of backstory.
 2. **Cross the edge.** Use the player's first deliberate input to alter sensory evidence. A beat dies at the last door. A figure crosses an exposed stretch. Locate the new silence in words or a static mark too. Never rely on forced autoplay, countdowns or a sound switch.
-3. **Offer a legible difference.** Show the fork before commitment. A direct road preserves attention, a detour lets the Hero learn something. Promise the actual benefit before asking for the extra work. Reserve danger for informed consent. Omitting the long route must still let the idle player reach the engine.
+3. **Teach the boundary.** Mark the next turn. Let the player test the verge safely and learn why the Hero refuses. Delay branching routes until the restriction lifts. After arrival, preview distance, risk and benefits before the player commits.
 4. **Leave space after loss.** Give an object a job first. When its owner is gone, leave the job unfinished. Avoid loot for grief, a fake rescue fork, an achievement toast or expository dialogue over the reveal. Canon fixes the cousins' fate. Design agency around how the survivor returns.
 5. **Pay off the journey.** Let the Studio change from a distant mark to a place the player can operate. Echo what they learned in a later visit, offer, route or journal. Keep the crossing available from an established save without resetting the campaign. Do not silently repeat a first-run ordeal after Tuning.
 6. **Keep the world playable.** Keep the interactive map edge to edge. Place brief narration and actions together at the selected location. Fold the controls and test a route without ever opening a menu. Give the player a way to restore scale after a close-up. Represent selected, current, searched, impassable and at-risk positions independently. Keep the most relevant commitment reachable from the map without a tour through menus.
@@ -55,13 +55,11 @@ Apply the same test to a cave exit, settlement split or the approach to Tours. W
 
 ## Turn the last failure into the next test
 
-A simpler phone view passed the old checks for reachability and still removed the surface crossing. Start with a player sentence such as “I left a lit cave, went over the ridge and heard an answer in the orchard.” Replace each clause with a position, a deliberate action or an observable change. A camera move cannot substitute for a journey. A choice between two names is insufficient unless a player can later point to something one route changed.
+A simpler phone view once removed the crossing. Then one-click travel played the whole journey without any decisions. Test the [current route](../../../../docs/grotto.md) at the level of individual actions.
 
-On the [first crossing](../../../../docs/first-crossing.md), use the same starting save for four tests.
+1. Begin in the inhabited grotto. Step outside. The painting and sound should change without charging an hour. Repeat silently.
+2. Select the ford twice and try the ridge. Only a deliberate step toward the ford may spend an hour. Verify distinct refusals, preserved resources and the exact coordinates after every step.
+3. At the gate check the Studio before and during the final walk. Reveal its full watch radius only at arrival. Test immediate freedom to walk off the road, then check permanent discovery and the journal after reloading.
+4. Rotate a 320 px French phone before selecting a step and while reading a refusal. Keep the action reachable and the Hero visible. Test the same choices if the painting fails to load.
 
-1. Cross the ford to the mill. Compare the sound, carried object, arrival text, available resources and notes against the ridge and orchard. Retest silently. A working audio layer is optional evidence.
-2. Walk a loop. The traversed path should repeat a place, the list of discoveries should not. See which representation the journal uses. Play the shortest route, re-enter after Tuning, then challenge the path with an older save that has no travel history.
-3. At the busiest fork, check three footprints independently. Measure the input region, paint bounds including labels and avatar, and the next legal move. On a 320 px French phone the tower met its touch budget while hiding the traveller. Moving its caption upward fixed the ridge but covered the orchard. Compare both positions and the atlas with every caption present. Apply the same challenge to a focused survey hex at each edge, using both directions of rotation.
-4. Block the main painting. Keep the route, readable choices and safe exit. Recheck the first request list before moving and after reaching the Studio. Report compressed and uncompressed bytes separately from the entire catalog and separately from measured latency.
-
-Run `npm run smoke:crossing:built` and `npm run smoke:crossing:built -- --webkit` on a production build. Set `CHAPTER_SHOTS` to an existing directory to inspect the two routes and the return. The tests verify regular-sized text on simulated displays. Retain a human check for the meaning of the silence, recognition of the cousins and comprehension of the detour.
+Run `npm run smoke:crossing:built` and `npm run smoke:crossing:built -- --webkit` on a production build. Set `CHAPTER_SHOTS` to an existing directory to inspect the threshold, the six stops and the return. The tests verify regular-sized text on simulated displays. Retain a human check for the meaning of the silence, recognition of the cousins and comprehension of the detour.

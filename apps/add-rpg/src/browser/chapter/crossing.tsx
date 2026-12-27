@@ -1,20 +1,20 @@
-import { createMemo, createSignal, onCleanup, For, Show } from "solid-js"
+import { createMemo, createSignal, onCleanup, Show } from "solid-js"
 import {
   BRESME_ROAD,
+  GROTTO,
   LINDQUIST,
   type CrossingCommand,
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
+import { preferences } from "./preferences"
 import { Icon } from "./glyph"
 import type { FootTrip } from "./map"
 import type { useJourney } from "./travel"
 import { HEX_KM } from "./world-hex"
 import "./crossing.css"
 
-const studio = 6
-
-// Translate authored stop IDs to cells once per snapshot. Only the worker
-// decides which edges of the road are open, including on an older save.
+// Crossing is a sequence of deliberate adjacent moves. The worker supplies
+// the one legal destination. Looking at the road never commits a step.
 export function useCrossing(
   game: () => SimulationSnapshot,
   travel: ReturnType<typeof useJourney<FootTrip>>,
@@ -30,71 +30,91 @@ export function useCrossing(
     const id = route().indexOf(i)
     return id < 0 ? undefined : id
   }
-  const options = createMemo(() => (active() ? trip()!.paths[at()] : []))
-  const exits = createMemo(() => options().map((id) => route()[id]))
-  const shortcuts = createMemo(() => {
-    const [first, ...others] = options()
-    const fresh = (id: number) => !trip()!.visited.includes(id)
-    const second = others.find((id) => (id === 4 || id === 5) && fresh(id)) ?? others.find(fresh) ?? others[0]
-    return [first, second].filter((i) => i != null)
+  const inside = createMemo(() => active() && !!trip()?.inside)
+  const next = createMemo<number | undefined>(() =>
+    active() && !inside() ? trip()!.paths[at()]?.[0] : undefined,
+  )
+  const exits = createMemo(() => (next() == null ? [] : [route()[next()!]]))
+  const remaining = () => (game().hexes[route()[at()]]?.distance ?? 0) * HEX_KM
+  const [target, select] = createSignal<number>()
+  const [reaction, react] = createSignal<number>()
+  const [leaving, setLeaving] = createSignal(false)
+  const [threshold, open] = createSignal(0)
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
+  let timer: number | undefined,
+    frame = 0,
+    count = 0
+  onCleanup(() => {
+    clearTimeout(timer)
+    cancelAnimationFrame(frame)
   })
-  const remaining = () => {
-    let count = 0,
-      id = at()
-    const paths = trip()?.paths
-    while (paths && id !== studio && count < paths.length && paths[id]?.length) {
-      id = paths[id][0]
-      count++
-    }
-    return count * HEX_KM
+  const busy = () => travel.busy() || leaving()
+  const ready = () => active() && !busy() && !document.querySelector("dialog[open]")
+  const clear = () => {
+    clearTimeout(timer)
+    select(undefined)
+    react(undefined)
   }
-  const [auto, follow] = createSignal(false)
-  const [blocked, warn] = createSignal(false)
-  let timer: number | undefined
-  onCleanup(() => clearTimeout(timer))
-  const step = (to?: number) => {
-    if (!active() || travel.busy() || document.querySelector("dialog[open]")) return
-    if (to == null || !options().includes(to)) {
-      warn(true)
-      clearTimeout(timer)
-      timer = window.setTimeout(() => warn(false), 3000)
-      return
-    }
-    warn(false)
-    const from = at()
-    const path = [route()[from], route()[to]]
-    travel.start({ from: path[0], path, seconds: 60, local: false }, 60, (ack) => {
-      send(auto() && to === studio ? "direct" : { go: { from, to } }, () => {
-        ack()
-        if (auto())
-          queueMicrotask(() => {
-            if (active() && at() === to && !document.querySelector("dialog[open]") && !document.hidden)
-              step(options()[0])
-            else follow(false)
-          })
+  const refuse = () => {
+    if (!ready()) return
+    clear()
+    react(count++ % GROTTO.refusals.length)
+    timer = window.setTimeout(() => react(undefined), 5200)
+  }
+  const tryCell = (i: number) => {
+    if (!ready()) return
+    if (i === route()[at()]) return clear()
+    if (!exits().includes(i)) return refuse()
+    clear()
+    select(next())
+  }
+  const leave = () => {
+    if (!inside() || !ready()) return
+    clear()
+    setLeaving(true)
+    const start = performance.now()
+    const reveal = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 820))
+      if (t < 1 && !preferences().reducedMotion && !reduced.matches) {
+        open(t * t * (3 - 2 * t))
+        frame = requestAnimationFrame(reveal)
+        return
+      }
+      send("leave", () => {
+        setLeaving(false)
+        open(0)
       })
-    })
+    }
+    reveal(start)
   }
-  const toggle = () => {
-    if (auto()) return follow(false)
-    if (travel.busy()) return
-    follow(true)
-    step(options()[0])
+  const step = (i: number) => {
+    if (!ready()) return
+    const to = next()
+    if (to == null || !exits().includes(i)) return refuse()
+    clear()
+    const from = at()
+    const path = [route()[from], i]
+    travel.start({ from: path[0], path, seconds: 60, local: false }, 60, (ack) =>
+      send({ go: { from, to } }, ack),
+    )
   }
+  const confirm = () => (inside() ? leave() : step(exits()[0]))
   return {
     active,
+    inside,
     at,
-    trip,
+    next,
     remaining,
     stopId,
     exits,
-    shortcuts,
     step,
-    tryCell: (i: number) => step(stopId(i)),
-    auto,
-    toggle,
-    blocked,
-    busy: travel.busy,
+    tryCell,
+    target,
+    reaction,
+    refuse,
+    busy,
+    threshold,
+    confirm,
   }
 }
 
@@ -126,13 +146,18 @@ export function RoadHeader(p: RoadProps & { menu: () => void; open: () => void }
 
 export function RoadStory(p: RoadProps & { compact: boolean; fold: () => void }) {
   const road = p.road
-  const stop = () => BRESME_ROAD[road.at()]
+  const stop = () => (road.inside() ? GROTTO : BRESME_ROAD[road.at()])
   const text = (en: string, fr: string) => (p.fr ? fr : en)
+  const reaction = () => road.reaction()
   return (
-    <aside class="here road" classList={{ folded: p.compact }} data-at={road.at()}>
+    <aside
+      class="here road"
+      classList={{ folded: p.compact }}
+      data-at={road.at()}
+      data-inside={String(road.inside())}
+    >
       <button class="road-fold" aria-expanded={!p.compact} onClick={p.fold}>
         <strong>{text(...stop().name)}</strong>
-        <span>3 km · 1 h</span>
         <svg width="16" height="12" aria-hidden="true">
           <path
             stroke="currentColor"
@@ -146,33 +171,49 @@ export function RoadStory(p: RoadProps & { compact: boolean; fold: () => void })
         <p class="road-scene" aria-live="polite">
           {text(...stop().scene)}
         </p>
-        <div class="road-exits">
-          <For each={road.shortcuts()}>
-            {(id) => (
-              <button data-go={id} disabled={road.busy()} onClick={() => road.step(id)}>
-                {text(...BRESME_ROAD[id].name)} <Icon name="arrow" />
-              </button>
-            )}
-          </For>
-        </div>
       </Show>
-      <div class="road-foot">
-        <span data-skill="fear" role="status" classList={{ blocked: road.blocked() }}>
-          <Show when={road.trip()?.scaredOfEverything}>
-            <b>{text(...LINDQUIST.fear)}</b>
-            {road.blocked()
-              ? text("Stay on the marked roads.", "Reste sur les routes marquées.")
-              : text("Roads only until Studio Echo", "Sur la route jusqu’au Studio")}
+      <div
+        class="road-feeling"
+        data-skill="fear"
+        role="status"
+        aria-atomic="true"
+        classList={{ blocked: reaction() != null }}
+      >
+        <Icon name="warning" size={16} />
+        <span>
+          <b>{text(...LINDQUIST.fear)}</b>
+          <Show when={reaction() != null} fallback={text(" · Stay on the road", " · Reste sur la route")}>
+            <em>{text(...GROTTO.refusals[reaction()!])}</em>
           </Show>
         </span>
-        <button
-          data-crossing="direct"
-          aria-pressed={road.auto()}
-          disabled={road.busy() && !road.auto()}
-          onClick={road.toggle}
+      </div>
+      <div class="road-exits">
+        <Show
+          when={!road.inside()}
+          fallback={
+            <button data-crossing="leave" disabled={road.busy()} onClick={road.confirm}>
+              {text(...GROTTO.leave)} <Icon name="arrow" />
+            </button>
+          }
         >
-          {road.auto() ? text("Stop walking", "Arrêter") : text("Auto-walk", "Marche auto")}
-        </button>
+          <Show when={road.next()} keyed>
+            {(id) => (
+              <button
+                data-go={id}
+                disabled={road.busy()}
+                onClick={road.confirm}
+                classList={{ aimed: road.target() === id }}
+              >
+                <span>
+                  {road.busy() ? text("Walking", "En marche") : text("Walk", "Marcher")} ·{" "}
+                  {text(...BRESME_ROAD[id].name)}
+                </span>
+                <small>3 km · 1 h</small>
+                <Icon name="arrow" />
+              </button>
+            )}
+          </Show>
+        </Show>
       </div>
     </aside>
   )

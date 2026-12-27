@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium } = require("playwright")
@@ -25,7 +25,7 @@ async function main() {
       const now = Date.now.bind(Date)
       Date.now = () => now() + Number(sessionStorage.offset || 0)
       window.town = () => {
-        const save = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
+        const save = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
         return save && JSON.parse(save.payload).chapter.town
       }
     })
@@ -91,7 +91,7 @@ async function main() {
     }
 
     await quickStart(page, () => page.goto(url + "/app/?chapter=1"))
-    await page.locator("[data-crossing=direct]").click()
+    await walkToStudio(page)
     await visit()
     await page.getByText("The Common Yard").waitFor()
     await page.locator("[data-close]").click()
@@ -198,7 +198,8 @@ async function main() {
     // settle on a protected border and be named correctly in the council.
     const sites = await page.evaluate(
       () =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.region.sites,
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.region
+          .sites,
     )
     assert.equal(sites[1].protected, false)
     assert.equal(sites[2].holder, "rebel")

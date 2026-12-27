@@ -1,4 +1,4 @@
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium } = require("playwright")
@@ -45,7 +45,7 @@ async function main() {
     }
     await page.goto(url + "/app/")
     await quickStart(page, () => page.locator('a[href="?chapter=1"]').click({ timeout: 30000 }))
-    await page.locator("[data-crossing=direct]").click()
+    await walkToStudio(page)
     await page.locator("[data-action=restore]").waitFor()
     await fits()
     await capture("start")
@@ -73,14 +73,14 @@ async function main() {
     await capture("field")
     await page.locator('[data-field="relay"]').click()
     await page.waitForFunction(() => {
-      const slot = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
+      const slot = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
       return JSON.parse(slot.payload).chapter.field.powered.length === 1
     })
     await page.locator('[data-field="walk"]').click()
     await page.locator('[data-field="recall"]').waitFor()
     await away()
     await page.waitForFunction(() => {
-      const slot = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
+      const slot = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
       return JSON.parse(slot.payload).chapter.field.last?.cargo === 1
     })
     await page.locator("[data-tool=journal]").click()
@@ -130,7 +130,7 @@ async function main() {
         await click("strike")
         await page.getByText("Round 2", { exact: false }).waitFor()
         await page.waitForFunction(() => {
-          const slot = JSON.parse(localStorage.getItem("aedventure.chapter1.v1"))
+          const slot = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
           return JSON.parse(slot.payload).activeCombat?.round === 1
         })
         await page.reload()
@@ -165,7 +165,8 @@ async function main() {
     await click("confirm-tune")
     await page.waitForFunction(
       () =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.cycle === 2,
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.cycle ===
+        2,
     )
     await page.locator('[data-action="restore"]').waitFor()
     await fits()
@@ -176,12 +177,13 @@ async function main() {
     await page.locator("[data-transfer=replace]").click()
     await page.waitForFunction(
       () =>
-        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.cycle === 1,
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.cycle ===
+        1,
     )
     await page.locator(".report button").click()
     await page.locator("[data-action=travel]").waitFor()
     const [active, previous] = await page.evaluate(() =>
-      ["aedventure.chapter1.v1", "aedventure.chapter1.v1.previous"].map(
+      ["aedventure.chapter1.grotto", "aedventure.chapter1.grotto.previous"].map(
         (slot) => JSON.parse(JSON.parse(localStorage.getItem(slot)).payload).chapter,
       ),
     )
