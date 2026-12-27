@@ -128,6 +128,9 @@ async function check(browser, url, width, height, locale) {
         const { e, f } = el.getScreenCTM()
         return [e, f]
       })
+    // A longer entry at a new stop changes the sheet height. Measure
+    // both positions after the same frame and visibility checks.
+    await checkPlan(p)
     const [x, y] = await projected()
     await action()
     await checkRefusal(p, q, r, width === 320 ? "still" : "shiver")
