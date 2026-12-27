@@ -17,7 +17,7 @@ Use this when adding a route, deciding where the first reveal belongs, auditing 
 4. Distinguish exploration reach from economic reach. A surveyed neighbour can reveal another site. Only a continuous line of friendly relays and allies carries goods home. Test the first tap on an unreachable destination. It should explain a reachable intermediate step.
 5. Define each reveal as an action, cost, sensory change and consequence. Mark an old pin with a recognizable landmark, tell one local story and expose the next choice. Give the player a reason to remember the route after the fog lifts.
 
-For Touraine the full graph has 11 vertices, 19 routes and nine independent cycles. The Studio's distance shells contain 1, 3, 4 and 3 sites. No single non-home vertex disconnects the full graph. Compare the early path Studio → Bresme → Cinq-Mars. If Bresme rebels, the last relay is stranded until a truce or a second link through Ambillou. Recompute the figures after editing any edge.
+**Regression to keep.** A road on the political chart once allowed charting Bresme as a direct neighbour of Studio Echo. Load a fresh chapter and attempt that order. Six physical steps separate them. The corridor can bring the first residents through at three protected steps. A regional survey or settlement needs a continuous protected path all the way to its site. Ask the same question with the last hex lit but the approach cut off. Break coverage under an existing holding, advance a regional turn, and restore it. Check distinct outcomes for discovered land, active supply, eligible orders, pending branches and earnings. Diplomacy links never buy physical access.
 
 ## Evaluate the four pressures together
 
@@ -42,9 +42,9 @@ Write a matrix for **policy × offline order × target × reserve × attack cap*
 
 ## Map discipline
 
-Use WGS84 longitude then latitude for the importer. The local view box is 800 × 600 for 0.40° to 0.75° E, 47.32° to 47.50° N. At the latitude of Touraine, a degree of longitude spans roughly 75 km and a degree of latitude 111 km. Recompute scale and distortion when moving the map. Project two known junctions and a river crossing. Test north/south inversion, order of axes and clipping at every zoom. The Loire should run through the southern part of the drawing. Check the relationship between crossroads and station pins against the stored OSM cut. The chapter's six-hex journey is fictional. A commune elevation range cannot determine a local slope, walking time or hazard.
+Use [the confirmed playable scale](../../../../docs/hex-world.md). The story crossing, local field and strategic map are projections of the same pointy-top grid with shared indices. Inspect center-to-center distance in all six directions at two zoom levels. Each should match one increment on the distance bar. Test the exact saved position and remaining travel time after rotating on a detour.
 
-Keep original source references, license, attribution, acquisition date, extent and import query with the data. Use the local SVG for play. Preserve a visible OpenStreetMap credit even on phones, and make historical references available without a mandatory network call. Keep projected coordinates fixed when separating touch areas. Use a leader or a labelled alternative for collisions.
+Use WGS84 for the references. Preserve original source references, license, attribution, acquisition date and query. The imported modern map supplies context. Project anchors to passable cells once and review each proposed placement. Do not equate geographic nearness with a traversable path. Identify off-map approaches and preserve the names and history of currently unreachable holdings. The map can never relocate Studio Echo or Bresme to fit a modern longitude or a phone crop.
 
 ## Prior art as design experiments
 

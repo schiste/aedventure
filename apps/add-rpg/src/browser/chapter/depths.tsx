@@ -36,7 +36,7 @@ function Entrance(props: Props) {
     props.game.roster.heroAssigned &&
     props.game.heroSurvival.location === "studio" &&
     !props.game.activeCombat
-  const ready = () => here() && props.game.bubble.reachFromBase >= 1
+  const ready = () => here() && props.game.bresmeAccess?.travelReady
   const [inventory, toggleInventory] = createSignal(false)
   const relic = (id: DepthsGear) => t(...DEPTHS_RELICS[id].name)
   const effect = (id: DepthsGear, rank = d().relics[id]) =>
@@ -97,8 +97,8 @@ function Entrance(props: Props) {
               ? t("Retreat or defeat loses your haul.", "En cas de fuite ou de défaite, tu perds le butin.")
               : here()
                 ? t(
-                    "Wait for the Bubble’s first ring to reach the tunnels.",
-                    "Attends le premier anneau de la Bulle pour entrer.",
+                    "Protect the first three hexes on the Bresme road. Rest at the Studio if you need to recover.",
+                    "Protège les trois premières cases de la route de la Bresme. Au besoin, repose-toi au Studio.",
                   )
                 : t(
                     "Welcome the crew and return to Studio Echo before entering.",
@@ -391,9 +391,12 @@ function Expedition(props: ExpeditionProps) {
     const text = note === "arrive" ? t(...DEPTHS_ROUTES[r().route].opening) : t(...DEPTHS_NOTES[note])
     if (note === "trap") return text + ` −${r().taken} ${t("HP", "PV")}`
     if (["strike", "guard", "burst"].includes(note))
-      return text + t(
-        ` · dealt ${r().dealt}, took ${r().taken}.`,
-        ` · ${r().dealt} infligé${r().dealt > 1 ? "s" : ""}, ${r().taken} subi${r().taken > 1 ? "s" : ""}.`,
+      return (
+        text +
+        t(
+          ` · dealt ${r().dealt}, took ${r().taken}.`,
+          ` · ${r().dealt} infligé${r().dealt > 1 ? "s" : ""}, ${r().taken} subi${r().taken > 1 ? "s" : ""}.`,
+        )
       )
     return text
   }

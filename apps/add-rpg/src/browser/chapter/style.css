@@ -1024,3 +1024,24 @@ html:has(.report[open]) {
 .play.lead:enabled .fill {
   display: none;
 }
+
+.road-status {
+  min-height: 56px;
+  width: 100%;
+  margin-block: 10px 0;
+  border-block: 1px solid var(--rule);
+  color: var(--gold);
+  font-size: 14px;
+  text-align: left;
+  padding: 4px 0;
+}
+.road-status svg:last-child {
+  margin-left: auto;
+}
+.road-status small {
+  font-size: 13px;
+  color: var(--frost);
+}
+.road-status:hover {
+  background: #ffffff08;
+}

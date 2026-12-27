@@ -133,6 +133,20 @@ impl Simulation {
             effective_balance: balance_snapshot(),
             probing: false,
         };
+        // Old chapter saves only recorded the field cursor or cave scene.
+        // Restore the physical location without charging the trip again.
+        if let Some(c) = &simulation.state.chapter {
+            simulation.state.hero_map =
+                c.field
+                    .location(&simulation.state.hexes)
+                    .unwrap_or_else(|| {
+                        if chapter::road::at_caves(c) {
+                            HexCoordState::survivor_cave()
+                        } else {
+                            HexCoordState::base()
+                        }
+                    });
+        }
         simulation.normalize_discovery_state();
         simulation.normalize_assignment();
         simulation.refresh_hero_survival_state();
@@ -144,6 +158,7 @@ impl Simulation {
         simulation.refresh_objectives();
         simulation.refresh_narrative_state();
         simulation.chapter_sync();
+        simulation.restore_crossing();
         simulation
     }
 
@@ -1532,6 +1547,13 @@ impl Simulation {
             return true;
         }
         let hero = self.state.hero_map;
+        if self.state.chapter.is_some() {
+            return !self
+                .state
+                .hexes
+                .iter()
+                .any(|h| (h.q, h.r) == (hero.q, hero.r) && h.state == HexVisualState::Stabilized);
+        }
         let distance =
             crate::state::cube_distance(hero.q, hero.r, crate::state::BASE_Q, crate::state::BASE_R);
         distance > self.state.bubble.reach_from_base
@@ -2097,7 +2119,7 @@ impl Simulation {
             .state
             .chapter
             .as_ref()
-            .is_some_and(|c| c.field.walk.is_some())
+            .is_some_and(|c| c.field.walk.is_some() || chapter::road::at_caves(c))
         {
             self.progress_hero_survival(safe_seconds, offline);
         }
@@ -3288,6 +3310,9 @@ impl Simulation {
             .survivor_cave_distance
             .saturating_sub(current_reach)
             <= self.state.objectives.recruitment_range_tiles;
+        if let Some(access) = self.bresme_access() {
+            self.state.objectives.recruitment_enabled = access.recruit_ready;
+        }
         self.state.objectives.survivor_cave_in_bubble = self
             .state
             .hexes

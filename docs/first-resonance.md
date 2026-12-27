@@ -64,7 +64,7 @@ Specific timings and prices are provisional playtest values.
 | System | Current implementation |
 | --- | --- |
 | Idle economy | Hero produces Bassline. A phrase earns up to four more every twelve seconds. Assign a musician to drum or synth. Invest in storage, field polish and a flywheel. |
-| Bubble | The existing Rust field budget, terrain impedance, hard blockers, Harmonics, power and delayed decay determine safe hexes. The panel paints the authoritative grid. The first stable ring gates departure. |
+| Bubble | The existing Rust field budget, terrain impedance, hard blockers, Harmonics, power and delayed decay determine safe hexes. The panel paints the authoritative grid. The [Bresme road](hex-world.md) must be protected through the third step before recruitment and subsequent cave departures. |
 | Watch | Default defensive offline production at 25% for three minutes, up to six with recorded springs. A distant or sleeping player never commits story choices or loses combat rounds. |
 | Gather | Flywheel upgrade, 65% for an hour. Peaceful regional orders and village production can consume inputs. |
 | Patrol | Flywheel and one recovered memory. 85% for eight hours. Spend eight Bassline per successful 90 production seconds, respecting the chosen reserve. Orders continue while active. Patrol permits March to continue offline up to the attack limit. |
@@ -96,7 +96,7 @@ and [Q1157580](https://www.wikidata.org/wiki/Q1157580) come from the French
 Wikipedia articles [Pernay](https://fr.wikipedia.org/wiki/Pernay) and
 [Saint-Étienne-de-Chigny](https://fr.wikipedia.org/wiki/Saint-%C3%89tienne-de-Chigny).
 These are modern commune coordinates. The fictional settlements remain six
-hexes apart on the game's eastward axis. See [Touraine](chapter-region.md) for the survey, source attribution and import instructions.
+steps apart from (0, 3) to (6, 0), a walk of 18 km. See [Touraine](chapter-region.md) for the survey, source attribution and import instructions.
 
 ## Further playtesting
 

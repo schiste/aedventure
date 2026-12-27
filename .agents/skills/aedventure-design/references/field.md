@@ -10,7 +10,7 @@
 | Generated depths | When to detour for a resource, retreat or spend a turn | Compare the shortest valid solution, a greedy detour and full automation on the same seed. |
 | Touraine | Where a road can extend support, where it breaks and which family claims it | Follow one settlement through a rebellion, reconciliation and an offline policy change. |
 
-For a new landmark record location, anchor, visible silhouette, approach, local action, remembered change, outbound cue and fallback. Trace sight lines from the **phone crop**, including any fixed UI. Use value and shape first, hue and animation second. Keep an unambiguous exit. The real geography supplies names and a sense of distance. The six-hex crossing is authored fiction.
+For a new landmark record location, anchor, visible silhouette, approach, local action, remembered change, outbound cue and fallback. Trace sight lines from the **phone crop**, including any fixed UI. Use value and shape first, hue and animation second. Keep an unambiguous exit. The real geography supplies names and a sense of distance. The [six-step, 18 km route](../../../../docs/hex-world.md) comes from the original playable grid. The mill and orchard are authored stops on that grid.
 
 ## Draw the decision before decorating
 
@@ -28,7 +28,7 @@ Measure alternatives by different consequences. Two corridors with identical cos
 
 - Use breadth-first search for equal-cost legal steps. Use Dijkstra for nonnegative travel costs if turns change by terrain. Don't use acoustic impedance as travel duration. The current model needs two breadth-first trees, one on fully stabilized cells and one on all passable cells. Prefer a legal covered route. A disconnected safe-looking endpoint is the regression example.
 - Let the same authoritative planner feed the selection and dispatch. A preview is ephemeral. Revalidate it at departure, including exposure consent. Serialize the committed path, direction and cursor so the return follows the original route across save/load. Never backfill a route from a screenshot.
-- Local search currently takes two seconds per normal step. For three outbound edges show about 12 seconds round trip. Forced return can take longer. Compute value from the actual rules, not from detour length. On the board, distinguish current position, planned route, previously searched cells, active relays and the next available destination.
+- Crossing a world hex costs one game hour. An idle search currently takes 60 seconds per normal step. Three outbound edges and three back cost six minutes and cover 18 km. Check the saved cursor at 59 and 60 seconds and a one-step round trip at 119 and 120. Forced return can take longer. Compute value from the actual rules, not from detour length. On the board, distinguish current position, planned route, previously searched cells, active relays and the next available destination.
 - At zero coverage, verify that a named nearest-safe button disables rather than silently selecting danger. At full coverage the inverse applies. Test no target, searched target, home, blocked goal, unsupported endpoint, route around a wall, interrupted return, recall before the first step, exhaustion and shrinking coverage.
 - Validate a language-independent alternate selection path with native controls. A player should preview without moving and choose without color, fine pointing or sound. Test one-handed reach and keyboard focus after accounting for the mobile bottom bar. Include previous-cycle saves and variable height text.
 

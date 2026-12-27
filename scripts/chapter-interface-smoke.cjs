@@ -100,7 +100,52 @@ async function run() {
       await tap("[data-return=continue]")
       await away()
       await tap("[data-return=continue]")
+      if (!measure) {
+        const inspect = () =>
+          page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload))
+        const before = await inspect()
+        assert(before.resources.bassline >= 12)
+        assert.equal(before.roster.totalCrew, 0)
+        assert.equal(before.objectives.recruitmentEnabled, false)
+        assert(await page.locator("[data-action=recruit]").isDisabled())
+        await tap("[data-story=bresme]")
+        await page.locator("[data-field=bresme]").waitFor()
+        await shot("corridor")
+        await fits("corridor")
+        const cells = await page.locator(".grid [data-hex]").evaluateAll((els) =>
+          els.map((e) => {
+            const b = e.querySelector("path").getBoundingClientRect()
+            return [Number(e.dataset.hex), b.x + b.width / 2, b.y + b.height / 2]
+          }),
+        )
+        assert.equal(cells.length, 127)
+        const point = (q, r) => cells.find(([id]) => before.hexes[id].q === q && before.hexes[id].r === r)
+        const [, x, y] = point(0, 3)
+        const pitch = Math.abs(point(1, 3)[1] - x)
+        assert(pitch > 0)
+        for (const [id, a, b] of cells) {
+          const { q, r } = before.hexes[id]
+          assert(Math.abs(a - x - (q + (r - 3) / 2) * pitch) < 1)
+          assert(Math.abs(b - y - (((r - 3) * Math.sqrt(3)) / 2) * pitch) < 1)
+        }
+        const readRoad = () => page.locator("[data-field=bresme]").innerText()
+        assert.match(await readRoad(), /18\s*km/)
+        for (let turn = 0; turn < 9; turn++) {
+          await away()
+          await tap("[data-return=continue]")
+        }
+        assert.equal((await inspect()).objectives.recruitmentEnabled, true)
+        await shot("ready")
+        await tap("[data-field=story]")
+      }
       await tap("[data-action=recruit]")
+      if (!measure) {
+        await page.locator("[data-action=recruit]").waitFor({ state: "detached" })
+        await tap("[data-story=bresme]")
+        await page.locator("[data-field=crew]").waitFor()
+        await shot("crossing-crew")
+        await tap("[data-field=story]")
+      }
       await page.locator("[data-action=travel]").waitFor()
       const rates = await page.locator(".hud .readout em:visible").count()
       await shot("recruited")

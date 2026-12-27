@@ -26,6 +26,7 @@ import { useCampaign } from "./campaign"
 import { Icon, type Glyph } from "./glyph"
 import { CrossingMap } from "./crossing"
 import { FieldMap } from "./map"
+import { center, outline, HEX_KM } from "./world-hex"
 import { score } from "./sound"
 import { ART } from "./art"
 import "./style.css"
@@ -288,7 +289,9 @@ function Chapter() {
   const cave = () => scene().place === "bresme"
   const bubble = () => game().bubble
   const offer = (id: ChapterKey) => game().chapterActions?.find((o) => o.action === id)
-  const switchTab = (next: Panel) => {
+  const [bresmeFocus, focusBresme] = createSignal(false)
+  const switchTab = (next: Panel, bresme = false) => {
+    focusBresme(bresme)
     arm(false)
     closeMenu()
     if (place()) enter()
@@ -336,11 +339,16 @@ function Chapter() {
       .join(" + ")
   // This is a rate projection for the opening, before staffing and orders
   // can change consumption. The worker always decides when to enable a choice.
+  const access = () => game().bresmeAccess!
+  const targetStock = (id: ChapterKey) =>
+    id === "recruit" && !access().recruitReady ? access().recruitmentBass : (offer(id)?.bass ?? 0)
   const openingWait = (id: ChapterKey) => {
     if (id !== "restore" && id !== "recruit") return ""
     const cost = offer(id)
     if (!cost || cost.enabled || bassRate() <= 0) return ""
-    const seconds = Math.ceil((cost.bass - game().resources.bassline) / bassRate())
+    if (id === "recruit" && c().crewArrival > 0) return ""
+    const seconds = Math.ceil((targetStock(id) - game().resources.bassline) / bassRate())
+    if (seconds <= 0) return text("Check map", "Voir la carte")
     return text("Idle ~", "Attente ~") + duration(seconds)
   }
   const ActionButton = (props: { id: ChapterKey; first?: boolean }) => {
@@ -354,11 +362,38 @@ function Chapter() {
     const details = () => {
       const current = offer(id())
       if (!current) return ""
+      if (id() === "recruit" && funding()) {
+        const threshold = Math.ceil(targetStock("recruit") * 10) / 10
+        return (
+          game().resources.bassline.toFixed(1) +
+          " / " +
+          threshold +
+          text(" Bassline to reach ring ", " Basses pour l’anneau ") +
+          access().requiredRing
+        )
+      }
+      if (id() === "travel" || id() === "repeat") {
+        if (!access().recruitReady)
+          return (
+            text("Protect the road to ring ", "Protège la route jusqu’à l’anneau ") + access().requiredRing
+          )
+        if (!access().travelReady)
+          return text(
+            "Recover at the Studio before setting out",
+            "Reprends des forces au Studio avant de partir",
+          )
+        return (
+          access().hours +
+          text(" h each way · ", " h par trajet · ") +
+          access().exposedSteps +
+          text(" hexes outside", " cases à découvert")
+        )
+      }
       const paid = funding() ? (Math.floor(game().resources.bassline * 10) / 10).toFixed(1) + " / " : ""
       return [paid + price(current), chapterHints(c(), text)[id()]].filter(Boolean).join(" · ")
     }
     return (
-      <Show when={!!offer(id())}>
+      <Show when={!!offer(id()) && !(id() === "recruit" && c().crewArrival > 0)}>
         <button
           class="action"
           data-action={id()}
@@ -368,13 +403,19 @@ function Chapter() {
           onClick={() => choose(id())}
         >
           <span>
-            <strong>{label(id())}</strong>
+            <strong>
+              {id() === "recruit" && funding() ? text("Extend the Bubble", "Étendre la Bulle") : label(id())}
+            </strong>
             <Show when={openingWait(id())}>{(wait) => <em class="wait">{wait()}</em>}</Show>
             <Show when={details()}>
               <small>{details()}</small>
               <Show when={funding()}>
                 <span class="funds" aria-hidden="true">
-                  <i style={{ width: (100 * game().resources.bassline) / offer(id())!.bass + "%" }} />
+                  <i
+                    style={{
+                      width: Math.min(100, (100 * game().resources.bassline) / targetStock(id())) + "%",
+                    }}
+                  />
                 </span>
               </Show>
             </Show>
@@ -418,6 +459,52 @@ function Chapter() {
     </div>
   )
 
+  const RoadStatus = () => {
+    const recruiting = () => c().crewArrival > 0
+    const base = game().hexes[access().path[0]]
+    const pitch = 13
+    const [x, y] = center(base.q, base.r, pitch)
+    return (
+      <button class="road-status" data-story="bresme" onClick={() => switchTab("map", true)}>
+        <svg aria-hidden="true" viewBox="-8 -42 75 51" width="70">
+          <Index each={access().path}>
+            {(key, i) => {
+              const tile = () => game().hexes[key()]
+              const offset = () => center(tile().q, tile().r, pitch)
+              return (
+                <g transform={`translate(${offset()[0] - x} ${offset()[1] - y})`}>
+                  <path
+                    d={outline(pitch - 0.8)}
+                    stroke={i === 0 || i === access().path.length - 1 ? "var(--gold)" : "#7b9b92"}
+                    stroke-width="0.9"
+                    fill={tile().state === "stabilized" ? "#83c8b7" : "#243439"}
+                  />
+                  <Show
+                    when={
+                      recruiting() &&
+                      Math.ceil(((access().path.length - 1) * c().crewArrival) / access().crewSeconds) === i
+                    }
+                  >
+                    <circle r="4" fill="var(--gold)" stroke="#322003" />
+                  </Show>
+                </g>
+              )
+            }}
+          </Index>
+        </svg>
+        <span>
+          {recruiting()
+            ? text("On the road · ", "En route · ") + Math.ceil(c().crewArrival) + "s"
+            : text("Bresme road", "Route de la Bresme") + " · " + (access().path.length - 1) * HEX_KM + " km"}
+          <small>
+            {text("Protected", "À l’abri")} {access().protectedSteps}/{access().path.length - 1} ·{" "}
+            {text("Map", "Carte")}
+          </small>
+        </span>
+        <Icon name="arrow" size={16} />
+      </button>
+    )
+  }
   const Story = () => (
     <>
       <div class="eyebrow">
@@ -450,7 +537,17 @@ function Chapter() {
           </Index>
         </div>
       </Show>
-      <p class="prose">{text(...(crossingArrival(c()) ?? scene().text))}</p>
+      <p class="prose">
+        {c().crewArrival > 0
+          ? text(
+              "Two figures leave the caves. The drums keep time until they reach the light.",
+              "Deux silhouettes quittent les grottes. Le tambour marque le pas jusqu’à la lumière.",
+            )
+          : text(...(crossingArrival(c()) ?? scene().text))}
+      </p>
+      <Show when={(offer("recruit") || offer("travel") || offer("repeat")) && access().path.length}>
+        <RoadStatus />
+      </Show>
       <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
       <Show when={c().scene === "arrival" && c().cooldown > 0 && offer("restore")?.enabled}>
         <p class="note">
@@ -907,6 +1004,9 @@ function Chapter() {
                 <FieldMap
                   fr={fr()}
                   game={game()}
+                  focusBresme={bresmeFocus()}
+                  onStory={() => switchTab("story")}
+                  onPlay={() => choose("play")}
                   send={(field) => send({ field })}
                   onCrossing={() => {
                     fieldY = window.scrollY
@@ -1116,6 +1216,9 @@ function Chapter() {
         <Show when={roadShown()}>
           <CrossingMap
             trip={c().crossing}
+            hexes={game().hexes}
+            survival={game().heroSurvival}
+            access={game().bresmeAccess}
             fr={fr()}
             toggleLanguage={toggleLanguage}
             sound={sound()}

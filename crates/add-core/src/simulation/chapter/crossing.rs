@@ -1,7 +1,9 @@
-//! The first crossing is turn-based. The Studio can only begin producing
-//! when the player explicitly enters or elects to skip the remaining road.
-use super::{BlockerKind, Simulation};
+//! Before the Studio starts there is no production clock. Movement is still
+//! a real overworld turn: one adjacent hex, one game hour, one exposure step.
+use super::{BlockerKind, GameState, Simulation};
+use crate::state::{HexCoordState, HexVisualState, cube_distance};
 use serde::{Deserialize, Deserializer, Serialize};
+use std::collections::VecDeque;
 
 const HOME: usize = 0;
 const MILL: usize = 4;
@@ -9,21 +11,53 @@ const ORCHARD: usize = 5;
 const STUDIO: usize = 6;
 const TRAIL_LIMIT: usize = 64;
 
-// Bresme, ford, ridge, marker, mill, orchard, Studio, tower. One graph is
-// used both to authorize movement and to project the available exits.
-const PATHS: [&[usize]; 8] = [
-    &[1, 2],
-    &[0, 2, 3],
-    &[0, 1, 3, 7],
-    &[1, 2, 4, 5],
-    &[3, 5, 6],
-    &[3, 4, 6, 7],
-    &[4, 5],
-    &[2, 5],
+// The first eight IDs are permanent journal entries. Additional stops fill
+// the gap between landmarks. These are coordinates, never a list of exits.
+const STOPS: [(i8, i8); 13] = [
+    (crate::state::SURVIVOR_CAVE_Q, crate::state::SURVIVOR_CAVE_R), // Bresme
+    (5, 0),                                                         // ford
+    (5, 1),                                                         // ridge
+    (3, 1),                                                         // marker
+    (2, 1),                                                         // mill
+    (1, 3),                                                         // orchard
+    (crate::state::BASE_Q, crate::state::BASE_R),                   // Studio
+    (4, 2),                                                         // tower
+    (4, 1),                                                         // hollow
+    (2, 2),                                                         // track
+    (1, 2),                                                         // gate
+    (3, 2),                                                         // threshing floor
+    (2, 3),                                                         // orchard wall
 ];
+// As in moving_the_hero_costs_the_walk. IDs run from Studio to Bresme.
+const PRIMARY: [usize; 7] = [STUDIO, 10, 9, 3, 8, 1, HOME];
+const N: usize = STOPS.len();
 
-fn paths() -> [&'static [usize]; 8] {
-    PATHS
+fn stops() -> [(i8, i8); N] {
+    STOPS
+}
+
+/// Primary road in the same index space as field routes and Bubble coverage.
+/// A broken road must never pass for a shorter road.
+pub(super) fn corridor(s: &GameState) -> Vec<usize> {
+    let Some(base) = s.hexes.iter().find(|h| h.distance == 0) else {
+        return vec![];
+    };
+    if (base.q, base.r) != STOPS[STUDIO] {
+        return vec![];
+    }
+    PRIMARY
+        .into_iter()
+        .map(|id| {
+            let (q, r) = STOPS[id];
+            s.hexes.iter().position(|h| {
+                h.q == q
+                    && h.r == r
+                    && h.state != HexVisualState::Blocked
+                    && crate::game_data::tile_def(&h.tile_id).is_some_and(|t| !t.is_blocker)
+            })
+        })
+        .collect::<Option<Vec<_>>>()
+        .unwrap_or_default()
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,6 +69,10 @@ pub enum Command {
     Go { from: usize, to: usize },
 }
 
+fn missing_version() -> usize {
+    usize::MAX
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Crossing {
@@ -43,9 +81,14 @@ pub struct Crossing {
     pub direct: bool,
     pub visited: Vec<usize>,
     pub trail: Vec<usize>,
-    // Reloading a serialized snapshot must never open a non-existent route.
-    #[serde(skip_deserializing, default = "paths")]
-    pub paths: [&'static [usize]; 8],
+    /// Prefix from earlier versions. Keep its visits without asserting it
+    /// was a physically walked route or charging for it a second time.
+    #[serde(default = "missing_version")]
+    pub legacy_count: usize,
+    #[serde(skip_deserializing, default = "stops")]
+    pub stops: [(i8, i8); N],
+    #[serde(skip_deserializing)]
+    pub paths: [Vec<usize>; N],
 }
 
 impl Crossing {
@@ -56,49 +99,73 @@ impl Crossing {
             direct: false,
             visited: vec![HOME],
             trail: vec![HOME],
-            paths: PATHS,
+            legacy_count: 0,
+            stops: STOPS,
+            paths: Default::default(),
         }
     }
 
-    fn step(&mut self, from: usize, to: usize) -> bool {
-        if self.at != from || !adjacent(from, to) {
-            return false;
-        }
+    fn step(&mut self, to: usize) {
         self.at = to;
         if !self.visited.contains(&to) {
             self.visited.push(to);
         }
         if self.trail.len() == TRAIL_LIMIT {
             self.trail.remove(0);
+            self.legacy_count = self.legacy_count.saturating_sub(1);
         }
         self.trail.push(to);
-        true
     }
 }
 
 fn adjacent(from: usize, to: usize) -> bool {
-    PATHS.get(from).is_some_and(|sites| sites.contains(&to))
+    let ((q, r), (a, b)) = (STOPS[from], STOPS[to]);
+    cube_distance(q, r, a, b) == 1
 }
 
-// Old saves without this optional field are already past the opening.
-// Reject corrupt journals rather than inventing visits or granting supplies.
+// Only the imported prefix is validated against the retired v4/v5 journal.
+// It can never authorize new movement.
+fn legacy_edge(from: usize, to: usize) -> bool {
+    const OLD: [&[usize]; 8] = [
+        &[1, 2],
+        &[0, 2, 3],
+        &[0, 1, 3, 7],
+        &[1, 2, 4, 5],
+        &[3, 5, 6],
+        &[3, 4, 6, 7],
+        &[4, 5],
+        &[2, 5],
+    ];
+    OLD.get(from).is_some_and(|p| p.contains(&to))
+}
+
 pub(super) fn load<'de, D: Deserializer<'de>>(input: D) -> Result<Option<Crossing>, D::Error> {
-    let saved = Option::<Crossing>::deserialize(input)?;
-    if let Some(c) = &saved {
+    let mut saved = Option::<Crossing>::deserialize(input)?;
+    if let Some(c) = &mut saved {
+        if c.legacy_count == missing_version() {
+            c.legacy_count = c.trail.len();
+        }
         let valid = c.visited.first() == Some(&HOME)
-            && c.visited.len() <= PATHS.len()
+            && c.visited.len() <= N
             && c.visited
                 .iter()
                 .enumerate()
-                .all(|(i, site)| *site < PATHS.len() && !c.visited[..i].contains(site))
+                .all(|(i, site)| *site < N && !c.visited[..i].contains(site))
             && c.trail.len() <= TRAIL_LIMIT
+            && c.legacy_count <= c.trail.len()
             && c.trail.last() == Some(&c.at)
             && c.trail.iter().all(|site| c.visited.contains(site))
-            && c.trail.windows(2).all(|pair| adjacent(pair[0], pair[1]))
+            && c.trail.windows(2).enumerate().all(|(i, pair)| {
+                if i + 1 < c.legacy_count {
+                    legacy_edge(pair[0], pair[1])
+                } else {
+                    adjacent(pair[0], pair[1])
+                }
+            })
             && if c.active {
                 !c.direct
             } else {
-                c.direct || c.at == STUDIO
+                c.at == STUDIO || (c.direct && c.legacy_count == c.trail.len())
             };
         if !valid {
             return Err(serde::de::Error::custom("Invalid first crossing history"));
@@ -116,47 +183,178 @@ impl Simulation {
             .is_some_and(|c| c.active)
     }
 
+    fn crossing_seconds(&self) -> f64 {
+        self.balance().travel.hex_crossing_game_minutes * crate::exposure::GAME_HOUR_SECONDS / 60.
+    }
+
+    /// Build routes backwards from shelter. The same distances govern the
+    /// automatic march and the last safe turn back after an optional detour.
+    pub(crate) fn restore_crossing(&mut self) {
+        if !self.crossing_active() {
+            return;
+        }
+        let open = STOPS.map(|(q, r)| {
+            self.state.hexes.iter().any(|h| {
+                h.q == q && h.r == r && h.state != HexVisualState::Blocked && self.hex_is_open(h)
+            })
+        });
+        let mut distance = [usize::MAX; N];
+        if open[STUDIO] {
+            distance[STUDIO] = 0;
+            let mut queue = VecDeque::from([STUDIO]);
+            while let Some(from) = queue.pop_front() {
+                for to in 0..N {
+                    if open[to] && distance[to] == usize::MAX && adjacent(from, to) {
+                        distance[to] = distance[from] + 1;
+                        queue.push_back(to);
+                    }
+                }
+            }
+        }
+        let survival = &self.state.hero_survival;
+        // Don't let an introductory side trip strand a first-time player.
+        // Price the remaining way home as open ground, including the last step.
+        let hours_left = (1. - survival.viral_load_ratio) * self.hero_outside_time_seconds_0_to_1()
+            / self.crossing_seconds();
+        let c = self
+            .state
+            .chapter
+            .as_mut()
+            .unwrap()
+            .crossing
+            .as_mut()
+            .unwrap();
+        c.paths = std::array::from_fn(|from| {
+            let mut exits: Vec<_> = (0..N)
+                .filter(|&to| {
+                    from != STUDIO
+                        && open[from]
+                        && distance[to] != usize::MAX
+                        && adjacent(from, to)
+                        && (survival.exposure.proving_restore_available
+                            || (distance[to] + 1) as f64 + 1e-8 < hours_left)
+                })
+                .collect();
+            // Break ties towards the canonical Studio-to-Bresme road.
+            exits.sort_by_key(|&to| (distance[to], !PRIMARY.contains(&to), to));
+            exits
+        });
+        let (q, r) = STOPS[c.at];
+        self.state.hero_map = HexCoordState::new(q, r);
+        self.reveal_hero_vision_at(q, r);
+    }
+
+    fn road_step(&mut self, from: usize, to: usize) -> bool {
+        let c = self
+            .state
+            .chapter
+            .as_ref()
+            .unwrap()
+            .crossing
+            .as_ref()
+            .unwrap();
+        if from != c.at || !c.paths[from].contains(&to) {
+            return false;
+        }
+        let seconds = self.crossing_seconds();
+        self.progress_hero_survival(seconds, false);
+        self.state.clock_seconds += seconds;
+        self.state
+            .chapter
+            .as_mut()
+            .unwrap()
+            .crossing
+            .as_mut()
+            .unwrap()
+            .step(to);
+        self.restore_crossing();
+        true
+    }
+
     pub(super) fn crossing_action(&mut self, command: Command) {
         if command == Command::Start && self.state.chapter.is_none() {
             self.chapter_start(None);
             self.state.chapter.as_mut().unwrap().crossing = Some(Crossing::new());
+            self.restore_crossing();
             return;
         }
-        let Some(c) = self
-            .state
-            .chapter
-            .as_mut()
-            .and_then(|c| c.crossing.as_mut())
-            .filter(|c| c.active)
-        else {
+        if !self.crossing_active() {
             self.reject(BlockerKind::MissingRequirement);
             return;
+        }
+        self.restore_crossing();
+        let road = |s: &Self| {
+            s.state
+                .chapter
+                .as_ref()
+                .unwrap()
+                .crossing
+                .as_ref()
+                .unwrap()
+                .at
         };
         match command {
             Command::Go { from, to } => {
-                if !c.step(from, to) {
+                if !self.road_step(from, to) {
                     self.reject(BlockerKind::Inaccessible);
                 }
+                return;
             }
             Command::Direct => {
-                // A shortcut preserves the real trail and grants no finds.
-                c.active = false;
-                c.direct = true;
-            }
-            Command::Enter if c.at == STUDIO => {
-                // Pay once, on arrival. Backtracking never farms supplies.
-                c.active = false;
-                let resources = &mut self.state.resources;
-                if c.visited.contains(&MILL) {
-                    resources.chorus = (resources.chorus + 2.).min(resources.chorus_cap);
+                // Commit only a complete walk. No economy ticks or rewards
+                // for the automatic journey. It still spends every game hour.
+                let mut walk = self.clone();
+                while road(&walk) != STUDIO {
+                    let from = road(&walk);
+                    let Some(to) = walk
+                        .state
+                        .chapter
+                        .as_ref()
+                        .unwrap()
+                        .crossing
+                        .as_ref()
+                        .unwrap()
+                        .paths[from]
+                        .first()
+                        .copied()
+                    else {
+                        self.reject(BlockerKind::Inaccessible);
+                        return;
+                    };
+                    if !walk.road_step(from, to) {
+                        self.reject(BlockerKind::Inaccessible);
+                        return;
+                    }
                 }
-                if c.visited.contains(&ORCHARD) {
-                    resources.bassline = (resources.bassline + 3.).min(resources.bassline_cap);
-                }
-                self.chapter_sync();
+                *self = walk;
             }
-            _ => self.reject(BlockerKind::MissingRequirement),
+            Command::Enter if road(self) == STUDIO => (),
+            _ => {
+                self.reject(BlockerKind::MissingRequirement);
+                return;
+            }
         }
+        let c = self
+            .state
+            .chapter
+            .as_mut()
+            .unwrap()
+            .crossing
+            .as_mut()
+            .unwrap();
+        c.active = false;
+        c.direct = command == Command::Direct;
+        c.paths = Default::default();
+        if !c.direct {
+            let resources = &mut self.state.resources;
+            if c.visited.contains(&MILL) {
+                resources.chorus = (resources.chorus + 2.).min(resources.chorus_cap);
+            }
+            if c.visited.contains(&ORCHARD) {
+                resources.bassline = (resources.bassline + 3.).min(resources.bassline_cap);
+            }
+        }
+        self.chapter_sync();
     }
 }
 
@@ -165,15 +363,12 @@ mod tests {
     use super::super::{Action, GameCommand, Scene, field};
     use super::*;
     use Command::*;
-
-    fn chapter(action: Action) -> GameCommand {
-        GameCommand::Chapter { action }
-    }
-
     fn send(sim: &mut Simulation, cmd: Command) -> bool {
-        sim.apply(chapter(Action::Crossing(cmd))).accepted
+        sim.apply(GameCommand::Chapter {
+            action: Action::Crossing(cmd),
+        })
+        .accepted
     }
-
     fn road(sim: &Simulation) -> &Crossing {
         sim.state()
             .chapter
@@ -183,231 +378,144 @@ mod tests {
             .as_ref()
             .unwrap()
     }
-
-    fn walk(sites: &[usize]) -> Simulation {
-        let mut sim = Simulation::new();
-        assert!(send(&mut sim, Start));
-        for &to in sites {
-            let from = road(&sim).at;
-            assert!(send(&mut sim, Go { from, to }), "step {from} -> {to}");
-        }
-        sim
-    }
-
     fn resume(sim: &Simulation) -> Simulation {
         let slot = crate::export_save(sim.state()).unwrap();
         Simulation::from_state(crate::import_save(&slot).unwrap())
     }
-
-    #[test]
-    fn exact_graph_and_wire_actions() {
-        let edges = [
-            (0, 1),
-            (0, 2),
-            (1, 2),
-            (1, 3),
-            (2, 3),
-            (2, 7),
-            (3, 4),
-            (3, 5),
-            (4, 5),
-            (4, 6),
-            (5, 6),
-            (7, 5),
-        ];
-        let routes: [&[usize]; 8] = [
-            &[],
-            &[1],
-            &[2],
-            &[1, 3],
-            &[1, 3, 4],
-            &[2, 7, 5],
-            &[1, 3, 4, 6],
-            &[2, 7],
-        ];
-        for (from, prefix) in routes.iter().enumerate() {
-            let at_node = walk(prefix);
-            let graph = serde_json::to_value(road(&at_node)).unwrap();
-            let paths = graph["paths"][from].as_array().unwrap();
-            for to in 0..=8 {
-                let allowed = edges.contains(&(from, to)) || edges.contains(&(to, from));
-                assert_eq!(paths.contains(&serde_json::json!(to)), allowed);
-                let mut sim = at_node.clone();
-                let action = serde_json::from_value(
-                    serde_json::json!({"crossing":{"go":{"from":from,"to":to}}}),
-                )
-                .unwrap();
-                assert_eq!(sim.apply(chapter(action)).accepted, allowed);
-                if allowed {
-                    let arrived = road(&sim).clone();
-                    assert_eq!(arrived.at, to);
-                    assert!(
-                        !send(&mut sim, Go { from, to }),
-                        "stale input must not advance twice"
-                    );
-                    assert_eq!(road(&sim), &arrived);
-                    assert!(send(&mut sim, Go { from: to, to: from }));
-                    assert_eq!(road(&sim).at, from);
-                } else {
-                    assert_eq!(road(&sim), road(&at_node));
-                }
-            }
+    fn walk(sites: &[usize]) -> Simulation {
+        let mut sim = Simulation::new();
+        assert!(send(&mut sim, Start));
+        assert_eq!(sim.state.hero_map, HexCoordState::survivor_cave());
+        for &to in sites {
+            let from = road(&sim).at;
+            assert!(send(&mut sim, Go { from, to }), "step {from} -> {to}");
+            let (q, r) = STOPS[to];
+            assert_eq!(sim.state.hero_map, HexCoordState::new(q, r));
         }
-        for (cmd, id) in [(Start, "start"), (Direct, "direct"), (Enter, "enter")] {
-            assert_eq!(
-                serde_json::to_value(Action::Crossing(cmd)).unwrap(),
-                serde_json::json!({"crossing":id})
-            );
-        }
+        sim
     }
-
     #[test]
-    fn arrivals_pay_once_and_only_for_visited_sites() {
-        let itineraries: [(&[usize], f64, f64); 4] = [
-            (&[1, 3, 4, 6], 4., 2.),
-            (&[2, 7, 5, 6], 7., 0.),
-            (&[1, 2, 7, 5, 4, 5, 4, 6], 7., 2.),
-            (&[2, 3, 4, 6, 5, 6], 7., 2.),
-        ];
-        for (route, bass, chorus) in itineraries {
-            let mut sim = resume(&walk(route));
-            assert_eq!(sim.state().resources.bassline, 4.);
-            assert_eq!(sim.state().resources.chorus, 0.);
-            assert!(send(&mut sim, Enter));
-            assert!(!road(&sim).active && !road(&sim).direct);
-            assert_eq!(sim.state().chapter.as_ref().unwrap().scene, Scene::Arrival);
-            let mut sim = resume(&sim);
-            for denied in [Enter, Direct, Start, Go { from: 6, to: 5 }] {
-                assert!(!send(&mut sim, denied));
-            }
-            assert_eq!(sim.state().resources.bassline, bass);
-            assert_eq!(sim.state().resources.chorus, chorus);
-            assert!(sim.apply(GameCommand::Tick { seconds: 5. }).accepted);
-            assert!(sim.state().resources.bassline > bass);
-        }
+    fn auto_takes_the_original_six_hex_walk_including_exposure() {
+        let mut auto = walk(&[]);
+        let cells = corridor(auto.state());
+        let positions: Vec<_> = cells
+            .iter()
+            .map(|&id| {
+                let h = &auto.state.hexes[id];
+                (h.q, h.r)
+            })
+            .collect();
+        assert_eq!(
+            positions,
+            [(0, 3), (1, 2), (2, 2), (3, 1), (4, 1), (5, 0), (6, 0)]
+        );
+        assert!(send(&mut auto, Direct));
+        let manual = walk(&[1, 8, 3, 9, 10, 6]);
+        assert_eq!(road(&auto).trail, [0, 1, 8, 3, 9, 10, 6]);
+        assert_eq!(road(&auto).trail, road(&manual).trail);
+        assert_eq!(auto.state.hero_map, HexCoordState::base());
+        assert_eq!(
+            auto.state.clock_seconds,
+            6. * crate::exposure::GAME_HOUR_SECONDS
+        );
+        assert_eq!(auto.state.clock_seconds, manual.state.clock_seconds);
+        assert!(auto.state.hero_survival.viral_load_ratio > 0.);
+        assert_eq!(auto.state.hero_survival, manual.state.hero_survival);
+        assert_eq!(auto.state.resources.bassline, 4.);
+        assert_eq!(auto.state.resources.chorus, 0.);
+        assert!(!send(&mut auto, Direct));
+        assert_eq!(road(&resume(&auto)), road(&auto));
     }
-
     #[test]
-    fn no_other_command_or_clock_advance_before_arrival() {
-        let mut sim = walk(&[2, 7]);
-        let before = sim.state().clone();
-        assert!(sim.chapter_offers().unwrap().is_empty());
-        assert!(sim.command_availability().is_empty());
-        assert_eq!(sim.can_tick(1.), Err(BlockerKind::MissingRequirement));
-        assert!(field::plans(sim.state()).is_none());
-        for command in [
-            GameCommand::RunOfflineCatchup {
-                elapsed_seconds: 86400.,
-            },
-            GameCommand::Tick { seconds: 180. },
-            GameCommand::SpendBassline { amount: 2. },
-            GameCommand::CompletePreArrivalRoute,
-            GameCommand::ResetRun,
-            chapter(Action::Begin),
-            chapter(Action::Play),
-            chapter(Action::Tune),
-            chapter(Action::Field(field::Command::Recall)),
-            chapter(Action::Crossing(Start)),
-            chapter(Action::Crossing(Enter)),
-            chapter(Action::Crossing(Go { from: 9999, to: 7 })),
+    fn physical_steps_only_even_when_old_journal_would_allow_a_jump() {
+        let mut sim = walk(&[1]);
+        for to in [3, 6, 999] {
+            assert!(!send(&mut sim, Go { from: 1, to }));
+        }
+        assert!(!send(&mut sim, Go { from: 0, to: 2 }));
+        assert_eq!(sim.state.clock_seconds, crate::exposure::GAME_HOUR_SECONDS);
+        let id = corridor(sim.state())[4];
+        sim.state.hexes[id].state = HexVisualState::Blocked;
+        assert!(corridor(sim.state()).is_empty());
+        assert!(!send(&mut sim, Go { from: 1, to: 8 }));
+        assert!(send(&mut sim, Direct));
+        assert!(!road(&sim).trail.contains(&8));
+        assert!(road(&sim).trail.windows(2).all(|p| adjacent(p[0], p[1])));
+        assert!(road(&sim).trail.len() > 7);
+    }
+    #[test]
+    fn closed_until_arrival_and_finds_pay_once() {
+        for (route, bass, chorus) in [
+            (&[1, 8, 3, 4, 10, 6][..], 4., 2.),
+            (&[2, 7, 11, 12, 5, 6], 7., 0.),
+            (&[1, 8, 3, 4, 3, 4, 9, 5, 6], 7., 2.),
         ] {
-            assert!(!sim.apply(command).accepted);
-            assert_eq!(sim.state(), &before);
-        }
-        let mut restored = resume(&sim);
-        assert!(send(&mut restored, Go { from: 7, to: 5 }));
-        assert_eq!(road(&restored).visited, [0, 2, 7, 5]);
-    }
-
-    #[test]
-    fn direct_at_every_stop_matches_legacy_idle_start() {
-        let mut legacy = Simulation::new();
-        assert!(legacy.apply(chapter(Action::Begin)).accepted);
-        // Initial discovery events belong to Begin or Start only. Compare
-        // the persistent state after the crossing commands consume them.
-        legacy.state_mut().events.clear();
-        let mut sim = walk(&[]);
-        for to in [0, 1, 2, 7, 5, 3, 4, 6] {
-            if to != 0 {
-                let from = road(&sim).at;
-                assert!(send(&mut sim, Go { from, to }));
-            }
-            let mut skip = sim.clone();
-            assert!(send(&mut skip, Direct));
-            assert!(road(&skip).direct);
-            assert_eq!(road(&skip).trail, road(&sim).trail);
-            assert_eq!(road(&skip).visited, road(&sim).visited);
-            assert!(!send(&mut skip, Enter));
-            skip.state_mut().chapter.as_mut().unwrap().crossing = None;
-            assert_eq!(skip.state(), legacy.state());
-        }
-    }
-
-    #[test]
-    fn trail_is_bounded_and_import_cannot_redraw_exits() {
-        let mut sim = walk(&[1, 3, 4]);
-        for _ in 0..200 {
-            assert!(send(&mut sim, Go { from: 4, to: 5 }));
-            assert!(send(&mut sim, Go { from: 5, to: 4 }));
-        }
-        let mut raw: serde_json::Value =
-            serde_json::from_str(&crate::export_save(sim.state()).unwrap()).unwrap();
-        let crossing = &mut raw["chapter"]["crossing"];
-        assert_eq!(crossing["trail"].as_array().unwrap().len(), TRAIL_LIMIT);
-        crossing["paths"][4] = serde_json::json!([0]);
-        let mut loaded = Simulation::from_state(crate::import_save(&raw.to_string()).unwrap());
-        assert_eq!(road(&loaded), road(&sim));
-        assert_eq!(road(&loaded).visited, [0, 1, 3, 4, 5]);
-        assert!(!send(&mut loaded, Go { from: 4, to: 0 }));
-        assert!(send(&mut loaded, Go { from: 4, to: 6 }));
-        assert!(send(&mut loaded, Enter));
-        assert_eq!(loaded.state().resources.chorus, 2.);
-        assert_eq!(loaded.state().resources.bassline, 7.);
-    }
-
-    #[test]
-    fn old_chapter_saves_and_tuning_never_replay_crossing() {
-        for crossed in [false, true] {
-            let mut sim = if crossed {
-                let mut s = walk(&[2, 7, 5, 4, 6]);
-                assert!(send(&mut s, Enter));
-                s
-            } else {
-                let mut s = Simulation::new();
-                assert!(s.apply(chapter(Action::Begin)).accepted);
-                let slot = crate::export_save(s.state()).unwrap();
-                assert!(!slot.contains("\"crossing\""));
-                s
-            };
-            let history = sim.state().chapter.as_ref().unwrap().crossing.clone();
-            for command in [
-                chapter(Action::Play),
-                chapter(Action::Restore),
-                GameCommand::Tick { seconds: 100. },
-                chapter(Action::Recruit),
-                GameCommand::Tick { seconds: 300. },
-                chapter(Action::Travel),
-                chapter(Action::Cross),
-                chapter(Action::Listen),
-                chapter(Action::Share),
+            let mut s = resume(&walk(&route[..2]));
+            let clock = s.state.clock_seconds;
+            assert!(s.chapter_offers().unwrap().is_empty());
+            assert!(s.command_availability().is_empty());
+            assert!(field::plans(s.state()).is_none());
+            for cmd in [
+                GameCommand::Tick { seconds: 180. },
+                GameCommand::RunOfflineCatchup {
+                    elapsed_seconds: 86400.,
+                },
+                GameCommand::Chapter {
+                    action: Action::Play,
+                },
+                GameCommand::ResetRun,
+                GameCommand::CompletePreArrivalRoute,
             ] {
-                assert!(sim.apply(command).accepted);
+                assert!(!s.apply(cmd).accepted);
             }
-            let mut restored = resume(&sim);
-            let before = restored.state().clone();
-            assert!(!send(&mut restored, Start));
-            assert_eq!(restored.state(), &before);
-            assert!(restored.apply(chapter(Action::Tune)).accepted);
-            let c = restored.state().chapter.as_ref().unwrap();
-            assert_eq!(c.crossing, history);
-            assert_eq!(c.cycle, 2);
-            assert_eq!(restored.state().resources.chorus, 0.);
+            assert_eq!(s.state.clock_seconds, clock);
+            for &to in &route[2..] {
+                let from = road(&s).at;
+                assert!(send(&mut s, Go { from, to }));
+            }
+            assert_eq!(s.state.resources.bassline, 4.);
+            assert_eq!(s.state.resources.chorus, 0.);
+            assert!(send(&mut s, Enter));
+            assert_eq!(s.state.chapter.as_ref().unwrap().scene, Scene::Arrival);
+            let mut s = resume(&s);
+            for denied in [Enter, Direct, Start, Go { from: 6, to: 5 }] {
+                assert!(!send(&mut s, denied));
+            }
             assert_eq!(
-                restored.state().resources.bassline,
-                4. + f64::from(c.memory)
+                (s.state.resources.bassline, s.state.resources.chorus),
+                (bass, chorus)
             );
-            assert!(!send(&mut restored, Enter));
-            assert!(restored.apply(chapter(Action::Play)).accepted);
         }
+    }
+    #[test]
+    fn first_exhaustion_proves_the_hero_but_never_strands_them() {
+        let mut s = walk(&[1, 8, 1, 8, 1, 8, 1]);
+        assert!(s.state.hero_survival.exposure.immunity_proven());
+        for _ in 0..50 {
+            let from = road(&s).at;
+            let to = if from == 1 { 8 } else { 1 };
+            if !send(&mut s, Go { from, to }) {
+                break;
+            }
+        }
+        assert!(road(&s).trail.len() < 50);
+        assert!(send(&mut s, Direct));
+        assert_eq!(s.state.hero_map, HexCoordState::base());
+        assert!(!s.state.hero_survival.exposure.fatal);
+    }
+    #[test]
+    fn legacy_journal_never_redraws_the_road_or_invents_visits() {
+        let mut old: serde_json::Value =
+            serde_json::from_str(&crate::export_save(walk(&[]).state()).unwrap()).unwrap();
+        old["chapter"]["crossing"] = serde_json::json!({"active":true,"direct":false,"at":3,"visited":[0,1,3],"trail":[0,1,3],"paths":[[],[],[],[6]]});
+        old["heroMap"] = serde_json::json!({"q":0,"r":3});
+        let mut s = Simulation::from_state(crate::import_save(&old.to_string()).unwrap());
+        assert_eq!(road(&s).legacy_count, 3);
+        assert_eq!(s.state.hero_map, HexCoordState::new(3, 1));
+        assert!(!send(&mut s, Go { from: 3, to: 6 }));
+        assert!(send(&mut s, Go { from: 3, to: 4 }));
+        assert_eq!(road(&resume(&s)).trail, [0, 1, 3, 4]);
+        old["chapter"]["crossing"]["trail"] = serde_json::json!([0, 3]);
+        assert!(crate::import_save(&old.to_string()).is_err());
     }
 }

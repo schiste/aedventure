@@ -539,6 +539,8 @@ export interface AcousticField {
 /** First journey from Bresme. All IDs and legal next steps come from Rust. */
 export type CrossingCommand = "start" | "direct" | "enter" | { go: { from: number; to: number } }
 export interface Crossing {
+  stops: [number, number][]
+  legacyCount?: number
   active: boolean
   /** Last point reached on foot, including when a shortcut ended the crossing. */
   at: number
@@ -570,6 +572,7 @@ export interface ChapterOffer {
   rings: number
 }
 export interface ChapterSnapshot {
+  crewArrival: number
   crossing?: Crossing | null
   chronicle: Chronicle
   ledger: {
@@ -618,6 +621,20 @@ export interface SimulationSnapshot {
   chapter?: ChapterSnapshot
   chapterActions?: ChapterOffer[]
   /** Round trip before a disruption. Indexed by destination hex, absent in legacy games. */
+  bresmeAccess?: {
+    path: number[]
+    protectedSteps: number
+    exposedSteps: number
+    safeLimit: number
+    requiredRing: number
+    recruitReady: boolean
+    travelReady: boolean
+    crewSeconds: number
+    seconds: number
+    hours: number
+    nextBass: number
+    recruitmentBass: number
+  }
   fieldPlans?: ({ path: number[]; exposed: boolean; seconds: number; cargo: number } | null)[]
   schemaVersion: number
   /** Content catalog identity this save was authored against (see save migration). */

@@ -28,80 +28,69 @@
 .rg-desk {
   grid-area: desk;
 }
+
 .rg-map {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 14 / 12.39230485;
   overflow: hidden;
   container: atlas / inline-size;
   isolation: isolate;
-  border: 1px solid #d6bd89;
-  color: #362d21;
-  background: #827654;
-  box-shadow: 0 5px 22px #050f1080;
-}
-.rg-map::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  pointer-events: none;
-  border: 1px solid #38281566;
-  outline: 1px solid #ffedb659;
-  box-shadow:
-    inset 0 0 5cqw #41250953,
-    0 0 0 5px #341e103b;
+  background: radial-gradient(ellipse at 60% 44%, #453e2c, #172623 72%, #142323);
+  color: #e4cc94;
+  outline: 1px solid #d6bd8957;
+  border-radius: 5px;
 }
 .rg-geography {
   position: absolute;
-  background: #c1ae81 url("./region-touraine.svg") center/cover no-repeat;
 }
 .rg-geography > svg {
   display: block;
   width: 100%;
   height: 100%;
 }
-.rg-river {
-  font: bold 15px var(--serif);
-  fill: #274c4c;
-  stroke: #e7d2a4c9;
-  stroke-width: 3px;
-  paint-order: stroke;
-  letter-spacing: 3.5px;
+.rg-hex {
+  fill: #495142;
+  stroke: #172a27;
+  stroke-width: 0.8;
 }
-.rg-route {
+.rg-geography g:nth-child(4n) .rg-hex[data-kind="plains_open"][data-state="inactive"] {
+  fill: #525b4a;
+}
+.rg-hex[data-kind="scrub_patch"] {
+  fill: #2b3c33;
+}
+.rg-hex[data-kind="river_shallows"] {
+  fill: #315355;
+}
+.rg-hex[data-state="converting"] {
+  fill: #49665b;
+  stroke: #739573;
+  stroke-dasharray: 3 2;
+}
+.rg-hex[data-state="stabilized"] {
+  fill: #8aa76d;
+  stroke: #acdbc1;
+}
+.rg-hex[data-state="blocked"] {
+  fill: #262c2c;
+}
+.rg-boundary {
   fill: none;
-  stroke: #483421;
-  stroke-dasharray: 4 7;
+  stroke: #9af7df;
+  stroke-width: 1.55;
   stroke-linecap: round;
-  opacity: 0.48;
 }
-.rg-route path:first-child {
-  stroke: #ffedbb;
+.rg-corridor {
+  fill: none;
+  stroke: #fff5be;
+  stroke-width: 2;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 3px #142b27);
 }
-.rg-route.near,
-.rg-route.live,
-.rg-route.hostile {
-  opacity: 0.95;
-}
-.rg-route.hostile {
-  stroke: #851e15;
-}
-.rg-route.live {
-  stroke: #aef9db;
-}
-.rg-route.live path:first-child {
-  stroke: #183f3b;
-  stroke-dasharray: none;
-  stroke-width: 6;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .rg-route.live path:last-child {
-    animation: rg-caravan 7s linear infinite;
-  }
-}
-@keyframes rg-caravan {
-  to {
-    stroke-dashoffset: -110;
-  }
+.rg-corridor.exposed {
+  stroke: #ffaf74;
+  stroke-dasharray: 1.75 5;
 }
 .rg-rose {
   position: absolute;
@@ -109,35 +98,18 @@
   top: 2%;
   width: 9%;
   pointer-events: none;
-  filter: drop-shadow(0 1px 3px #f7ebbfcc);
-}
-.rg-cartouche {
-  pointer-events: none;
-  position: absolute;
-  left: 50%;
-  top: 4%;
-  transform: translateX(-50%);
-  font: 600 3.1cqw var(--serif);
-  text-transform: uppercase;
-  letter-spacing: 0.32em;
-  text-shadow:
-    0 0 5px #ffefbf,
-    0 0 15px #fff3cc;
-  border-bottom: 1px solid #4d381c65;
-  padding: 0 0 0.23em;
 }
 .rg-zoom {
   justify-content: center;
   position: absolute;
   right: 3%;
-  top: 4%;
+  top: 3%;
   background: #263231f0;
   color: #f5e1b4;
   width: 44px;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1px solid #f3daaa;
-  box-shadow: 0 2px 6px #28180f80;
 }
 .rg-zoom:hover {
   background: #173832;
@@ -147,15 +119,13 @@
 }
 .rg-scale {
   position: absolute;
-  bottom: 5%;
-  right: 5%;
-  font-size: clamp(9px, 1.9cqw, 13px);
-  text-shadow: 0 0 4px #f5e3bf;
-  text-align: center;
-  color: #322719;
-  font-weight: 650;
-  white-space: nowrap;
-  border-bottom: 3px double;
+  bottom: 3%;
+  left: 3%;
+  font-size: clamp(12px, 2.4cqw, 16px);
+  color: #e8dbbd;
+  background: #152625eb;
+  padding: 3px 6px;
+  pointer-events: none;
 }
 .rg [data-holder="studio"] {
   --seal: #ffd78b;
@@ -169,107 +139,75 @@
 .rg [data-holder="rebel"] {
   --seal: #ff9a79;
 }
+
 .rg-pin {
-  --pin-size: clamp(24px, 6.1cqw, 50px);
   position: absolute;
-  width: var(--pin-size);
-  height: var(--pin-size);
+  width: 7.142857%;
+  aspect-ratio: 0.8660254;
   transform: translate(-50%, -50%);
-  color: #55432e;
-  background: #e4cfa0;
-  border: 1px dashed #362615;
-  border-radius: 50%;
+  clip-path: polygon(50% 7%, 93% 28.5%, 93% 71.5%, 50% 93%, 7% 71.5%, 7% 28.5%);
+  color: #f3d9a2;
+  background: #513f2e;
+  padding: 0;
   justify-content: center;
-  box-shadow: 0 1px 3px #3b261255;
 }
 .rg-pin.reachable {
-  border-style: solid;
-  background: #fff0bf;
-  color: #49311c;
-  box-shadow:
-    0 0 0 2px #6b492042,
-    0 2px 5px #4c33176b;
+  background: #fae3b2;
+  color: #233c34;
 }
 .rg-pin.charted {
   color: var(--seal);
-  background: #1c302d;
-  border: 2px solid currentColor;
-  box-shadow:
-    0 0 0 2px #1a2625e5,
-    0 3px 7px #201d1499;
+  background: #193631;
 }
-.rg-pin[data-holder="studio"] {
-  --pin-size: clamp(28px, 7cqw, 56px);
-  box-shadow:
-    0 0 0 2px #412919,
-    0 0 25px #ffe4a0,
-    0 0 0 1.6cqw #fff1a759,
-    0 0 0 3cqw #fded9340;
-}
-.rg-pin span {
+.rg-pin.charted::before {
+  content: "";
   position: absolute;
-  bottom: calc(100% + 0.8cqw);
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
-  font: bold clamp(12px, 2.35cqw, 20px) / 1.1 var(--serif);
-  white-space: nowrap;
-  color: #35230f;
-  text-shadow:
-    0 0 3px #fff4d2,
-    0 0 5px #fff3c6,
-    0 0 8px #fff3c6;
-  background: radial-gradient(ellipse, #ffedc5e0 25%, transparent);
-}
-.rg-pin.below span {
-  top: calc(100% + 0.8cqw);
-  bottom: auto;
-}
-.rg-pin.charted span,
-.rg-pin[aria-pressed="true"] span {
-  color: var(--seal);
-  background: #162927f2;
-  box-shadow: 0 2px 3px #251d1391;
-  padding: 0.2em 0.48em;
-  text-shadow: none;
-  border-radius: 3px;
+  inset: 10%;
+  background: var(--seal);
+  clip-path: polygon(
+    50% 0,
+    100% 25%,
+    100% 75%,
+    50% 100%,
+    0 75%,
+    0 25%,
+    50% 0,
+    50% 4%,
+    4% 27%,
+    4% 73%,
+    50% 96%,
+    96% 73%,
+    96% 27%,
+    50% 4%
+  );
+  opacity: 0.75;
 }
 .rg-pin svg {
-  width: 100%;
-  height: 100%;
+  width: 82%;
+  height: auto;
 }
 .rg-pin[aria-pressed="true"],
 .rg-pin:hover,
 .rg-pin:focus-visible {
   z-index: 2;
-  outline: 2px solid #fff4be;
-  outline-offset: 2px;
-  background: #0e4944;
-  color: #fff3ce;
+  color: #192621;
+  background: #ffd077;
 }
-.rg-pin[aria-pressed="true"]::before {
-  content: "";
-  position: absolute;
-  inset: -1.6cqw;
-  border-radius: 50%;
-  border: 1px dashed #3f2915d4;
-  box-shadow:
-    0 0 0 1px #ffedb66b,
-    inset 0 0 12px #fff4b1;
-  pointer-events: none;
+.rg-pin:focus-visible {
+  background: white;
 }
 .rg-pin i {
   position: absolute;
-  font-size: clamp(10px, 2.1cqw, 14px);
-  right: -0.8em;
-  top: -0.5em;
-  font-style: normal;
-  color: #ffdf80;
-  text-shadow: 0 1px 2px #160d0a;
+  top: 4%;
+  right: 19%;
+  color: #fffce2;
   background: #784329;
-  border-radius: 50%;
-  width: 1.55em;
-  text-align: center;
+  font-size: clamp(9px, 1.9cqw, 17px);
+}
+.rg .rg-distance {
+  font-size: 13px;
+  margin: 4px 0;
+  color: var(--sea);
 }
 .rg-legend,
 .rg-strip,
@@ -542,33 +480,6 @@
     justify-content: space-between;
   }
 }
-@container atlas (width<500px) {
-  .rg-pin[data-site="5"] span {
-    left: calc(100% + 4px);
-    bottom: 50%;
-    transform: translateY(50%);
-  }
-}
-@container atlas (width<415px) {
-  .rg-pin[data-site="1"] {
-    margin-left: -5px;
-  }
-  .rg-pin[data-site="4"] {
-    margin-left: 5px;
-  }
-  .rg-pin[data-site="7"] {
-    margin-top: 4px;
-  }
-  .rg-pin[data-site="10"] span {
-    margin-left: -7px;
-  }
-  .rg-pin[data-site="8"] span {
-    margin-left: 5px;
-  }
-  .rg-river {
-    visibility: hidden;
-  }
-}
 .rg-notes {
   border-top: 1px solid var(--line);
   padding-block: 4px;
@@ -677,61 +588,8 @@
     font-size: 16px;
   }
 }
-.rg-waypoint {
-  display: flex;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: 4px;
-  justify-content: space-between;
-  background: #1b3737;
-  border: 1px solid #87c6b689;
-  color: var(--sea);
-  font-size: 14px;
-}
-.rg-waypoint:hover {
-  background: #214644;
-}
-.rg-itinerary,
 .rg small.rg-hint {
   color: var(--wheat);
-}
-.rg-route.guided {
-  stroke: #19675d;
-  stroke-dasharray: none;
-  opacity: 1;
-}
-.rg-route.guided path:first-child {
-  stroke: #fffecc;
-  stroke-width: 7;
-}
-.rg-route.guided path:last-child {
-  stroke-width: 3.5;
-}
-.rg-pin.waypoint {
-  outline: 3px solid #14695a;
-  outline-offset: 1px;
-}
-.rg-pin span {
-  pointer-events: auto;
-}
-@container atlas (width < 500px) {
-  .rg .rg-pin {
-    --pin-size: clamp(26px, 9cqw, 40px);
-  }
-  .rg .rg-pin[data-holder="studio"] {
-    --pin-size: clamp(30px, 10cqw, 44px);
-  }
-  .rg .rg-zoom {
-    top: 3%;
-    right: 18%;
-  }
-  .rg-pin:not([data-site="1"]):not([data-site="4"])::after {
-    content: "";
-    position: absolute;
-    inset: min(0px, (var(--pin-size) - 44px) / 2);
-    border-radius: 50%;
-  }
 }
 .rg .rg-recall {
   margin-left: auto;
@@ -746,78 +604,13 @@
   display: block;
 }
 
-/* Keep the chosen roads legible against farms and contour lines. */
-.rg-route.near:not(.guided, .live) {
-  stroke-dasharray: 6 8;
-}
-.rg-route.near:not(.guided, .live) path:first-child {
-  stroke-width: 8;
-}
-.rg-route.near:not(.guided, .live) path:last-child {
-  stroke-width: 4;
-}
-.rg-pin:focus-visible {
-  z-index: 3;
-  box-shadow: 0 0 0 6px #152724;
-}
-.rg-map.magnified .rg-pin {
-  --pin-size: clamp(44px, 8cqw, 64px);
-  margin: 0;
-}
-.rg-map.magnified .rg-pin span {
-  font-size: clamp(14px, 3cqw, 21px);
-  margin-left: 0;
-}
-/* The river bend crowds three pairs of labels. Keep names outside adjacent touch targets. */
-@container atlas (width >= 500px) {
-  .rg-pin[data-site="5"] span {
-    margin-left: -1.5cqw;
-  }
-  .rg-pin[data-site="6"] span {
-    margin-left: 1.5cqw;
-  }
-}
-@container atlas (width < 500px) {
-  .rg-rose {
-    width: 7%;
-    left: 1%;
-  }
-  .rg-pin[data-site="6"] span {
-    margin-left: 25px;
-  }
-}
-@container atlas (width < 365px) {
-  .rg-pin:is(.charted, [aria-pressed="true"]) span {
-    padding: 0.1em 0.22em;
-  }
-  .rg-pin[data-site="1"] {
-    margin-top: -3px;
-  }
-  .rg-pin[data-site="3"] span {
-    margin-left: -6px;
-  }
-  .rg-pin[data-site="4"] span {
-    margin-left: -6px;
-  }
-  .rg-pin[data-site="5"] span {
-    bottom: calc(50% + 4px);
-  }
-  .rg-pin[data-site="10"] span {
-    margin-left: -5px;
-  }
-}
-@container atlas (width < 320px) {
-  .rg-map:not(.magnified) .rg-pin[data-site="6"] {
-    margin-top: -6px;
-  }
-}
 /* In landscape the atlas and its decision belong in the same viewport. */
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 520px) {
   .rg {
     padding: 6px 10px;
   }
   .rg-layout[data-pane="site"] {
-    grid-template-columns: min(55%, max(296px, (100svh - 125px) * 4 / 3)) minmax(0, 1fr);
+    grid-template-columns: min(55%, max(245px, (100svh - 125px) * 14 / 12.39230485)) minmax(0, 1fr);
     grid-template-areas: "board tabs" "board desk";
     grid-template-rows: auto 1fr;
     column-gap: 12px;

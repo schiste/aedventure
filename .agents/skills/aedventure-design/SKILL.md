@@ -7,6 +7,12 @@ description: Design and audit Aedventure gameplay and levels together. Use for f
 
 Start with AGENTS.md, [routing](../../../docs/add-capability-map.md), [canon and proposals](../../../docs/first-resonance.md) and the [brief](../../../docs/templates/add-task-brief.md). Keep simulation and saves in Rust, scenes and translations in add-content, presentation in the ADD app. Preserve legacy saves, canon, geography, attribution and stable IDs. Label invention. No live AI or new tracking.
 
+## Identify the governing mechanics first
+
+For world, story, location, balance or layout work, read [the playable world contract](../../../docs/hex-world.md) and inspect the saved coordinates, movement command, access predicates and map selector **before** choosing the composition. Record one path and its cost on the previous build. If the documents disagree, preserve the owner's confirmed map and flag the conflict. For Chapter I that means **3 km per adjacent hex, one game hour, Studio Echo (0, 3) and Bresme (6, 0)**. Each view consumes the same grid. No screen-size exception can change its pitch ratio, shape, step count or access.
+
+Write the denied case first. Keep stock and apparent reach equal, break just one protected step and verify the resulting lost action. Try it from its shortcut, automated order and after loading a save. Navigation tests come after the geography and cost assertions. Preserve earlier audits as history. They cannot overrule the current mechanic.
+
 ## Start with the experience at risk
 
 Before counting controls, play the old route and the current one. Name one player verb and one feeling the revision must preserve. Identify the first moment they become possible and the first visible consequence. Use the [exploration and opening guide](references/exploration.md) for staging, agency and a before/after test. If a smaller screen hides the world, restore the decision in its landscape and move supporting details out of its way.

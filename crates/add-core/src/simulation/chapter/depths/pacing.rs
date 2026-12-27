@@ -100,7 +100,7 @@ fn active_guard_and_burst_policy_audit() {
 /// Every trial starts on the same board with no Hero XP or polish.
 fn collect_relics() -> Depths {
     let mut state = GameState::new();
-    state.bubble.reach_from_base = 1;
+    state.objectives.recruitment_enabled = true;
     state.roster.hero_assigned = true;
     let mut chapter = Chapter {
         scene: Scene::Departure,

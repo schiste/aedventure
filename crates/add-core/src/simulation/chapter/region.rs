@@ -1,11 +1,31 @@
 //! The Loire relay network. A route is live only while every stop on a path
 //! home is friendly. Town, map and expedition share the one resource ledger.
-use super::{Action, Chapter, GameState, Orders};
+use super::{Action, Chapter, GameState, Orders, field::Routes};
+use crate::state::{BASE_Q, BASE_R, SURVIVOR_CAVE_Q, SURVIVOR_CAVE_R};
 use serde::{Deserialize, Serialize};
 
 const N: usize = 11;
 const TURN: f64 = 60.;
-const ROUTES: [[u8; 2]; 19] = [
+// IDs are stable across saves. OSM place names are provenance, not a second map.
+// Only Studio and Bresme are canonical assignments. Other authored settlements
+// use the nearest open 3 km hex to their commune's offset from Pernay.
+// The Dead City lies outside this chapter and has no tile or political offers.
+const ANCHORS: [Option<(i8, i8)>; N] = [
+    Some((BASE_Q, BASE_R)),
+    Some((SURVIVOR_CAVE_Q, SURVIVOR_CAVE_R)),
+    Some((-1, 3)), // Ambillou
+    Some((-2, 6)), // Cinq-Mars
+    Some((0, 6)),  // Luynes
+    Some((2, 4)),  // Fondettes
+    Some((3, 3)),  // La Membrolle
+    None,          // Tours
+    Some((-1, 6)), // Savonnières
+    Some((2, 3)),  // Saint-Roch
+    Some((5, 1)),  // Notre-Dame
+];
+
+// Trade agreements only. They never convey movement, vision, or coverage.
+const PARTNERS: [[u8; 2]; 19] = [
     [0, 1],
     [0, 2],
     [0, 9],
@@ -91,6 +111,9 @@ struct Site {
     holder: Holder,
     rank: u8,
     // Snapshot projections. Neither commands nor production trust saved quotes.
+    cell: Option<usize>,
+    protected: bool,
+    path: Vec<usize>,
     connected: bool,
     adjacent: bool,
     goods: Goods,
@@ -126,7 +149,9 @@ struct Dispatch {
 #[serde(default, rename_all = "camelCase")]
 pub struct Region {
     sites: [Site; N],
-    routes: [[u8; 2]; 19],
+    routes: Vec<[u8; 2]>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pending: Vec<bool>,
     founded: bool,
     policy: Policy,
     target: Option<u8>,
@@ -142,7 +167,8 @@ impl Default for Region {
     fn default() -> Self {
         let mut r = Self {
             sites: Default::default(),
-            routes: ROUTES,
+            routes: Vec::new(),
+            pending: Vec::new(),
             founded: false,
             policy: Policy::Hold,
             target: None,
@@ -163,8 +189,8 @@ impl Default for Region {
     }
 }
 
-fn neighbours(i: usize) -> impl Iterator<Item = usize> {
-    ROUTES.iter().filter_map(move |&[a, b]| {
+fn partners(i: usize) -> impl Iterator<Item = usize> {
+    PARTNERS.iter().filter_map(move |&[a, b]| {
         if i == a as usize {
             Some(b as usize)
         } else if i == b as usize {
@@ -193,8 +219,33 @@ impl Region {
             },
         );
     }
+    // Use the very same safe-route search as a walking Hero. A disconnected
+    // patch of light, a previous survey or a similar ring elsewhere cannot
+    // supply a settlement. Reloaded projections are always recomputed.
+    fn paths(&mut self, s: &GameState) {
+        let routes = Routes::from_base(&s.hexes, false);
+        for (i, site) in self.sites.iter_mut().enumerate() {
+            site.cell =
+                ANCHORS[i].and_then(|(q, r)| s.hexes.iter().position(|h| (h.q, h.r) == (q, r)));
+            site.path = match site.cell {
+                Some(index) if i == 0 => vec![index],
+                Some(index) => routes
+                    .as_ref()
+                    .and_then(|r| r.path(index))
+                    .unwrap_or_default(),
+                None => Vec::new(),
+            };
+            site.protected = !site.path.is_empty();
+        }
+    }
+
     fn project(&mut self) {
-        self.routes = ROUTES;
+        self.routes = PARTNERS
+            .into_iter()
+            .filter(|&[a, b]| {
+                self.sites[a as usize].cell.is_some() && self.sites[b as usize].cell.is_some()
+            })
+            .collect();
         self.target = self.target.filter(|t| (1..N as u8).contains(t));
         let mut reached = [false; N];
         reached[0] = true;
@@ -203,8 +254,9 @@ impl Region {
             let mut changed = false;
             for i in 1..N {
                 if !reached[i]
+                    && self.sites[i].protected
                     && matches!(self.sites[i].holder, Ally | Relay)
-                    && neighbours(i).any(|j| reached[j])
+                    && partners(i).any(|j| reached[j])
                 {
                     reached[i] = true;
                     changed = true;
@@ -216,11 +268,10 @@ impl Region {
         }
         for i in 0..N {
             use Command::{Charter, Envoy, Exchange, Fortify, Settle, Strike, Survey};
-            let surveyed = neighbours(i).any(|j| self.sites[j].charted);
-            let links = neighbours(i).filter(|&j| reached[j]).count();
+            let links = partners(i).filter(|&j| reached[j]).count();
             let site = &mut self.sites[i];
             site.connected = reached[i];
-            site.adjacent = links > 0;
+            site.adjacent = links > 0 && site.protected;
             site.goods = match i {
                 0 => Goods::None,
                 2 | 6 | 8 => Goods::Supplies,
@@ -237,10 +288,11 @@ impl Region {
                 })
             };
             let id = i as u8;
+            if !site.protected {
+                continue;
+            }
             if !site.charted {
-                if surveyed {
-                    quote(Survey(id), 4, 0, 0)
-                }
+                quote(Survey(id), 4, 0, 0);
                 continue;
             }
             if !self.founded || !site.adjacent {
@@ -269,13 +321,19 @@ impl Region {
 
 // Council and town petitions create actual branches, not unrelated enemies.
 pub fn fork(c: &mut Chapter, ally: bool) {
-    let r = &mut c.region;
-    // Prefer a new site on a live border. If the frontier is full a local
-    // relay can ask for independence, but the Studio cannot change hands.
-    let site = (1..N)
-        .filter(|&i| matches!(r.sites[i].holder, Free | Relay))
-        .min_by_key(|&i| (r.sites[i].holder == Relay, !r.sites[i].adjacent, i));
-    if let Some(i) = site {
+    c.region.pending.push(ally);
+}
+
+fn place_branches(r: &mut Region) {
+    // A branch waiting in the village cannot found an unprotected outpost.
+    while let Some(&ally) = r.pending.first() {
+        // Prefer a new site on a live border. If the frontier is full a local
+        // relay can ask for independence, but the Studio cannot change hands.
+        let site = (1..N)
+            .filter(|&i| r.sites[i].adjacent && matches!(r.sites[i].holder, Free | Relay))
+            .min_by_key(|&i| (r.sites[i].holder == Relay, r.sites[i].charted, i));
+        let Some(i) = site else { break };
+        r.pending.remove(0);
         let s = &mut r.sites[i];
         s.charted = true;
         s.holder = if ally { Ally } else { Rebel };
@@ -293,7 +351,8 @@ fn authorized(c: &Chapter, policy: Policy) -> bool {
             && (policy != Policy::March || c.memory > 0))
 }
 
-pub fn sync(c: &mut Chapter) {
+pub fn sync(s: &GameState, c: &mut Chapter) {
+    c.region.paths(s);
     // Restore only orders the player could issue now. Losing a requirement
     // revokes command, whereas Watch and Gather merely pause offline attacks.
     if !authorized(c, c.region.policy) {
@@ -310,6 +369,7 @@ pub fn sync(c: &mut Chapter) {
             _ => c.region.project(),
         }
     }
+    place_branches(&mut c.region);
 }
 
 pub fn retune(old: &Region) -> Region {
@@ -384,7 +444,7 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
 }
 
 pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
-    sync(c);
+    sync(s, c);
     if let Command::Policy(p) = command {
         if !authorized(c, p) {
             return false;
@@ -395,7 +455,12 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
     }
     let r = &mut c.region;
     match command {
-        Command::Target(t) if r.founded && t.is_none_or(|i| (1..N as u8).contains(&i)) => {
+        Command::Target(t)
+            if r.founded
+                && t.is_none_or(|i| {
+                    i > 0 && r.sites.get(i as usize).is_some_and(|x| x.cell.is_some())
+                }) =>
+        {
             r.target = t
         }
         Command::Budget(n) if r.founded && [1, 3, 10, 0].contains(&n) => r.budget = n,
@@ -426,11 +491,11 @@ fn campaign(c: &mut Chapter) {
     r.pressure = 0;
     // Attacks dismantle one wall at a time. Only an unfortified relay defects.
     if let Some(i) = (1..N)
-        .filter(|&i| r.sites[i].holder == Relay)
+        .filter(|&i| r.sites[i].connected && r.sites[i].holder == Relay)
         .min_by_key(|&i| {
             (
                 r.sites[i].rank,
-                !neighbours(i).any(|j| r.sites[j].holder == Rebel),
+                !partners(i).any(|j| r.sites[j].holder == Rebel),
                 i,
             )
         })
@@ -509,7 +574,9 @@ fn advance(s: &mut GameState, c: &mut Chapter, offline: bool) {
         transact(s, c, quote, reserve);
     } else if policy == Policy::March
         && r.target.is_none()
-        && r.holdings() > 0
+        && r.sites
+            .iter()
+            .any(|site| site.holder == Relay && site.connected)
         && c.town.supplies >= u32::from(reserve) + 2
     {
         c.town.supplies -= 2;
@@ -522,15 +589,18 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, seconds: f64, offline: bool) {
     if !seconds.is_finite() || seconds <= 0. {
         return;
     }
-    if !c.region.founded || !authorized(c, c.region.policy) {
-        sync(c)
+    if !c.region.founded {
+        if c.decision.is_none() {
+            return;
+        }
+        sync(s, c);
     }
     if !c.region.founded {
         return;
     }
     c.region.progress = c.region.progress.clamp(0., TURN) + seconds.min(28800.);
     if c.region.progress >= TURN {
-        c.region.project()
+        sync(s, c)
     }
     while c.region.progress >= TURN {
         c.region.progress -= TURN;
@@ -545,28 +615,56 @@ mod tests {
     };
     use super::*;
 
+    fn cover(s: &mut GameState, ring: u8) {
+        use crate::state::HexVisualState::*;
+        for hex in &mut s.hexes {
+            if hex.state != Blocked {
+                hex.state = if hex.distance <= ring {
+                    Stabilized
+                } else {
+                    Inactive
+                };
+            }
+        }
+    }
+
     fn world(vote: Action) -> (GameState, Chapter) {
         let mut s = GameState::new();
         s.resources.bassline = 90.;
+        cover(&mut s, 6);
         let mut c = Chapter {
             decision: Some(vote),
             automation: true,
             memory: 1,
             ..Default::default()
         };
-        sync(&mut c);
+        sync(&s, &mut c);
         (s, c)
     }
 
     #[test]
-    fn only_nearby_sites_are_surveyable_and_votes_gate_expansion() {
+    fn the_actual_safe_route_gates_regional_access() {
         let mut s = GameState::new();
         let mut c = Chapter::default();
         s.resources.bassline = 4.;
         assert!(!apply(&mut s, &mut c, Survey(7)));
         assert!(!apply(&mut s, &mut c, Survey(255)));
+        assert!(!apply(&mut s, &mut c, Survey(1)));
+        assert!(!apply(&mut s, &mut c, Survey(2)));
+        cover(&mut s, 5);
+        assert!(apply(&mut s, &mut c, Survey(2)));
+        assert_eq!(s.resources.bassline, 0.);
+        s.resources.bassline = 4.;
+        assert!(!apply(&mut s, &mut c, Survey(1)));
+        cover(&mut s, 6);
         assert!(apply(&mut s, &mut c, Survey(1)));
         assert_eq!(s.resources.bassline, 0.);
+        assert_eq!(c.region.sites[1].path.len(), 7);
+        assert_eq!(c.region.sites[7].cell, None);
+        assert_eq!(
+            c.region.sites.iter().filter(|site| site.protected).count(),
+            10
+        );
         assert!(!apply(&mut s, &mut c, Survey(2)));
         c.town.supplies = 20;
         assert!(!apply(&mut s, &mut c, Settle(1)));
@@ -575,10 +673,76 @@ mod tests {
     }
 
     #[test]
+    fn coverage_contraction_freezes_old_surveys_and_offline_income() {
+        let (mut s, mut c) = world(Action::Stay);
+        c.orders = Orders::Gather;
+        c.town.supplies = 24;
+        for cmd in [
+            Survey(1),
+            Settle(1),
+            Survey(2),
+            Target(Some(2)),
+            Command::Policy(Policy::Expand),
+        ] {
+            assert!(apply(&mut s, &mut c, cmd));
+        }
+        let stock = c.town.supplies;
+        // A lit endpoint beyond a gap is also inaccessible.
+        cover(&mut s, 0);
+        let cave = c.region.sites[1].cell.unwrap();
+        s.hexes[cave].state = crate::state::HexVisualState::Stabilized;
+        c.region = serde_json::from_str(&serde_json::to_string(&c.region).unwrap()).unwrap();
+        assert!(!apply(&mut s, &mut c, Fortify(1)));
+        assert!(!apply(&mut s, &mut c, Settle(2)));
+        assert!(!apply(&mut s, &mut c, Target(Some(7))));
+        let chorus = s.resources.chorus;
+        tick(&mut s, &mut c, 120., true);
+        assert_eq!(c.town.supplies, stock);
+        assert_eq!(s.resources.chorus, chorus);
+        assert!(c.region.sites[1].charted);
+        assert!(!c.region.sites[1].protected);
+        assert!(!c.region.sites[1].connected);
+        cover(&mut s, 1);
+        tick(&mut s, &mut c, 60., true);
+        assert_eq!(c.region.sites[2].holder, Relay);
+        assert_eq!(c.town.supplies, stock - 4);
+    }
+
+    #[test]
+    fn a_new_branch_cannot_teleport_to_a_silent_site() {
+        let mut s = GameState::new();
+        let mut c = Chapter {
+            decision: Some(Action::Charter),
+            ..Default::default()
+        };
+        sync(&s, &mut c);
+        assert!(c.region.sites.iter().all(|site| site.holder != Ally));
+        cover(&mut s, 1);
+        sync(&s, &mut c);
+        assert_eq!(c.region.sites[2].holder, Ally);
+        assert_eq!(c.region.sites[1].holder, Free);
+        assert_eq!(c.town.supplies, 4);
+    }
+
+    #[test]
+    fn early_vote_keeps_the_players_survey_available_for_supply() {
+        let mut s = GameState::new();
+        s.resources.bassline = 86.;
+        let mut c = Chapter::default();
+        cover(&mut s, 3);
+        assert!(apply(&mut s, &mut c, Survey(2)));
+        c.decision = Some(Action::Charter);
+        sync(&s, &mut c);
+        assert_eq!(c.region.sites[9].holder, Ally);
+        assert_eq!(c.region.sites[1].holder, Free);
+        assert!(apply(&mut s, &mut c, Settle(2)));
+    }
+
+    #[test]
     fn council_branches_and_trades_are_real_transactions() {
         let (mut s, mut c) = world(Action::Charter);
         assert_eq!(c.region.sites[1].holder, Ally);
-        sync(&mut c);
+        sync(&s, &mut c);
         assert_eq!(c.town.supplies, 4);
         assert!(apply(&mut s, &mut c, Exchange(1)));
         assert_eq!((c.town.supplies, c.memory), (1, 2));

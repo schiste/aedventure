@@ -38,7 +38,7 @@
 }
 .field .field-scape .grid {
   width: 100%;
-  height: min(82vw, 41svh);
+  height: min(89vw, max(39svh, calc(100svh - var(--foot) - 302px)));
   max-height: none;
   margin: 0;
   flex: 1 1 auto;
@@ -131,10 +131,12 @@
   opacity: 0.55;
 }
 .field .field-picks select {
-  padding-inline: 6px;
+  padding: 0 6px;
   min-width: 0;
   height: 44px;
   font-size: 16px;
+  line-height: normal;
+  text-overflow: ellipsis;
 }
 .field .field-readout {
   min-height: 21px;
@@ -254,5 +256,120 @@
 @media (max-width: 355px) and (max-height: 590px) {
   .field .field-scape .grid {
     height: 39svh;
+  }
+}
+.field .field-leg {
+  color: #ffad76;
+}
+.field .field-leg.protected {
+  color: #9af9d8;
+}
+.field-progress {
+  height: 3px;
+  position: relative;
+  background: #293d3b;
+}
+.field-progress div {
+  height: 100%;
+  background: #83dfc6;
+}
+.field-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(100% - 2px), var(--ink) calc(100% - 2px)) 0 0 /
+    calc(100% / var(--rings)) 100%;
+}
+.field-scale {
+  font:
+    600 11px system-ui,
+    sans-serif;
+  color: #f2dfbe;
+}
+.field .field-corridor {
+  display: grid;
+  column-gap: 8px;
+  grid-template-columns: auto auto;
+  align-items: center;
+  font-size: 14px;
+}
+.world .field .field-corridor h2 {
+  font-size: 21px;
+  font-weight: 400;
+  margin: 2px 0;
+}
+.field-distance {
+  text-align: right;
+  text-wrap: balance;
+  font-size: 13px;
+  color: var(--gold);
+}
+.field .field-protection {
+  display: flex;
+  grid-column: 1/-1;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--frost);
+  font-size: 13px;
+}
+.field-protection span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.field-protection span::before {
+  content: "";
+  display: block;
+  width: 16px;
+  border-top: 2px solid currentColor;
+}
+.field-protection span:last-child {
+  color: #ffbd91;
+}
+.field-protection span:last-child::before {
+  border-top-style: dashed;
+}
+.field .field-corridor p {
+  grid-column: 1/-1;
+  color: #e4ecdb;
+  font-size: 14px;
+  margin: 2px 0 6px;
+}
+.field-decisions {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 8px;
+}
+.field-decisions .action {
+  width: auto;
+  flex: 1 1 auto;
+  justify-content: center;
+  font-size: 14px;
+  min-height: 44px;
+}
+.field-decisions .gold:disabled {
+  color: #c6d6d3;
+}
+.field .field-access {
+  font-size: 14px;
+  min-height: 44px;
+  color: var(--gold);
+}
+.field-duration {
+  display: block;
+  color: var(--subtle);
+  font-size: 13px;
+}
+
+@media (max-width: 355px), (min-width: 540px) and (max-width: 705px) and (max-height: 520px) {
+  .world .field .field-corridor h2 {
+    font-size: 18px;
+  }
+  .field .field-distance {
+    font-size: 12px;
+  }
+  .field .field-corridor p {
+    font-size: 13px;
   }
 }

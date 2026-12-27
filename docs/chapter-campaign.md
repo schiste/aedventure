@@ -48,7 +48,7 @@ in the header. See the [design playtest record](design-playtests.md) for what
 changed across three mobile passes.
 
 1. **Start the drum.** Let Bassline accumulate or play a phrase. Restore the
-   Studio and recruit the two musicians. Studio offers a flywheel and a choice
+   Studio and grow the Bubble along the [Bresme road](hex-world.md). Protect the first three hexes and call the two musicians. The trip takes six seconds. Studio offers a flywheel and a choice
    of instruments. A full store stops accumulating that band.
 2. **Choose a journey.** Story takes the Hero to the original archive. The
    lit path is safe. The lower path puts cargo and health at risk. For a
@@ -90,7 +90,7 @@ can reduce coverage in a different direction. The one initial slot and three
 possible upgrades are separate from political outposts on the regional map.
 
 Select an open hex in Map or preview the nearest safe or exposed route.
-Rust provides the preferred path, estimated out-and-back time and potential
+Each of the 127 hexes shares the original scale of 3 km from center to center. Each move consumes a game hour. Idle field searches take a minute per normal step. Rust provides the preferred path, estimated out-and-back time and potential
 cargo. Protection depends on every step, even for a lit destination.
 A sheltered search follows a connected path,
 returns automatically if the path closes and banks a find once per cell

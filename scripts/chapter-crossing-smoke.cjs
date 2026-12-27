@@ -8,11 +8,12 @@ const { startStaticAppServer } = require("./app-qa-server.cjs")
 // Play real turns through the worker. Compare the journey, its durable
 // record and what the Studio actually pays, including a mid-trip absence.
 const trips = [
-  [375, 667, "en", [1, 3, 4, 6]],
-  [390, 844, "fr", [2, 7, 5, 6]],
-  [320, 568, "fr", [2, 1, 3, 5, 7, 5, 4, 5, 6]],
-  [1366, 768, "en", [2, 7, 5, 4, 3, 1, 0, 1, 3, 4, 6]],
+  [375, 667, "en", [1, 8, 3, 4, 10, 6]],
+  [390, 844, "fr", [2, 7, 11, 12, 5, 6]],
+  [320, 568, "fr", [1, 8, 3, 4, 3, 4, 9, 5, 6]],
+  [1366, 768, "en", [2, 1, 0, 1, 8, 3, 9, 10, 6]],
   [360, 640, "en", [1, 2, "direct"]],
+  [360, 740, "en", ["direct"]],
 ]
 
 async function layout(page, at) {
@@ -23,7 +24,15 @@ async function layout(page, at) {
     const land = rect(document.querySelector(".road-plane"))
     const hero = rect(document.querySelector(".road-walker"))
     const overlaps = (a, b) => a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y
-    const names = [...document.querySelectorAll(".road [data-point] span")]
+    const names = [...document.querySelectorAll(".road .road-anchor,.road-scale,.road-position")]
+    const pts = [...document.querySelectorAll(".road [data-point]")]
+    const point = (id) => rect(document.querySelector('[data-point="' + id + '"]'))
+    const step = (a, b) => Math.hypot(point(a).x - point(b).x, point(a).y - point(b).y)
+    if (Math.abs(step(0, 1) - step(0, 2)) > 1 || Math.abs(step(0, 1) - step(1, 8)) > 1)
+      issue.push("Unequal hex pitch")
+    if (pts.length !== 13 || document.querySelectorAll(".road-land-hex").length !== 127)
+      issue.push("Missing hexes")
+    if (!document.querySelector(".road-scale").innerText.includes("3 km")) issue.push("Scale")
     for (const [i, label] of names.entries()) {
       const b = rect(label)
       if (
@@ -123,6 +132,13 @@ async function run() {
         await page.locator("main[lang=fr]").waitFor()
         await tap(".road-tools button:first-of-type")
       }
+      const coords = await page
+        .locator("[data-point]")
+        .evaluateAll((els) =>
+          Object.fromEntries(els.map((e) => [e.dataset.point, e.dataset.qr.split(",").map(Number)])),
+        )
+      assert.deepEqual(coords[0], [6, 0])
+      assert.deepEqual(coords[6], [0, 3])
       await capture("start")
       const trail = [0]
       let direct = false
@@ -130,6 +146,7 @@ async function run() {
         if (to === "direct") {
           direct = true
           await tap("[data-crossing=direct]")
+          trail.push(...(trail.length === 1 ? [1, 8, 3, 9, 10, 6] : [8, 3, 9, 10, 6]))
           break
         }
         const pin = '[data-point="' + to + '"]'
@@ -144,6 +161,9 @@ async function run() {
               .length === n,
           trail.length,
         )
+        const current = await save()
+        assert.deepEqual([current.heroMap.q, current.heroMap.r], coords[to])
+        assert.equal(current.clockSeconds, (trail.length - 1) * 60)
         if (trail.includes(4) || trail.includes(5)) {
           const cargo = await page.locator(".road-cargo").innerText()
           assert.equal(cargo.includes("+2"), trail.includes(4))
@@ -176,6 +196,12 @@ async function run() {
       const { crossing } = arrival.chapter
       assert.equal(crossing.direct, direct)
       assert.deepEqual(crossing.trail, trail)
+      assert.deepEqual([arrival.heroMap.q, arrival.heroMap.r], [0, 3])
+      for (let j = 1; j < trail.length; j++) {
+        const [q, r] = coords[trail[j]],
+          [a, b] = coords[trail[j - 1]]
+        assert.equal(Math.max(Math.abs(q - a), Math.abs(r - b), Math.abs(q + r - a - b)), 1)
+      }
       const visited = [...new Set(trail)]
       assert.deepEqual(crossing.visited, visited)
       assert.equal(arrival.resources.chorus, !direct && visited.includes(4) ? 2 : 0)

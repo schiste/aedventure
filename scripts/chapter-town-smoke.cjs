@@ -96,9 +96,9 @@ async function main() {
     await page.locator(".leave").click()
     await action("play")
     await action("restore")
-    await away()
-    await away()
+    for (let turn = 0; turn < 11; turn++) await away()
     await action("recruit")
+    await page.locator("[data-action=travel]").waitFor({ timeout: 15000 })
     await away()
     await away()
     await page.locator("[data-tab=studio]").click()
@@ -192,7 +192,16 @@ async function main() {
     await page.locator(".tw-risk").click()
     await buy("rebel")
     await page.waitForFunction(() => window.town().votes.length === 3)
-    await page.getByText("Bresme · Rebelles").waitFor()
+    // Bresme lies beyond the current Bubble. The first rebellion must
+    // settle on a protected border and be named correctly in the council.
+    const sites = await page.evaluate(
+      () =>
+        JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload).chapter.region.sites,
+    )
+    assert.equal(sites[1].protected, false)
+    assert.equal(sites[2].holder, "rebel")
+    assert(sites[2].protected)
+    await page.getByText("Ambillou · Rebelles").waitFor()
     await check("fork")
     assert.deepEqual(errors, [])
     console.log("The Common Yard passed on desktop and phone")

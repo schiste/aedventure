@@ -72,10 +72,11 @@ async function main() {
     await page.keyboard.press("Escape")
     await action("play")
     await action("restore")
-    await away()
-    await away()
+    for (let turn = 0; turn < 11; turn++) await away()
     await action("recruit")
+    // This test freezes Date.now. Advance the six-second crew walk.
     await away()
+    await page.locator("[data-action=travel]").waitFor()
     await away()
     await show()
     await layout("entrance")

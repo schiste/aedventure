@@ -2,11 +2,11 @@
 
 ## Player outcome
 
-Read the land before the expedition. After the council, bring the Studio's music to a network of relays, decide who can govern them and set orders for the next return. A peaceful network stays viable indefinitely.
+Read Bubble coverage on the same 127 playable hexes used for exploration. After the council, bring the Studio's music to a network of relays, decide who can govern them and set orders for the next return. A peaceful network stays viable indefinitely.
 
 ## Authoritative layer
 
-`crates/add-core/src/simulation/chapter/region.rs` owns the territory graph, inventories, diplomacy, conflict, timing and command eligibility. The chapter snapshot carries projections through add-protocol. The Solid panel in add-rpg paints the map and issues commands. Bilingual descriptions and modern village anchors live in add-content.
+`crates/add-core/src/simulation/chapter/region.rs` uses the safe path search in `field.rs` to decide physical access. It owns trading agreements, inventories, diplomacy, conflict, timing and command eligibility. The chapter snapshot carries projections through add-protocol. The Solid panel in add-rpg paints the map and issues commands. Bilingual descriptions and modern village anchors live in add-content.
 
 ## Affected content IDs
 
@@ -14,7 +14,7 @@ Chapter I, Studio Echo, Bresme and the proposed regional routes through Ambillou
 
 ## Acceptance scenarios
 
-1. Chart an adjacent site during the first cycle. Remote sites require a path. Before the council no regional order can start a war.
+1. Attempt a remote survey. Confirm no charge while a single hex on the only protected corridor is missing. Cover the route and survey a site. Let the Bubble contract and check that all affected production, surveys and settlement stop. Before the council no regional order can start a war.
 2. Issue a charter or seize the keys. Two Studio voices found a friendly or rebellious branch. Settle the dispute peacefully or opt into a campaign with explicit losses.
 3. Set a target and supply reserve. Online and offline orders obey the same route, resource and turn rules. Watch prevents offline attacks. March can strike on the first active turn after return.
 4. Save, reload and retune. Geography remains known and active orders stand down.
@@ -29,22 +29,40 @@ Tune the pressure curve against longer saves with several branches. A later chap
 
 ## Playing the region
 
-Open **Touraine** and survey a question mark next to a known site for 4 Bassline. Ambillou is a useful first choice. The survey survives retuning along with the other explored sites. Each retuning resets the outposts, politics, reserves and orders.
+Open **Touraine** to inspect the Bubble on the [shared hex map](hex-world.md). A survey costs 4 Bassline. The whole path from Studio Echo must be stabilized. An isolated lit hex, a distant ring, a trade agreement or a past visit cannot supply a route. Coverage applies again on each command and production turn. When the field contracts, surveys and ownership persist. Production, trade and spending along broken routes stop until coverage returns. A retune keeps surveys and resets politics, outposts, reserves and orders.
 
-Finish the hayloft vote to receive four packs. Keeping the crew at home leaves the roads open. A charter founds an ally at the caves. A seizure starts a rebellion there. The settlement's later independence petition can create another branch. The town depot and the three supply relays make more packs.
+Finish the hayloft vote to receive four packs. Keeping the crew at home leaves the roads open. A charter founds an ally at an accessible site. A seizure starts a rebellion there. Branches first seek an uncharted place with a friendly trading partner. If no site has shelter, the branch waits in the village. The settlement's later independence petition can create another branch. The town depot and the three supply relays make more packs.
 
-- Each turn takes 60 production seconds. A friendly path home lets relays send income. Ambillou, La Membrolle and Savonnières send packs. Cinq-Mars, Fondettes and Saint-Roch send Bassline. The other relays send Chorus.
+- Each trade turn takes 60 production seconds. Production requires both a protected hex path and a continuous chain of trading partners. Diplomatic links are contracts only. They never shorten a route or give new Bubble coverage. Ambillou, La Membrolle and Savonnières send packs. Cinq-Mars, Fondettes and Saint-Roch send Bassline. The other relays send Chorus.
 - Fortify a relay twice to triple its goods and absorb two attacks. Granting autonomy exchanges its output and control for an allied trading partner. Each trade raises trust and returns a memory, or two at full trust.
 - Each envoy reduces resistance by one. The final negotiation creates an ally. In a campaign, assaults can reclaim the relay and bring back memories instead. Maintaining two friendly approaches improves the reward.
 - The flywheel unlocks automatic orders. Expansion spends packs on surveyed sites bordering the network, then fortifications. Trade sends a convoy to a partner. A target restricts these purchases to one site. The reserve protects a minimum stock against automated purchases. Manual actions can still spend it.
-- March also requires a memory. It besieges the rebels or sends out a patrol. Every third March turn removes a wall or costs an undefended relay, even with no packs left. Standing down stops attacks and preserves the pressure counter. One attack is the default limit while away. Options allow three, ten or unlimited attacks before automatic stand-down. The Studio always stays safe.
+- March also requires a memory. It besieges the rebels or sends out a patrol. Every third March turn targets a connected relay and removes a wall or costs an undefended outpost, even with no packs left. Standing down stops attacks and preserves the pressure counter. One attack is the default limit while away. Options allow three, ten or unlimited attacks before automatic stand-down. The Studio always stays safe.
 - **Watch** permits passive collection only while away. **Gather** additionally allows trade and expansion. **Patrol** allows campaigns if explicitly selected. Production seconds follow the chapter’s usual catch-up multipliers and duration limits. The five latest dispatches link to their sites.
 
 ## Geography and source data
 
-The two existing commune anchors use the chapter's OSM and Wikidata references for [Pernay](https://www.wikidata.org/wiki/Q1170939) and [Saint-Étienne-de-Chigny](https://www.wikidata.org/wiki/Q1157580). They stand in for the fictional Studio and caves. The other nine proposed stations use junctions on present-day roads. The six-hex journey is the story's scale. Straight dotted links show relay connections and do not give walking directions.
+The world uses the original playable rule, with Studio Echo at (0, 3) and Bresme at (6, 0). The short road takes **six 3 km steps**. The atlas and movement map share the same center, orientation and cell indices. The atlas draws a highlighted corridor from the safe field path. Zoom never moves a site relative to the terrain.
 
-Map geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The checked-in SVG includes simplified vector geometry for offline play. The game makes no requests for tiles. A player can follow explicit source links.
+| Existing site ID | Site | Axial hex | Status |
+| --- | --- | --- | --- |
+| 0 | Studio Echo | (0, 3) | Engine anchor |
+| 1 | Bresme | (6, 0) | Engine anchor |
+| 2 | Ambillou | (-1, 3) | Proposed |
+| 3 | Cinq-Mars | (-2, 6) | Proposed frontier approach |
+| 4 | Luynes | (0, 6) | Proposed |
+| 5 | Fondettes | (2, 4) | Proposed |
+| 6 | La Membrolle | (3, 3) | Proposed |
+| 7 | Tours | Beyond the disk | Historical entry only. Existing records keep ID 7, with no tile, income or orders here. |
+| 8 | Savonnières | (-1, 6) | Proposed frontier approach |
+| 9 | Saint-Roch | (2, 3) | Proposed |
+| 10 | Notre-Dame | (5, 1) | Proposed frontier approach |
+
+Proposed sites use present-day junction offsets from [Pernay](https://www.wikidata.org/wiki/Q1170939). Estimate one longitude degree at 75.3 km and latitude at 111.3 km. Choose the closest open, unoccupied hex center at 3 km spacing. A frontier approach represents a post on the road to an outlying town. The commune itself can be beyond the playable area. The village reference for [Saint-Étienne-de-Chigny](https://www.wikidata.org/wiki/Q1157580) does not override the authored cave hex. These choices preserve all stable numeric save IDs.
+
+### Source references
+
+Modern place data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The original geographic SVG is retained as a historical reference. Active play projects the Rust terrain directly. The client makes no tile requests. Each record links to the modern location and its sources.
 
 The reference extract contained 16,232 ways from overpass-api.de, with a database timestamp of 2026-12-26 20:04:05 UTC. The rectangular extent is 0.40° to 0.75° E, 47.32° to 47.50° N. Obtain an Overpass JSON response with this query when refreshing the terrain.
 
@@ -64,7 +82,13 @@ From the repository root, run `node scripts/region-import.mjs /path/to/overpass.
 
 ## Acceptance evidence
 
-- Nine focused Rust tests pass. They cover inaccessible sites and overdrawn costs, council branches, save round-tripping, targeted trade and expansion, disconnected production, protection while offline, siege and retuning.
+Twelve focused Rust tests pass for the active revision. They include a stale survey restored over a broken corridor, a protected endpoint with no safe route, disconnected offline expansion, and a branch waiting for shelter. The browser check measures the axial displacement from Studio to Bresme before zoom and checks that survey access follows the live field.
+
+## Earlier atlas evidence
+
+The following measurements and playtests describe the retired pin map. Its road counts, access examples and former tap targets are historical. The hex rules above supersede them.
+
+- Nine focused Rust tests passed in that revision. They cover inaccessible sites and overdrawn costs, council branches, save round-tripping, targeted trade and expansion, disconnected production, protection while offline, siege and retuning.
 - The built browser scenario in `scripts/chapter-region-smoke.cjs` passed at 1366 × 768 and 350 × 812. It surveyed Ambillou, founded an ally at Bresme, built a supply relay and ran targeted trade while away. The convoy reached maximum trust and preserved four packs. After reloading in French, March stayed peaceful under Gather. Patrol allowed a revolt, then two envoys restored the alliance.
 - The reference GeoJSON and original Overpass JSON generated byte-identical SVG files. The browser loaded the terrain without requesting an external map service.
 

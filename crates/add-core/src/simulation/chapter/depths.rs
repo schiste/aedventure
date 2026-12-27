@@ -466,7 +466,7 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
             Command::Equip(gear) if *d.relics.rank(gear) > 0 => {
                 d.equipped = Some(gear);
             }
-            Command::Enter(route) if s.bubble.reach_from_base >= 1 => {
+            Command::Enter(route) if s.objectives.recruitment_enabled => {
                 if (route == Route::Bells && d.clears < 1) || (route == Route::Well && d.clears < 2)
                 {
                     return false;
@@ -545,7 +545,7 @@ mod tests {
 
     fn setup() -> (GameState, Chapter) {
         let mut s = GameState::new();
-        s.bubble.reach_from_base = 1;
+        s.objectives.recruitment_enabled = true;
         s.roster.hero_assigned = true;
         let c = Chapter {
             scene: Scene::Departure,
@@ -580,7 +580,7 @@ mod tests {
         for action in [Action::Begin, Action::Play, Action::Restore] {
             assert!(act(&mut sim, action));
         }
-        sim.apply(GameCommand::Tick { seconds: 100. });
+        sim.apply(GameCommand::Tick { seconds: 500. });
         assert!(act(&mut sim, Action::Recruit));
         sim.apply(GameCommand::Tick { seconds: 300. });
         assert!(act(&mut sim, Action::Depths(Enter(Route::Drift))));
@@ -617,9 +617,9 @@ mod tests {
         c.scene = Scene::Threshold;
         assert!(!apply(&mut s, &mut c, Enter(Route::Drift)));
         c.scene = Scene::Home;
-        s.bubble.reach_from_base = 0;
+        s.objectives.recruitment_enabled = false;
         assert!(!apply(&mut s, &mut c, Enter(Route::Drift)));
-        s.bubble.reach_from_base = 1;
+        s.objectives.recruitment_enabled = true;
         assert!(apply(&mut s, &mut c, Enter(Route::Drift)));
         assert!(!s.roster.hero_assigned);
         for action in [

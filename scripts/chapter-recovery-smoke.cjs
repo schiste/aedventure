@@ -98,7 +98,9 @@ async function run() {
     await tap(".passage [data-place=region]")
     await tap(retry)
     await page.locator(".rg-pin").first().waitFor()
-    assert.equal(await page.locator(".rg-pin").count(), 11)
+    assert.equal(await page.locator(".rg-hex").count(), 127)
+    assert.equal(await page.locator(".rg-pin").count(), 10)
+    assert.equal(await page.locator(".rg-pin[data-site='7']").count(), 0, "Tours lies beyond the grid")
     assert.equal(
       await page
         .locator(".rg-pin")

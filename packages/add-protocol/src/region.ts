@@ -17,6 +17,9 @@ export interface RegionOffer {
   memory: number
 }
 export interface RegionSite {
+  cell: number | null
+  protected: boolean
+  path: number[]
   charted: boolean
   holder: RegionHolder
   rank: number

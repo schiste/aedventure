@@ -83,6 +83,51 @@ export const BRESME_ROAD: readonly Stop[] = [
     ],
     hint: ["Find a sight line", "Viser la ferme"],
   },
+  {
+    name: ["Hollow lane", "Chemin creux"],
+    title: ["Footprints", "Empreintes"],
+    scene: [
+      "Under the bank three sets of boot marks survive the rain. You can still pick out Marie’s crooked heel.",
+      "Sous le talus, trois traces de bottes ont survécu à la pluie. Tu reconnais le talon de travers de Marie.",
+    ],
+    hint: ["Follow the prints", "Suivre les traces"],
+  },
+  {
+    name: ["Cart track", "Les ornières"],
+    title: ["Two deep ruts", "Deux sillons"],
+    scene: [
+      "A cart once carried records this way. You find a sliver of black vinyl in the mud.",
+      "Une charrette transportait des disques par ici. Tu retrouves un éclat de vinyle noir dans la boue.",
+    ],
+    hint: ["Follow the ruts", "Suivre la piste"],
+  },
+  {
+    name: ["The gate", "La barrière"],
+    title: ["One hour left", "Encore une heure"],
+    scene: [
+      "You lift the latch. A worn path runs straight to the farm, and the light in its window holds steady.",
+      "Tu soulèves le loquet. Un sentier usé mène droit à la ferme. La lumière à la fenêtre reste fixe.",
+    ],
+    hint: ["Lift the latch", "Lever le loquet"],
+  },
+  {
+    name: ["The yard", "La cour"],
+    title: ["In the dust", "Dans la poussière"],
+    scene: [
+      "You scuff a mark into the yard for the way back. A whole family’s shoes stand in a row by the door.",
+      "Tu traces un repère pour le retour. Les chaussures de toute une famille sont alignées devant la porte.",
+    ],
+    hint: ["Cross the yard", "Traverser la cour"],
+  },
+  {
+    name: ["Stone wall", "Le muret"],
+    title: ["Windfalls", "Les pommes"],
+    scene: [
+      "A split apple rolls down the bank. Behind the wall you see the first row of trees.",
+      "Une pomme fendue dévale le talus. Derrière le muret tu distingues la première rangée d’arbres.",
+    ],
+    hint: ["Look over", "Voir au-delà"],
+  },
 ]
 
 // Use first-journey objects once, before the next cycle can reset supplies.

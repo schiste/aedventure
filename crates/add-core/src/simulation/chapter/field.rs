@@ -77,6 +77,11 @@ fn visible(a: &HexState, b: &HexState, walls: &[(i8, i8)]) -> bool {
 }
 
 impl Field {
+    pub(crate) fn location(&self, hexes: &[HexState]) -> Option<crate::state::HexCoordState> {
+        let w = self.walk.as_ref()?;
+        let h = hexes.get(*w.path.get(w.cursor)?)?;
+        Some(crate::state::HexCoordState::new(h.q, h.r))
+    }
     pub fn upkeep(&self) -> f64 {
         self.powered.len() as f64 * 0.012
     }
@@ -138,13 +143,13 @@ impl Field {
 
 // A single search tree per movement rule supplies both the route preview
 // and the committed walk. Re-evaluate the same predicate at dispatch time.
-struct Routes {
+pub(super) struct Routes {
     start: usize,
     previous: Vec<usize>,
 }
 
 impl Routes {
-    fn from_base(hexes: &[HexState], wild: bool) -> Option<Self> {
+    pub(super) fn from_base(hexes: &[HexState], wild: bool) -> Option<Self> {
         let start = hexes.iter().position(|h| h.distance == 0)?;
         let mut previous = vec![usize::MAX; hexes.len()];
         let mut open = VecDeque::from([start]);
@@ -164,7 +169,7 @@ impl Routes {
         Some(Self { start, previous })
     }
 
-    fn path(&self, goal: usize) -> Option<Vec<usize>> {
+    pub(super) fn path(&self, goal: usize) -> Option<Vec<usize>> {
         if goal == self.start || *self.previous.get(goal)? == usize::MAX {
             return None;
         }
@@ -292,7 +297,7 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
     true
 }
 
-const PACE: f64 = 2.;
+const PACE: f64 = crate::exposure::GAME_HOUR_SECONDS;
 pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool) {
     let f = &mut c.field;
     let Some(w) = &mut f.walk else { return };
@@ -313,6 +318,7 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
             break;
         }
         w.progress = 0.;
+        let source = w.path[w.cursor];
         let cost = |i: usize| {
             let h = &s.hexes[i];
             if h.state == HexVisualState::Stabilized {
@@ -323,9 +329,9 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
         };
         if !w.returning {
             let next = w.path[w.cursor + 1];
-            let back = w.path[..=w.cursor].iter().map(|&i| cost(i)).sum::<f64>();
+            let back = w.path[1..=w.cursor].iter().map(|&i| cost(i)).sum::<f64>();
             if (!w.exposed && s.hexes[next].state != HexVisualState::Stabilized)
-                || s.hero_survival.viral_load_ratio + cost(next) + back >= 1.
+                || s.hero_survival.viral_load_ratio + cost(source) + cost(next) + back >= 1.
             {
                 w.returning = true;
                 w.forced = true;
@@ -337,8 +343,11 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
             w.cursor += 1
         }
         let current = w.path[w.cursor];
+        let cell = &s.hexes[current];
+        s.hero_map = crate::state::HexCoordState::new(cell.q, cell.r);
+        s.discovered_cells.insert(s.hero_map);
         if w.exposed {
-            let load = s.hero_survival.viral_load_ratio + cost(current);
+            let load = s.hero_survival.viral_load_ratio + cost(source);
             if load >= 1. && !w.forced {
                 w.forced = true;
                 w.returning = true;
@@ -383,7 +392,7 @@ mod tests {
         let before = plans(&s).unwrap();
         let direct = before[target].as_ref().unwrap();
         assert!(!direct.exposed);
-        assert_eq!((direct.seconds, direct.cargo), (8, 1));
+        assert_eq!((direct.seconds, direct.cargo), (240, 1));
         for h in &mut s.hexes {
             if h.distance == 1 {
                 h.state = HexVisualState::Inactive;

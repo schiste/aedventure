@@ -1,15 +1,25 @@
 import { createSignal, Index, Show } from "solid-js"
-import { REGION_HOLDERS, REGION_PLACES, type Region } from "@aedventure/add-runtime-client"
+import {
+  REGION_HOLDERS,
+  REGION_PLACES,
+  type Region,
+  type SimulationSnapshot,
+} from "@aedventure/add-runtime-client"
+import { center, corners, directions, HEX_KM, outline, WORLD_RADIUS } from "./world-hex"
+import { Landmarks } from "./map"
 
-// A local equirectangular projection shared with scripts/region-import.mjs.
-const pins = REGION_PLACES.map((place, i) => ({
-  ...place,
-  x: ((place.lon - 0.4) * 800) / 0.35,
-  y: ((47.5 - place.lat) * 600) / 0.18,
-  below: [0, 1, 6, 7, 8, 10].includes(i),
-}))
+// The atlas projects the exact worker grid at the same pitch in every direction.
+const pitch = 20
+const edges = corners(pitch)
+const width = (2 * WORLD_RADIUS + 2) * pitch
+const height = (WORLD_RADIUS * Math.sqrt(3) + 2) * pitch
+const tile = outline(pitch)
+function xy(q: number, r: number) {
+  const [x, y] = center(q, r, pitch)
+  return [x + width / 2, y + height / 2]
+}
 
-// Original ink marks. Charting a site reveals its landmark.
+// Original seals. A survey adds a solid edge to the seal.
 const stamps = [
   "M12 2 19 10 12 22 5 10Z M5 10H19M12 2 10 10 12 22 14 10Z",
   "M2 19Q3 5 12 5Q21 5 22 19H17Q16 12 12 12Q8 12 7 19ZM10 5 11 8M18 7 16 10",
@@ -49,13 +59,42 @@ function Compass() {
 
 export function Atlas(p: {
   region: Region
+  hexes: SimulationSnapshot["hexes"]
   fr: boolean
   selected: number
+  path: number[]
   select: (id: number) => void
-  trail: number[]
 }) {
   const [zoom, setZoom] = createSignal(false)
-  const scale = () => (zoom() ? 1.85 : 1)
+  const scale = () => (zoom() ? 2.45 : 1)
+  const cells = p.hexes.map(({ q, r, tileId }, i) => {
+    const kind = tileId.split(".").at(-1)!
+    const variant = Math.abs(q * 7 + r * 3 + i * 11) % 5
+    return {
+      xy: xy(q, r),
+      kind,
+      natural:
+        kind === "plains_open"
+          ? ["field-grass", "field-reeds", "field-furrows", "field-hedge", "field-oak"][variant]
+          : kind,
+      neighbours: directions.map(([dq, dr]) => p.hexes.findIndex((h) => h.q === q + dq && h.r === r + dr)),
+    }
+  })
+  // Trace only exposed edges of stabilized cells. A converting hex cannot
+  // carry supplies, even if the wave will reach it on the next tick.
+  const protectedCell = (i: number) => p.hexes[i]?.state === "stabilized"
+  const border = (i: number) =>
+    !protectedCell(i)
+      ? ""
+      : cells[i].neighbours
+          .map((n, k) => (protectedCell(n) ? "" : "M" + edges[k] + "L" + edges[(k + 1) % 6]))
+          .join("")
+  const point = (index: number) => {
+    const cell = p.region.sites[index].cell
+    const [x, y] = cell == null ? [width / 2, height / 2] : cells[cell].xy
+    return { x: (100 * x) / width, y: (100 * y) / height }
+  }
+  const route = () => p.path.map((i) => cells[i].xy.join(",")).join(" ")
   const offset = (percent: number) => Math.min(0, Math.max(100 - scale() * 100, 50 - percent * scale())) + "%"
   const local = (en: string, fr: string) => (p.fr ? fr : en)
   return (
@@ -70,43 +109,41 @@ export function Atlas(p: {
         style={{
           width: 100 * scale() + "%",
           height: 100 * scale() + "%",
-          left: offset(pins[p.selected].x / 8),
-          top: offset(pins[p.selected].y / 6),
+          left: offset(point(p.selected).x),
+          top: offset(point(p.selected).y),
         }}
       >
-        <svg viewBox="0 0 800 600" aria-hidden="true">
-          <g class="rg-river">
-            <text transform="translate(456 404) rotate(-17)">LA LOIRE</text>
-            <text transform="translate(597 451) rotate(4)">LE CHER</text>
-          </g>
-          <Index each={p.region.routes}>
-            {(route) => {
-              const a = () => route()[0],
-                b = () => route()[1]
-              const site = () => p.region.sites[a()],
-                peer = () => p.region.sites[b()]
-              const active = () => site().connected && peer().connected
-              const hostile = () => site().holder === "rebel" || peer().holder === "rebel"
-              const near = () => a() === p.selected || b() === p.selected
-              const guided = () =>
-                p.trail.some(
-                  (stop, i, route) =>
-                    (stop === a() && route[i + 1] === b()) || (stop === b() && route[i + 1] === a()),
-                )
-              const path = () => `M${pins[a()].x} ${pins[a()].y}L${pins[b()].x} ${pins[b()].y}`
-              return (
-                <g
-                  class="rg-route"
-                  classList={{ live: active(), hostile: hostile(), near: near(), guided: guided() }}
-                >
-                  <path d={path()} stroke-width="5" />
-                  <path d={path()} stroke-width="2" />
-                </g>
-              )
-            }}
+        <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`}>
+          <Landmarks prefix="rg-" />
+          <Index each={cells}>
+            {(cell, i) => (
+              <g transform={`translate(${cell().xy})`}>
+                <path
+                  class="rg-hex"
+                  data-cell={i}
+                  data-state={p.hexes[i].state}
+                  data-kind={cell().kind}
+                  d={tile}
+                />
+                <use href="#rg-field-basis" />
+                <use
+                  href={"#rg-" + cell().natural}
+                  transform="scale(.86)"
+                  opacity={protectedCell(i) || cell().kind !== "plains_open" ? 1 : 0.65}
+                />
+                <path class="rg-boundary" d={border(i)} />
+              </g>
+            )}
           </Index>
+          <Show when={p.path.length > 1}>
+            <polyline
+              class="rg-corridor"
+              classList={{ exposed: !p.region.sites[p.selected].protected }}
+              points={route()}
+            />
+          </Show>
         </svg>
-        <Index each={pins}>
+        <Index each={REGION_PLACES}>
           {(pin, i) => {
             const state = () => p.region.sites[i]
             const target = () => p.region.target === i
@@ -115,57 +152,56 @@ export function Atlas(p: {
               " · " +
               (state().charted
                 ? REGION_HOLDERS[state().holder][p.fr ? 1 : 0]
-                : state().offers.length
-                  ? local("Ready to chart", "À cartographier")
-                  : local("Chart a route first", "Trace un itinéraire d’abord"))
+                : local("Uncharted", "À relever")) +
+              " · " +
+              (state().protected
+                ? local("Protected route", "Route protégée")
+                : local("Outside the Bubble", "Hors Bulle"))
             return (
-              <button
-                type="button"
-                class="rg-pin"
-                data-site={i}
-                data-holder={state().holder}
-                classList={{
-                  charted: state().charted,
-                  below: pin().below,
-                  target: target(),
-                  reachable: state().offers.length > 0,
-                  waypoint: p.trail.length > 1 && p.trail[0] === i,
-                }}
-                style={{ left: pin().x / 8 + "%", top: pin().y / 6 + "%" }}
-                title={title()}
-                aria-label={title()}
-                aria-pressed={p.selected === i}
-                onFocus={() => {
-                  if (zoom()) p.select(i)
-                }}
-                onClick={() => p.select(i)}
-              >
-                <svg viewBox="0 0 32 32" aria-hidden="true">
-                  <g
-                    stroke="currentColor"
-                    fill="none"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    transform="translate(4 4)"
-                  >
-                    <path
-                      d={state().charted ? stamps[i] : "M7 9C7 2 17 2 17 9C17 13 12 12 12 16M12 20V21"}
-                      stroke-width={state().charted ? 1.65 : 2.6}
-                    />
-                  </g>
-                </svg>
-                <span>{pin().name}</span>
-                <Show when={target()}>
-                  <i aria-hidden="true">⚑</i>
-                </Show>
-              </button>
+              <Show when={state().cell != null}>
+                <button
+                  type="button"
+                  class="rg-pin"
+                  data-site={i}
+                  data-cell={state().cell}
+                  data-holder={state().holder}
+                  classList={{
+                    charted: state().charted,
+                    target: target(),
+                    reachable: state().protected,
+                  }}
+                  style={{ left: point(i).x + "%", top: point(i).y + "%" }}
+                  title={title()}
+                  aria-label={title()}
+                  aria-pressed={p.selected === i}
+                  onFocus={() => {
+                    if (zoom()) p.select(i)
+                  }}
+                  onClick={() => p.select(i)}
+                >
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <g
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      transform="translate(4 4)"
+                    >
+                      <path d={stamps[i]} stroke-width={state().charted ? 2 : 1.7} />
+                    </g>
+                  </svg>
+
+                  <Show when={target()}>
+                    <i aria-hidden="true">⚑</i>
+                  </Show>
+                </button>
+              </Show>
             )
           }}
         </Index>
       </div>
       <Compass />
-      <span class="rg-cartouche">Touraine</span>
       <button
         class="rg-zoom"
         type="button"
@@ -181,8 +217,10 @@ export function Atlas(p: {
           </Show>
         </svg>
       </button>
-      <div class="rg-scale" style={{ width: 7.6 * scale() + "%" }}>
-        2 km
+      <div class="rg-scale">
+        1 hex
+        <br />
+        {HEX_KM} km
       </div>
     </div>
   )

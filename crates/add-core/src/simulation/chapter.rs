@@ -5,6 +5,7 @@ pub mod crossing;
 pub mod depths;
 pub mod field;
 pub mod region;
+pub mod road;
 pub mod town;
 use super::*;
 use serde::{Deserialize, Serialize};
@@ -141,6 +142,7 @@ pub struct Chapter {
     pub orders: Orders,
     pub reserve: u8,
     pub cooldown: f64,
+    pub crew_arrival: f64,
     pub automation: bool,
     pub overtone: bool,
     pub auto: bool,
@@ -176,6 +178,7 @@ impl Simulation {
         if self.crossing_active() {
             return Some(vec![]);
         }
+        let road = self.bresme_access()?;
         let mut out = vec![];
         let mut add = |action, bass: u16, chorus: u16, rings: u8| {
             if (c.depths.active() || c.field.walk.is_some())
@@ -186,6 +189,11 @@ impl Simulation {
             let enabled = s.resources.bassline >= f64::from(bass)
                 && s.resources.chorus >= f64::from(chorus)
                 && s.bubble.reach_from_base >= rings
+                && match action {
+                    Recruit => road.recruit_ready && c.crew_arrival <= 0.,
+                    Travel | Repeat => road.travel_ready,
+                    _ => true,
+                }
                 && (action != Play
                     || (c.cooldown <= 0. && s.resources.bassline < s.resources.bassline_cap));
             out.push(Offer {
@@ -198,8 +206,8 @@ impl Simulation {
         };
         match c.scene {
             Scene::Arrival => add(Restore, 8, 0, 0),
-            Scene::Reply => add(Recruit, 12, 0, 0),
-            Scene::Departure | Scene::Retreat => add(Travel, 0, 0, 1),
+            Scene::Reply => add(Recruit, 12, 0, road.required_ring),
+            Scene::Departure | Scene::Retreat => add(Travel, 0, 0, road.required_ring),
             Scene::Threshold => {
                 add(Cross, 0, 0, 0);
                 add(Descend, 16, 6, 0);
@@ -233,7 +241,7 @@ impl Simulation {
                 if c.decision.is_none() {
                     add(Loft, 38, 12, 2);
                 }
-                add(Repeat, 0, 0, 1);
+                add(Repeat, 0, 0, road.required_ring);
                 add(Tune, 0, 0, 0);
             }
         }
@@ -318,6 +326,12 @@ impl Simulation {
             self.chapter_start(None);
             return;
         }
+        if matches!(action, Depths(depths::Command::Enter(_)))
+            && !self.bresme_access().is_some_and(|a| a.travel_ready)
+        {
+            self.reject(BlockerKind::ReachLocked);
+            return;
+        }
         if matches!(
             action,
             Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_)
@@ -326,6 +340,7 @@ impl Simulation {
                 self.reject(BlockerKind::MissingRequirement);
                 return;
             };
+            let was_away = road::at_caves(&c);
             let accepted = match action {
                 Record { reel, side } => chronicle::apply(&mut self.state, &mut c, reel, side),
                 Field(command) => field::apply(&mut self.state, &mut c, command),
@@ -334,8 +349,12 @@ impl Simulation {
                 Region(command) => region::apply(&mut self.state, &mut c, command),
                 _ => unreachable!(),
             };
+            let away = road::at_caves(&c);
             self.state.chapter = Some(c);
             if accepted {
+                if was_away != away {
+                    self.walk_bresme(away);
+                }
                 self.chapter_sync();
             } else {
                 self.reject(BlockerKind::MissingRequirement);
@@ -352,6 +371,7 @@ impl Simulation {
             return;
         };
         let mut c = self.state.chapter.take().expect("offered chapter action");
+        let was_away = road::at_caves(&c);
         let s = &mut self.state;
         s.resources.bassline -= f64::from(offer.bass);
         s.resources.lifetime_spent += f64::from(offer.bass);
@@ -373,18 +393,9 @@ impl Simulation {
                 c.scene = Scene::Reply;
             }
             Recruit => {
-                s.roster.total_crew = 2;
-                // The chamber is a workplace. It only draws power once
-                // the flywheel can sustain it without starving the choir.
-                s.base.resonance_chamber_built = true;
-                if let Some(chamber) = s.stations.get_mut(STATION_RESONANCE_CHAMBER) {
-                    chamber.requested_enabled = false;
-                }
-                s.roster
-                    .crew_by_role
-                    .insert(ROLE_CRYSTAL_BASSLINE.into(), 1);
-                s.roster.crew_by_role.insert(ROLE_CRYSTAL_CHORUS.into(), 1);
-                c.scene = Scene::Departure;
+                // Commit once, inside the existing ten-second Bubble hold.
+                // Crew have their own travel timer, separate from Hero turns.
+                c.crew_arrival = self.effective_balance.recruitment.recruit_travel_seconds;
             }
             Choir | Overtone => {
                 c.overtone = action == Overtone;
@@ -502,7 +513,11 @@ impl Simulation {
                 return;
             }
         }
+        let away = road::at_caves(&c);
         self.state.chapter = Some(c);
+        if was_away != away {
+            self.walk_bresme(away);
+        }
         self.chapter_sync();
     }
 
@@ -513,11 +528,12 @@ impl Simulation {
         self.refresh_base_pressure_state();
         self.refresh_power_state();
         self.refresh_bubble_state();
+        self.refresh_objectives();
         let Some(mut c) = self.state.chapter.take() else {
             return;
         };
         town::tick(&mut self.state, &mut c, 0., false);
-        region::sync(&mut c);
+        region::sync(&self.state, &mut c);
         c.field.endurance = self.hero_outside_time_seconds_0_to_1();
         chronicle::sync(&self.state, &mut c);
         self.state.chapter = Some(c);
@@ -567,6 +583,7 @@ impl Simulation {
             self.reject(BlockerKind::Inaccessible);
             return;
         }
+        let was_away = road::at_caves(self.state.chapter.as_ref().unwrap());
         let orders = self.state.chapter.as_ref().unwrap().orders;
         // Credit a bounded amount of actual production time. Defensive returns
         // never spend resources, advance a fight or commit a story choice.
@@ -603,11 +620,19 @@ impl Simulation {
             } else {
                 90.
             };
-            let step = left.min(boundary).min(if orders == Orders::Patrol {
-                90. - progress.clamp(0., 89.999999)
+            let arrival = if c.crew_arrival > 0. {
+                c.crew_arrival
             } else {
-                90.
-            });
+                left
+            };
+            let step = left
+                .min(arrival)
+                .min(boundary)
+                .min(if orders == Orders::Patrol {
+                    90. - progress.clamp(0., 89.999999)
+                } else {
+                    90.
+                });
             let before = self.state.resources.chorus;
             let income = self.state.power.chorus_generation_per_second
                 * self.state.power.chorus_output_multiplier;
@@ -638,7 +663,27 @@ impl Simulation {
             field::tick(&mut self.state, &mut c, step, offline);
             depths::tick(&mut self.state, &mut c, step, offline);
             region::tick(&mut self.state, &mut c, step, offline);
+            let arrived = c.crew_arrival > 0. && step >= c.crew_arrival;
+            c.crew_arrival = (c.crew_arrival - step).max(0.);
+            if arrived {
+                let s = &mut self.state;
+                s.roster.total_crew = 2;
+                // The chamber is a workplace. It only draws power once
+                // the flywheel can sustain it without starving the choir.
+                s.base.resonance_chamber_built = true;
+                if let Some(chamber) = s.stations.get_mut(STATION_RESONANCE_CHAMBER) {
+                    chamber.requested_enabled = false;
+                }
+                s.roster
+                    .crew_by_role
+                    .insert(ROLE_CRYSTAL_BASSLINE.into(), 1);
+                s.roster.crew_by_role.insert(ROLE_CRYSTAL_CHORUS.into(), 1);
+                c.scene = Scene::Departure;
+            }
             self.state.chapter = Some(c);
+            if arrived {
+                self.chapter_sync();
+            }
             left -= step;
         }
         let mut c = self.state.chapter.take().unwrap();
@@ -652,7 +697,11 @@ impl Simulation {
         if c.scene == Scene::Fight && c.auto && !offline {
             self.chapter_combat(&mut c, seconds);
         }
+        let away = road::at_caves(&c);
         self.state.chapter = Some(c);
+        if was_away != away {
+            self.walk_bresme(away);
+        }
         self.chapter_sync();
     }
 }
@@ -695,7 +744,7 @@ mod tests {
         act(&mut s, Play);
         assert!(!s.apply(GameCommand::Chapter { action: Play }).accepted);
         act(&mut s, Restore);
-        tick(&mut s, 100.);
+        tick(&mut s, 500.);
         act(&mut s, Recruit);
         tick(&mut s, 300.);
         assert!(s.state.bubble.reach_from_base > 0);
@@ -838,9 +887,11 @@ mod tests {
                 .any(|g| g.reel == 6 && g.key == chronicle::Metric::Side)
         );
         act(&mut s, Tune);
-        tick(&mut s, 220.);
+        tick(&mut s, 720.);
         act(&mut s, Restore);
+        tick(&mut s, 100.);
         act(&mut s, Recruit);
+        tick(&mut s, 6.);
         let h = &s.state.chapter.as_ref().unwrap().chronicle;
         assert_eq!(h.total, 2);
         assert!(h.open.contains(&1) && h.open.contains(&13));
@@ -863,8 +914,14 @@ mod tests {
         });
         act(&mut s, walk);
         assert!(!s.apply(GameCommand::Chapter { action: Travel }).accepted);
-        tick(&mut s, 2.);
+        tick(&mut s, 59.);
+        assert_eq!(s.state.hero_map, HexCoordState::base());
+        tick(&mut s, 16.);
         let mut s = load(&s);
+        assert_eq!(
+            s.state.hero_map,
+            HexCoordState::new(s.state.hexes[i].q, s.state.hexes[i].r)
+        );
         away(&mut s);
         assert_eq!(s.state.chapter.as_ref().unwrap().memory, 1);
         assert!(s.state.roster.hero_assigned);
@@ -875,6 +932,82 @@ mod tests {
         s.chapter_sync();
         assert!(s.state.chapter.as_ref().unwrap().field.powered.is_empty());
     }
+    #[test]
+    fn bresme_uses_the_actual_road_and_rechecks_at_dispatch() {
+        let mut sim = Simulation::new();
+        act(&mut sim, Begin);
+        act(&mut sim, Play);
+        act(&mut sim, Restore);
+        let mut known = vec![];
+        for (i, (q, r)) in [(0, 3), (1, 2), (2, 2), (3, 1), (4, 1), (5, 0), (6, 0)]
+            .into_iter()
+            .enumerate()
+        {
+            let id = sim.bresme_access().unwrap().path[i];
+            assert_eq!((sim.state.hexes[id].q, sim.state.hexes[id].r), (q, r));
+            known.push(id);
+        }
+        let offer = |s: &Simulation| {
+            s.chapter_offers()
+                .unwrap()
+                .into_iter()
+                .find(|o| o.action == Recruit)
+                .unwrap()
+                .enabled
+        };
+        for (stock, ring) in [(12., 0), (20., 1), (60., 2)] {
+            sim.state.resources.bassline = stock;
+            tick(&mut sim, 0.01);
+            let road = sim.bresme_access().unwrap();
+            assert_eq!(road.protected_steps, ring);
+            assert!(!offer(&sim));
+            assert!(!sim.apply(GameCommand::Chapter { action: Recruit }).accepted);
+        }
+        let target = sim.bresme_access().unwrap().recruitment_bass;
+        assert!(target <= sim.state.resources.bassline_cap);
+        sim.state.resources.bassline = target;
+        tick(&mut sim, 0.01);
+        let access = sim.bresme_access().unwrap();
+        assert_eq!(
+            (access.hours, access.safe_limit, access.exposed_steps),
+            (6., 3, 3)
+        );
+        assert!(offer(&sim));
+        sim.state.hexes[known[2]].state = HexVisualState::Inactive;
+        assert!(sim.state.bubble.reach_from_base >= 3);
+        assert!(!offer(&sim));
+        assert!(!sim.apply(GameCommand::Chapter { action: Recruit }).accepted);
+        sim.chapter_sync();
+        act(&mut sim, Recruit);
+        assert!(!offer(&sim));
+        tick(&mut sim, 3.);
+        let mut sim = load(&sim);
+        assert_eq!(sim.state.roster.total_crew, 0);
+        tick(&mut sim, 3.);
+        assert_eq!(sim.state.roster.total_crew, 2);
+        // The small unfinished frontier falls first, then the third
+        // ring. At 31s production has not yet covered the 12 spent.
+        tick(&mut sim, 25.);
+        assert!(!sim.bresme_access().unwrap().recruit_ready);
+        assert!(!sim.apply(GameCommand::Chapter { action: Travel }).accepted);
+        assert!(
+            !sim.apply(GameCommand::Chapter {
+                action: Depths(depths::Command::Enter(depths::Route::Drift))
+            })
+            .accepted
+        );
+        tick(&mut sim, 120.);
+        let clock = sim.state.clock_seconds;
+        act(&mut sim, Travel);
+        assert_eq!(sim.state.hero_map, HexCoordState::survivor_cave());
+        assert!((sim.state.clock_seconds - clock - 360.).abs() < 1e-8);
+        let mut copy = load(&sim);
+        assert!((copy.state.clock_seconds - sim.state.clock_seconds).abs() < 1e-8);
+        act(&mut copy, Return);
+        assert_eq!(copy.state.hero_map, HexCoordState::base());
+        assert!((copy.state.clock_seconds - clock - 720.).abs() < 1e-8);
+    }
+
     #[test]
     fn exposure_requires_consent_and_pauses_during_absence() {
         let mut s = ready();
@@ -904,7 +1037,7 @@ mod tests {
         let before = s.state.chapter.as_ref().unwrap().field.walk.clone();
         away(&mut s);
         assert_eq!(s.state.chapter.as_ref().unwrap().field.walk, before);
-        tick(&mut s, 120.);
+        tick(&mut s, 1200.);
         assert!(s.state.roster.hero_assigned);
         assert!(!s.state.hero_survival.exposure.fatal);
     }

@@ -20,7 +20,7 @@ interiors. Neither the old adventure simulations nor a map provider is needed
 at runtime.
 
 ## Acceptance scenarios
-1. At departure with a full ring, start a new drift. Only revealed paths
+1. At departure with the Bresme road open, start a new drift. Only revealed paths
    are navigable manually. The fork always has a path around the sealed gate.
 2. Save during a fight and spend a night away. No damage or turns elapse.
 3. Delegate a floor. At the gate the expedition waits for an explicit choice.
@@ -38,7 +38,7 @@ feature inside Chapter I and its current worker. No separate game runtime,
 external service, or live AI is involved.
 
 ## Playing the side route
-After recruiting the first two residents, let the Bubble reach its first ring.
+After recruiting the first two residents, keep the first three steps of the [Bresme road](hex-world.md) protected. A broken route or exhausted Hero closes entry until recovery.
 Open **Depths** and select **Shifting drift**. The first map changes each visit.
 Two fixed plans unlock after one and two cleared floors. The Hero leaves their
 Studio job during the run, while residents continue producing resources.

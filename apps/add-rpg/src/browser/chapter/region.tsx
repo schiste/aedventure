@@ -1,4 +1,4 @@
-import { createMemo, createSignal, Index, onCleanup, Show } from "solid-js"
+import { createSignal, Index, onCleanup, Show } from "solid-js"
 import {
   REGION_ACTIONS,
   REGION_EVENTS,
@@ -6,47 +6,17 @@ import {
   REGION_PLACES,
   REGION_POLICIES,
   REGION_SOURCES,
-  type Region,
   type RegionAction,
   type RegionCommand,
   type RegionPolicy,
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
+import { HEX_KM } from "./world-hex"
 import { Atlas } from "./region-atlas"
 import "./region.css"
 
 const policies: RegionPolicy[] = ["hold", "trade", "expand", "march"]
 const panes = ["site", "orders", "journal"] as const
-
-// Inspect the shortest visible approach to the requested stop. Quotes from
-// the simulation decide which stop can be acted on. This never issues orders.
-function approach(region: Region, destination: number): number[] {
-  const end = region.sites[destination]
-  if (end.connected || end.offers.length || (end.charted && !region.founded)) return [destination]
-  const seen = new Set([destination])
-  const routes = [[destination]]
-  for (const route of routes) {
-    for (const [a, b] of region.routes) {
-      if (route[0] !== a && route[0] !== b) continue
-      const next = route[0] === a ? b : a
-      if (seen.has(next)) continue
-      seen.add(next)
-      const waypoint = region.sites[next]
-      const path = [next, ...route]
-      if (
-        end.charted
-          ? waypoint.adjacent &&
-            waypoint.offers.some(
-              ({ command }) => "survey" in command || "settle" in command || "envoy" in command,
-            )
-          : waypoint.offers.some(({ command }) => "survey" in command)
-      )
-        return path
-      if (!waypoint.connected) routes.push(path)
-    }
-  }
-  return []
-}
 
 function Arrow() {
   return (
@@ -71,7 +41,7 @@ export function RegionPanel(p: {
   const t = (en: string, fr: string) => (p.fr ? fr : en)
   const loc = (pair: readonly [string, string]) => pair[p.fr ? 1 : 0]
   const [picked, pick] = createSignal(
-    region().target ?? (c().decision === "seize" || c().decision === "charter" ? 1 : 2),
+    region().target ?? region().dispatches.find((d) => d.event === "pact" || d.event === "mutiny")?.site ?? 2,
   )
   const [pane, open] = createSignal<(typeof panes)[number]>("site")
   const inlineOrder = () =>
@@ -97,20 +67,47 @@ export function RegionPanel(p: {
   const [giveAway, confirmCharter] = createSignal(false)
   const site = () => region().sites[picked()]
   const place = () => REGION_PLACES[picked()]
-  // A local trail through the atlas is separate from the army's saved target.
-  const [destination, setDestination] = createSignal<number>()
-  const trail = createMemo(() => approach(region(), destination() ?? picked()))
-  const waypoint = () => trail()[0]
   const select = (index: number) => {
-    setDestination(undefined)
     confirmCharter(false)
     pick(index)
     open("site")
   }
-  const follow = () => {
-    const end = destination() ?? picked()
-    select(waypoint())
-    if (end !== picked()) setDestination(end)
+  const hex = () => {
+    const cell = site().cell
+    return cell == null ? undefined : p.game.hexes[cell]
+  }
+  // The field's exposed alternative is a preview only. Only a protected
+  // path in the worker's site projection can carry ordinary villagers.
+  const path = () => {
+    const { cell, protected: shelter, path } = site()
+    return shelter || cell == null ? path : (p.game.fieldPlans?.[cell]?.path ?? [])
+  }
+  const position = () => {
+    const h = hex()
+    if (!h) return t("Beyond this map", "Au-delà de la carte")
+    const distance = path().length ? path().length - 1 : h.distance
+    const exposed = path()
+      .slice(1)
+      .filter((i) => p.game.hexes[i]?.state !== "stabilized").length
+    const protection = site().protected
+      ? t("protected", "à l’abri")
+      : path().length
+        ? exposed + t(" exposed", " à découvert")
+        : t("no route", "aucun trajet")
+    return "(" + h.q + ", " + h.r + ") · " + distance + " hex · " + distance * HEX_KM + " km · " + protection
+  }
+  const access = () => {
+    if (!hex())
+      return t(
+        "Tours is beyond the edge of this world. No outpost or order can reach it yet.",
+        "Tours se trouve au-delà de cette carte. Aucun poste ni ordre ne peut encore l’atteindre.",
+      )
+    if (!site().protected)
+      return t(
+        "No continuous shelter. Grow the Bubble toward this hex or place a field relay. Survey, supply and trade wait for a protected route.",
+        "Aucun chemin protégé. Étends la Bulle vers cet hexagone ou pose un relais sur la carte. Relevés, ravitaillement et commerce attendent un trajet sûr.",
+      )
+    return ""
   }
   const supplies = () => c().town.supplies
   const pack = (n: number) => n + " " + t(n === 1 ? "pack" : "packs", "colis")
@@ -133,18 +130,9 @@ export function RegionPanel(p: {
     region()
       .routes.filter((r) => r.includes(picked()))
       .map(([a, b]) => (a === picked() ? b : a))
-  // A survey only opens a new road if its other end could not already be charted.
-  const opens = () =>
-    neighbours()
-      .filter((id) => !region().sites[id].charted && !region().sites[id].offers.length)
-      .map((id) => REGION_PLACES[id].name)
-  const surveyResult = () => {
-    const roads = opens()
-    if (!roads.length) return t("Reveals the field notes.", "Révèle le carnet du lieu.")
-    const names = new Intl.ListFormat(p.fr ? "fr" : "en").format(roads)
-    return t("Opens the road to " + names + ".", "Ouvre la route vers " + names + ".")
-  }
-  const status = () => (site().charted ? loc(REGION_HOLDERS[site().holder]) : t("Uncharted", "À relever"))
+  const status = () =>
+    (site().charted ? loc(REGION_HOLDERS[site().holder]) : t("Uncharted", "À relever")) +
+    ([3, 8, 10].includes(picked()) ? t(" · Approach", " · Accès") : "")
   const disabled = () =>
     plan() !== "hold" && (!region().founded || !c().automation || (plan() === "march" && c().memory < 1))
   const rest = () =>
@@ -160,6 +148,11 @@ export function RegionPanel(p: {
     const target = region().target
     if (target === null || plan() === "hold") return ""
     const stop = region().sites[target]
+    if (!stop.protected)
+      return t(
+        "Supply is paused until a protected route returns.",
+        "Le ravitaillement attend le rétablissement du trajet protégé.",
+      )
     if (plan() === "march" && !(stop.holder === "rebel" && stop.adjacent))
       return t("No siege here. Your relays are still exposed.", "Pas de siège ici. Relais exposés.")
     if (
@@ -174,23 +167,19 @@ export function RegionPanel(p: {
   const notes = () =>
     ({
       studio: t(
-        "Every route starts here. Select a neighbouring landmark to trace a road.",
-        "Toute route part d’ici. Choisis un point voisin pour tracer un trajet.",
+        "The Bubble starts here. Pale green hexes protect people and supplies.",
+        "La Bulle part d’ici. Les hexagones vert clair protègent habitants et réserves.",
       ),
-      free: site().offers.length
-        ? surveyResult() +
-          " " +
-          t(
-            (region().founded ? "A relay" : "After the vote, a relay") +
-              " here yields +" +
-              product() +
-              " per turn.",
-            (region().founded ? "Un relais" : "Après le vote, un relais") +
-              " ici rapporte +" +
-              product() +
-              " par tour.",
-          )
-        : t("Chart a neighbouring site first.", "Relève un site voisin d’abord."),
+      free: t(
+        (region().founded ? "A relay" : "After the vote, a relay") +
+          " here yields +" +
+          product() +
+          " per turn.",
+        (region().founded ? "Un relais" : "Après le vote, un relais") +
+          " ici rapporte +" +
+          product() +
+          " par tour.",
+      ),
       relay: t(
         "A wall boosts yield and stops one attack. Autonomy trades this income for an ally.",
         "Un mur augmente le rendement et bloque une attaque. Avec l’autonomie, tu cèdes la production pour gagner un allié.",
@@ -226,7 +215,14 @@ export function RegionPanel(p: {
           ))}
         </nav>
         <div class="rg-board">
-          <Atlas region={region()} fr={p.fr} selected={picked()} select={select} trail={trail()} />
+          <Atlas
+            region={region()}
+            fr={p.fr}
+            selected={picked()}
+            select={select}
+            hexes={p.game.hexes}
+            path={path()}
+          />
           <div class="rg-legend">
             {(["studio", "relay", "ally", "rebel"] as const).map((holder) => (
               <span data-holder={holder}>{loc(REGION_HOLDERS[holder])}</span>
@@ -287,30 +283,21 @@ export function RegionPanel(p: {
               </div>
             </div>
 
-            <Show when={trail().length && waypoint() !== picked()}>
-              <button type="button" class="rg-waypoint" data-waypoint={waypoint()} onClick={follow}>
-                <span>
-                  {t("Inspect ", "Voir ")}
-                  {REGION_PLACES[waypoint()].name}
-                  <Show when={trail().length > 1}>
-                    <small>
-                      {trail()
-                        .map((id) => REGION_PLACES[id].name)
-                        .join(" → ")}
-                    </small>
-                  </Show>
-                </span>
-                <Arrow />
-              </button>
+            <p class="rg-distance" data-region-distance>
+              {position()}
+            </p>
+            <Show when={access()}>
+              {(reason) => (
+                <p class="rg-warning" data-region-lock>
+                  {reason()}
+                </p>
+              )}
             </Show>
-            <Show when={destination() !== undefined && waypoint() === picked()}>
-              <small class="rg-itinerary">
-                {trail()
-                  .map((id) => REGION_PLACES[id].name)
-                  .join(" → ")}
-              </small>
-            </Show>
-            <Show when={site().charted && (site().holder === "relay" || site().holder === "free")}>
+            <Show
+              when={
+                site().protected && site().charted && (site().holder === "relay" || site().holder === "free")
+              }
+            >
               <div class="rg-yield">
                 <span>{t("Relay yield", "Rendement")}</span>
                 <strong>
@@ -318,13 +305,26 @@ export function RegionPanel(p: {
                 </strong>
               </div>
             </Show>
-            <Show when={site().charted && picked() !== 0 && region().founded && !site().adjacent}>
+            <Show
+              when={
+                site().protected && site().charted && picked() !== 0 && region().founded && !site().adjacent
+              }
+            >
               <p class="rg-warning">
                 {t(
-                  "Supply line broken. Restore a friendly route to the Studio.",
-                  "Liaison coupée. Rétablis un trajet allié jusqu’au Studio.",
+                  "No trading partner. Establish a relay or alliance with one of these partners first.",
+                  "Aucun partenaire. Obtiens un relais ou une alliance chez un de ces partenaires.",
                 )}
               </p>
+              <div class="rg-neighbours">
+                <Index each={neighbours()}>
+                  {(id) => (
+                    <button type="button" onClick={() => select(id())}>
+                      {REGION_PLACES[id()].name}
+                    </button>
+                  )}
+                </Index>
+              </div>
             </Show>
             <Show when={giveAway()}>
               <p class="rg-warning">
@@ -409,11 +409,7 @@ export function RegionPanel(p: {
                 )
               }}
             </Index>
-            <Show
-              when={
-                site().holder !== "free" || (!site().charted && (!trail().length || waypoint() === picked()))
-              }
-            >
+            <Show when={site().protected && (site().holder !== "free" || !site().charted)}>
               <p>{notes()}</p>
             </Show>
             <Show when={discovered()}>
@@ -434,7 +430,7 @@ export function RegionPanel(p: {
             </Show>
             <details class="rg-notes" open={desktop()}>
               <summary>
-                {t("Routes & field notes", "Routes et carnet")} · {place().name}
+                {t("Trading partners & field notes", "Partenaires et carnet")} · {place().name}
               </summary>
               <div class="rg-neighbours">
                 <Index each={neighbours()}>
@@ -539,6 +535,12 @@ export function RegionPanel(p: {
                   : t("Spends above reserve while away.", "Dépenses hors ligne au-delà de la réserve.")}
               </small>
             </Show>
+            <p class="rg-distance">
+              {t(
+                "Convoys require a continuous path inside the Bubble. A chart alone cannot supply a relay.",
+                "Chaque convoi exige un chemin continu dans la Bulle. Un relevé seul ne ravitaille pas un relais.",
+              )}
+            </p>
             <Show when={plan() === "march"}>
               <p class="rg-warning" data-away={c().orders}>
                 <b>
@@ -546,8 +548,8 @@ export function RegionPanel(p: {
                   {attackIn()} s · {region().pressure}/3.
                 </b>{" "}
                 {t(
-                  "Every 3 turns the weakest relay loses a wall or rebels if unguarded, even at 0 packs.",
-                  "Tous les 3 tours, le relais le plus faible perd un mur ou se révolte sans mur, même à 0 colis.",
+                  "Every 3 turns the weakest supplied relay loses a wall or rebels if unguarded, even at 0 packs.",
+                  "Tous les 3 tours, le relais ravitaillé le plus faible perd un mur ou se révolte sans mur, même à 0 colis.",
                 )}{" "}
                 {absence()} ·{" "}
                 {c().orders === "patrol"
@@ -602,7 +604,9 @@ export function RegionPanel(p: {
                     >
                       <option value="">{t("All routes", "Toutes les routes")}</option>
                       {REGION_PLACES.slice(1).map((v, i) => (
-                        <option value={i + 1}>{v.name}</option>
+                        <option value={i + 1} disabled={region().sites[i + 1].cell == null}>
+                          {v.name}
+                        </option>
                       ))}
                     </select>
                   </label>

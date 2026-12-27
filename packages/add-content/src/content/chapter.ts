@@ -21,19 +21,19 @@ export const CHAPTER_SCENES: Record<ChapterScene, Scene> = {
     voice: "low",
   },
   reply: {
-    title: ["Two more hands", "Deux paires de mains"],
+    title: ["A signal from Bresme", "Un signal de la Bresme"],
     text: [
-      "A pair of survivors wait at the edge of the light. One carries a snare. The other has a voice like a kettle coming to the boil. You have never heard anything so beautiful.",
-      "Deux personnes attendent au bord de la lumière. Une caisse claire, une voix de bouilloire. Tu n’as jamais rien entendu d’aussi beau.",
+      "A drum answers from the caves. Two survivors can cross three exposed hexes. A fourth hour in the Silence would kill them.",
+      "Un tambour répond des grottes. Deux survivants peuvent franchir trois cases à découvert. Une quatrième heure dans le Silence leur serait fatale.",
     ],
     place: "studio",
     voice: "call",
   },
   departure: {
-    title: ["Six hexes east", "Six cases à l’est"],
+    title: ["The road back", "Le chemin du retour"],
     text: [
-      "There’s a gap in the rhythm. Someone at the caves is answering between beats. Let the Bubble reach its first ring. The crew can keep time while you follow the signal.",
-      "Quelqu’un aux grottes répond entre les temps. Attends que la Bulle atteigne le premier anneau. L’équipe tiendra le rythme pendant ton absence.",
+      "The new drummer and singer take up the rhythm. Between beats, you hear a third voice from the caves.",
+      "Le tambour et la chanteuse prennent le relais. Entre les temps, une troisième voix monte des grottes.",
     ],
     place: "studio",
     voice: "call",
@@ -120,7 +120,7 @@ export const CHAPTER_ACTIONS: Record<ChapterKey, Copy> = {
   begin: ["Begin", "Commencer"],
   play: ["Play a phrase", "Jouer une phrase"],
   restore: ["Restore Studio Echo", "Restaurer le Studio"],
-  recruit: ["Welcome the survivors", "Accueillir les survivants"],
+  recruit: ["Call the survivors", "Appeler les survivants"],
   choir: ["Return to Bassline", "Revenir aux Basses"],
   overtone: ["Switch to Harmonics", "Passer aux Harmoniques"],
   flywheel: ["Fit the flywheel", "Installer le volant"],
@@ -175,7 +175,7 @@ export function chapterHints(
       "Deux départs rebelles. En profondeur, +15 PV ennemis et 4 souvenirs de plus ce cycle.",
     ),
     restore: text("Unlock passive resonance", "Débloque la résonance passive"),
-    recruit: text("Adds a drummer and singer", "Un batteur et une voix"),
+    recruit: text("Two survivors · 6s walk", "Deux survivants · 6 s de marche"),
     cross: text("Safe · 1 room · no buried reels", "Sûr · 1 salle · sans bobines enfouies"),
     descend:
       c.decision === "seize"

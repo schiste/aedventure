@@ -155,8 +155,7 @@ async function run() {
         await page.reload()
         await page.locator("[data-action=recruit]").waitFor()
         if (width === 375 || width === 390 || (width === 320 && locale === "en")) {
-          await away()
-          await away()
+          for (let i = 0; i < 11; i++) await away()
           await tap("[data-action=recruit]")
           await page.locator("[data-action=travel]").waitFor()
           await away()
@@ -196,6 +195,15 @@ async function run() {
           await capture("safe")
           await tap("[data-field=walk]")
           await page.locator("[data-field=recall]").waitFor()
+          // Two full game hours at one minute per hour. Watch credits
+          // only 45 seconds per long absence before any spring upgrades.
+          await away()
+          await away()
+          const enRoute = await page.evaluate(() =>
+            JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.v1")).payload),
+          )
+          assert.equal(enRoute.chapter.field.walk.cursor, 1)
+          assert.equal(enRoute.chapter.field.walk.returning, true)
           await away()
           await page.waitForFunction(
             () =>

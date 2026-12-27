@@ -1,42 +1,60 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js"
-import { BRESME_ROAD, type Crossing, type CrossingCommand } from "@aedventure/add-runtime-client"
-import { Icon } from "./glyph"
+import { createEffect, createMemo, createSignal, For, on, onMount, Show } from "solid-js"
+import {
+  BRESME_ROAD,
+  type Crossing,
+  type CrossingCommand,
+  type SimulationSnapshot,
+} from "@aedventure/add-runtime-client"
+import { Icon, type Glyph } from "./glyph"
 import painting from "./bresme-road.webp"
 import "./crossing.css"
 
-// Image coordinates. These curves only draw roads. The worker decides which
-// moves are legal, and where the traveller ends up after each step.
-const stops = [
-  [540, 1318],
-  [217, 858],
-  [792, 876],
-  [493, 692],
-  [217, 465],
-  [672, 425],
-  [425, 154],
-  [895, 600],
-]
-const paths: [number, number, string][] = [
-  [0, 1, "C145 1390 296 1142 103 1059 Q9 933"],
-  [0, 2, "C158 1346 443 1151 691 1074 S707 978"],
-  [1, 2, "C310 951 369 839 510 902 S645 1011"],
-  [1, 3, "C382 845 303 737"],
-  [2, 3, "C847 778 601 792"],
-  [2, 7, "C981 827 809 742"],
-  [3, 4, "C248 544 595 563"],
-  [3, 5, "C236 572 594 602 464 492 Q390 425"],
-  [4, 5, "C354 418 482 371"],
-  [4, 6, "C443 429 340 350 456 310 S381 252 514 198 Q552 170"],
-  [5, 6, "C540 353 583 268 491 243 S616 188"],
-  [5, 7, "C826 419 783 555"],
-]
-const coords = ([x, y]: number[]) => ({ left: x / 10.24 + "%", top: y / 15.36 + "%" })
+import { center, outline, HEX_KM } from "./world-hex"
+
+// One shared camera for the terrain, walker, landmarks and trace. The
+// viewport spans six horizontal pitches around the route midpoint.
+type Coord = [number, number]
+const pitch = 100
+const shape = outline(pitch)
+const xy = ([q, r]: Coord) => {
+  const [x, y] = center(q, r, pitch)
+  return [x - 75, y + 100] as Coord
+}
+const coords = (qr: Coord) => {
+  const [x, y] = xy(qr)
+  return { left: x / 6 + "%", top: y / 4.6 + "%" }
+}
+const position = (qr: Coord) => "translate(" + xy(qr).join(" ") + ")"
+// A pre-crossing save has no trip record. Show the read-only original
+// six-step path, without claiming the Hero passed any of its stops.
+const fallback: Record<number, Coord> = {
+  0: [6, 0],
+  1: [5, 0],
+  8: [4, 1],
+  3: [3, 1],
+  9: [2, 2],
+  10: [1, 2],
+  6: [0, 3],
+}
+const marks: Record<number, Glyph> = {
+  0: "depths",
+  1: "chorus",
+  2: "depths",
+  3: "memory",
+  4: "chorus",
+  5: "bass",
+  6: "studio",
+  7: "orders",
+}
 const studio = 6
 const finds = [4, 5]
-const all = BRESME_ROAD.map((_, i) => i)
+const order = [0, 1, 2, 7, 8, 3, 11, 4, 9, 12, 5, 10, 6]
 
 export function CrossingMap(props: {
   trip?: Crossing | null
+  access?: SimulationSnapshot["bresmeAccess"]
+  hexes: SimulationSnapshot["hexes"]
+  survival: SimulationSnapshot["heroSurvival"]
   fr: boolean
   toggleLanguage: () => void
   sound: boolean
@@ -44,6 +62,8 @@ export function CrossingMap(props: {
   close: () => void
   move: (command: CrossingCommand) => void
 }) {
+  const stops = () => props.trip?.stops ?? fallback
+  const all = order.filter((i) => !!stops()[i])
   const live = () => !!props.trip?.active
   const [reading, read] = createSignal(props.trip?.at ?? 0)
   const at = createMemo(() => (live() ? props.trip!.at : reading()))
@@ -57,56 +77,50 @@ export function CrossingMap(props: {
       .filter(visited)
       .map((id) => text(...BRESME_ROAD[id].hint))
       .join(" · ")
-  // Two thumb shortcuts. Every legal neighbour, including backtracking,
-  // remains independently focusable on the map.
-  const shortcuts = createMemo(() =>
-    [...exits()]
-      .sort(
-        (a, b) =>
-          Number(visited(a)) - Number(visited(b)) ||
-          Number(b === studio) - Number(a === studio) ||
-          Number(finds.includes(b)) - Number(finds.includes(a)) ||
-          b - a,
-      )
-      .slice(0, 2)
-      .sort((a, b) => stops[a][0] - stops[b][0]),
+  const steps = () => Math.max(0, (props.trip?.trail.length ?? 1) - Math.max(1, props.trip?.legacyCount ?? 0))
+  const distance = (i: number) => {
+    const [q, r] = stops()[i],
+      [a, b] = stops()[studio]
+    return Math.max(Math.abs(q - a), Math.abs(r - b), Math.abs(q + r - a - b))
+  }
+  // The worker orders the first option by the shortest walk to shelter.
+  // Show a fresh detour if one exists. Every other legal exit stays tappable.
+  const shortcuts = createMemo(() => {
+    const [first, ...rest] = exits()
+    const second =
+      rest.find((i) => finds.includes(i) && !visited(i)) ?? rest.find((i) => !visited(i)) ?? rest[0]
+    return [first, second].filter((i) => i !== undefined)
+  })
+  // The return atlas keeps the historic trail separate from the current
+  // protected corridor. Use only consecutive coverage certified by the worker.
+  const protectedRoad = createMemo(() => {
+    if (live() || !props.access) return []
+    return props.access.path.slice(0, props.access.protectedSteps + 1).map((i) => props.hexes[i])
+  })
+  const trace = createMemo(() =>
+    props.trip?.trail
+      .slice(Math.max(0, (props.trip?.legacyCount ?? 0) - 1))
+      .map((i) => xy(stops()[i]).join(","))
+      .join(" "),
   )
-  const walked = (a: number, b: number) =>
-    props.trip?.trail.some((v, i, t) => (v === a && t[i - 1] === b) || (v === b && t[i - 1] === a))
+  const browse = (offset: number) => choose(all[(all.indexOf(at()) + offset + all.length) % all.length])
   const choose = (to: number) => {
     if (live()) props.move({ go: { from: at(), to } })
     else read(to)
   }
-  let figure!: HTMLDivElement
   let heading!: HTMLHeadingElement
   let close!: HTMLButtonElement
-  const curves: SVGPathElement[] = []
   onMount(() => {
     if (!live()) close.focus({ preventScroll: true })
   })
   createEffect(
-    on(at, (now, before) => {
+    on(at, (_, before) => {
       if (before === undefined) return
       if (
         document.activeElement === document.body ||
         document.activeElement?.matches("[data-point],[data-go]")
       )
         heading.focus({ preventScroll: true })
-      if (!live() || matchMedia("(prefers-reduced-motion: reduce)").matches) return
-      const index = paths.findIndex(([a, b]) => (a === before && b === now) || (b === before && a === now))
-      if (index < 0) return
-      const curve = curves[index],
-        length = curve.getTotalLength(),
-        start = performance.now()
-      const step = (t: number) => {
-        const p = Math.max(0, Math.min(1, (t - start) / 510))
-        const { x, y } = curve.getPointAtLength(length * (paths[index][0] === before ? p : 1 - p))
-        Object.assign(figure.style, coords([x, y]))
-        if (p < 1) frame = requestAnimationFrame(step)
-      }
-      let frame = 0
-      step(start)
-      onCleanup(() => cancelAnimationFrame(frame))
     }),
   )
   const destination = (i: number) => at() !== i && exits().includes(i)
@@ -142,13 +156,13 @@ export function CrossingMap(props: {
             </button>
           }
         >
-          <Show when={!reward()} fallback={<output class="road-cargo">{reward()}</output>}>
+          <Show when={!reward() && at() !== studio} fallback={<output class="road-cargo">{reward()}</output>}>
             <button
               data-crossing="direct"
-              aria-label={text("Skip to Studio", "Passer au Studio")}
+              aria-label={text("Auto-walk", "Marche auto")}
               onClick={() => props.move("direct")}
             >
-              {text("Skip to Studio", "Passer au Studio")}
+              {text("Auto-walk", "Marche auto")}
               <Icon name="arrow" size={14} />
             </button>
           </Show>
@@ -167,58 +181,119 @@ export function CrossingMap(props: {
             )}
             fetchpriority="high"
           />
-          <svg class="road-paths" aria-hidden="true" viewBox="0 0 1024 1536" preserveAspectRatio="none">
-            <For each={paths}>
-              {([a, b, bend], i) => (
-                <path
-                  ref={(el) => {
-                    curves[i()] = el
-                  }}
-                  d={"M" + stops[a] + " " + bend + " " + stops[b]}
-                  classList={{
-                    walked: walked(a, b),
-                    open: live() && ((at() === a && destination(b)) || (at() === b && destination(a))),
-                  }}
-                />
+          <div class="road-grid">
+            <svg class="road-paths" aria-hidden="true" viewBox="0 0 600 460">
+              <For each={props.hexes}>
+                {(h) => (
+                  <path
+                    d={shape}
+                    transform={position([h.q, h.r])}
+                    data-terrain={h.tileId}
+                    class="road-land-hex"
+                  />
+                )}
+              </For>
+              <For each={all}>
+                {(i) => (
+                  <path
+                    d={shape}
+                    transform={position(stops()[i])}
+                    class="road-step"
+                    classList={{
+                      walked: visited(i),
+                      open: live() && destination(i),
+                      here: i === at(),
+                      goal: i === studio,
+                    }}
+                  />
+                )}
+              </For>
+              <For each={protectedRoad()}>
+                {(h) => <path class="road-protected" d={outline(91)} transform={position([h.q, h.r])} />}
+              </For>
+              <polyline points={trace()} />
+            </svg>
+            <For each={all}>
+              {(i) => (
+                <button
+                  data-point={i}
+                  data-qr={stops()[i].join(",")}
+                  style={coords(stops()[i])}
+                  disabled={!destination(i)}
+                  classList={{ seen: visited(i), goal: i === studio, here: at() === i }}
+                  aria-current={at() === i ? "location" : undefined}
+                  aria-label={name(i) + (live() && destination(i) ? " · " + hint(i) + " · 1 h" : "")}
+                  title={name(i)}
+                  onClick={() => choose(i)}
+                >
+                  <Show when={at() !== i}>
+                    <Icon
+                      name={visited(i) && i !== studio && i !== 0 ? "save" : (marks[i] ?? "route")}
+                      size={i === studio || destination(i) ? 21 : 15}
+                    />
+                    <Show when={i !== 0 && i !== studio}>
+                      <span class="road-site">{name(i)}</span>
+                    </Show>
+                  </Show>
+                </button>
               )}
             </For>
-          </svg>
-          <For each={all}>
-            {(i) => (
-              <button
-                data-point={i}
-                style={coords(stops[i])}
-                disabled={!destination(i)}
-                classList={{ seen: visited(i), goal: i === studio, here: at() === i }}
-                aria-current={at() === i ? "location" : undefined}
-                aria-label={name(i) + (live() && destination(i) ? " · " + hint(i) : "")}
-                onClick={() => choose(i)}
-              >
-                <i />
-                <Show when={at() !== i && (destination(i) || i === studio)}>
-                  <span>{name(i)}</span>
-                </Show>
-              </button>
-            )}
-          </For>
-          <div class="road-walker" aria-hidden="true" ref={figure} style={coords(stops[at()])}>
-            <svg viewBox="0 0 40 48">
-              <ellipse cx="20" cy="40" rx="17" ry="4" fill="#14161799" stroke="#ffd484" stroke-width="1.5" />
-              <path
-                d="M11 40h3l4-16h3l3 15 3 1M23 17l7 5 4-13-5 32"
-                stroke="#171617"
-                stroke-width="3"
-                stroke-linejoin="round"
-                fill="none"
-              />
-              <path
-                d="M5 31Q12 24 13 16L17 13Q12 7 20 4Q27 7 23 14L26 16 24 20 27 31Q18 28 5 31Z"
-                stroke="#ffda91"
-                fill="#192027"
-              />
-              <path d="M13 14Q20 17 26 14Q22 20 15 18Q8 23 1 17Q10 19 13 14" fill="#ed8138" />
-              <rect x="28" y="12" width="7" height="9" rx="2" fill="#fff3ab" stroke="#ac5719" />
-            </svg>
+            <span class="road-anchor cave-end">Bresme</span>
+            <span class="road-anchor farm-end">Studio Echo</span>
+            <div class="road-walker" aria-hidden="true" style={coords(stops()[at()])}>
+              <svg viewBox="0 0 40 48">
+                <ellipse
+                  cx="20"
+                  cy="40"
+                  rx="17"
+                  ry="4"
+                  fill="#14161799"
+                  stroke="#ffd484"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M11 40h3l4-16h3l3 15 3 1M23 17l7 5 4-13-5 32"
+                  stroke="#171617"
+                  stroke-width="3"
+                  stroke-linejoin="round"
+                  fill="none"
+                />
+                <path
+                  d="M5 31Q12 24 13 16L17 13Q12 7 20 4Q27 7 23 14L26 16 24 20 27 31Q18 28 5 31Z"
+                  stroke="#ffda91"
+                  fill="#192027"
+                />
+                <path d="M13 14Q20 17 26 14Q22 20 15 18Q8 23 1 17Q10 19 13 14" fill="#ed8138" />
+                <rect x="28" y="12" width="7" height="9" rx="2" fill="#fff3ab" stroke="#ac5719" />
+              </svg>
+            </div>
+          </div>
+          <div class="road-scale">
+            <span>
+              {text("1 hex", "1 case")} · {HEX_KM} km · 1 h
+            </span>
+            <span>
+              {live()
+                ? text("Viral load", "Charge virale") +
+                  " " +
+                  Math.round(props.survival.viralLoadRatio * 100) +
+                  "%"
+                : props.access
+                  ? text("Protected", "Protégé") +
+                    " · " +
+                    props.access.protectedSteps +
+                    "/" +
+                    (props.access.protectedSteps + props.access.exposedSteps)
+                  : text("Atlas", "Atlas")}
+            </span>
+          </div>
+          <div class="road-position">
+            <span>
+              {text("At", "Position")} ({stops()[at()].join(", ")})
+            </span>
+            <span>
+              {distance(at()) * HEX_KM} km {text("to Studio", "du Studio")}
+            </span>
           </div>
         </div>
       </div>
@@ -229,6 +304,9 @@ export function CrossingMap(props: {
               {visited(at()) ? text("Visited", "Visité") : text("Atlas", "Atlas")} ·{" "}
             </Show>
             {name(at())}
+            <Show when={live()}>
+              <span>{steps()} h</span>
+            </Show>
           </div>
           <h1 ref={heading} tabindex="-1">
             {text(...stop().title)}
@@ -239,11 +317,11 @@ export function CrossingMap(props: {
           when={live()}
           fallback={
             <div class="road-options">
-              <button onClick={() => choose((at() + 7) % 8)}>
+              <button onClick={() => browse(-1)}>
                 <Icon name="back" size={16} />
                 {text("Previous", "Précédent")}
               </button>
-              <button onClick={() => choose((at() + 1) % 8)}>
+              <button onClick={() => browse(1)}>
                 {text("Next", "Suivant")}
                 <Icon name="arrow" size={16} />
               </button>

@@ -1,11 +1,13 @@
 import { createSignal, createUniqueId, Index, Show } from "solid-js"
 import {
+  BRESME_ROAD,
   CROSSING_LOG as log,
   FIRST_EXPEDITION,
   SOLO_EXPEDITION,
   type Crossing,
 } from "@aedventure/add-runtime-client"
 import { Icon } from "./glyph"
+import { HEX_KM } from "./world-hex"
 import "./crossing-log.css"
 
 // The first three-person expedition predates every save. The solo notes
@@ -16,7 +18,7 @@ export function CrossingLog(p: { fr: boolean; crossing?: Crossing | null }) {
   const [open, expand] = createSignal(false)
   const [solo, chooseSolo] = createSignal(false)
   const copy = (line: readonly [string, string]) => line[p.fr ? 1 : 0]
-  const visits = () => p.crossing?.visited.filter((i) => SOLO_EXPEDITION[i]) ?? []
+  const visits = () => p.crossing?.visited.filter((i) => BRESME_ROAD[i]) ?? []
   const second = () => solo() && visits().length > 0
   return (
     <>
@@ -63,13 +65,18 @@ export function CrossingLog(p: { fr: boolean; crossing?: Crossing | null }) {
               <Index each={visits()}>
                 {(site) => (
                   <li data-journal-stop={site()}>
-                    <strong>{copy(SOLO_EXPEDITION[site()].place)}</strong>
-                    <span>{copy(SOLO_EXPEDITION[site()].note)}</span>
+                    <strong>{copy(SOLO_EXPEDITION[site()]?.place ?? BRESME_ROAD[site()].name)}</strong>
+                    <span>{copy(SOLO_EXPEDITION[site()]?.note ?? BRESME_ROAD[site()].scene)}</span>
                   </li>
                 )}
               </Index>
             </ol>
-            <Show when={p.crossing?.direct}>
+            <Show when={p.crossing && !p.crossing.legacyCount}>
+              <footer>
+                {(p.crossing!.trail.length - 1) * HEX_KM} km · {p.crossing!.trail.length - 1} h
+              </footer>
+            </Show>
+            <Show when={p.crossing?.direct && p.crossing?.legacyCount}>
               <footer>{copy(log.shortcut)}</footer>
             </Show>
           </Show>
