@@ -66,7 +66,8 @@
 }
 .road .road-exits button {
   flex: 1;
-  background: linear-gradient(110deg, #f6da9d, #eabc77);
+  background: linear-gradient(110deg, #f6da9d, #eabc77) #f4cb85;
+  transition: box-shadow 0.18s;
   padding: 5px 13px;
   min-height: 46px;
   text-align: left;
@@ -119,9 +120,32 @@
     serif;
   padding-top: 3px;
 }
-.world .here.road.folded {
-  width: auto;
-  left: max(var(--space), env(safe-area-inset-left));
+.road-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.road .road-fold {
+  flex: 1;
+}
+.road-heading .log-toggle {
+  font-size: 13px;
+  padding: 0 6px;
+}
+.road-bar > div {
+  white-space: nowrap;
+}
+@media (min-width: 440px) {
+  .skyline.road-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .road-bar button:first-child {
+    justify-self: start;
+  }
+  .road-bar button:last-child {
+    justify-self: end;
+  }
 }
 @media (max-width: 410px) {
   .road-bar div {
@@ -142,8 +166,8 @@
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
   .world .here.road,
   .world .here.road.folded {
-    width: var(--side);
-    max-height: calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: min(49dvh, 360px);
+    padding-inline: 20px;
   }
   .road .road-scene {
     font-size: calc(18px * var(--reading, 1));
@@ -173,5 +197,61 @@
   }
   .road .road-fold {
     gap: 6px;
+  }
+}
+
+@media (max-width: 355px) {
+  .road-bar button {
+    padding-inline: 6px;
+  }
+  .road-heading .log-toggle {
+    font-size: 12px;
+    gap: 3px;
+    padding-inline: 2px;
+  }
+  .road .road-fold {
+    gap: 4px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .world .here.road:not(.folded) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 0 12px;
+    padding-inline: 10px;
+    max-height: 43dvh;
+  }
+  .road-heading {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .road-scene {
+    grid-column: 1;
+    grid-row: 2;
+    max-height: calc(43dvh - 58px);
+    overflow: auto;
+  }
+  .road .road-feeling {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .road-exits {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+  .road .road-exits button {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  .road .road-fold {
+    gap: 5px;
+  }
+  .road .road-scene {
+    margin-bottom: 0;
+  }
+  .road-feeling.blocked em {
+    font-size: 13px;
   }
 }

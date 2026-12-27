@@ -226,7 +226,8 @@ dialog.map-item {
 .map-margin .map-origin {
   margin-bottom: 24px;
 }
-.map-margin [data-journal-stop] {
+.map-margin [data-journal-stop],
+.map-margin [data-diary-cell] {
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--edge);

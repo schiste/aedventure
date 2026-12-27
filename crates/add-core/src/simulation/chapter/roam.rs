@@ -315,6 +315,8 @@ impl Simulation {
             if !local {
                 let (q, r) = (self.state.hexes[i].q, self.state.hexes[i].r);
                 self.state.hero_map = HexCoordState::new(q, r);
+                let c = self.state.chapter.as_mut().unwrap();
+                super::vision::visit(&mut c.diary, c.crossing.as_ref(), &self.state.hexes, i);
                 self.reveal_hero_vision_at(q, r);
             }
         }
@@ -376,6 +378,31 @@ mod tests {
         assert_eq!(s.state.hero_map, HexCoordState::new(q, r));
         assert!(s.state.discovered_cells.contains(&s.state.hero_map));
     }
+    #[test]
+    fn diary_follows_physical_legs_once_instead_of_sight_or_index_order() {
+        let mut s = arrive();
+        let lane = id(&s, 1, 3);
+        let end = id(&s, 1, 4);
+        let field = id(&s, 0, 4);
+        // The lane is visible at arrival and has an unused stop ID on the
+        // old paper map. Neither makes it an opening visit.
+        assert!(s.state.discovered_cells.contains(&HexCoordState::new(1, 3)));
+        let planned = request(&s, end);
+        assert!(s.state.chapter.as_ref().unwrap().diary.is_empty());
+        assert!(apply(&mut s, planned));
+        assert!(!apply(&mut s, planned));
+        assert_eq!(s.state.chapter.as_ref().unwrap().diary, [lane, end]);
+        let mut s = Simulation::from_state(
+            crate::import_save(&crate::export_save(&s.state).unwrap()).unwrap(),
+        );
+        go(&mut s, 0, 3);
+        go(&mut s, 0, 4);
+        go(&mut s, 0, 3);
+        go(&mut s, 1, 3);
+        assert!(field < lane);
+        assert_eq!(s.state.chapter.as_ref().unwrap().diary, [lane, end, field]);
+    }
+
     #[test]
     fn maps_choose_the_better_road_without_purchasing_an_extra_turn() {
         let mut s = arrive();
@@ -487,6 +514,7 @@ mod tests {
         assert!(!apply(&mut s, order));
         assert_eq!(s.state.hero_map, h);
         assert_eq!(s.state.clock_seconds, start + 10.);
+        assert!(s.state.chapter.as_ref().unwrap().diary.is_empty());
         assert_eq!(s.foot_routes().unwrap().trailhead, 21);
         assert!(now.routes[id(&s, -3, 4)].is_none());
         let target = id(&s, 0, 6);
@@ -523,6 +551,7 @@ mod tests {
         assert_eq!(s.state.hero_map, HexCoordState::survivor_cave());
         go(&mut s, 0, 3);
         assert_eq!(s.state.clock_seconds, start + 720.);
+        assert!(s.state.chapter.as_ref().unwrap().diary.is_empty());
         assert!(!s.state.hero_survival.exposure.fatal);
     }
     #[test]

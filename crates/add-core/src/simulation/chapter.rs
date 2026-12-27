@@ -131,6 +131,8 @@ pub struct Chapter {
     #[serde(default = "vision::heirlooms")]
     pub inventory: std::collections::BTreeSet<String>,
     pub vision: vision::Vision,
+    /// First physical visits to world hexes beyond the opening journal.
+    pub diary: Vec<usize>,
     #[serde(
         default,
         deserialize_with = "crossing::load",
@@ -321,6 +323,7 @@ impl Simulation {
             c.crossing = old.crossing;
             c.inventory = old.inventory;
             c.vision = old.vision;
+            c.diary = old.diary;
             s.discovered_cells = self.state.discovered_cells.clone();
             c.discovery = old.discovery.retune();
             c.chronicle = old.chronicle;

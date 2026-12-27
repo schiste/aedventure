@@ -91,6 +91,21 @@ async function check(browser, url, width, height, locale) {
   assert.equal(await sight(5, 0), "near")
   assert.equal(await sight(5, 1), "near")
   await snap("road")
+  await tap(".road [data-diary]")
+  const diary = p.locator("dialog.pocket-diary[open]")
+  await diary.waitFor()
+  assert.equal(await diary.locator("footer span").innerText(), "1 / 1")
+  assert.equal(await diary.locator("article p").count(), 2)
+  assert.equal(await diary.locator("article p").first().innerText(), origin)
+  await p.keyboard.press("ArrowLeft")
+  await snap("diary")
+  assert(await diary.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  await tap(".pocket-diary nav button:first-child")
+  assert.match(await diary.locator("section").innerText(), /Julien/)
+  await tap("[data-close-diary]")
+  await diary.waitFor({state:"detached"})
+  assert.deepEqual((await saved()).chapter.crossing, daylight.chapter.crossing)
+  assert.equal(await fear.evaluate((el) => el.classList.contains("blocked")), false)
 
   // The Hero must object to a side route, a wrong bearing and a step
   // backwards. Each refusal voices a different thought without a turn.

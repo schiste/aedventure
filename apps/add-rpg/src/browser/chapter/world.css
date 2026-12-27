@@ -523,3 +523,21 @@ body:has(.campaign) {
     margin-top: 16px;
   }
 }
+
+/* Let map scenes sit beneath the action. Only management takes a side panel. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .world .here:is(.narrative, .road),
+  .world .here:is(.narrative, .road).folded {
+    inset: auto max(var(--space), env(safe-area-inset-right)) max(var(--space), env(safe-area-inset-bottom))
+      max(var(--space), env(safe-area-inset-left));
+    width: auto;
+    max-width: 680px;
+    margin-inline: auto;
+  }
+  .world .here.narrative:not(.raised) {
+    max-height: min(45dvh, 378px);
+  }
+  .world .here.narrative.raised {
+    max-height: min(65dvh, calc(100dvh - 134px));
+  }
+}

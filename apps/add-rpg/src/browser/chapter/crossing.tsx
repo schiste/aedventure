@@ -7,6 +7,7 @@ import {
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
 import { preferences } from "./preferences"
+import { CrossingLog } from "./crossing-log"
 import { Icon } from "./glyph"
 import type { FootTrip } from "./map"
 import type { useJourney } from "./travel"
@@ -144,7 +145,7 @@ export function RoadHeader(p: RoadProps & { menu: () => void; open: () => void }
   )
 }
 
-export function RoadStory(p: RoadProps & { compact: boolean; fold: () => void }) {
+export function RoadStory(p: RoadProps & { game: SimulationSnapshot; compact: boolean; fold: () => void }) {
   const road = p.road
   const stop = () => (road.inside() ? GROTTO : BRESME_ROAD[road.at()])
   const text = (en: string, fr: string) => (p.fr ? fr : en)
@@ -156,17 +157,23 @@ export function RoadStory(p: RoadProps & { compact: boolean; fold: () => void })
       data-at={road.at()}
       data-inside={String(road.inside())}
     >
-      <button class="road-fold" aria-expanded={!p.compact} onClick={p.fold}>
-        <strong>{text(...stop().name)}</strong>
-        <svg width="16" height="12" aria-hidden="true">
-          <path
-            stroke="currentColor"
-            fill="none"
-            stroke-width="2"
-            d={p.compact ? "M2 9 8 3 14 9" : "M2 3 8 9 14 3"}
-          />
-        </svg>
-      </button>
+      <div class="road-heading">
+        <button class="road-fold" aria-expanded={!p.compact} onClick={p.fold}>
+          <strong>{text(...stop().name)}</strong>
+          <Show when={road.at() !== 0}>
+            <span>{p.game.chapter!.crossing!.trail.length - 1} h</span>
+          </Show>
+          <svg width="16" height="12" aria-hidden="true">
+            <path
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+              d={p.compact ? "M2 9 8 3 14 9" : "M2 3 8 9 14 3"}
+            />
+          </svg>
+        </button>
+        <CrossingLog game={p.game} fr={p.fr} disabled={road.busy()} />
+      </div>
       <Show when={!p.compact}>
         <p class="road-scene" aria-live="polite">
           {text(...stop().scene)}

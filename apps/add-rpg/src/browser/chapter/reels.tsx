@@ -86,7 +86,7 @@ export function ReelsPanel(p: {
         </p>
         <div class="tape-papers">
           <PortableSave fr={p.fr} replace={p.replace} />
-          <CrossingLog fr={p.fr} crossing={c().crossing} />
+          <CrossingLog fr={p.fr} game={p.game} />
         </div>
       </div>
       <div class="tape-content">

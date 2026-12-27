@@ -63,3 +63,9 @@ A simpler phone view once removed the crossing. Then one-click travel played the
 4. Rotate a 320 px French phone before selecting a step and while reading a refusal. Keep the action reachable and the Hero visible. Test the same choices if the painting fails to load.
 
 Run `npm run smoke:crossing:built` and `npm run smoke:crossing:built -- --webkit` on a production build. Set `CHAPTER_SHOTS` to an existing directory to inspect the threshold, the six stops and the return. The tests verify regular-sized text on simulated displays. Retain a human check for the meaning of the silence, recognition of the cousins and comprehension of the detour.
+
+## Read the diary and walk with the mouse
+
+Use the [diary regression](../../../../docs/lindquist-diary.md). A desktop test that substitutes Enter for a mouse click cannot establish that the route works by mouse. At 1866 × 900 in French, hit the rendered hex and its confirmation with real mouse coordinates. Check that the map tools do not overlap the distance and that the story sits underneath the hero. Repeat in English at a narrower desktop width and on a rotated phone. Try the same selection twice before confirming. Reopen the book mid-route, turn a page with the arrow keys, then take a step. Each action needs its own consequence.
+
+Read three consecutive arrivals aloud. Give the absurdity a local source such as the Lindquists’ sacred greetings, the Council’s idea of volunteering or a specific creature. Let the speaker be entirely serious. Preserve the cousins’ deaths and leave room for grief. A running joke should change meaning when it comes back. Keep the line in the diary identical to the line on the map in each language. Never add a visit for an observation, an interrupted walk or a heading on the paper map.

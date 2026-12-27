@@ -49,4 +49,25 @@ for (const table of LOOT_TABLES) {
   }
 }
 
+// Every 3 km hex has its own English and French entry. Only the opening
+// uses stop IDs. The other cells are addressed by axial coordinates.
+const { fieldDiary } = require(path.join(ROOT, "dist/content/field-diary.js"))
+const { BRESME_ROUTE, BRESME_ROAD } = require(path.join(ROOT, "dist/content/crossing.js"))
+const road = ["6,0", "5,0", "4,1", "3,1", "2,2", "1,2", "0,3"]
+const lines = new Set()
+for (let q = -6; q <= 6; q++) {
+  for (let r = -6; r <= 6; r++) {
+    if (Math.abs(q + r) > 6) continue
+    const index = road.indexOf(q + "," + r)
+    if (index >= 0) assert.deepStrictEqual(fieldDiary(q, r), ["", ""])
+    const pair = index < 0 ? fieldDiary(q, r) : BRESME_ROAD[BRESME_ROUTE[index]].scene
+    assert.strictEqual(pair.length, 2)
+    for (const sentence of pair) {
+      assert(sentence.trim() && !lines.has(sentence), "Missing or repeated entry at " + q + "," + r)
+      lines.add(sentence)
+    }
+  }
+}
+assert.strictEqual(lines.size, 254)
+
 console.log("add-content: all assertions passed")

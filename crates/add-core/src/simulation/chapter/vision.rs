@@ -1,7 +1,7 @@
 //! Only a clear view writes to the permanent world atlas. Drawing blurred
 //! neighbours, reading a clue or projecting sound through a hex cannot do so.
-use super::{GameState, HexCoordState};
-use crate::state::cube_distance;
+use super::{GameState, HexCoordState, crossing::Crossing};
+use crate::state::{HexState, cube_distance};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -42,6 +42,24 @@ impl Vision {
     }
 }
 
+/// Called only on a committed 3 km arrival. A visible neighbour may still
+/// be a first visit. The opening journal uses stop IDs, not world indices.
+pub(super) fn visit(
+    diary: &mut Vec<usize>,
+    crossing: Option<&Crossing>,
+    hexes: &[HexState],
+    index: usize,
+) {
+    let Some(h) = hexes.get(index) else { return };
+    if h.distance == 0 || diary.contains(&index) {
+        return;
+    }
+    if crossing.is_some_and(|x| x.active || x.visited.iter().any(|&id| x.stops[id] == (h.q, h.r))) {
+        return;
+    }
+    diary.push(index);
+}
+
 pub(super) fn observe(s: &mut GameState) {
     let Some(c) = &mut s.chapter else { return };
     if c.crossing.as_ref().is_some_and(|x| x.active) {
@@ -61,6 +79,11 @@ pub(super) fn observe(s: &mut GameState) {
 pub(crate) fn restore(s: &mut GameState) {
     let Some(c) = &mut s.chapter else { return };
     c.inventory.insert(LINDQUIST_MAP.into());
+    // Keep the first occurrence of each valid index, never infer visits
+    // from sight or from the destination of an unfinished field trip.
+    for i in std::mem::take(&mut c.diary) {
+        visit(&mut c.diary, c.crossing.as_ref(), &s.hexes, i);
+    }
     if let Some(crossing) = &c.crossing {
         for &id in &crossing.visited {
             let (q, r) = crossing.stops[id];
@@ -146,6 +169,7 @@ mod tests {
                 assert_eq!(s.state.discovered_cells, seen);
                 s = reload(&s);
                 assert_eq!(s.state.discovered_cells, seen);
+                assert!(chapter(&s).diary.is_empty());
                 from = to;
             }
             assert_eq!(chapter(&s).vision.studio_radius, Some(1));
@@ -219,6 +243,8 @@ mod tests {
         let target = index(&s, -3, 3);
         let quotes = serde_json::to_value(field::plans(&s.state).unwrap()).unwrap();
         let plan = &quotes[target];
+        let path: Vec<usize> = serde_json::from_value(plan["path"].clone()).unwrap();
+        let visits = &path[1..];
         let before = expected.len();
         for cell in plan["path"].as_array().unwrap() {
             expected.insert(location(&s, cell.as_u64().unwrap() as usize));
@@ -231,7 +257,20 @@ mod tests {
                 exposed: plan["exposed"].as_bool().unwrap(),
             }),
         );
+        assert!(chapter(&s).diary.is_empty());
+        // Recalling a scout partway down the road must not write the
+        // destination. Crossing a boundary commits only that leg.
+        let mut recalled = reload(&s);
+        tick(&mut recalled, 59.);
+        assert!(chapter(&recalled).diary.is_empty());
+        tick(&mut recalled, 1.);
+        assert_eq!(chapter(&recalled).diary, visits[..1]);
+        act(&mut recalled, Action::Field(field::Command::Recall));
+        tick(&mut recalled, 60.);
+        assert_eq!(recalled.state.hero_map, HexCoordState::base());
+        assert_eq!(chapter(&recalled).diary, visits[..1]);
         tick(&mut s, plan["seconds"].as_f64().unwrap() + 1.);
+        assert_eq!(chapter(&s).diary, visits);
         assert_eq!(s.state.hero_map, HexCoordState::base());
         assert_eq!(s.state.discovered_cells, expected);
         let mut s = reload(&s);
@@ -243,6 +282,7 @@ mod tests {
         act(&mut s, Action::Tune);
         assert_eq!(s.state.discovered_cells, before);
         assert_eq!(chapter(&s).cycle, 2);
+        assert_eq!(chapter(&reload(&s)).diary, visits);
         assert!(chapter(&s).inventory.contains(LINDQUIST_MAP));
         assert_eq!(reload(&s).state.discovered_cells, before);
     }

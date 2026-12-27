@@ -53,3 +53,4 @@ export * from "./content/crossing"
 
 export * from "./content/discovery"
 export * from "./content/first-session"
+export * from "./content/field-diary"

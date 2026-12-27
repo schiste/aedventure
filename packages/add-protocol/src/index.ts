@@ -613,6 +613,8 @@ export interface ChapterSnapshot {
   inventory: string[]
   /** Full sight in 3 km hexes. The Studio can see only after first arrival. */
   vision: { heroRadius: number; studioRadius: number | null }
+  /** 3 km world hex indices in first-visit order, excluding the opening road. */
+  diary: number[]
   opening?: { voiced: boolean; tended: boolean; invitation: number }
   crewArrival: number
   crossing?: Crossing | null

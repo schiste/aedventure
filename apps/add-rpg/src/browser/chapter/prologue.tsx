@@ -7,6 +7,7 @@ import {
   type Crossing,
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
+import { DiaryLeaves } from "./crossing-log"
 import { Icon } from "./glyph"
 import { ART } from "./art"
 import { center, HEX_KM, outline } from "./world-hex"
@@ -203,6 +204,7 @@ export function Paper(p: { trip?: Crossing | null; fr: boolean; at?: number }) {
 }
 
 export function MapItem(p: {
+  game: SimulationSnapshot
   trip?: Crossing | null
   fr: boolean
   hero: SimulationSnapshot["heroMap"]
@@ -219,7 +221,6 @@ export function MapItem(p: {
   // Both sides of the threshold share a coordinate. Do not write a daylight
   // entry in the journal until the player has actually left the grotto.
   const place = (id: number) => (id === 0 && p.trip?.inside ? GROTTO : BRESME_ROAD[id])
-  const visits = () => p.trip?.visited.filter((id) => BRESME_ROAD[id]) ?? []
   let dialog!: HTMLDialogElement
   let fold!: HTMLButtonElement
   onMount(() => {
@@ -298,20 +299,8 @@ export function MapItem(p: {
               <h3>{t(LINDQUIST.title)}</h3>
               <p>{t(LINDQUIST.memory)}</p>
             </article>
-            <Show when={visits().length}>
-              <h3>{t(["The solo crossing", "La traversée en solitaire"])}</h3>
-              <For each={visits()}>
-                {(id) => (
-                  <article data-journal-stop={id}>
-                    <h4>{t(place(id).name)}</h4>
-                    <Show when={id === 0 && !p.trip?.inside}>
-                      <p>{t(GROTTO.scene)}</p>
-                    </Show>
-                    <p>{t(place(id).scene)}</p>
-                  </article>
-                )}
-              </For>
-            </Show>
+            <h3>{t(["My journey", "Ma route"])}</h3>
+            <DiaryLeaves game={p.game} fr={p.fr} />
           </details>
         </section>
       </div>

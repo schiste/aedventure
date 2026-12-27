@@ -21,7 +21,7 @@ async function check(browser, url, width, height, locale) {
   })
   const grid = page.locator(".grid")
   const cell = (q, r) => grid.locator(`[data-q="${q}"][data-r="${r}"]`)
-  const select = (el) => (phone ? el.tap() : el.press("Enter"))
+  const select = (el) => (phone ? el.tap() : el.click())
   const button = (selector) => select(page.locator(selector))
   const selected = (q, r) => cell(q, r).and(grid.locator("[aria-pressed=true]")).waitFor()
   const capture = async (label) => {

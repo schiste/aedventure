@@ -33,6 +33,7 @@ import { useCampaign } from "./campaign"
 import { Icon, type Glyph } from "./glyph"
 import { FirstSession } from "./first-session"
 import { GameMenu } from "./menu"
+import { CrossingLog } from "./crossing-log"
 import { MapItem } from "./prologue"
 import { useCrossing, RoadStory, RoadHeader } from "./crossing"
 import { FieldMap } from "./map"
@@ -249,7 +250,7 @@ function Chapter() {
     town: text("Residents & workshops", "Habitants et ateliers"),
     depths: text("Explore the depths", "Explorer les profondeurs"),
     region: text("Supply lines", "Ravitaillement"),
-    reels: text("Journal & saves", "Carnet et sauvegardes"),
+    reels: text("Recordings, diary & saves", "Bandes, carnet et sauvegardes"),
     orders: text("Offline orders", "Ordres hors ligne"),
     work: text("Tune the Crystal", "Régler le Cristal"),
     stocks: text("Reserves", "Réserves"),
@@ -874,8 +875,8 @@ function Chapter() {
           title={names().reels}
           onClick={() => enter("reels")}
         >
-          <Icon name="story" />
-          <span>{text("Journal", "Carnet")}</span>
+          <Icon name="reels" />
+          <span>{text("Recordings", "Bandes")}</span>
         </button>
         <button
           data-tool="more"
@@ -1003,6 +1004,7 @@ function Chapter() {
       data-mode={activity() ?? "local"}
       data-index={cellIndex()}
       classList={{
+        narrative: mapContent(),
         folded: compact(),
         raised: expanded(),
         broad: !!place() && place() !== "region",
@@ -1064,6 +1066,9 @@ function Chapter() {
             <path d={!compact() && expanded() ? "M2 3 8 9 14 3" : "M2 9 8 3 14 9"} />
           </svg>
         </button>
+        <Show when={mapContent() && !compact()}>
+          <CrossingLog iconOnly game={game()} fr={fr()} disabled={p.busy} />
+        </Show>
         <Show when={!compact()}>
           <button
             class="shutter"
@@ -1230,6 +1235,7 @@ function Chapter() {
       >
         <FieldMap
           road={road}
+          narrative={mapContent()}
           reveal={campaign.reveal()}
           travel={travel}
           game={game()}
@@ -1260,7 +1266,13 @@ function Chapter() {
                 />
               }
             >
-              <RoadStory road={road} fr={fr()} compact={compact()} fold={() => minimize(!compact())} />
+              <RoadStory
+                game={game()}
+                road={road}
+                fr={fr()}
+                compact={compact()}
+                fold={() => minimize(!compact())}
+              />
             </Show>
           )}
           onFoot={(foot, ack) => send({ foot }, ack)}
@@ -1339,7 +1351,7 @@ function Chapter() {
         <Show when={campaign.snapshot()} fallback={<div class="loading">◇ &nbsp; Studio Echo</div>}>
           <World />
           <Show when={roadOpen() && c().inventory.includes("item.lindquist_map")}>
-            <MapItem trip={c().crossing} fr={fr()} hero={game().heroMap} close={closeRoad} />
+            <MapItem game={game()} trip={c().crossing} fr={fr()} hero={game().heroMap} close={closeRoad} />
           </Show>
           <Show when={campaign.report()}>
             <Prompt close={campaign.dismiss} explicit={marching()}>

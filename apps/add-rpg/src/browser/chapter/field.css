@@ -619,32 +619,43 @@
     left: 5px;
   }
 }
-@media (min-width: 900px) {
-  .field .field-lens {
-    margin-left: 118px;
-  }
+/* The lens stays in its own row below the header at all widths. */
+.field .map-walk {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  min-width: 106px;
+  gap: 1px;
+  padding: 4px 12px;
+  color: #292211;
+  background: linear-gradient(115deg, #ffe4a8, #f2c07b);
+  border: 1px solid #fff3cc;
+  border-radius: 9px;
+  box-shadow:
+    0 2px 0 #664625,
+    0 5px 13px #12231fa1;
+  white-space: nowrap;
+  font: 14px/1.2 system-ui;
+  cursor: pointer;
 }
-
-/* At desk width the map tools fit between the two ends of the status bar. */
-@media (min-width: 1100px) {
-  .field .field-scape {
-    isolation: auto;
-  }
-  .field .field-title {
-    z-index: 5;
-    width: 100% !important;
-    justify-content: center;
-  }
-  .field .field-lens {
-    margin: 0;
-    transform: translateY(-54px);
-    background: none;
-    box-shadow: none;
-    border-color: transparent;
-  }
-  .field .field-lens .scale-control {
-    font-size: 14px;
-  }
+.field .map-walk:hover {
+  background: #ffe5a4;
+}
+.field .map-walk small {
+  font-size: 12px;
+  color: #742510;
+}
+.field .field-diary {
+  color: #ffefd2;
+  font:
+    calc(17px * var(--reading, 1)) / 1.35 Georgia,
+    serif;
+  margin: 0 0 10px;
 }
 .terrain-window,
 .mist {

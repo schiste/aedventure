@@ -390,8 +390,8 @@ function Menu(p: Props) {
                   <h2>{text("Walking", "Marche")}</h2>
                   <p>
                     {text(
-                      "Select a hex to see its route and cost. Use the walk button to set out. Arrow keys move one step. Press two together for a diagonal.",
-                      "Choisis une case pour voir le trajet et son coût. Confirme pour marcher. Les flèches font avancer d’un pas. Combine deux flèches pour une diagonale.",
+                      "Click a hex, then choose Walk beside it or below the story. Arrow keys move one step. Press two together for a diagonal.",
+                      "Choisis une case, puis clique sur « Marcher » à côté ou sous le récit. Les flèches font avancer d’un pas. Combine deux flèches pour une diagonale.",
                     )}
                   </p>
                   <p>

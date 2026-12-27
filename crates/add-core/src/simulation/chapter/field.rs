@@ -422,6 +422,7 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, mut seconds: f64, offline: bool)
             }
             s.hero_survival.viral_load_ratio = load.min(0.999);
         }
+        super::vision::visit(&mut c.diary, c.crossing.as_ref(), &s.hexes, current);
         c.vision.see_from_hero(s, s.hero_map);
         if current == destination {
             w.cargo = cargo(&s.hexes[current], w.exposed);

@@ -1,17 +1,15 @@
-import { BRESME_ROAD, BRESME_ROUTE } from "./crossing"
-
 // Proposed journal in Lindquist's hand. Elapsed times belong to the first
 // expedition. The paper, gestures and field observations are authored colour.
 // Only the second journey has a route supplied by the saved game.
 type Copy = readonly [english: string, french: string]
 
 export const CROSSING_LOG = {
-  button: ["Journal", "Carnet"],
+  button: ["My diary", "Mon carnet"],
   close: ["Close journal", "Fermer le carnet"],
-  title: ["Expedition journal", "Carnet d’expédition"],
+  title: ["Lindquist’s diary", "Carnet de Lindquist"],
   year: ["Lindquist · Year 311 after the Silence", "Lindquist · An 311 après le Silence"],
   first: ["The three of us", "À trois"],
-  second: ["On my own", "En solitaire"],
+  second: ["My journey", "Ma route"],
   later: ["The tests", "Les examens"],
 } as const
 
@@ -73,57 +71,3 @@ export const FIRST_EXPEDITION: readonly { time: string | null; note: Copy }[] = 
     ],
   },
 ]
-
-// A second voice for visits already recorded on the map. The original
-// expedition's times above never count toward the six hours of this walk.
-export const SOLO_EXPEDITION: Readonly<Record<number, { place: Copy; note: Copy }>> = {
-  0: {
-    place: BRESME_ROAD[0].name,
-    note: [
-      "The drums came up through the soles of my boots. I knew who was on duty by the way the fourth beat dragged.",
-      "Les tambours vibraient sous mes semelles. Au léger retard du quatrième temps, je savais qui était de garde.",
-    ],
-  },
-  1: {
-    place: BRESME_ROAD[1].name,
-    note: [
-      "I put a hand in the Bresme to feel how fast the water was going.",
-      "J’ai plongé la main dans la Bresme pour sentir la force du courant.",
-    ],
-  },
-  8: {
-    place: BRESME_ROAD[8].name,
-    note: [
-      "I stepped over Marie’s tracks. I wanted them to last a little longer.",
-      "J’ai enjambé les traces de Marie. Je voulais qu’elles restent encore un peu.",
-    ],
-  },
-  3: {
-    place: BRESME_ROAD[3].name,
-    note: [
-      "The pale dust on my thumb is the same tuffeau that gets in our sheets at home.",
-      "La poussière claire sur mon pouce, c’est le même tuffeau qui se glisse dans nos draps à la maison.",
-    ],
-  },
-  9: {
-    place: BRESME_ROAD[9].name,
-    note: [
-      "Even on a piece of vinyl that small, you could see the grooves. I wondered what Julien would have played first.",
-      "Même sur ce petit éclat de vinyle, on voyait les sillons. Quel disque Julien aurait-il passé en premier ?",
-    ],
-  },
-  10: {
-    place: BRESME_ROAD[10].name,
-    note: [
-      "I left the gate open. It felt good to think someone else might use it.",
-      "J’ai laissé la barrière ouverte. Ça m’a fait du bien de penser que d’autres pourraient passer.",
-    ],
-  },
-  6: {
-    place: BRESME_ROAD[6].name,
-    note: [
-      "One name on the new drum rota, on the back of Marie’s sheet. I left room for more.",
-      "Un nom sur le nouveau tableau de garde, au dos de la feuille de Marie. J’ai laissé de la place pour les suivants.",
-    ],
-  },
-} satisfies Record<(typeof BRESME_ROUTE)[number], { place: Copy; note: Copy }>

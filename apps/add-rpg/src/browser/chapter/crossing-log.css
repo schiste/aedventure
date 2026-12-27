@@ -30,83 +30,154 @@
   gap: 7px;
   border-radius: 7px;
 }
-.tape-papers .log-toggle:hover,
-.tape-papers .log-toggle[aria-expanded="true"] {
+.tape-papers .log-toggle:hover {
   border-color: var(--gold);
 }
-.crossing-log {
-  flex: 1 0 100%;
-  min-width: 0;
-  color: #efead7;
-  background: #0b191bfa;
-  border: 1px solid #c7b58b69;
-  border-radius: 6px;
-  padding: clamp(12px, 1.5vw, 22px);
-  overflow-wrap: anywhere;
-}
-.crossing-log header {
-  color: var(--gold);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.crossing-log h3 {
-  font: normal 22px/1.3 var(--serif);
-  margin: 8px 0;
-}
-.log-pages {
+
+.log-toggle {
   display: flex;
-  gap: 10px;
-  margin: 6px 0;
-}
-.log-pages button {
+  align-items: center;
   justify-content: center;
-  flex: 1;
   min-height: 44px;
-  font-size: 13px;
-  color: var(--subtle);
-  border-bottom: 2px solid var(--rule);
-}
-.log-pages button[aria-pressed="true"] {
-  color: var(--frost);
-  border-color: currentColor;
-}
-.crossing-log ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: 17px/1.38 var(--serif);
-}
-.crossing-log li {
-  padding: 9px 0;
-  display: grid;
-  gap: 4px;
-}
-.crossing-log li + li,
-.crossing-log footer {
-  border-top: 1px solid var(--rule);
-}
-.crossing-log li[data-memory]:not(:last-child) {
-  grid-template-columns: 46px 1fr;
-  gap: 7px;
-}
-.crossing-log strong {
-  font:
-    550 13px/1.75 system-ui,
-    sans-serif;
-  color: var(--frost);
-  font-variant-numeric: tabular-nums;
-}
-.crossing-log footer {
-  padding-top: 9px;
-  font: italic 17px/1.38 var(--serif);
-}
-.tapes:has(.log-toggle[aria-expanded="true"]) > .tape-content {
-  align-self: start;
-}
-.crossing-log .log-close {
-  min-height: 44px;
-  margin-top: 6px;
-  gap: 7px;
-  font-size: 13px;
+  min-width: 44px;
+  gap: 6px;
   color: var(--gold);
+}
+.lip .log-toggle:hover {
+  background: #65897830;
+  border-radius: 8px;
+}
+dialog.pocket-diary {
+  --ink: #303733;
+  color: var(--ink);
+  color-scheme: light;
+  width: min(515px, calc(100vw - 24px));
+  max-width: none;
+  padding: 0;
+  max-height: min(80dvh, 670px);
+  margin: auto;
+  border: 1px solid #d6bd85;
+  border-radius: 6px 13px 13px 6px;
+  box-shadow:
+    0 3px #ae935c,
+    0 5px #dccc9d,
+    0 8px #805a3b,
+    0 22px 65px #010f14b8;
+  background:
+    linear-gradient(90deg, #a2824b70, transparent 4%, transparent 98%, #b998624a),
+    linear-gradient(120deg, #f8edcc, #eddbad);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+dialog.pocket-diary[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pocket-diary::backdrop {
+  background: #0b1a1cb8;
+}
+.pocket-diary :is(header, nav, footer) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 14px;
+  border-bottom: 1px solid #927b534f;
+}
+.pocket-diary h2 {
+  font:
+    22px Georgia,
+    serif;
+  margin: 0;
+  color: var(--ink);
+}
+.pocket-diary h3 {
+  font:
+    29px Georgia,
+    serif;
+  margin: 14px 0 4px;
+  color: var(--ink);
+}
+.pocket-diary section {
+  padding: 20px clamp(18px, 5vw, 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pocket-diary :is(b, small) {
+  font: 600 13px/1.35 system-ui;
+  color: #824120;
+}
+.world .pocket-diary p {
+  font:
+    calc(19px * var(--reading, 1)) / 1.48 Georgia,
+    serif;
+  margin: 12px 0;
+  color: var(--ink);
+}
+.pocket-diary footer {
+  border-top: 1px solid #927b5360;
+  border-bottom: 0;
+  font:
+    italic 17px Georgia,
+    serif;
+}
+.world .pocket-diary button {
+  color: var(--ink);
+  font-size: 14px;
+  min-height: 44px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+}
+.world .pocket-diary nav button {
+  flex: 1;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.world .pocket-diary nav button[aria-pressed="true"] {
+  border-color: #9c4e25;
+  color: #793a1e;
+  font-weight: 600;
+}
+.world .pocket-diary button:enabled:hover {
+  background: #8c57251c;
+}
+.pocket-diary button:disabled {
+  opacity: 0.42;
+}
+
+@media (max-width: 500px) {
+  dialog.pocket-diary {
+    max-height: min(94dvh, 680px);
+  }
+  .pocket-diary section {
+    padding-block: 14px;
+  }
+  .pocket-diary h3 {
+    font-size: 24px;
+    margin-block: 8px 3px;
+  }
+  .world .pocket-diary p {
+    font-size: calc(17px * var(--reading, 1));
+    line-height: 1.36;
+    margin: 9px 0;
+  }
+}
+@media (max-height: 500px) {
+  dialog.pocket-diary {
+    max-height: 96dvh;
+  }
+  .pocket-diary section {
+    padding-block: 9px;
+  }
+  .pocket-diary h3 {
+    font-size: 22px;
+    margin-block: 3px;
+  }
+  .world .pocket-diary p {
+    font-size: calc(16px * var(--reading, 1));
+    line-height: 1.3;
+  }
 }

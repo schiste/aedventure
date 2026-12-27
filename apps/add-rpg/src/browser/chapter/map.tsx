@@ -22,7 +22,7 @@ import {
   discoveryTitle,
 } from "./terrain/discovery"
 import type { CrossingController } from "./crossing"
-import { BRESME_ROAD } from "@aedventure/add-runtime-client"
+import { BRESME_ROAD, fieldDiary } from "@aedventure/add-runtime-client"
 import { clues, sightPaths } from "./vision"
 import { roadArcs, alongRoad } from "./terrain/roads"
 import { arrowInput, type Bearing, type useJourney } from "./travel"
@@ -120,6 +120,7 @@ export function FieldMap(p: {
   onSelect: (index: number) => void
   onSurvey: (index: number) => void
   surveying: boolean
+  narrative: boolean
   regional?: boolean
   focus: number
   compact: boolean
@@ -332,12 +333,14 @@ export function FieldMap(p: {
   const [top, measureTop] = createSignal(118)
   const frame = createMemo(() => {
     const { w, h } = size()
-    const side = w >= 900 || (w > h && h <= 500)
+    const side = !crossing() && !p.narrative && (w >= 900 || (w > h && h <= 500))
     const sheet = cutout()
     const right = side ? (sheet && !p.compact ? w - sheet.left : Math.min(390, w * 0.46)) + 6 : 0
     const bottom = side ? 0 : (sheet ? h - sheet.top : Math.min(300, h * 0.34)) + 4
     const width = Math.max(192, w - right)
-    const upper = inside() ? top() - 45 * (1 - p.road.threshold()) : top()
+    // Short landscape screens can use the space between the scale and lens.
+    const inset = crossing() && h <= 500 && w > h ? 45 : inside() ? 45 * (1 - p.road.threshold()) : 0
+    const upper = top() - inset
     const height = Math.max(43, h - upper - bottom)
     return {
       w,
@@ -651,8 +654,8 @@ export function FieldMap(p: {
         const next = frame()
         if (cam && !overview() && next.width === prev.width && next.y !== prev.y) {
           const y = cam.y + ((next.y - prev.y) * pitch) / cam.px
-          const a = hero()
-          const target = a >= 0 ? point(a, localHero())[1] : cam.y
+          const a = aim()?.cell === picked() ? picked() : hero()
+          const target = a >= 0 ? point(a, a === hero() ? localHero() : undefined)[1] : cam.y
           const margin = (Math.max(0, next.height / 2 - 29) * pitch) / cam.px
           setPan({ ...cam, y: picked() === a ? Math.max(target - margin, Math.min(y, target + margin)) : y })
         }
@@ -665,7 +668,7 @@ export function FieldMap(p: {
     observer.observe(scape)
     // The map stays mounted when the arrival sheet replaces the road story.
     createEffect(
-      on(crossing, () => {
+      on([crossing, () => p.narrative], () => {
         queueMicrotask(() => {
           if (!grid.isConnected) return
           if (sheet) observer.unobserve(sheet)
@@ -768,7 +771,7 @@ export function FieldMap(p: {
   })
   // Keep the resting offset clear of the Studio icon. Leave the doorway
   // on the first few metres, then use the exact centreline of the trail.
-  const walker = () => {
+  const walker = (): Point => {
     const r = trip(),
       w = f().walk
     if (inside()) {
@@ -983,6 +986,88 @@ export function FieldMap(p: {
       }
     }
   }
+  // Keep the second mouse action next to the selected destination. A
+  // repeated click on the terrain remains a preview, including on touch.
+  const [aim, setAim] = createSignal<{ cell: number; section?: number }>()
+  const previewAt = (cell: number, section?: number) => {
+    // Keep an adjacent target under the cursor instead of zooming out
+    // to the entire corridor when the survey panel opens.
+    if (!crossing() && !overview() && !pan() && section == null && cells[hero()]?.neighbours.includes(cell)) {
+      setPan(camera())
+    }
+    visit(cell, section)
+    setAim({ cell, section })
+  }
+  createEffect(
+    on(busy, (moving) => {
+      if (moving) setAim(undefined)
+    }),
+  )
+  const mouseOrder = createMemo(() => {
+    const hit = aim()
+    if (!hit || busy() || inside() || detail() || run() || f().walk) return
+    const i = hit.cell
+    if (crossing()) {
+      if (p.road.target() == null || p.road.exits()[0] !== i) return
+      return {
+        cell: i,
+        section: undefined,
+        seconds: 60,
+        exposed: false,
+        key: "road-" + i,
+        confirm: p.road.confirm,
+      }
+    }
+    const routes = p.game.footRoutes
+    if (!routes || i !== picked() || p.compact || !p.narrative || sight()[i] === "hidden") return
+    const section = routes.from === i ? hit.section : undefined
+    if (section != null && (!zoomed() || localIndex() !== section)) return
+    const cmd = directStep(routes, i, section)
+    // Risky rescue and limit quotes always need their full panel.
+    if (!cmd) return
+    const route = section == null ? routes.routes[i] : routes.sections[section]
+    if (!route) return
+    return {
+      cell: i,
+      section,
+      seconds: route.seconds,
+      exposed: route.exposed,
+      key: [i, section, route.seconds, route.exposed, ...route.path].join("-"),
+      confirm: () => walk(cmd),
+    }
+  })
+  const walkPosition = createMemo(() => {
+    const offer = mouseOrder()
+    if (!offer) return
+    const cam = camera(),
+      b = frame()
+    const [x, y] = cells[offer.cell].xy
+    const [dx, dy] = offer.section == null ? [0, 0] : subOffset(offer.section)
+    const project = ([a, z]: Point) => [
+      b.x + ((a - cam.x) * cam.px) / pitch,
+      b.y + ((z - cam.y) * cam.px) / pitch,
+    ]
+    const [left, top] = project([x + dx, y + dy])
+    const [hx, hy] = project(walker())
+    const high = b.y - b.height / 2,
+      low = b.y + b.height / 2
+    if (left < 0 || left > b.width || top < high || top > low) return
+    const cx = Math.max(78, Math.min(b.width - 78, left))
+    const offset = Math.min(64, Math.max(46, cam.px * 0.39))
+    const side = top <= hy ? -1 : 1
+    for (const cy of [top + side * offset, top - side * offset]) {
+      if (cy < high + 23 || cy > low - 23 || (Math.abs(cx - hx) < 100 && Math.abs(cy - hy) < 55)) continue
+      return { left: cx + "px", top: cy + "px" }
+    }
+    // A diagonal step toward the top edge can leave no vertical gap
+    // between the lens and the Hero. Use the clear side of the hex.
+    const cy = Math.max(high + 24, Math.min(low - 24, top))
+    const away = left < hx ? -1 : 1
+    for (const x of [left + away * 92, left - away * 92]) {
+      if (x < 74 || x > b.width - 74 || (Math.abs(x - hx) < 100 && Math.abs(cy - hy) < 55)) continue
+      return { left: x + "px", top: cy + "px" }
+    }
+  })
   const navigate = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey) return
     if (busy()) {
@@ -1308,6 +1393,7 @@ export function FieldMap(p: {
           onLostPointerCapture={release}
           onClick={(event) => {
             if (busy() || (moved && event.detail)) return
+            setAim(undefined)
             const origin = event.target as Element
             const site = origin.closest("[data-poi]")
             const tile = site?.closest("[data-sites-for]") ?? origin.closest("[data-hex]")
@@ -1315,14 +1401,14 @@ export function FieldMap(p: {
               const i = Number(tile.getAttribute(site ? "data-sites-for" : "data-hex"))
               grid.focus({ preventScroll: true })
               const a = atlas()
-              if (site) visit(i, Number(site.getAttribute("data-section")))
+              if (site) previewAt(i, Number(site.getAttribute("data-section")))
               else if (zoomed() && a && supports(i)) {
                 const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(
                   (tile as SVGGElement).getScreenCTM()!.inverse(),
                 )
                 const index = sections()!.nearest(pt.x, pt.y)
-                visit(i, index)
-              } else visit(i)
+                previewAt(i, index)
+              } else previewAt(i)
             } else if (crossing()) p.road.refuse()
             else p.onDismiss()
           }}
@@ -1679,6 +1765,30 @@ export function FieldMap(p: {
             </g>
           </g>
         </svg>
+        <Show when={walkPosition() && mouseOrder()?.key} keyed>
+          {(key) => {
+            const quote = mouseOrder()!
+            return (
+              <button
+                type="button"
+                class="map-walk"
+                data-map-walk=""
+                style={walkPosition()}
+                onClick={() => {
+                  if (mouseOrder()?.key === key) quote.confirm()
+                }}
+              >
+                <strong>
+                  {text("Walk", "Marcher")} ·{" "}
+                  {quote.seconds % 60 === 0 ? quote.seconds / 60 + " h" : quote.seconds + " min"}
+                </strong>
+                <Show when={quote.exposed}>
+                  <small>{text("Exposed", "À découvert")}</small>
+                </Show>
+              </button>
+            )
+          }}
+        </Show>
       </div>
       <Show when={detail() && atlas()} keyed>
         {(data) => (
@@ -2098,6 +2208,11 @@ export function FieldMap(p: {
                 )}
               </Index>
             </div>
+          </Show>
+          <Show when={hereNow() && !run() && localIndex() == null && c().diary.includes(picked())}>
+            <p class="field-diary" data-diary-line={picked()} aria-live="polite">
+              {fieldDiary(cell().q, cell().r)[p.fr ? 1 : 0]}
+            </p>
           </Show>
           <Show when={!run()}>
             <WalkPanel
