@@ -611,11 +611,6 @@ export function FieldMap(p: {
               />
             </div>
           </div>
-          <Show when={atlas()}>
-            <a class="field-credit" href={osmCredit} target="_blank" rel="noreferrer">
-              © OpenStreetMap
-            </a>
-          </Show>
           <div class="field-lens">
             <Show when={detailed()}>
               <button
@@ -679,6 +674,11 @@ export function FieldMap(p: {
               </svg>
             </button>
           </div>
+          <Show when={atlas()}>
+            <a class="field-credit" href={osmCredit} target="_blank" rel="noreferrer">
+              © OpenStreetMap
+            </a>
+          </Show>
         </div>
         <svg
           viewBox={view()}
