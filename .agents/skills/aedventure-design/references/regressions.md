@@ -27,3 +27,7 @@ When two policies hit zero success, do not immediately weaken the enemy. Replay 
 ## Rotate while making a decision
 
 At 844×390 the phrase began at y=580 on a 685 px page. A width-only breakpoint mistook the phone for a desktop. The first split layout still covered the last nine pixels of the French phrase at 568×320. Test **both edges** and the center of the control after rotating, then open More, rotate back, dismiss and complete the same move. Run the same suite with `npm run smoke:design:built -- --webkit` and Chromium. A browser engine with a simulated viewport cannot reproduce iOS browser chrome or real thumb reach.
+
+## Same destination, wrong journey
+
+From Studio Echo press Down and Right together, then reverse the order. The southeast neighbour can also be reached by going southwest then east. Compare every charged step, elapsed travel time, exposure and saved coordinates. Test opposite arrows, key repeat, a mid-step tap and reloading before arrival. Repeat at 500 m and the edge of a detailed parent. Measure real playback with the monotonic clock while holding idle time fixed. Check that the input mode is visible beside Bubble reach and that dismissing a menu consumes no turn. See [journey checks](../../../../docs/journey-timing.md).

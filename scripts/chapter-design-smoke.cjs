@@ -173,7 +173,7 @@ async function run() {
           await page.locator(".here.folded").waitFor()
           // A compact field must still show a landscape with reachable
           // anchors. Check before tapping, so automation can't scroll first.
-          await page.locator("[data-field=road]").waitFor()
+          await page.locator("[data-tool=more]").waitFor()
           const map = await page.locator(".field .grid").evaluate((root) => {
             const cells = [...root.querySelectorAll("[data-hex]")]
             return {

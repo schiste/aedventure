@@ -94,7 +94,7 @@
   padding: 0 9px;
   color: var(--amber);
 }
-.road-tools button:hover {
+.road-tools button:enabled:hover {
   color: white;
   background: #ffffff0b;
 }
@@ -181,6 +181,11 @@
   stroke: #c6eddd;
   stroke-width: 2;
 }
+.road-paths .road-step.walking {
+  fill: #bd6c19a1;
+  stroke: #ffe8ac;
+  stroke-width: 3;
+}
 .road-paths .road-protected {
   fill: #72d9c151;
   stroke: #a4ffea;
@@ -192,14 +197,14 @@
 /* The same name on the hex and its action makes the two forks legible
    without relying on gold or guessing what a symbol means. */
 @container route (max-width: 595px) {
-  .road:not(.atlas) [data-point]:enabled .road-site {
+  .road:not(.atlas) [data-point].open .road-site {
     display: block;
     font: 600 clamp(11px, 3cqw, 14px) / 1.13 var(--serif);
     width: 92%;
     text-align: center;
     text-wrap: balance;
   }
-  .road:not(.atlas) [data-point]:enabled svg:has(+ .road-site) {
+  .road:not(.atlas) [data-point].open svg:has(+ .road-site) {
     display: none;
   }
   .road [data-point]:is(:focus-visible, :enabled:hover) .road-site {
@@ -247,7 +252,7 @@
 .road [data-point].goal {
   color: #cef8ec;
 }
-.road [data-point]:enabled {
+.road [data-point].open {
   color: #ffd697;
 }
 .road [data-point]:focus-visible,
@@ -315,9 +320,6 @@
   width: clamp(34px, 12%, 55px);
   height: clamp(38px, 16%, 60px);
   filter: drop-shadow(0 1px 3px #000);
-  transition:
-    left 320ms ease,
-    top 320ms ease;
 }
 .road-walker svg {
   width: 100%;
@@ -441,21 +443,27 @@
   font: 12px/1.25 system-ui;
   margin-top: 3px;
 }
-.road-options button:hover,
+.road-options button:enabled:hover,
+.road-options button.walking,
 .road-enter {
   background: #f6cb84;
   color: #202627;
   text-shadow: none;
 }
-.road-options button:hover small,
+.road-options button:enabled:hover small,
+.road-options button.walking small,
 .road-enter small {
   color: #343b39;
 }
 .road-enter {
   width: 100%;
 }
-.road-enter:hover {
+.road-enter:enabled:hover {
   background: #ffe5a7;
+}
+.road[data-travel] .road-options button:not(.walking),
+.road-tools [data-crossing]:disabled {
+  opacity: 0.6;
 }
 @media (max-width: 370px), (max-height: 700px) {
   .road {
@@ -597,9 +605,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .road-walker {
-    transition: none;
-  }
   .road-walker::before {
     animation: none;
   }

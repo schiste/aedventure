@@ -146,6 +146,7 @@ async function check(browser, url, width, height, locale) {
   assert((await saved()) === original, "Looking around changed game state")
   await page.emulateMedia({ reducedMotion: "reduce" })
   await motion(page, "reduced")
+  await select(page.locator("[data-tool=more]"))
   await select(page.locator("[data-tool=language]"))
   await page.reload()
   await paint()

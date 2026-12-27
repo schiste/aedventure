@@ -282,7 +282,7 @@ export function Discovery(p: PointProps) {
           )}
         </Index>
       </div>
-      <Show when={!run() && hint()}>
+      <Show when={!run() && !!(done() || quote()?.choices[0]?.[1]) && hint()}>
         {(next) => (
           <button class="lead-next" type="button" data-lead={next()[2]} onClick={() => p.aim?.(next()[2])}>
             {t("Locate ", "Repérer ")}

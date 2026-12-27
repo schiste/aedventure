@@ -1,6 +1,7 @@
 import { Trail } from "./trail"
 import { bends } from "./road"
-import { createMemo, createSignal, For, Show, onMount, onCleanup } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Show, onMount, onCleanup } from "solid-js"
+import { along, arrowInput } from "../travel"
 import { directStep, LocalStep } from "./on-foot"
 import { Discovery, Landmarks, LandmarkDefs, stopsAt } from "./discovery"
 import type { SimulationSnapshot, FootCommand, FootRoutes } from "@aedventure/add-runtime-client"
@@ -22,6 +23,7 @@ import "./ground.css"
 
 export function GroundMap(p: {
   inspect: boolean
+  moving?: { path: number[]; progress: number }
   game: SimulationSnapshot
   sync: (n: number) => void
   options?: FootRoutes
@@ -73,55 +75,61 @@ export function GroundMap(p: {
   const localName = (s: Section) => text("Cell ", "Case ") + (s[0] + 4) + " · " + (s[1] + 5)
   const run = () => p.game.chapter?.discovery?.run
   const onSite = () => p.options?.from === parent && p.options?.discovery.section === choice()
+  const moving = createMemo(() => !!p.moving)
+  const canWalk = () => !p.inspect && !run() && p.options?.from === parent && !!p.options.sections.length
+  const origin = () => (p.options?.from === parent ? p.options.trailhead : 22)
+  const cursor = () => (choice() < 0 ? origin() : choice())
+  const at = (i: number) => offset(sections[i], local)
+  const walker = () => {
+    const trip = p.moving
+    const point = trip ? along(trip.path, trip.progress, at) : at(origin())
+    return "translate(" + point.join(" ") + ") translate(110 -70) scale(18)"
+  }
   let info!: HTMLDivElement
   let pressed = 0,
     held = false
   const trail = createMemo(() =>
     p.options?.from === parent
-      ? bends((p.options.sections[choice()]?.path ?? []).map((n) => offset(sections[n], local))).map((arc) =>
-          arc.join(" "),
-        )
+      ? bends((p.options.sections[choice()]?.path ?? []).map(at)).map((arc) => arc.join(" "))
       : [],
   )
   const toggle = (i: number) =>
     i === choice() && (onSite() || p.inspect || p.options?.from !== parent) ? -1 : i
+  let reverse: { from: number; to: number; dy: number; shift: boolean } | undefined
   function go(index: number, preview: boolean) {
-    if (run()) return
+    if (run() || moving()) return
+    reverse = undefined
     choose(index)
     p.sync(index)
     info?.scrollTo(0, 0)
-    const cmd =
-      !preview &&
-      !p.inspect &&
-      index >= 0 &&
-      p.options?.from === parent &&
-      directStep(p.options, parent, index)
+    const cmd = !preview && canWalk() && index >= 0 && directStep(p.options, parent, index)
     if (cmd) p.commit(cmd)
   }
-  function move(e: KeyboardEvent, i: number) {
-    const dir = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(e.key)
-    if (dir === -1) {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault()
-        go(toggle(i), e.altKey)
-      }
-      return
+  const arrows = arrowInput(({ x: dx, y: dy, alt, shift }) => {
+    if (moving() || run()) return
+    const preview = alt || !canWalk()
+    const i = preview ? cursor() : origin()
+    const [x] = at(i)
+    const row = sections[i][1]
+    // Chords request one exact diagonal. Single vertical presses alternate
+    // sides on staggered rows, including a return from a clipped edge.
+    const side = dx || ((row % 2 === 0) !== shift ? 1 : -1)
+    const neighbour = (sign: number) =>
+      sections.findIndex((s, j) => s[1] === row + dy && at(j)[0] === x + sign * (dy ? local / 2 : local))
+    let next = neighbour(side)
+    if (!dx) {
+      if (reverse?.from === i && reverse.dy === dy && reverse.shift === shift) next = reverse.to
+      else if (next < 0) next = neighbour(-side)
     }
-    e.preventDefault()
-    if (e.repeat) return
-    if (p.options?.from === parent && !p.inspect && !e.altKey) i = p.options.trailhead
-    const [x, y] = offset(sections[i], local)
-    const dx = dir < 2 ? (dir === 0 ? -1 : 1) * local : (e.shiftKey ? -0.5 : 0.5) * local
-    const dy = dir < 2 ? 0 : ((dir === 2 ? -1 : 1) * local * Math.sqrt(3)) / 2
-    const next = sections.findIndex((s) => {
-      const [a, b] = offset(s, local)
-      return Math.abs(a - x - dx) < 1 && Math.abs(b - y - dy) < 1
-    })
     if (next >= 0) {
-      go(next, e.altKey)
+      go(next, preview)
+      if (!dx) reverse = { from: next, to: i, dy: -dy, shift }
       dialog.querySelector<SVGElement>('[data-local-cell="' + next + '"]')?.focus({ preventScroll: true })
     }
-  }
+  })
+  createEffect(() => {
+    if (moving()) arrows.reset()
+  })
   let dialog!: HTMLDialogElement
   let painting!: HTMLCanvasElement
   let air!: HTMLCanvasElement
@@ -129,8 +137,8 @@ export function GroundMap(p: {
   onMount(() => {
     dialog.showModal()
     const keys = (e: KeyboardEvent) => {
-      if (!e.defaultPrevented && e.key.startsWith("Arrow"))
-        move(e, choice() >= 0 ? choice() : (p.options?.trailhead ?? 22))
+      if (moving() && e.key.startsWith("Arrow")) e.preventDefault()
+      else arrows.down(e)
     }
     dialog.addEventListener("keydown", keys)
     onCleanup(() => dialog.removeEventListener("keydown", keys))
@@ -154,12 +162,13 @@ export function GroundMap(p: {
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault()
-        p.back()
+        if (!moving()) p.back()
       }}
+      aria-busy={moving()}
       aria-labelledby="ground-name"
     >
       <div class="ground-heading">
-        <button type="button" data-ground-back="" onClick={p.back}>
+        <button type="button" data-ground-back="" disabled={moving()} onClick={p.back}>
           <span aria-hidden="true">←</span> {text("World", "Monde")}
         </button>
         <div>
@@ -169,13 +178,17 @@ export function GroundMap(p: {
           <h2 id="ground-name">{name}</h2>
         </div>
       </div>
-      <div class="ground-plate">
+      <div class="ground-plate" style={{ "pointer-events": moving() ? "none" : undefined }}>
         <div class="ground-sheet">
           <canvas aria-hidden="true" ref={painting} data-ground-art="" />
           <canvas aria-hidden="true" ref={air} data-breeze="" />
           <svg
             role="group"
-            aria-label={text("Inspect a hex", "Examiner une case")}
+            aria-label={
+              canWalk()
+                ? text("Walk to a hex", "Marcher vers une case")
+                : text("Inspect a hex", "Examiner une case")
+            }
             viewBox={[-pitch / 2, -pitch / Math.sqrt(3), pitch, (pitch * 2) / Math.sqrt(3)].join(" ")}
           >
             <defs>
@@ -201,9 +214,15 @@ export function GroundMap(p: {
                     data-local-row={s[1]}
                     data-water={s[3] / s[2]}
                     aria-pressed={i() === choice()}
-                    tabindex={i() === (choice() < 0 ? sections.length / 2 : choice()) ? 0 : -1}
+                    aria-disabled={moving()}
+                    tabindex={i() === cursor() ? 0 : -1}
                     aria-label={localName(s) + " · " + percent(s[3], s[2], p.fr) + text(" water", " d’eau")}
-                    onKeyDown={(e) => move(e, i())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault()
+                        if (!e.repeat) go(toggle(i()), e.altKey)
+                      }
+                    }}
                     onPointerDown={(e) => {
                       pressed = e.timeStamp
                       held = false
@@ -244,16 +263,12 @@ export function GroundMap(p: {
                 prefix="local-point-"
                 sites={stopsAt(cell.q, cell.r)}
                 book={p.game.chapter?.discovery}
-                offset={(k) => offset(sections[k], local)}
+                offset={at}
                 atlas={atlas}
                 size={local * 0.86}
               />
-              <Show when={p.options?.from === parent && p.options.sections.length}>
-                <use
-                  pointer-events="none"
-                  href="#field-walker"
-                  transform={target(sections[p.options!.trailhead]) + " translate(110 -70) scale(18)"}
-                />
+              <Show when={moving() || (p.options?.from === parent && p.options.sections.length)}>
+                <use pointer-events="none" href="#field-walker" transform={walker()} />
               </Show>
             </g>
             <path d={outline(pitch)} fill="none" stroke="#f4da94" stroke-width="10" pointer-events="none" />
@@ -261,7 +276,7 @@ export function GroundMap(p: {
           <span data-ground-scale="">{local} m</span>
         </div>
       </div>
-      <div class="ground-info" ref={info}>
+      <div class="ground-info" inert={moving()} ref={info}>
         <Show
           when={onSite() || run()}
           fallback={
@@ -292,7 +307,13 @@ export function GroundMap(p: {
             </Show>
             <Show
               when={picked()}
-              fallback={<small>{text("Tap a hex to inspect", "Touchez une case")}</small>}
+              fallback={
+                <small>
+                  {canWalk()
+                    ? text("Tap to walk · Hold to inspect", "Touche pour marcher · Appui long pour observer")
+                    : text("Tap to inspect", "Touche pour observer")}
+                </small>
+              }
             >
               <button type="button" onClick={() => choose(-1)}>
                 {text("Whole hex", "Case entière")} ↗︎

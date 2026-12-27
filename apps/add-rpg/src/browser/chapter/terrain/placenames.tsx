@@ -69,7 +69,13 @@ function overlaps(a: Bounds, b: Bounds) {
 
 // Lay out in CSS pixels. A single inverse transform below holds both type
 // and dots at a constant size throughout a pinch, including between levels.
-function layout(points: Label[], px: number, view: Bounds, avoid: readonly Point[]) {
+function layout(
+  points: Label[],
+  px: number,
+  view: Bounds,
+  avoid: readonly Point[],
+  markers: readonly Point[],
+) {
   const shown: { point: Label; dx: number; dy: number }[] = []
   const k = px / 20
   const frame = {
@@ -91,6 +97,19 @@ function layout(points: Label[], px: number, view: Bounds, avoid: readonly Point
     for (const baseline of [-pitch * 0.62, pitch * 0.34, pitch * 0.55 + 14]) {
       occupied.push({ left: x - 65, right: x + 65, top: y + baseline - 18, bottom: y + baseline + 5 })
     }
+  }
+  const radius = Math.min(0.076 * px, 28)
+  for (const [u, v] of markers) {
+    const x = u * k,
+      y = v * k
+    if (
+      x + radius < frame.left ||
+      x - radius > frame.right ||
+      y + radius < frame.top ||
+      y - radius > frame.bottom
+    )
+      continue
+    occupied.push({ left: x - radius, top: y - radius, right: x + radius, bottom: y + radius })
   }
   const names = new Set<string>()
   const spacing = Math.max(0, Math.min(1, (435 - px) / 310))
@@ -136,8 +155,16 @@ function layout(points: Label[], px: number, view: Bounds, avoid: readonly Point
   return shown
 }
 
-export function PlaceNames(p: { atlas: Atlas; px: number; bounds: Bounds; avoid: readonly Point[] }) {
-  const visible = createMemo(() => (p.px < 125 ? [] : layout(prepare(p.atlas), p.px, p.bounds, p.avoid)))
+export function PlaceNames(p: {
+  atlas: Atlas
+  px: number
+  bounds: Bounds
+  avoid: readonly Point[]
+  markers: readonly Point[]
+}) {
+  const visible = createMemo(() =>
+    p.px < 125 ? [] : layout(prepare(p.atlas), p.px, p.bounds, p.avoid, p.markers),
+  )
   return (
     <g
       data-place-names=""

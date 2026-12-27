@@ -1,4 +1,4 @@
-import { createSignal, onCleanup } from "solid-js"
+import { batch, createSignal, onCleanup } from "solid-js"
 import { SimulationClient, type SimulationSnapshot, type ChapterAction } from "@aedventure/add-runtime-client"
 
 export const SLOT = "aedventure.chapter1.v1"
@@ -15,6 +15,10 @@ export function useCampaign() {
   // The worker serializes its commands. Keep a slot for each outstanding
   // export so an older autosave cannot acknowledge a recovery checkpoint.
   const exports: (((ok: boolean) => void) | undefined)[] = []
+  // Match a walk to its own worker snapshot. Previous ticks and unrelated
+  // exports may still be in the queue when the move is submitted.
+  const actions: ((() => void) | undefined)[] = []
+  let arrival: (() => void) | undefined
   let nextReport = false
   let awaitingReport = false
   let ready = false
@@ -31,6 +35,7 @@ export function useCampaign() {
         const data = localStorage.getItem(SLOT)
         last = Date.now()
         if (!data) {
+          actions.push(undefined)
           client.chapterAction({ crossing: "start" })
         } else {
           const record: Save = JSON.parse(data)
@@ -61,7 +66,12 @@ export function useCampaign() {
         }
         save()
       }
-      update(s)
+      const acknowledge = arrival
+      arrival = undefined
+      batch(() => {
+        update(s)
+        acknowledge?.()
+      })
       if (nextReport) {
         nextReport = false
         awaitingReport = false
@@ -82,6 +92,7 @@ export function useCampaign() {
       }
     },
     onTrace(entry) {
+      if (entry.dir === "event" && entry.request === "chapterAction") arrival = actions.shift()
       if (entry.dir === "event" && entry.request === "offlineCatchup" && awaitingReport) nextReport = true
     },
     onError(message) {
@@ -132,8 +143,9 @@ export function useCampaign() {
       save()
     }
   }
-  function choose(action: ChapterAction) {
-    if (!ready || !active) return
+  function choose(action: ChapterAction, acknowledged?: () => void) {
+    if (!ready || !active) return acknowledged?.()
+    actions.push(acknowledged)
     client.chapterAction(action)
     save()
   }

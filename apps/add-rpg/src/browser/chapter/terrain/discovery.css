@@ -1,11 +1,3 @@
-.field .field-meter.inspection {
-  pointer-events: auto;
-  min-height: 44px;
-  background: #ffe5a7;
-  color: #19352b;
-  min-width: 0;
-  padding: 4px 8px;
-}
 .discovery {
   padding: 0 13px 10px;
   display: grid;

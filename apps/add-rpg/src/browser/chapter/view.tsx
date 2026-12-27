@@ -13,6 +13,9 @@ import {
   Show,
   type JSX,
 } from "solid-js"
+import { useJourney, travelMs } from "./travel"
+import type { FootTrip } from "./map"
+import { WORLD_RADIUS } from "./world-hex"
 import { render } from "solid-js/web"
 import {
   CHAPTER_ACTIONS,
@@ -109,6 +112,7 @@ function Prompt(props: { close: () => void; explicit?: boolean; children: JSX.El
 
 function Chapter() {
   const campaign = useCampaign()
+  const travel = useJourney<FootTrip>()
   const game = () => campaign.snapshot()!
   const c = () => game().chapter!
   const scene = () => CHAPTER_SCENES[c().scene]
@@ -159,10 +163,25 @@ function Chapter() {
   const place = () => destinations.find((id) => id === activity())
   const [step, pulseStep] = createSignal(-1)
   const [roadOpen, setRoadOpen] = createSignal(false)
+  const [tools, showTools] = createSignal(false)
+  let more: HTMLButtonElement | undefined
+  const closeTools = () => {
+    showTools(false)
+    more?.focus({ preventScroll: true })
+  }
+  onMount(() => {
+    const outside = (e: Event) => {
+      if (!(e.target as Element)?.closest?.(".journal-tools")) showTools(false)
+    }
+    document.addEventListener("focusin", outside, true)
+    onCleanup(() => {
+      document.removeEventListener("focusin", outside, true)
+    })
+  })
   const roadShown = () => roadOpen() || !!campaign.snapshot()?.chapter?.crossing?.active
   const closeRoad = () => {
     setRoadOpen(false)
-    document.querySelector<HTMLButtonElement>("[data-field=road]")?.focus({ preventScroll: true })
+    closeTools()
   }
   const music = score(
     () => ({
@@ -221,14 +240,16 @@ function Chapter() {
     else dismiss()
   }
   const key = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return
-    if (roadOpen()) closeRoad()
+    if (travel.busy() || e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]"))
+      return
+    if (tools()) closeTools()
+    else if (roadOpen()) closeRoad()
     else if (!compact() && !c().crossing?.active) back()
   }
   onMount(() => window.addEventListener("keydown", key))
   onCleanup(() => window.removeEventListener("keydown", key))
-  const send = (command: ChapterAction) => {
-    campaign.choose(command)
+  const send = (command: ChapterAction, acknowledged?: () => void) => {
+    campaign.choose(command, acknowledged)
     music.accent(command)
   }
   onCleanup(music.stop)
@@ -330,7 +351,23 @@ function Chapter() {
     goal?.focus({ preventScroll: true })
   }
   const choose = (action: ChapterKey) => {
-    if (!offer(action)?.enabled) return
+    if (travel.busy() || !offer(action)?.enabled) return
+    const outward = action === "travel" || action === "repeat"
+    const homeward = action === "share" || action === "keep" || action === "return"
+    // The story uses the protected corridor, not an arbitrary scouting
+    // path. Entering the caves while already there costs no second trip.
+    if (homeward || (outward && heroCell() !== bresme())) {
+      const road = access()
+      const path = homeward ? [...road.path].reverse() : road.path
+      if (path.length > 1 && heroCell() === path[0]) {
+        travel.start(
+          { path, seconds: road.seconds, local: false, from: path[0], start: c().field.local },
+          road.seconds,
+          (ack) => send(action, ack),
+        )
+        return
+      }
+    }
     if (action === "tune" && !confirm()) {
       arm(true)
       return
@@ -770,11 +807,34 @@ function Chapter() {
       </a>
     </div>
   )
-  const Header = () => (
-    <header class="skyline">
-      <button data-tool="stocks" class="ear" aria-label={names().stocks} onClick={() => enter("stocks")}>
+  const bubble = () => game().bubble
+  const threshold = () =>
+    bubble().targetRing < bubble().stabilizedRing
+      ? text("Shrinks in ", "Repli dans ") + Math.ceil(bubble().holdSecondsRemaining) + " s"
+      : bubble().stabilizedRing >= WORLD_RADIUS
+        ? text("Full reach", "Portée maximale")
+        : text("Next ", "À ") + Math.ceil(access().nextBass * 10) / 10 + text(" Bassline", " Basses")
+  const Header = (p: { busy: boolean }) => (
+    <header class="skyline" inert={p.busy}>
+      <button
+        data-tool="stocks"
+        class="ear"
+        title={names().stocks}
+        aria-label={
+          names().stocks +
+          " · " +
+          text("Bassline ", "Basses ") +
+          game().resources.bassline.toFixed(1) +
+          " · " +
+          text("Bubble ", "Bulle ") +
+          bubble().stabilizedRing +
+          " · " +
+          threshold()
+        }
+        onClick={() => enter("stocks")}
+      >
         <Icon name="bass" size={20} />
-        <span>
+        <span class="reserve-rate">
           <b>
             {text("Bassline", "Basses")} {game().resources.bassline.toFixed(1)}
           </b>
@@ -783,12 +843,26 @@ function Chapter() {
               ? text("Full", "Plein")
               : signed(+bassRate().toFixed(2)) + "/s"}
             <Show when={game().roster.totalCrew}>
-              <span>
+              <span class="secondary-rate">
                 {" "}
                 · {text("Chorus", "Chœur")} {Math.floor(game().resources.chorus)}
               </span>
             </Show>
           </small>
+        </span>
+        <span class="field-meter">
+          <b>
+            {text("Bubble", "Bulle")} <span class="ring-word">{text("ring", "anneau")} </span>
+            {bubble().stabilizedRing}/{WORLD_RADIUS}
+          </b>
+          <small data-field="threshold">{threshold()}</small>
+          <span class="field-progress" aria-hidden="true" style={{ "--rings": WORLD_RADIUS }}>
+            <span
+              style={{
+                width: (100 * (bubble().stabilizedRing + bubble().frontierProgress)) / WORLD_RADIUS + "%",
+              }}
+            />
+          </span>
         </span>
       </button>
       <div class="instruments">
@@ -811,22 +885,74 @@ function Chapter() {
           <Icon name="story" />
           <span>{text("Journal", "Carnet")}</span>
         </button>
-        <button
-          data-tool="language"
-          title={text("Change language", "Changer de langue")}
-          onClick={toggleLanguage}
-        >
-          {fr() ? "EN" : "FR"}
-        </button>
-        <button
-          data-tool="sound"
-          aria-pressed={sound()}
-          aria-label={text("Adaptive sound", "Son adaptatif")}
-          title={text("Adaptive sound", "Son adaptatif")}
-          onClick={toggleSound}
-        >
-          <Icon name={sound() ? "sound" : "muted"} />
-        </button>
+        <div class="journal-tools">
+          <button
+            type="button"
+            ref={more}
+            data-tool="more"
+            aria-label={text("Controls and settings", "Commandes et réglages")}
+            aria-expanded={tools()}
+            onClick={() => showTools(!tools())}
+          >
+            <Icon name="more" />
+          </button>
+          <Show when={tools()}>
+            <div
+              class="menu-curtain"
+              aria-hidden="true"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={closeTools}
+            />
+            <div class="utilities">
+              <button
+                type="button"
+                data-field="road"
+                onClick={() => {
+                  showTools(false)
+                  setRoadOpen(true)
+                }}
+              >
+                <Icon name="map" />
+                {text("First crossing log", "Carnet de traversée")}
+              </button>
+              <button
+                type="button"
+                data-tool="language"
+                onClick={() => {
+                  toggleLanguage()
+                  closeTools()
+                }}
+              >
+                <b>{fr() ? "EN" : "FR"}</b>
+                {fr() ? "English" : "Français"}
+              </button>
+              <button
+                type="button"
+                data-tool="sound"
+                aria-pressed={sound()}
+                onClick={() => {
+                  toggleSound()
+                  closeTools()
+                }}
+              >
+                <Icon name={sound() ? "sound" : "muted"} />
+                {sound() ? text("Mute sound", "Couper le son") : text("Enable sound", "Activer le son")}
+              </button>
+              <p>
+                {text(
+                  "Tap to walk. Hold to inspect. Pinch to see local sites.",
+                  "Touche pour marcher. Appui long pour observer. Écarte les doigts pour voir les lieux.",
+                )}
+              </p>
+              <p>
+                {text(
+                  "Combine two arrows for a diagonal. I switches between walking and inspecting.",
+                  "Deux flèches pour une diagonale. I pour alterner entre marche et observation.",
+                )}
+              </p>
+            </div>
+          </Show>
+        </div>
       </div>
     </header>
   )
@@ -930,6 +1056,7 @@ function Chapter() {
   )
   const mapContent = () => !activity() || activity() === "survey" || (activity() === "region" && !review())
   const Sheet = (p: {
+    busy: boolean
     survey: JSX.Element
     walking: JSX.Element
     findTitle?: string
@@ -938,6 +1065,7 @@ function Chapter() {
   }) => (
     <aside
       class="here"
+      inert={p.busy}
       data-mode={activity() ?? "local"}
       data-index={cellIndex()}
       classList={{
@@ -1043,7 +1171,7 @@ function Chapter() {
           <Show when={activity() === "orders"}>
             <Orders />
           </Show>
-          <Show when={activity() === "survey"}>
+          <Show when={activity() === "survey" && (p.findLevel !== "world" || expanded())}>
             <div class="ground-survey">{p.survey}</div>
           </Show>
           <Show when={place()} keyed>
@@ -1151,8 +1279,9 @@ function Chapter() {
       ),
     )
     return (
-      <div class="world" hidden={roadOpen()}>
+      <div class="world" hidden={roadOpen()} data-walking={travel.busy() ? "true" : undefined}>
         <FieldMap
+          travel={travel}
           game={game()}
           fr={fr()}
           selected={cellIndex()}
@@ -1169,6 +1298,7 @@ function Chapter() {
           surveying={activity() === "survey"}
           sheet={(survey, walking, findTitle, findLevel, clear) => (
             <Sheet
+              busy={travel.busy()}
               survey={survey}
               walking={walking}
               findTitle={findTitle()}
@@ -1176,11 +1306,30 @@ function Chapter() {
               clear={clear}
             />
           )}
-          onFoot={(foot) => send({ foot })}
+          onFoot={(foot, ack) => send({ foot }, ack)}
           send={(field) => send({ field })}
-          onCrossing={() => setRoadOpen(true)}
         />
-        <Header />
+        <Header busy={travel.busy()} />
+        <Show when={travel.trip()}>
+          {(trip) => (
+            <div
+              class="journey"
+              role="status"
+              data-journey={trip().seconds}
+              style={{ "--duration": travelMs(trip().seconds) + "ms" }}
+            >
+              <Icon name="route" />
+              <span>
+                {text("Walking", "En marche")} ·{" "}
+                {((trip().path.length - 1) * (trip().local ? 0.5 : 3)).toLocaleString(fr() ? "fr-FR" : "en")}{" "}
+                km
+              </span>
+              <strong>
+                {trip().seconds % 60 === 0 ? trip().seconds / 60 + " h" : trip().seconds + " min"}
+              </strong>
+            </div>
+          )}
+        </Show>
         <Show when={confirm()}>
           <Prompt close={() => arm(false)}>
             <h2>{label("tune")}?</h2>
@@ -1225,7 +1374,7 @@ function Chapter() {
             toggleLanguage={toggleLanguage}
             sound={sound()}
             toggleSound={toggleSound}
-            move={(crossing) => send({ crossing })}
+            move={(crossing, ack) => send({ crossing }, ack)}
             close={closeRoad}
           />
         </Show>

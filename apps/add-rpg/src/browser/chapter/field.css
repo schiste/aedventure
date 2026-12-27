@@ -58,10 +58,10 @@
 .field .field-title {
   position: absolute;
   z-index: 1;
-  top: calc(60px + env(safe-area-inset-top, 0px));
+  top: calc(62px + env(safe-area-inset-top, 0px));
   left: 0;
   max-width: 100%;
-  padding: 0 clamp(9px, 2vw, 18px);
+  padding: 0 var(--space);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -69,7 +69,6 @@
   gap: 5px;
   pointer-events: none;
 }
-.field .field-meter,
 .field .field-lens {
   color: #ffdfa7;
   background: linear-gradient(125deg, #101f20f5, #0d1e20e8);
@@ -77,21 +76,8 @@
   border-radius: 9px;
   box-shadow: 0 3px 12px #05191946;
 }
-.field .field-meter {
-  font-size: 13px;
-  line-height: 1.22;
-  padding: 5px 8px 0;
-  min-width: 135px;
-  overflow: hidden;
-}
-.field .field-meter span {
-  display: block;
-  font-size: 12px;
-}
-.field .field-meter .field-progress {
-  margin: 5px -8px 0;
-}
 .field .field-lens {
+  margin-left: auto;
   display: flex;
   pointer-events: auto;
 }
@@ -115,15 +101,6 @@
 .field .field-lens button[aria-pressed="true"] {
   color: #fff3da;
   background: #d7fee923;
-}
-@media (min-width: 900px) and (min-height: 500px) {
-  .field .field-meter {
-    min-width: 174px;
-    font-size: 15px;
-  }
-  .field .field-meter span {
-    font-size: 13px;
-  }
 }
 /* Shared edges are drawn by both cells. Keep that double stroke quiet.
    Reserve strong contours for the current choice, the frontier and risk. */
@@ -294,7 +271,8 @@
   position: relative;
   background: #293d3b;
 }
-.field-progress div {
+.field-progress > span {
+  display: block;
   height: 100%;
   background: #83dfc6;
 }
@@ -426,14 +404,6 @@
   .field .field-title {
     padding: 0 5px;
   }
-  .field .field-meter {
-    padding-inline: 5px;
-    min-width: 124px;
-    font-size: 12px;
-  }
-  .field .field-meter span {
-    font-size: 11px;
-  }
 }
 
 [data-weather],
@@ -458,7 +428,7 @@
 .field .field-title .field-credit {
   position: absolute;
   left: clamp(12px, 2vw, 18px);
-  top: calc(100% + 33px);
+  top: 27px;
   color: white;
   font:
     11px/1.35 system-ui,
@@ -476,14 +446,6 @@
   .field .field-title {
     padding-inline: 4px;
     gap: 2px;
-  }
-  .field .field-meter {
-    font-size: 11px;
-    min-width: 0;
-    padding-inline: 4px;
-  }
-  .field .field-meter span {
-    font-size: 10px;
   }
 }
 
@@ -630,5 +592,57 @@
 @media (max-width: 555px), (max-height: 500px) {
   .field .field-lens .scale-control {
     display: none;
+  }
+}
+
+.field .field-lens .map-mode {
+  width: auto;
+  min-width: 67px;
+  gap: 5px;
+  font-size: 13px;
+  padding: 0 9px;
+  border-right: 1px solid #eac57d40;
+}
+.field .field-lens .map-mode[aria-pressed="true"] {
+  background: #f7d99e;
+  color: #162c27;
+}
+@media (max-width: 365px), (orientation: landscape) and (max-width: 670px) {
+  .field .field-lens .map-mode {
+    min-width: 44px;
+    padding: 0 4px;
+    gap: 1px;
+    font-size: 11px;
+    flex-direction: column;
+  }
+  .field .field-title .field-credit {
+    left: 5px;
+  }
+}
+@media (min-width: 900px) {
+  .field .field-lens {
+    margin-left: 118px;
+  }
+}
+
+/* At desk width the map tools fit between the two ends of the status bar. */
+@media (min-width: 1100px) {
+  .field .field-scape {
+    isolation: auto;
+  }
+  .field .field-title {
+    z-index: 5;
+    width: 100% !important;
+    justify-content: center;
+  }
+  .field .field-lens {
+    margin: 0;
+    transform: translateY(-54px);
+    background: none;
+    box-shadow: none;
+    border-color: transparent;
+  }
+  .field .field-lens .scale-control {
+    font-size: 14px;
   }
 }

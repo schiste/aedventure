@@ -1,6 +1,7 @@
 import { Trail } from "./terrain/trail"
 import { bends } from "./terrain/road"
 import { animate, crossingScene } from "./terrain/weather"
+import { arrowInput, useJourney, type Bearing } from "./travel"
 import { createEffect, createMemo, createSignal, For, on, onMount, onCleanup, Show } from "solid-js"
 import {
   BRESME_ROAD,
@@ -63,7 +64,7 @@ export function CrossingMap(props: {
   sound: boolean
   toggleSound: () => void
   close: () => void
-  move: (command: CrossingCommand) => void
+  move: (command: CrossingCommand, ack?: () => void) => void
 }) {
   const stops = () => props.trip?.stops ?? fallback
   const all = order.filter((i) => !!stops()[i])
@@ -71,6 +72,15 @@ export function CrossingMap(props: {
   const [reading, read] = createSignal(props.trip?.at ?? 0)
   const [folded, fold] = createSignal(false)
   const at = createMemo(() => (live() ? props.trip!.at : reading()))
+  const ride = useJourney<number>()
+  const walker = () => {
+    const to = ride.trip()
+    const [q, r] = stops()[at()]
+    if (to == null) return coords([q, r])
+    const [u, v] = stops()[to]
+    const t = ride.progress()
+    return coords([q + (u - q) * t, r + (v - r) * t])
+  }
   const stop = () => BRESME_ROAD[at()]
   const text = (en: string, fr: string) => (props.fr ? fr : en)
   const name = (id: number) => text(...BRESME_ROAD[id].name)
@@ -109,9 +119,21 @@ export function CrossingMap(props: {
   )
   const browse = (offset: number) => choose(all[(all.indexOf(at()) + offset + all.length) % all.length])
   const choose = (to: number) => {
-    if (live()) props.move({ go: { from: at(), to } })
-    else read(to)
+    if (!live()) return read(to)
+    if (ride.busy() || !exits().includes(to)) return
+    const from = at()
+    ride.start(to, 60, (ack) => props.move({ go: { from, to } }, ack))
   }
+  const arrows = arrowInput((b: Bearing) => {
+    if (!live() || ride.busy() || document.querySelector("dialog[open]")) return
+    const [x, y] = xy(stops()[at()])
+    const score = (i: number) => {
+      const [u, v] = xy(stops()[i])
+      return (u - x) * b.x + (v - y) * b.y
+    }
+    const next = [...exits()].sort((a, b) => score(b) - score(a))[0]
+    if (next != null && score(next) > 0) choose(next)
+  })
   let heading!: HTMLHeadingElement
   let close!: HTMLButtonElement
   let breeze!: HTMLCanvasElement
@@ -119,27 +141,15 @@ export function CrossingMap(props: {
     const keys = (e: KeyboardEvent) => {
       if (!live() || e.defaultPrevented || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]"))
         return
-      if (e.key === "Enter" && at() === studio && !(e.target as Element)?.closest?.("button")) {
-        e.preventDefault()
-        props.move("enter")
+      if (ride.busy()) {
+        if (e.key.startsWith("Arrow")) e.preventDefault()
         return
       }
-      const d: Record<string, Coord> = {
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
+      if (arrows.down(e)) return
+      if (e.key === "Enter" && !e.repeat && at() === studio && !(e.target as Element)?.closest?.("button")) {
+        e.preventDefault()
+        props.move("enter")
       }
-      const dir = d[e.key]
-      if (!dir || e.repeat) return
-      e.preventDefault()
-      const [x, y] = xy(stops()[at()])
-      const score = (i: number) => {
-        const [u, v] = xy(stops()[i])
-        return (u - x) * dir[0] + (v - y) * dir[1]
-      }
-      const next = [...exits()].sort((a, b) => score(b) - score(a))[0]
-      if (next != null && score(next) > 0) choose(next)
     }
     window.addEventListener("keydown", keys)
     onCleanup(() => window.removeEventListener("keydown", keys))
@@ -164,6 +174,7 @@ export function CrossingMap(props: {
     <section
       class="road"
       data-at={at()}
+      data-travel={ride.trip()}
       classList={{ atlas: !live(), folded: folded() }}
       aria-label={text("The road to Studio Echo", "La route de Studio Echo")}
     >
@@ -194,6 +205,7 @@ export function CrossingMap(props: {
           <Show when={!reward() && at() !== studio} fallback={<output class="road-cargo">{reward()}</output>}>
             <button
               data-crossing="direct"
+              disabled={ride.busy()}
               aria-label={text("Auto-walk", "Marche auto")}
               onClick={() => props.move("direct")}
             >
@@ -240,6 +252,7 @@ export function CrossingMap(props: {
                     walked: visited(i),
                     open: live() && destination(i),
                     here: i === at(),
+                    walking: i === ride.trip(),
                     goal: i === studio,
                   }}
                 />
@@ -258,8 +271,9 @@ export function CrossingMap(props: {
                 data-point={i}
                 data-qr={stops()[i].join(",")}
                 style={coords(stops()[i])}
-                disabled={!destination(i)}
+                disabled={!destination(i) || ride.busy()}
                 classList={{
+                  open: destination(i),
                   seen: visited(i),
                   goal: i === studio,
                   here: at() === i,
@@ -283,7 +297,7 @@ export function CrossingMap(props: {
           </For>
           <span class="road-anchor cave-end">Bresme</span>
           <span class="road-anchor farm-end">Studio Echo</span>
-          <div class="road-walker" aria-hidden="true" style={coords(stops()[at()])}>
+          <div class="road-walker" aria-hidden="true" style={walker()}>
             <svg viewBox="0 0 40 48">
               <ellipse cx="20" cy="40" rx="17" ry="4" fill="#14161799" stroke="#ffd484" stroke-width="1.5" />
               <path
@@ -323,8 +337,9 @@ export function CrossingMap(props: {
           </span>
         </div>
         <div class="road-position">
-          <span>
-            {text("At", "Position")} ({stops()[at()].join(", ")})
+          <span role="status">
+            {ride.busy() ? text("Walking to", "Vers") : text("At", "Position")} (
+            {stops()[ride.trip() ?? at()].join(", ")})
           </span>
           <span>
             {distance(at()) * HEX_KM} km {text("to Studio", "du Studio")}
@@ -392,7 +407,12 @@ export function CrossingMap(props: {
               <div class="road-options" hidden={folded()}>
                 <For each={shortcuts()}>
                   {(i) => (
-                    <button data-go={i} onClick={() => choose(i)}>
+                    <button
+                      data-go={i}
+                      disabled={ride.busy()}
+                      classList={{ walking: i === ride.trip() }}
+                      onClick={() => choose(i)}
+                    >
                       <span>
                         {name(i)}
                         <small>{hint(i)}</small>
@@ -404,7 +424,12 @@ export function CrossingMap(props: {
               </div>
             }
           >
-            <button class="road-enter" data-crossing="enter" onClick={() => props.move("enter")}>
+            <button
+              class="road-enter"
+              data-crossing="enter"
+              disabled={ride.busy()}
+              onClick={() => props.move("enter")}
+            >
               <span>
                 {text("Enter Studio Echo", "Entrer au Studio Echo")}
                 <small>{reward()}</small>

@@ -150,6 +150,7 @@ export function WalkPanel(
     title: string
     blocked: boolean
     load: number
+    inspect: boolean
     initial: boolean
     finding?: boolean
     localInfo?: string
@@ -174,10 +175,9 @@ export function WalkPanel(
         fallback={
           <Show when={p.initial}>
             <p class="foot-intro">
-              {text(
-                "Tap to walk · Hold to inspect · Pinch to explore",
-                "Touche pour marcher · Appui long pour observer",
-              )}
+              {p.inspect
+                ? text("Tap the eye to resume walking", "Touche l’œil pour reprendre la marche")
+                : text("Tap to walk · Hold to inspect", "Touche pour marcher · Appui long pour observer")}
             </p>
           </Show>
         }
@@ -185,6 +185,14 @@ export function WalkPanel(
         <section class="foot-panel">
           <Show when={!p.finding && p.localInfo}>
             <span class="foot-info">{p.localInfo}</span>
+          </Show>
+          <Show when={p.local != null && p.parent !== from()}>
+            <span class="foot-info">
+              {text(
+                "Arrive at the trailhead, then walk to the site.",
+                "Rejoins d’abord le départ du sentier, puis le lieu.",
+              )}
+            </span>
           </Show>
           <Show when={p.parent !== from() && p.parent !== p.home}>
             <Show
@@ -201,7 +209,11 @@ export function WalkPanel(
                 <TrailButton
                   fr={p.fr}
                   route={r()}
-                  label={text("Walk here", "Marcher")}
+                  label={
+                    p.local != null
+                      ? text("Enter this hex", "Rejoindre cette case")
+                      : text("Walk here", "Marcher")
+                  }
                   act={() => walk(p.parent)}
                 />
               )}

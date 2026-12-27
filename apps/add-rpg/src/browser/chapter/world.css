@@ -36,32 +36,148 @@ body:has(.campaign) {
   justify-content: space-between;
   pointer-events: none;
 }
-.ear,
-.instruments,
-.here {
+.skyline,
+.here,
+.utilities {
   pointer-events: auto;
-  background: linear-gradient(120deg, #132728f9, #0b171bf5);
+  background: linear-gradient(115deg, #162d2dfa, #0b181bf7);
   border: 1px solid #e8c5925c;
   border-radius: 12px;
   box-shadow: 0 6px 24px #010f1473;
 }
+.skyline {
+  height: 50px;
+  justify-content: space-between;
+}
 .instruments,
 .ear {
   color: var(--gold);
-  height: 46px;
   font-size: 13px;
   font-weight: 560;
+  height: 100%;
 }
 .ear {
   padding: 0 12px;
-  gap: 8px;
+  gap: 13px;
   line-height: 1.28;
+  border-radius: 10px;
+}
+.ear:hover {
+  background: #65897830;
+}
+.reserve-rate,
+.field-meter {
+  text-align: left;
+  display: grid;
+  gap: 1px;
+  white-space: nowrap;
 }
 .ear small {
   font-size: 11.5px;
   color: #c3dfd6;
   font-weight: 500;
-  white-space: nowrap;
+}
+.ear .field-meter {
+  position: relative;
+  border-left: 1px solid #efd09740;
+  padding-left: 13px;
+}
+.ear .field-progress {
+  display: block;
+  position: absolute;
+  bottom: -8px;
+  left: 13px;
+  right: 0;
+}
+.journal-tools {
+  display: flex;
+  align-items: center;
+}
+.utilities {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(287px, 92vw);
+  padding: 7px;
+  max-height: calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+}
+.instruments .utilities button {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 11px;
+  font-size: 15px;
+  gap: 12px;
+  border-radius: 7px;
+}
+.utilities b {
+  width: 20px;
+  font-size: 13px;
+}
+.utilities p {
+  color: #d2e6df;
+  font-weight: 400;
+  padding: 6px 11px;
+  line-height: 1.35;
+  font-size: 14px;
+}
+.utilities p:first-of-type {
+  border-top: 1px solid #f1cf933b;
+  padding-top: 12px;
+  margin-top: 3px;
+}
+@media (max-width: 899px) {
+  .ear {
+    flex: 1;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .ear > svg,
+  .ear .ring-word,
+  .ear .secondary-rate {
+    display: none;
+  }
+  .ear .field-meter {
+    padding-left: 9px;
+  }
+  .ear .field-progress {
+    left: 9px;
+  }
+  .instruments {
+    border-left: 1px solid #e5be8126;
+  }
+}
+@media (min-width: 450px) and (max-width: 899px) {
+  .ear > svg,
+  .ear .secondary-rate {
+    display: inline;
+  }
+}
+@media (max-width: 390px) {
+  .ear {
+    padding: 0 7px;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .ear small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 345px) {
+  .ear .field-meter {
+    padding-left: 5px;
+  }
+  .ear .field-progress {
+    left: 4px;
+  }
+  .skyline .ear {
+    padding: 0 4px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .skyline .ear small {
+    font-size: 10px;
+  }
 }
 .instruments button,
 .shutter {
@@ -320,20 +436,7 @@ body:has(.campaign) {
   .world {
     --space: 5px;
   }
-  .ear {
-    padding: 0 7px;
-    gap: 4px;
-    font-size: 12px;
-  }
-  .ear svg {
-    width: 15px;
-  }
-  .ear small {
-    font-size: 10px;
-  }
-  .instruments button {
-    min-width: 43px;
-  }
+
   .lip {
     padding: 0 3px;
   }
@@ -395,4 +498,79 @@ body:has(.campaign) {
   .here:not(.raised) .encounter[data-scene="arrival"] .note {
     margin-top: 24px;
   }
+}
+
+/* Keep the sheet's geometry while walking. Its actions become available
+   only at the destination, after the simulation has processed arrival. */
+.world[data-walking] .here {
+  visibility: hidden;
+}
+.journey {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  padding: 13px 18px;
+  border: 1px solid #dcb87599;
+  border-radius: 11px;
+  background: #122729f7;
+  box-shadow: 0 6px 21px #04181566;
+  color: #f8eed5;
+  align-items: center;
+  overflow: hidden;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.journey strong,
+.journey svg {
+  color: #ffda8b;
+}
+.journey:after {
+  content: "";
+  width: 100%;
+  height: 3px;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: left;
+  animation: step-clock var(--duration) linear both;
+  background: #f7d17f;
+}
+@keyframes step-clock {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey:after {
+    animation: none;
+  }
+}
+
+@media (max-width: 899px) and (orientation: portrait) {
+  .here:not(.raised) .encounter[data-scene="arrival"] .note {
+    display: none;
+  }
+  .here:not(.raised):has(.encounter[data-scene="arrival"]) .local-link {
+    margin-top: 16px;
+  }
+}
+
+.menu-curtain {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+}
+.skyline:has(.utilities) {
+  z-index: 7;
+}
+.journal-tools > button {
+  position: relative;
+  z-index: 1;
 }

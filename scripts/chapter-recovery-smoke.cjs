@@ -88,6 +88,7 @@ async function run() {
     // Transfer the same check to a different area, a stylesheet failure,
     // a second language and a desktop user switching directly between doors.
     await page.setViewportSize({ width: 1280, height: 800 })
+    await tap("[data-tool=more]")
     await tap("[data-tool=language]")
     await page.route(/\/region-[^/]+\.css$/, (route) => route.abort(), { times: 1 })
     await tap("[data-local=region]")

@@ -166,6 +166,7 @@ async function main() {
     assert.equal(await page.locator(".tw-worker").count(), 5)
     assert.equal(await page.evaluate(() => window.town().sites[9].automated), true)
     await page.setViewportSize({ width: 350, height: 812 })
+    await page.locator("[data-tool=more]").click()
     await page.locator("[data-tool=language]").click()
     await page.getByText("Familles", { exact: true }).waitFor()
     await lot(2).click()

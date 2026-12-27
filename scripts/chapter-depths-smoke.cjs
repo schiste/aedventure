@@ -109,6 +109,7 @@ async function main() {
     await page.locator(".depths-enemy").waitFor()
     assert.deepEqual((await save()).depths.run, before)
     await page.setViewportSize({ width: 350, height: 812 })
+    await page.locator("[data-tool=more]").click()
     await page.locator("[data-tool=language]").click()
     await page.getByText("Manuel", { exact: true }).waitFor()
     await layout("combat-fr")

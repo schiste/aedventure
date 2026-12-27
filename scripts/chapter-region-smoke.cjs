@@ -179,6 +179,7 @@ async function main() {
     await page.reload()
     await page.locator('.grid [data-site="2"][data-holder="relay"]').waitFor()
     await page.setViewportSize({ width: 350, height: 812 })
+    await click("[data-tool=more]")
     await click("[data-tool=language]")
     await visit(9)
     await page.locator('[data-operation="exchange"]').waitFor()
