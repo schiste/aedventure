@@ -30,6 +30,18 @@
   width: 100%;
   height: 8px;
   accent-color: #ffd697;
+  background: #091f21;
+  border: 1px solid #c8a05d7a;
+  appearance: none;
+}
+.opening-duty progress::-webkit-progress-bar {
+  background: transparent;
+}
+.opening-duty progress::-webkit-progress-value {
+  background: var(--honey);
+}
+.opening-duty progress::-moz-progress-bar {
+  background: var(--honey);
 }
 .opening-shift {
   display: flex;
@@ -42,7 +54,7 @@
   flex: 1;
   gap: 4px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: 3px;
   border: 1px solid #b1c2bc3d;
 }
 .opening-shift button[aria-pressed="true"] {

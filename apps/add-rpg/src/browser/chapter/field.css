@@ -51,6 +51,12 @@
   -webkit-tap-highlight-color: transparent;
   cursor: grab;
 }
+.field .field-scape .grid:focus:not(:focus-visible) {
+  outline: none;
+}
+.field .field-scape .grid:focus-visible {
+  outline: 1px dashed #e2c07a;
+}
 .field .field-scape .grid:active,
 .field .field-scape .grid:active g {
   cursor: grabbing;
@@ -71,10 +77,10 @@
 }
 .field .field-lens {
   color: #ffdfa7;
-  background: linear-gradient(125deg, #101f20f5, #0d1e20e8);
-  border: 1px solid #e6d3a255;
-  border-radius: 9px;
-  box-shadow: 0 3px 12px #05191946;
+  background: var(--cloth);
+  border: 1px solid #bc9c69;
+  border-radius: 6px;
+  box-shadow: var(--tooling);
 }
 .field .field-lens {
   margin-left: auto;
@@ -86,7 +92,7 @@
   height: 44px;
   justify-content: center;
   border-radius: 8px;
-  color: #ffeecc;
+  color: #fbe0ad;
 }
 .field .field-lens svg {
   width: 20px;
@@ -460,25 +466,32 @@
   gap: 10px;
   width: 100%;
   min-height: 51px;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 7px 12px;
-  background: #b3ead5;
+  box-shadow:
+    inset 0 0 0 2px #c2e6cf,
+    inset 0 0 0 3px #33625085;
+  background: var(--grain), linear-gradient(110deg, #c8e8ce, #8fcbb6);
   color: #142725;
   line-height: 1.28;
 }
 .foot-turn.outside {
-  background: #ffe0a6;
+  background: var(--honey);
+  box-shadow: var(--gilt-edge);
   color: #332515;
 }
 .foot-turn.urgent {
-  background: #f7b19c;
+  background: var(--grain), #f7b19c;
+  box-shadow: inset 0 0 0 3px #8136225e;
 }
 .foot-turn[data-field="home"]:not(.urgent) {
+  box-shadow: none;
   border: 1px solid #e8d09970;
   background: #f4dfb70a;
   color: #ffdfaa;
 }
 .foot-turn:disabled {
+  box-shadow: none;
   background: #efe2ca0b;
   border: 1px solid #e2cc9554;
   color: #ebd9bb;
@@ -578,7 +591,7 @@
 /* On the shortest phones keep the ready story action above Play.
    Expanding the sheet always brings the tip back. */
 @media (max-height: 700px), (max-width: 360px) {
-  .here:not(.raised) .within:has([data-action="restore"].gold) > .foot-intro {
+  .here:not(.raised) .within:has([data-action="restore"]) > .foot-intro {
     display: none;
   }
   .here:not(.raised) .within > .foot-intro {
@@ -604,7 +617,8 @@
   border-right: 1px solid #eac57d40;
 }
 .field .field-lens .map-mode[aria-pressed="true"] {
-  background: #f7d99e;
+  background: var(--honey);
+  box-shadow: var(--gilt-edge);
   color: #162c27;
 }
 @media (max-width: 365px), (orientation: landscape) and (max-width: 670px) {
@@ -633,24 +647,25 @@
   gap: 1px;
   padding: 4px 12px;
   color: #292211;
-  background: linear-gradient(115deg, #ffe4a8, #f2c07b);
+  background: var(--honey);
   border: 1px solid #fff3cc;
-  border-radius: 9px;
+  border-radius: 4px;
   box-shadow:
-    0 2px 0 #664625,
+    var(--gilt-edge),
     0 5px 13px #12231fa1;
   white-space: nowrap;
   font: 14px/1.2 system-ui;
   cursor: pointer;
 }
 .field .map-walk:hover {
-  background: #ffe5a4;
+  filter: brightness(1.09);
 }
 .field .map-walk small {
   font-size: 12px;
   color: #742510;
 }
 .field .field-diary {
+  padding-inline: 12px;
   color: #ffefd2;
   font:
     calc(17px * var(--reading, 1)) / 1.35 Georgia,
@@ -662,6 +677,15 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+.arrival-light {
+  position: absolute;
+  will-change: transform;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  max-width: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 .mist {
   overflow: hidden;

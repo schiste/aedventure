@@ -9,16 +9,16 @@
 .discovery .find-scene {
   display: flex;
   align-items: center;
-  font:
-    16px/1.26 Georgia,
-    serif;
+  font: 16px/1.26 var(--serif);
+  text-wrap: pretty;
   gap: 10px;
 }
 .discovery .find-picture {
   width: 50px;
   height: 50px;
   flex-shrink: 0;
-  filter: drop-shadow(0 3px 4px #08130b);
+  filter: drop-shadow(0 2px 2px #08130b);
+  background: radial-gradient(ellipse, #dfc48840, transparent 70%);
 }
 .discovery .find-actions {
   display: grid;
@@ -28,34 +28,51 @@
 .discovery .find-actions:empty {
   display: none;
 }
+.discovery .find-actions > div {
+  display: flex;
+  flex-direction: column;
+}
+.discovery .find-actions button {
+  flex: 1 0 auto;
+  text-align: center;
+  box-shadow: var(--gilt-edge);
+}
 .discovery .find-actions button,
 .discovery .lead-next,
 .discovery-guide {
   min-height: 44px;
   display: flex;
   width: 100%;
-  border-radius: 7px;
+  border-radius: 3px;
   justify-content: center;
   align-items: center;
-  background: #ffdd9e;
-  color: #25332d;
+  background: var(--honey);
+  color: var(--pen);
   padding: 5px 8px;
   line-height: 1.23;
   font-size: 14px;
   font-weight: 650;
 }
 .discovery .find-actions button:disabled {
-  background: #a4a48b27;
+  background: #a4a48b1f;
   color: #e3ddc9;
   border: 1px dashed #edd39b60;
+  box-shadow: none;
   opacity: 1;
 }
 .discovery .find-actions .escape,
 .discovery .lead-next,
 .discovery-guide {
-  background: transparent;
-  color: #ffdd9e;
+  background: #071d1c38;
+  box-shadow: none;
+  color: var(--gold);
   border: 1px solid #edd39b55;
+}
+.discovery button:enabled:hover {
+  box-shadow: inset 0 0 0 2px #91602795;
+}
+.discovery button:enabled:active {
+  filter: brightness(0.9);
 }
 .discovery .find-actions small {
   color: #ffd69d;
@@ -72,6 +89,8 @@
   flex-wrap: wrap;
   gap: 3px 11px;
   justify-content: space-between;
+  background: linear-gradient(90deg, #dcbd7933, transparent) left top / 100% 1px no-repeat;
+  padding-top: 3px;
 }
 .find-stock span:first-child {
   color: #ffc795;
@@ -80,10 +99,8 @@
   color: #a5f2d4;
 }
 .find-name {
-  font:
-    20px/1.15 Georgia,
-    serif;
-  color: #ffdd9e;
+  font: 20px/1.15 var(--serif);
+  color: var(--gold);
 }
 .ground-info:has(.discovery),
 .ground-info:has(.foot-turn) {
@@ -115,6 +132,7 @@
   }
 }
 .discovery-guide {
+  background: transparent;
   font-size: 13px;
   text-align: left;
   justify-content: space-between;

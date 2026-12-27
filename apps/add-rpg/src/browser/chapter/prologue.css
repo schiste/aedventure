@@ -2,17 +2,20 @@ dialog.map-item {
   --edge: #e6ce9a42;
   --gutter: clamp(16px, 3vw, 36px);
   color: #fff3da;
-  background: linear-gradient(135deg, #213b38, #0d1d21 76%);
+  background: var(--cloth);
   width: min(1130px, calc(100vw - 42px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-width: none;
   max-height: calc(100dvh - 42px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   padding: 0;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
+  border: 1px solid #c09f5b;
+  border-radius: 5px 13px 13px 5px;
   margin: auto;
   overflow: auto;
   overscroll-behavior: contain;
-  box-shadow: 0 18px 78px #01080bb8;
+  box-shadow:
+    var(--tooling),
+    1px 3px #8f693e,
+    0 18px 78px #01080bb8;
 }
 .map-item::backdrop {
   background: #041116a6;
@@ -33,7 +36,7 @@ dialog.map-item {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: #142a2a;
+  background: var(--cloth);
   border-bottom: 1px solid var(--edge);
   padding: 13px var(--gutter);
 }
@@ -53,7 +56,8 @@ dialog.map-item {
   padding: 0 12px;
   font: 600 14px system-ui;
   color: #182321;
-  background: #f6d295;
+  background: var(--honey);
+  box-shadow: var(--gilt-edge);
 }
 .map-item button:hover {
   background: #ffe5ba;
@@ -90,6 +94,7 @@ dialog.map-item {
   filter: drop-shadow(0 10px 24px #040d10ab);
   color-scheme: light;
   background:
+    var(--grain),
     linear-gradient(
       92deg,
       transparent 30%,
@@ -132,10 +137,22 @@ dialog.map-item {
 }
 
 .map-margin {
-  max-height: calc(100dvh - 135px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 163px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
-  padding: var(--gutter) var(--gutter) var(--gutter) 8px;
-  scrollbar-color: #bdad83 #0d1d21;
+  --edge: #90613155;
+  color: var(--pen);
+  color-scheme: light;
+  margin: 16px 16px 16px 0;
+  padding: clamp(14px, 2vw, 24px);
+  background: linear-gradient(90deg, #94622d57, transparent 10px), var(--paper);
+  box-shadow:
+    inset 0 0 0 4px #f0dfb888,
+    inset 0 0 0 5px #8b5a2759,
+    0 2px #b9925b,
+    0 4px #dec9a4,
+    0 8px 18px #01171b66;
+  border-radius: 2px 6px 6px 2px;
+  scrollbar-color: #aa8c50 transparent;
   scrollbar-width: thin;
 }
 .map-item h3 {
@@ -146,13 +163,13 @@ dialog.map-item {
 .map-item h3 span {
   white-space: nowrap;
   font: 600 14px system-ui;
-  color: var(--gold);
+  color: #773915;
 }
 .map-margin p {
   margin: 9px 0;
   font: 17px/1.38 var(--serif);
   text-wrap: pretty;
-  color: #e7e5d7;
+  color: var(--pen);
 }
 .map-stages {
   display: grid;
@@ -182,11 +199,14 @@ dialog.map-item {
   background: #982d18;
 }
 .map-stages li[aria-current] {
-  color: var(--frost);
+  color: #064841;
   font-weight: 600;
 }
+.map-stages li[aria-current]::before {
+  box-shadow: 0 0 0 2px #005648;
+}
 .map-margin p.map-rule {
-  color: var(--gold);
+  color: #773915;
   font: 14px/1.4 system-ui;
 }
 .map-margin details {
@@ -195,7 +215,8 @@ dialog.map-item {
   border-top: 1px solid var(--edge);
 }
 .map-margin summary {
-  color: var(--gold);
+  color: #154438;
+  font-weight: 650;
   font-size: 15px;
   cursor: pointer;
   min-height: 48px;
@@ -213,7 +234,7 @@ dialog.map-item {
   content: "−";
 }
 .map-margin summary:focus-visible {
-  outline: 2px solid #fff4bc;
+  outline: 2px solid #15594c;
   outline-offset: 2px;
 }
 .map-margin .map-origin img {
@@ -221,7 +242,9 @@ dialog.map-item {
   aspect-ratio: 2;
   object-fit: cover;
   margin-bottom: 12px;
-  border-radius: 5px;
+  border-radius: 2px;
+  outline: 1px solid #9a6534;
+  outline-offset: 3px;
 }
 .map-margin .map-origin {
   margin-bottom: 24px;
@@ -234,7 +257,7 @@ dialog.map-item {
 }
 .map-margin h4 {
   margin: 0;
-  color: var(--gold);
+  color: #773915;
   font-size: 14px;
 }
 @media (max-width: 760px) {
@@ -260,8 +283,8 @@ dialog.map-item {
     margin: 9px auto 0;
   }
   .map-margin {
-    margin: 0 auto;
-    width: min(100%, 520px);
+    margin: 12px auto 10px;
+    width: min(calc(100% - 16px), 520px);
     max-height: none;
     padding: 16px var(--gutter);
     overflow: visible;
@@ -294,7 +317,8 @@ dialog.map-item {
     margin: 6px 0 0;
   }
   .map-margin {
-    max-height: calc(100dvh - 54px - env(safe-area-inset-bottom));
+    margin: 10px 12px 10px 0;
+    max-height: calc(100dvh - 74px - env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: no-preference) {

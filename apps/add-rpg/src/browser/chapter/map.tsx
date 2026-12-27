@@ -1,3 +1,4 @@
+import { Traveller } from "./print/traveller"
 import { ART } from "./art"
 import { preferences } from "./preferences"
 import {
@@ -22,6 +23,7 @@ import {
   discoveryTitle,
 } from "./terrain/discovery"
 import type { CrossingController } from "./crossing"
+import { ArrivalLight, takeImpression, type Passage } from "./terrain/arrival"
 import { Itinerary, RefusedHex } from "./terrain/itinerary"
 import { fieldDiary } from "@aedventure/add-runtime-client"
 import { clues, sightPaths } from "./vision"
@@ -81,22 +83,7 @@ function Signs() {
       >
         <rect width=".52" height="4" fill="#192d30" opacity=".54" />
       </pattern>
-      <g id="field-walker" stroke-linejoin="round" stroke-linecap="round">
-        <ellipse rx="4.7" ry="1.55" cy="5.9" fill="#203132" opacity=".55" />
-        <g stroke="#332c25" stroke-width="1">
-          <path fill="#713f2c" d="M-1 1L-2 5H-3V6H-.5L.5 2L1.8 6H4V5.3L3 5L2 1Z" />
-          <path fill="#e69f41" d="M-1 -3Q-3 -1 -4 3L-2 2L.5 3.4L3.2 2L2 -2Z" />
-          <path fill="#ffe2a1" d="M-1 1L0 -2L2 -1L1 2.4Z" stroke="none" />
-          <path fill="#7d4027" d="M-.7 -2Q-3 -4 -1 -6Q2 -8 3 -5V-2Z" />
-          <path fill="#ffdb9c" d="M.8 -4L3 -5L3.3 -2.6L1 -1.6Z" stroke-width=".58" />
-          <path
-            fill="#c4512a"
-            d="M2 -1Q-.5 -1 -3 -2L-5 -1.5L-7 -3L-6.8 -.9L-4 .2L-2 -.8L2 0Z"
-            stroke-width=".55"
-          />
-          <path d="M4 -2.5L4 5M1.5 -.3L2.4 1L4 .2" fill="none" stroke-width=".85" />
-        </g>
-      </g>
+      <Traveller />
       <g id="plain-signs" stroke="#262f31" stroke-width=".65" fill="#eee7c4">
         <path id="base_core" d="M-7 0L0 -6L7 0L5 0V5H-5V0Z" />
         <path id="survivor_cave" d="M-8 5L-5 -4L1 -6L6 -3L8 5H5Q0 -7 -5 5Z" />
@@ -206,13 +193,27 @@ export function FieldMap(p: {
     const { q, r } = p.game.heroMap
     return here() ?? p.game.hexes.findIndex((h) => h.q === q && h.r === r)
   })
-  const eye = createMemo(() => {
-    // At the last bend the Studio is still just a blur. The arrival
-    // snapshot releases fear and adds the watch radius in one update.
-    if (crossing()) return hero()
-    const r = trip()
-    return r && !r.local ? r.path[Math.round(progress() * (r.path.length - 1))] : hero()
+  // Project only the leg being walked. The authoritative state and the
+  // available actions stay at the departure until the worker replies.
+  const leg = createMemo<Passage | undefined>(() => {
+    const r = trip(),
+      w = f().walk
+    if (r && !r.local && r.path.length >= 2) {
+      const t = progress() * (r.path.length - 1)
+      const i = Math.min(Math.floor(t), r.path.length - 2)
+      return { from: r.path[i], to: r.path[i + 1], fraction: t - i }
+    }
+    if (!r && w) {
+      const next = w.cursor + (w.returning ? -1 : 1)
+      if (w.path[next] != null)
+        return {
+          from: w.path[w.cursor],
+          to: w.path[next],
+          fraction: Math.min(1, w.progress / (w.forced ? 120 : 60)),
+        }
+    }
   })
+  const eye = createMemo(() => (crossing() ? hero() : (leg()?.from ?? hero())))
   const notes = createMemo(() => (crossing() ? new Map<number, readonly [string, string]>() : clues(p.game)))
   const [ink, mark] = createSignal<number[]>([])
   createEffect(
@@ -290,6 +291,9 @@ export function FieldMap(p: {
     createEffect(() => air.pause(detail()))
     onCleanup(() => air.dispose())
   })
+  const unitCenter = (i: number): Point => hexCenter(land[i].q, land[i].r)
+  const [painted, finishPainting] = createSignal(false)
+  let studioApproach: HTMLCanvasElement | undefined
   const [unpainted, fallback] = createSignal(false)
   const cells = p.game.hexes.map(({ q, r, tileId, distance }, i) => ({
     xy: hexCenter(q, r, pitch),
@@ -496,14 +500,14 @@ export function FieldMap(p: {
       const top = sy - (y / pitch + height / 2) * px
       return `translate(${left}px,${top}px) scale(${px / resolution})`
     })
-  const lens = createMemo(() => {
-    if (reveal()) return
+  const screen = (i: number): Point => {
     const { x, y, px } = camera(),
       { x: sx, y: sy } = frame()
-    const screen = (i: number): [number, number] => [
-      sx + ((cells[i].xy[0] - x) * px) / pitch,
-      sy + ((cells[i].xy[1] - y) * px) / pitch,
-    ]
+    return [sx + ((cells[i].xy[0] - x) * px) / pitch, sy + ((cells[i].xy[1] - y) * px) / pitch]
+  }
+  const lens = createMemo(() => {
+    if (reveal()) return
+    const { px } = camera()
     const clear: [number, number][] = [],
       near: [number, number][] = [],
       memory: [number, number][] = []
@@ -637,6 +641,11 @@ export function FieldMap(p: {
       land,
       access().path,
       readAtlas().catch(() => undefined),
+      // The ground can come into focus on the last bend, but keep the
+      // building itself out of the paint until the first arrival.
+      () => {
+        if (crossing()) studioApproach = takeImpression(painting, unitCenter(home))
+      },
     )
       .then((data) => {
         if (!painting.isConnected) return
@@ -648,6 +657,7 @@ export function FieldMap(p: {
           ctx.drawImage(painting, 0, 0, impression.width, impression.height)
         }
         setAtlas(data)
+        finishPainting(true)
       })
       .catch(() => fallback(true))
     let sheet: Element | null | undefined
@@ -784,6 +794,12 @@ export function FieldMap(p: {
   }
   const between = ([x, y]: Point, [u, v]: Point, t: number): Point => [x + (u - x) * t, y + (v - y) * t]
   const localHero = () => (p.game.footRoutes?.sections.length ? p.game.footRoutes.trailhead : undefined)
+  const entering = createMemo(() => {
+    const step = leg()
+    if (!step || !painted() || still() || reveal() || !step.fraction) return
+    const state = sight()[step.to]
+    if (state === "near" || state === "memory" || state === "charted") return step
+  })
   const road = createMemo(() => {
     const r = trip()
     if (r?.local) return bends(r.path.map(subOffset))
@@ -792,8 +808,18 @@ export function FieldMap(p: {
       pitch,
     )
   })
-  // Keep the resting offset clear of the Studio icon. Leave the doorway
-  // on the first few metres, then use the exact centreline of the trail.
+  const facing = createMemo((last: number) => {
+    const step = leg()
+    if (step) return Math.sign(cells[step.to].xy[0] - cells[step.from].xy[0]) || last
+    return crossing() ? -1 : last
+  }, -1)
+  const stride = () => {
+    const step = leg()
+    if (!step || still()) return "0deg"
+    return 17 * (1 - Math.cos(step.fraction * Math.PI * 4)) + "deg"
+  }
+  // Ease out of the doorway over the first few metres, then walk the
+  // same track as the moving trail. Small art offsets do not affect sight.
   const walker = (): Point => {
     const r = trip(),
       w = f().walk
@@ -806,10 +832,8 @@ export function FieldMap(p: {
     }
     if (!r && (!w || still())) return point(hero(), localHero())
     if (!road().length) return point(hero())
-    const t = r
-      ? progress()
-      : (w!.cursor + (w!.returning ? -1 : 1) * Math.min(1, w!.progress / (w!.forced ? 120 : 60))) /
-        road().length
+    const step = leg()
+    const t = r ? progress() : (w!.cursor + (w!.returning ? -1 : 1) * (step?.fraction ?? 0)) / road().length
     const [u, v] = alongRoad(road(), t)
     const [x, y] = r?.local ? cells[r.from].xy : [0, 0]
     const pos: Point = [x + u, y + v]
@@ -1298,6 +1322,21 @@ export function FieldMap(p: {
           />
           <canvas aria-hidden="true" style={{ "clip-path": lens()?.clear }} ref={weather} data-weather="" />
         </div>
+        <Show when={entering()}>
+          {(step) => (
+            <ArrivalLight
+              leg={step()}
+              impression={(i) =>
+                i === home && crossing() && studioApproach
+                  ? studioApproach
+                  : takeImpression(painting, unitCenter(i))
+              }
+              xy={unitCenter}
+              project={screen}
+              pixels={camera().px}
+            />
+          )}
+        </Show>
         <div class="field-title" inert={busy() || inside()} style={{ width: frame().width + "px" }}>
           <div class="field-lens">
             <button
@@ -1728,17 +1767,20 @@ export function FieldMap(p: {
               fill="#fff5a8"
               stroke="#392c21"
               stroke-width=".82"
-              opacity={f().finds.includes(picked()) || selectedSite() !== -1 ? 0 : 1}
+              opacity={crossing() || f().finds.includes(picked()) || selectedSite() !== -1 ? 0 : 1}
             />
             <Show when={hero() >= 0}>
               <use
                 href="#field-walker"
                 class="hiker"
+                style={{ "--stride": stride() }}
                 opacity={inside() ? Math.max(0, p.road.threshold() * 2 - 1) : 1}
                 transform={
                   "translate(" +
                   walker().join(" ") +
-                  ")" +
+                  ") scale(" +
+                  facing() +
+                  " 1)" +
                   " scale(" +
                   Math.min(siteOf(hero()) >= 0 ? 0.88 : 1, (zoomed() ? 49 : 65) / camera().px) +
                   ")"

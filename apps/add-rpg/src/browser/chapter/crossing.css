@@ -5,26 +5,43 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 4px;
   color: var(--gold);
   font-size: 14px;
 }
+.skyline.road-bar {
+  max-width: 760px;
+}
 .road-bar div {
-  font:
-    18px Georgia,
-    serif;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff1d2;
+  font: 20px/1.1 var(--serif);
 }
 .road-bar span {
-  color: #b7d4cb;
+  color: #ecc990;
   font: 14px system-ui;
 }
-.road-bar button:hover,
-.road button:hover {
+.road-bar button:hover {
   background: #aacdb521;
 }
 .world .here.road {
   overflow: auto;
   max-height: min(49dvh, 360px);
+  color-scheme: light;
+  color: var(--pen);
+  --gold: #754721;
+  background:
+    linear-gradient(90deg, #6e331c24, transparent 11px, transparent calc(100% - 11px), #7a461826),
+    var(--paper);
+  border: 1px solid #deb778;
+  box-shadow:
+    inset 0 0 0 2px #efdbac,
+    inset 0 0 0 3px #8e632b78,
+    0 2px 0 #967441,
+    0 4px 0 #332817,
+    0 9px 23px #07181680;
   padding: 0 14px 5px;
 }
 .world .here.road.folded {
@@ -32,6 +49,45 @@
 }
 .world[data-walking] .here.road {
   visibility: visible;
+}
+.road button:focus-visible {
+  outline-color: #9c3d1c;
+}
+.road .road-exits button:focus-visible {
+  outline-color: #fff0b8;
+}
+.road .road-fold:hover,
+.road .log-toggle:hover {
+  background: #865e3015;
+}
+.road .road-study {
+  flex: none;
+}
+@media (min-width: 355px) and (max-width: 420px) {
+  .road .road-study {
+    width: 35px;
+  }
+  .road .road-fold strong {
+    font-size: 18px;
+  }
+}
+@media (max-width: 354px), (max-height: 500px) {
+  .road .road-study {
+    display: none;
+  }
+}
+@media (min-width: 600px) {
+  .road-bar div::before,
+  .road-bar div::after {
+    content: "";
+    width: 76px;
+    height: 12px;
+    background: var(--leaf-rule) left center / 160px 12px no-repeat;
+    margin-inline: 6px;
+  }
+  .road-bar div::after {
+    transform: scaleX(-1);
+  }
 }
 .road > * {
   flex: none;
@@ -43,22 +99,18 @@
 .road-fold strong {
   flex: 1;
   text-align: left;
-  font:
-    21px Georgia,
-    serif;
-  color: #f5e5bb;
+  font: bold 20px/1.1 var(--serif);
+  color: #203b34;
 }
 .road-fold span,
 .road [data-skill] {
   font-size: 12px;
-  color: #b8d7ce;
+  color: #4a584a;
 }
 .road .road-scene {
-  margin: 0 0 12px;
-  color: #f3ecdc;
-  font:
-    calc(16px * var(--reading, 1)) / 1.34 Georgia,
-    serif;
+  margin: 4px 0 8px;
+  color: var(--pen);
+  font: calc(16px * var(--reading, 1)) / 1.34 var(--serif);
 }
 .road-exits {
   display: flex;
@@ -66,15 +118,19 @@
 }
 .road .road-exits button {
   flex: 1;
-  background: linear-gradient(110deg, #f6da9d, #eabc77) #f4cb85;
+  background: var(--cloth);
   transition: box-shadow 0.18s;
   padding: 5px 13px;
   min-height: 46px;
   text-align: left;
   justify-content: space-between;
-  color: #26200f;
+  color: #ffe4ab;
   font-weight: 650;
-  border: 1px solid #ffebbe;
+  border: 1px solid #634a2e;
+  box-shadow:
+    inset 0 0 0 2px #132528,
+    inset 0 0 0 3px #d9b4699e,
+    0 2px 1px #60432255;
 }
 .road-exits small {
   font-size: 13px;
@@ -88,11 +144,14 @@
 }
 .road .road-exits button.aimed,
 .road .road-exits button:hover {
-  background: #ffe0a2;
-  box-shadow: 0 0 0 2px #f4cb8540;
+  box-shadow:
+    inset 0 0 0 2px #173a39,
+    inset 0 0 0 3px #ffd78d,
+    0 0 0 2px #b26427a8;
+  filter: brightness(1.13);
 }
 .road .road-exits button:disabled {
-  opacity: 0.7;
+  opacity: 0.9;
 }
 .road .road-feeling {
   display: flex;
@@ -103,26 +162,28 @@
 }
 .road-feeling svg {
   flex: none;
-  color: #f1c179;
+  color: #99511b;
 }
 .road-feeling b {
   font-weight: 550;
-  color: #f3d9aa;
+  color: #6b381d;
 }
 .road-denied,
 .road-feeling.blocked svg {
-  color: #ff9380;
+  color: #981d13;
   font-weight: 650;
 }
 .road-feeling em {
   display: block;
-  color: #ffdfb6;
+  color: #752515;
   font:
     italic 16px/1.26 Georgia,
     serif;
   padding-top: 3px;
 }
 .road-heading {
+  background: linear-gradient(90deg, transparent, #90613080 8%, #90613059 90%, transparent) bottom / 100% 1px
+    no-repeat;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -150,8 +211,12 @@
   }
 }
 @media (max-width: 410px) {
+  .road-heading .log-toggle {
+    padding-inline: 3px;
+  }
   .road-bar div {
     font-size: 16px;
+    gap: 3px;
   }
   .road-bar span {
     font-size: 12px;

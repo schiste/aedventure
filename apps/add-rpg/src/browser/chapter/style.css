@@ -1,10 +1,12 @@
+@import "./print/materials.css";
+
 :root {
   color-scheme: dark;
-  --ink: #10191c;
+  --ink: #102427;
   --frost: #a4dace;
-  --gold: #f3cb88;
-  --subtle: #abb9b8;
-  --rule: #a8c0c02e;
+  --gold: #f6d395;
+  --subtle: #b7c8c0;
+  --rule: #dec69145;
   --serif: Georgia, "Liberation Serif", serif;
   font:
     15px/1.5 system-ui,
@@ -189,10 +191,10 @@ em {
 .action {
   padding: 14px 16px;
   width: 100%;
-  border-radius: 9px;
+  border-radius: 4px;
   justify-content: space-between;
-  background: #ffffff08;
-  border: 1px solid #baa88157;
+  background: linear-gradient(104deg, #edd29512, #e1efda07);
+  border: 1px solid #dec08a69;
   line-height: 1.35;
 }
 .action strong {
@@ -211,11 +213,14 @@ em {
 .action.gold,
 .action:enabled:not([aria-disabled="true"]):hover {
   color: #241e14;
-  background: linear-gradient(105deg, #ffdfa5, #e8ba74);
+  background: var(--honey);
+  box-shadow: var(--gilt-edge);
   border-color: #ffe8b5;
 }
 .action.gold:enabled:hover {
-  box-shadow: 0 0 21px #efc28147;
+  box-shadow:
+    var(--gilt-edge),
+    0 0 16px #efc28129;
   filter: brightness(1.08);
 }
 .action.gold small,
@@ -244,8 +249,8 @@ em {
 .away {
   width: 100%;
   border: 1px solid #77cab88a;
-  border-radius: 9px;
-  background: #7ccfbd17;
+  border-radius: 4px;
+  background: var(--grain), linear-gradient(90deg, #204846, #163636);
   color: #b0f0dd;
   justify-content: center;
   font-size: 15px;
@@ -323,7 +328,9 @@ em {
   z-index: 5;
   display: grid;
   place-items: center;
-  background: #060c0fd9;
+  background:
+    var(--leaf-rule) center calc(50% + 33px) / 160px 12px no-repeat,
+    var(--cloth);
 }
 .loading {
   font: 34px var(--serif);
@@ -336,15 +343,17 @@ em {
   color: inherit;
   width: min(90vw, 410px);
   padding: 30px;
-  background: var(--ink);
-  border: 1px solid #ccb18278;
-  border-radius: 14px;
+  background: var(--cloth);
+  border: 1px solid var(--brass);
+  border-radius: 7px;
+  box-shadow: var(--tooling);
 }
 [role="alert"] {
   position: fixed;
   inset: auto 10px 10px;
   z-index: 10;
-  background: #622e24;
+  background: var(--grain), #622e24;
+  border: 1px solid #deb48a;
   padding: 1em;
 }
 .trail {
@@ -455,7 +464,8 @@ html:has(.report[open]) {
   height: 4px;
 }
 .world .play.lead:enabled {
-  background: linear-gradient(105deg, #ffdfa5, #e8ba74);
+  background: var(--honey);
+  box-shadow: var(--gilt-edge);
   border-color: #ffe8b5;
   color: #241e14;
   font-weight: 650;

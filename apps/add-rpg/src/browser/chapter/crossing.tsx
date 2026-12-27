@@ -13,6 +13,7 @@ import { Icon } from "./glyph"
 import type { FootTrip } from "./map"
 import type { useJourney } from "./travel"
 import { HEX_KM } from "./world-hex"
+import { Impression } from "./print/impressions"
 import "./crossing.css"
 
 // Crossing is a sequence of deliberate adjacent moves. The worker supplies
@@ -166,6 +167,7 @@ export function RoadStory(p: RoadProps & { game: SimulationSnapshot; compact: bo
     >
       <div class="road-heading">
         <button class="road-fold" aria-expanded={!p.compact} onClick={p.fold}>
+          <Impression id={road.at()} />
           <strong>{text(...stop().name)}</strong>
           <Show when={road.at() !== 0}>
             <span>{p.game.chapter!.crossing!.trail.length - 1} h</span>

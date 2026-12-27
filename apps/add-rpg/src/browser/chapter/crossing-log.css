@@ -48,7 +48,7 @@
   border-radius: 8px;
 }
 dialog.pocket-diary {
-  --ink: #303733;
+  --ink: var(--pen);
   color: var(--ink);
   color-scheme: light;
   width: min(515px, calc(100vw - 24px));
@@ -64,8 +64,16 @@ dialog.pocket-diary {
     0 8px #805a3b,
     0 22px 65px #010f14b8;
   background:
-    linear-gradient(90deg, #a2824b70, transparent 4%, transparent 98%, #b998624a),
-    linear-gradient(120deg, #f8edcc, #eddbad);
+    linear-gradient(
+      90deg,
+      #102725 4px,
+      #294a44 8px,
+      #573c1cb5 9px,
+      transparent 21px,
+      transparent 97%,
+      #9a6f3747
+    ),
+    var(--paper);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -81,25 +89,34 @@ dialog.pocket-diary[open] {
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 14px;
+  padding: 2px 14px 2px 22px;
   border-bottom: 1px solid #927b534f;
 }
+.pocket-diary header {
+  background: var(--cloth);
+  box-shadow: inset 0 -2px #c79f58;
+}
+.pocket-diary header::after {
+  content: "";
+  height: 12px;
+  margin-inline: 12px;
+  flex: 1;
+  background: var(--leaf-rule) center/contain no-repeat;
+}
 .pocket-diary h2 {
-  font:
-    22px Georgia,
-    serif;
+  font: 22px var(--serif);
   margin: 0;
-  color: var(--ink);
+  color: #ffebc5;
 }
 .pocket-diary h3 {
-  font:
-    29px Georgia,
-    serif;
+  font: 29px var(--serif);
   margin: 14px 0 4px;
   color: var(--ink);
 }
 .pocket-diary section {
-  padding: 20px clamp(18px, 5vw, 36px);
+  padding: 20px clamp(18px, 5vw, 36px) 18px clamp(26px, 7vw, 46px);
+  scrollbar-width: thin;
+  scrollbar-color: #a7865a transparent;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -107,19 +124,26 @@ dialog.pocket-diary[open] {
   font: 600 13px/1.35 system-ui;
   color: #824120;
 }
+.pocket-diary small {
+  letter-spacing: 0.09em;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.pocket-diary .diary-sketch {
+  display: block;
+  margin: 1em auto 0;
+  width: min(73%, 258px);
+  height: auto;
+}
 .world .pocket-diary p {
-  font:
-    calc(19px * var(--reading, 1)) / 1.48 Georgia,
-    serif;
+  font: calc(19px * var(--reading, 1)) / 1.48 var(--serif);
   margin: 12px 0;
   color: var(--ink);
 }
 .pocket-diary footer {
   border-top: 1px solid #927b5360;
   border-bottom: 0;
-  font:
-    italic 17px Georgia,
-    serif;
+  font: italic 17px var(--serif);
 }
 .world .pocket-diary button {
   color: var(--ink);
@@ -131,6 +155,17 @@ dialog.pocket-diary[open] {
   justify-content: center;
   padding: 0 9px;
 }
+.world .pocket-diary header button {
+  order: 1;
+  color: var(--brass);
+}
+.world .pocket-diary button:focus-visible {
+  outline-color: #933922;
+  outline-offset: -3px;
+}
+.world .pocket-diary header button:focus-visible {
+  outline-color: var(--brass);
+}
 .world .pocket-diary nav button {
   flex: 1;
   border-radius: 0;
@@ -138,6 +173,7 @@ dialog.pocket-diary[open] {
 }
 .world .pocket-diary nav button[aria-pressed="true"] {
   border-color: #9c4e25;
+  background: linear-gradient(transparent, #b4742a18);
   color: #793a1e;
   font-weight: 600;
 }

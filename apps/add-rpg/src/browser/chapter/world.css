@@ -39,14 +39,35 @@ body:has(.campaign) {
 .skyline,
 .here {
   pointer-events: auto;
-  background: linear-gradient(115deg, #162d2dfa, #0b181bf7);
-  border: 1px solid #e8c5925c;
-  border-radius: 12px;
-  box-shadow: 0 6px 24px #010f1473;
+  background: var(--cloth);
+  border: 1px solid #ba9865;
+  border-radius: 7px;
+  box-shadow: var(--tooling);
 }
 .skyline {
   height: 50px;
   justify-content: space-between;
+  margin-inline: auto;
+  max-width: 1080px;
+}
+.skyline button:focus-visible,
+.here button:focus-visible {
+  outline-offset: -4px;
+}
+.skyline svg,
+.lip svg {
+  color: #efca89;
+}
+.skyline .warned svg {
+  color: inherit;
+}
+.instruments > button + button {
+  background-image: linear-gradient(transparent 20%, #caab7254, transparent 80%);
+  background-repeat: no-repeat;
+  background-size: 1px 100%;
+}
+.ear b {
+  color: #ffdda4;
 }
 .instruments,
 .ear {
@@ -169,7 +190,7 @@ body:has(.campaign) {
   flex-direction: column;
   align-items: stretch;
   max-height: min(39dvh, 300px);
-  border-color: #eac48f75;
+  border-color: #ceaa73;
   overflow: hidden;
 }
 .here.raised {
@@ -184,6 +205,9 @@ body:has(.campaign) {
   flex-shrink: 0;
   gap: 0;
   min-height: 50px;
+  background:
+    linear-gradient(0deg, #ddbd813d, transparent 1px), linear-gradient(90deg, #dbb8780e, transparent);
+  margin-inline: 3px;
 }
 .lip button {
   color: var(--gold);
@@ -252,7 +276,7 @@ body:has(.campaign) {
   padding: 9px 11px;
   min-height: 44px;
   gap: 5px;
-  border-radius: 7px;
+  border-radius: 4px;
 }
 .within .action small {
   font-size: 12.5px;
@@ -477,9 +501,9 @@ body:has(.campaign) {
   gap: 12px;
   padding: 13px 18px;
   border: 1px solid #dcb87599;
-  border-radius: 11px;
-  background: #122729f7;
-  box-shadow: 0 6px 21px #04181566;
+  border-radius: 5px;
+  background: var(--cloth);
+  box-shadow: var(--tooling);
   color: #f8eed5;
   align-items: center;
   overflow: hidden;
@@ -516,6 +540,11 @@ body:has(.campaign) {
 }
 
 @media (max-width: 899px) and (orientation: portrait) {
+  /* The restored Studio button is taller than its funding preview.
+     Keep both reachable above the fixed rhythm control after a phrase. */
+  .world .here.narrative:not(.raised):not(.folded):has([data-action="restore"]) {
+    max-height: min(50dvh, 336px);
+  }
   .here:not(.raised) .encounter[data-scene="arrival"] .note {
     display: none;
   }

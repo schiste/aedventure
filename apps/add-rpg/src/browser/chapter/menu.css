@@ -1,30 +1,57 @@
 /* Title and pause use the same keyboard and touch targets. Only the title
    owns a full painting. Leave the current journey visible behind pause. */
 dialog.campaign-menu {
-  --paper: #fff3da;
-  --brass: #f3cb88;
+  --vellum: #fff2d5;
+  --trim: var(--brass, #dcb773);
   --edge: #e6ce9a42;
-  color: var(--paper);
-  background: linear-gradient(140deg, #1d3836, #0d1d21 76%);
+  color: var(--vellum);
+  background:
+    linear-gradient(90deg, #051519aa, #172f3273 8px, #030f106b 11px, transparent 19px),
+    var(--cloth, linear-gradient(140deg, #1d3836, #0d1d21 76%));
   width: min(460px, calc(100vw - 24px));
   max-width: none;
   max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   padding: 0;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
+  border: 1px solid #ba9a5d;
+  border-radius: 5px 14px 14px 5px;
   margin: auto;
   overscroll-behavior: contain;
-  box-shadow: 0 16px 70px #0008;
+  box-shadow:
+    inset 0 0 0 4px #102528,
+    inset 0 0 0 5px #c5a56259,
+    1px 2px #4e391e,
+    2px 4px #b29964,
+    2px 7px #122425,
+    0 18px 62px #020e12b0;
+  scrollbar-color: #a48853 #112529;
+  scrollbar-width: thin;
 }
 .campaign-menu::backdrop {
-  background: #041116a6;
+  background: #041116ad;
 }
 .campaign-menu .menu-sheet {
-  padding: clamp(18px, 5vw, 32px);
+  padding: clamp(20px, 5vw, 32px) clamp(20px, 5vw, 32px) 20px clamp(24px, 6vw, 36px);
   overflow-wrap: anywhere;
 }
 .campaign-menu header {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+.campaign-menu:not(.front) .menu-sheet {
+  background: url("./cover-iris.svg") right 3px top 3px/78px auto no-repeat;
+}
+.campaign-menu:not(.front) h1 {
+  font-size: clamp(27px, 6vw, 35px);
+  text-wrap: balance;
+}
+.campaign-menu:not(.front) header:has(.menu-back) h1 {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 12px;
+}
+.campaign-menu:not(.front) header:not(:has(.menu-back, .menu-kicker)) {
+  padding: 12px 40px 0 0;
+}
+.campaign-menu:not(.front) .menu-kicker::after {
+  max-width: 76px;
 }
 .campaign-menu h1 {
   font: normal clamp(30px, 6vw, 40px) / 1.08 var(--serif);
@@ -45,9 +72,9 @@ dialog.campaign-menu {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   margin-bottom: 14px;
-  color: var(--brass);
+  color: var(--trim);
 }
-.menu-kicker::after {
+.campaign-menu .menu-kicker::after {
   content: "";
   flex: 1;
   background: linear-gradient(90deg, #f8d6969e, transparent);
@@ -59,19 +86,19 @@ dialog.campaign-menu {
   font-weight: 580;
   line-height: 1.25;
   touch-action: manipulation;
-  color: var(--paper);
+  color: var(--vellum);
 }
 .campaign-menu button:disabled {
   opacity: 0.46;
 }
 .campaign-menu button svg {
-  color: var(--brass);
+  color: var(--trim);
 }
 .campaign-menu .menu-choices button,
 .menu-options button {
   justify-content: space-between;
   width: 100%;
-  gap: 18px;
+  gap: 14px;
   border-bottom: 1px solid var(--edge);
 }
 .campaign-menu .menu-choices button {
@@ -82,10 +109,15 @@ dialog.campaign-menu {
   border-bottom: 0;
 }
 .campaign-menu .menu-choices .menu-primary {
-  background: linear-gradient(105deg, #ffdda0, #e9b86c);
+  background: var(--honey, linear-gradient(105deg, #ffdda0, #e9b86c));
   border: 1px solid #ffe6af;
   color: #251e12;
-  border-radius: 8px;
+  border-radius: 4px 11px;
+  box-shadow:
+    inset 0 0 0 3px #f4d18c,
+    inset 0 0 0 4px #8554299c,
+    0 3px 8px #08130e73;
+  text-shadow: 0 1px #fff3c780;
   margin-bottom: 6px;
   font-weight: 730;
   min-height: 50px;
@@ -107,12 +139,12 @@ dialog.campaign-menu {
   opacity: 0.8;
 }
 .campaign-menu .menu-back {
-  color: var(--brass);
+  color: var(--trim);
   font-size: 14px;
 }
 .campaign-menu header .menu-back {
   margin-top: -10px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 .menu-options button {
   min-height: 56px;
@@ -120,7 +152,7 @@ dialog.campaign-menu {
 }
 .menu-options small {
   margin-top: 5px;
-  color: #c1d9d2;
+  color: #c9dcd3;
   font:
     400 14px/1.4 system-ui,
     sans-serif;
@@ -129,7 +161,7 @@ dialog.campaign-menu {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--brass);
+  color: var(--trim);
   font-size: 14px;
   flex-shrink: 0;
 }
@@ -139,14 +171,23 @@ dialog.campaign-menu {
 .menu-status {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  color: #c6d9d0;
+  gap: 0;
+  border-block: 1px solid var(--edge);
+  color: #cfdbcf;
   font-size: 14px;
+}
+.menu-status > * {
+  padding: 4px;
+  border-top: 1px dotted #acb09545;
+}
+.menu-status > :nth-child(-n + 2) {
+  border-top: none;
 }
 .menu-status dd {
   margin: 0;
   text-align: right;
-  color: var(--paper);
+  color: var(--vellum);
+  font-variant-numeric: tabular-nums;
 }
 .menu-slots > div {
   padding: 10px 0;
@@ -156,23 +197,28 @@ dialog.campaign-menu {
   display: grid;
   gap: 6px;
   font-size: 13px;
-  color: #c5dcd5;
+  color: var(--trim);
 }
 .menu-slots input {
   width: 100%;
   min-width: 0;
-  border-radius: 7px;
-  font:
-    16px system-ui,
-    sans-serif;
-  background: #05141680;
-  color: var(--paper);
+  border-radius: 3px 6px;
+  background: var(--paper);
+  font: 18px var(--serif);
+  color: var(--pen, #29271f);
+  box-shadow: inset 1px 2px 6px #66472955;
   min-height: 44px;
   border: 1px solid #e8c6895c;
   padding: 7px 10px;
 }
+.menu-slots input::placeholder {
+  color: #766043;
+  font-style: italic;
+  opacity: 1;
+}
 .menu-slots input:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--trim);
+  outline-offset: 2px;
 }
 .menu-confirm,
 .menu-slots > div > div {
@@ -186,31 +232,38 @@ dialog.campaign-menu {
   justify-content: center;
   text-align: center;
   border: 1px solid var(--edge);
-  border-radius: 7px;
+  border-radius: 3px 7px;
   font-size: 14px;
 }
-.campaign-menu .menu-confirm button:first-child {
-  border-color: #93cab8;
+.campaign-menu .menu-confirm button:first-child,
+.campaign-menu .menu-slots [data-save-slot] {
+  border-color: #dbb977b8;
+  color: #ffdf9f;
+  background-color: #cca46312;
+}
+.campaign-menu .menu-slots button:not(:disabled):hover {
+  background-color: #c49c6125;
 }
 .campaign-menu [data-menu="confirm"] {
-  color: var(--brass);
+  color: var(--trim);
 }
 .campaign-menu [role="status"],
 .campaign-menu [role="alert"] {
   padding: 9px 10px;
   color: #ffe4ab;
   background: #091a1c;
-  border-left: 2px solid var(--brass);
+  border-left: 2px solid var(--trim);
   line-height: 1.35;
 }
 .campaign-menu [role="status"] {
   position: sticky;
   bottom: 0;
 }
-/* The traveller and the lit crystal sit left of centre on the vertical
-   cover. Fade towards the type, leaving the skyline and the river intact. */
+/* Full-bleed painting with a brass frame on the closed book. Keep the
+   traveller's face, crystal and resting hand clear of the title. */
 dialog.campaign-menu.front[open] {
-  --gutter: clamp(22px, 6vw, 116px);
+  --frame: clamp(9px, 1.3vw, 21px);
+  --gutter: clamp(28px, 5.8vw, 116px);
   position: fixed;
   inset: 0;
   display: flex;
@@ -219,44 +272,115 @@ dialog.campaign-menu.front[open] {
   width: 100%;
   max-height: none;
   height: 100dvh;
-  border: none;
+  border: 0;
   border-radius: 0;
-  color: var(--paper);
+  box-shadow: none;
+  color: var(--vellum);
   background:
-    linear-gradient(90deg, transparent 22%, #08191b1c 38%, #091a1bfc 66%, #071517),
+    linear-gradient(90deg, transparent 19%, #0411171a 39%, #081f24f7 67%, transparent 95%),
     url("./hero.webp") left 31% / 68% auto no-repeat,
-    #08191b;
+    var(--cloth, #0b2124);
+}
+.campaign-menu.front::before,
+.campaign-menu.front::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+.campaign-menu.front::before {
+  inset: var(--frame);
+  border: 1px solid #ecc57789;
+  outline: 1px solid #e8c27d40;
+  outline-offset: 4px;
+  border-radius: 1px 19px;
+  box-shadow: 0 0 0 var(--frame) #07151a33;
+}
+.campaign-menu.front::after {
+  top: calc(var(--frame) - 6px);
+  right: calc(var(--frame) - 6px);
+  width: clamp(84px, 12vw, 205px);
+  aspect-ratio: 160/204;
+  background: url("./cover-iris.svg") center/contain no-repeat;
 }
 .campaign-menu.front .menu-sheet {
-  width: min(49%, 680px);
-  padding: max(22px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
-    max(22px, env(safe-area-inset-bottom)) 0;
   margin-block: auto;
-  text-shadow: 0 2px 8px #08121885;
-}
-.campaign-menu.front h1 {
-  font-size: clamp(40px, 7vw, 100px);
-  line-height: 1;
-  letter-spacing: -0.053em;
-}
-.campaign-menu.front .menu-subtitle {
-  color: #ebd6ac;
-  font: italic clamp(18px, 2vw, 27px) / 1.2 var(--serif);
-  margin: 10px 0 0;
+  width: 48%;
+  padding: max(38px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+    max(38px, env(safe-area-inset-bottom)) 0;
+  text-shadow: 0 2px 9px #020d11c9;
 }
 .campaign-menu.front header {
-  margin-bottom: clamp(22px, 5vh, 58px);
+  margin-bottom: clamp(24px, 4.8vh, 49px);
+  text-align: center;
+}
+.campaign-menu.front header::before {
+  content: "";
+  display: block;
+  margin: 0 auto clamp(12px, 2vh, 24px);
+  width: min(78%, 330px);
+  height: clamp(60px, 12.5dvh, 100px);
+  background: url("./cover-seal.svg") center/contain no-repeat;
+  filter: drop-shadow(0 3px 5px #06141b);
+}
+.campaign-menu.front .menu-kicker {
+  justify-content: center;
+  letter-spacing: 0.19em;
+  font-size: clamp(10px, 1vw, 13px);
+  margin-bottom: 9px;
+}
+.campaign-menu.front .menu-kicker svg {
+  display: none;
+}
+.campaign-menu.front .menu-kicker::before,
+.campaign-menu.front .menu-kicker::after {
+  content: "";
+  width: min(10%, 72px);
+  flex: none;
+  height: 1px;
+  background: linear-gradient(90deg, #eac178ae, transparent);
+}
+.campaign-menu.front .menu-kicker::before {
+  transform: scaleX(-1);
+}
+.campaign-menu.front h1 {
+  font-size: clamp(40px, 7vw, 119px);
+  line-height: 1;
+  letter-spacing: -0.043em;
+  color: #fff1cf;
+  background: linear-gradient(#fff5d5 32%, #f9dfa5 64%, #ca9c57 91%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px #563614) drop-shadow(0 3px 7px #040d10ab);
+  text-shadow: none;
+}
+.campaign-menu.front .menu-subtitle {
+  color: #ffebbe;
+  font: italic clamp(18px, 2vw, 31px) / 1.2 var(--serif);
+  margin: 8px 0 0;
 }
 .campaign-menu.front .menu-choices {
-  max-width: 375px;
+  max-width: 392px;
+  margin: auto;
+}
+.campaign-menu.front .menu-choices button {
+  min-height: 50px;
+  padding-inline: 21px;
+  font: 20px/1.1 var(--serif);
+  letter-spacing: 0.01em;
+}
+.campaign-menu.front .menu-choices .menu-primary {
+  min-height: 55px;
+  font-weight: bold;
 }
 @media (max-aspect-ratio: 1/1) {
   dialog.campaign-menu.front[open] {
     display: block;
     background:
-      linear-gradient(180deg, transparent 24%, #0515194a 42%, #061719f2 65%, #071517 88%),
-      url("./hero.webp") 46% top / auto max(94dvh, 150vw) no-repeat,
-      #071517;
+      linear-gradient(180deg, transparent 23%, #05151938 38%, #071c20dd 57%, #081d20 83%, #0b2124),
+      url("./hero.webp") 46% top / auto max(100dvh, 150vw) no-repeat,
+      var(--cloth, #0b2124);
   }
   .campaign-menu.front .menu-sheet {
     display: flex;
@@ -264,36 +388,94 @@ dialog.campaign-menu.front[open] {
     justify-content: flex-end;
     margin-inline: auto;
     min-height: 100%;
-    padding: max(24dvh, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
-      max(22px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+    padding: max(17dvh, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+      max(30px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
     width: min(100%, 520px);
   }
+  .campaign-menu.front header {
+    margin-bottom: clamp(17px, 3.8vh, 32px);
+  }
+  .campaign-menu.front header::before {
+    height: clamp(40px, 7.5dvh, 76px);
+    margin-bottom: 9px;
+  }
   .campaign-menu.front h1 {
-    font-size: clamp(46px, 15vw, 80px);
+    font-size: clamp(42px, 14.8vw, 85px);
   }
   .campaign-menu.front .menu-kicker {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+    font-size: clamp(10px, 2.8vw, 11px);
   }
   .campaign-menu.front .menu-choices {
-    max-width: none;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .campaign-menu.front .menu-choices button {
+    min-height: 47px;
+    font-size: 18px;
+  }
+  .campaign-menu.front .menu-choices .menu-primary {
+    min-height: 51px;
   }
 }
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 620px) and (orientation: portrait) {
   .campaign-menu.front .menu-sheet {
-    padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
-    width: 53%;
+    padding-bottom: 22px;
+  }
+  .campaign-menu.front header::before {
+    height: 32px;
+    margin-bottom: 5px;
+  }
+  .campaign-menu.front .menu-choices button {
+    min-height: 44px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .campaign-menu.front .menu-sheet {
+    width: 51%;
+    padding-block: max(17px, env(safe-area-inset-top)) max(17px, env(safe-area-inset-bottom));
+  }
+  .campaign-menu.front::after {
+    width: 72px;
   }
   .campaign-menu.front header {
     margin-bottom: 12px;
   }
+  .campaign-menu.front header::before {
+    height: clamp(32px, 10dvh, 54px);
+    margin-bottom: 4px;
+  }
   .campaign-menu.front .menu-subtitle {
-    margin-top: 4px;
+    margin-top: 5px;
   }
   .campaign-menu.front .menu-kicker {
-    margin-bottom: 5px;
+    margin-bottom: 4px;
+  }
+  .campaign-menu.front .menu-choices button {
+    min-height: 44px;
+    font-size: 17px;
+  }
+  .campaign-menu.front h1 {
+    font-size: clamp(35px, 6.8vw, 53px);
   }
 }
-
+@media (max-height: 355px) and (orientation: landscape) {
+  .campaign-menu.front header::before {
+    display: none;
+  }
+  .campaign-menu.front header {
+    margin-bottom: 8px;
+  }
+  .campaign-menu.front .menu-choices .menu-primary {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .campaign-menu.front h1 {
+    -webkit-text-fill-color: CanvasText;
+    filter: none;
+  }
+}
 .campaign-menu .menu-choices.paused {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -320,13 +502,13 @@ dialog.campaign-menu.front[open] {
 }
 .menu-quick button {
   min-width: 44px;
-  color: var(--brass);
+  color: var(--trim);
   font-size: 14px;
   justify-content: center;
 }
 .menu-guide h2 {
   font: 20px/1.1 var(--serif);
-  color: var(--brass);
+  color: var(--trim);
 }
 .menu-guide p {
   font-size: calc(16px * var(--reading));
@@ -340,7 +522,7 @@ dialog.campaign-menu.front[open] {
   cursor: pointer;
   padding: 15px 4px;
   min-height: 48px;
-  color: var(--brass);
+  color: var(--trim);
   border-bottom: 1px solid var(--edge);
 }
 .menu-mix label {
@@ -352,7 +534,7 @@ dialog.campaign-menu.front[open] {
 }
 .menu-mix input {
   height: 46px;
-  accent-color: var(--brass);
+  accent-color: var(--trim);
   min-width: 0;
   width: 100%;
 }
@@ -367,7 +549,8 @@ dialog.campaign-menu.front[open] {
   padding: 10px;
   font-size: 12px;
   background: #07161799;
-  border-radius: 6px;
+  border-radius: 3px;
+  border-left: 2px solid #a68a58;
   color: #c5e1dc;
 }
 @media (max-width: 390px) {
@@ -408,7 +591,7 @@ dialog.campaign-menu.front[open] {
 .campaign-menu .portable summary {
   padding: 14px 0;
   cursor: pointer;
-  color: var(--brass);
+  color: var(--trim);
 }
 .campaign-menu .portable div {
   display: flex;

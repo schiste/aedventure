@@ -5,8 +5,9 @@
   background: #0c2024 url("./depths.webp") 62% top / cover no-repeat;
   color: #fff3da;
   display: grid;
-  --copper: #e8b879;
-  --rust: #ff9a79;
+  --copper: #e5b678;
+  --rust: #ffac88;
+  --rule: #d3b47947;
 }
 
 .depths-entrance,
@@ -40,6 +41,7 @@
 .depths-entrance header h2 {
   font-size: clamp(34px, 4.7cqw, 72px);
   margin: 12px 0;
+  color: #ffedc2;
 }
 .depths-entrance header p {
   font: clamp(16px, 1.8cqw, 22px) / 1.4 var(--serif);
@@ -53,6 +55,12 @@
 .depths-lists .depths-caption {
   margin-bottom: 6px;
 }
+.depths-lists .depths-caption::after {
+  content: "";
+  flex: 1;
+  height: 12px;
+  background: var(--leaf-rule) center / contain no-repeat;
+}
 .depths-row {
   border-top: 1px solid #e8b87958;
   display: grid;
@@ -62,21 +70,23 @@
   padding: 12px 12px 12px 6px;
   color: var(--gold);
   min-height: 66px;
-  background: linear-gradient(90deg, #0d2125a8, #07141650);
+  background: var(--grain), linear-gradient(90deg, #102d31c7, #06151982);
 }
 .depths-row strong {
   font: 20px/1.1 var(--serif);
   color: #fff4d7;
 }
 .depths-row:disabled {
-  color: #839b9b;
+  color: #a4b7b2;
+  border-top-style: dashed;
 }
 .depths-row:disabled strong {
   color: #c2ccca;
 }
 .depths-row[aria-pressed="true"] {
   color: var(--frost);
-  background: linear-gradient(90deg, #4c948441, transparent);
+  background: linear-gradient(90deg, #37786785, transparent);
+  box-shadow: inset 3px 0 var(--frost);
 }
 .depths-row small {
   color: #c3cfca;
@@ -138,15 +148,17 @@
   aspect-ratio: 9/7;
   isolation: isolate;
   overflow: clip;
-  background: radial-gradient(ellipse at 50% 70%, #1e4046da, #07191eee);
+  background: var(--grain), radial-gradient(ellipse at 50% 70%, #1a383cfa, #051619);
   box-shadow:
-    0 0 0 5px #0e2226,
-    0 0 0 6px #edcf864e,
+    0 0 0 3px #201b17,
+    0 0 0 4px #a78452,
+    0 0 0 5px #523f2b,
+    0 0 0 6px #bb985cc7,
     0 10px 24px #02050873;
-  outline: 1px solid #dbb57383;
+  outline: 1px solid #f3d695b0;
 }
 .depths-board:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid #fff4bc;
 }
 .depths-board:before {
   content: "";
@@ -172,13 +184,13 @@
   background: radial-gradient(circle, #9dd8d339 0 2%, transparent 3%);
 }
 .depths-cell.is-wall {
-  background: repeating-linear-gradient(123deg, #041117be 0 4px, #34444473 4px 5px);
+  background: repeating-linear-gradient(123deg, #041117c9 0 4px, #7a745946 4px 5px);
   box-shadow: inset 0 0 12px #020609;
 }
 .depths-cell.is-stone {
   background:
-    radial-gradient(circle at 70% 22%, #ece7b322, transparent 53%),
-    linear-gradient(108deg, #2c484a, #2a4547 70%, #334748);
+    var(--grain), radial-gradient(circle at 70% 22%, #ece7b322, transparent 53%),
+    linear-gradient(108deg, #345553, #234442 70%, #394d49);
   box-shadow:
     inset 0 1px 0 #bae0cd40,
     inset 0 -3px 0 #041a1e87,
@@ -202,8 +214,9 @@
   z-index: 1;
 }
 .depths-cell.is-hero {
-  background: radial-gradient(#ffe49e88, #aa752d4a);
+  background: radial-gradient(#deb1688a, #65381261);
   border-color: #ffdc95;
+  box-shadow: inset 0 0 7px #f4cb796b;
 }
 .depths-cell.is-foe {
   color: var(--rust);
@@ -282,9 +295,9 @@
   color: var(--rust);
 }
 .depths-journal {
-  box-shadow: 0 10px 48px #020e136b;
-  background: linear-gradient(150deg, #14272aec, #081619fa 85%);
-  border: 1px solid #b7c8b539;
+  box-shadow: 0 10px 36px #020e1385;
+  background: var(--cloth);
+  border: 1px solid #dcb77364;
   border-top: 2px solid var(--copper);
   padding: clamp(16px, 2.4cqw, 32px);
   min-width: 0;
@@ -320,11 +333,12 @@
   background: #030f12;
   height: 6px;
   margin: 8px 0 10px;
+  box-shadow: 0 1px #e6c68838;
 }
 .depths-meter i {
   display: block;
   height: 100%;
-  background: var(--frost);
+  background: linear-gradient(90deg, #549587, var(--frost));
   transition: width 0.24s;
 }
 .depths-enemy {
@@ -336,7 +350,7 @@
   color: var(--rust);
 }
 .depths-enemy .depths-meter i {
-  background: var(--rust);
+  background: linear-gradient(90deg, #c55f41, var(--rust));
 }
 .depths-journal .depths-note {
   padding: 10px 0;
@@ -361,18 +375,22 @@
   min-height: 44px;
   padding: 8px 5px;
   border: 1px solid #cbad6b69;
+  border-radius: 2px;
   background-color: #d5c47c0a;
   color: var(--gold);
 }
 .depths-btn.is-primary {
-  background: #f3cd88;
-  color: #122124;
+  background: var(--honey);
+  color: var(--pen);
+  box-shadow: var(--gilt-edge);
 }
-.depths-btn:disabled {
+.depths-btn:disabled,
+.depths-equip:disabled {
   opacity: 1;
   color: #a1b5b4;
-  border-color: #abccb12e;
-  background-color: #0715164a;
+  border: 1px dashed #abccb15c;
+  background: #0715164a;
+  box-shadow: none;
 }
 .depths-btn small {
   font-size: 12px;
@@ -398,6 +416,7 @@
 }
 .depths-attacks .is-risk {
   border-color: var(--rust);
+  background: #a0402a2b;
 }
 .depths-attacks .depths-btn:disabled {
   background-color: transparent;
@@ -758,9 +777,9 @@
 .depths-equip {
   min-height: 44px;
   padding: 7px 12px;
-  background: #11292bed;
+  background: var(--cloth);
   border: 1px solid var(--frost);
 }
-.depths-equip:hover {
+.depths-equip:enabled:hover {
   color: var(--gold);
 }

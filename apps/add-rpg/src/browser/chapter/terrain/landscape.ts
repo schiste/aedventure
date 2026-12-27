@@ -107,6 +107,7 @@ export function paintLandscape(
   atlas?: Atlas,
   local?: PaintedCell,
   area?: { left: number; top: number; right: number; bottom: number },
+  beforeSites?: () => void,
 ) {
   ctx.save()
   ctx.clip(disk(cells))
@@ -195,6 +196,7 @@ export function paintLandscape(
         1,
       ),
     )
+  beforeSites?.()
   for (const { q, r, tileId, variant } of inOrder) {
     if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") {
       const [x, y] = center(q, r)
@@ -224,6 +226,7 @@ export async function compose(
   cells: readonly PaintedCell[],
   road: readonly number[],
   source?: Promise<Atlas | undefined>,
+  beforeSites?: () => void,
 ) {
   const [images, atlas] = await Promise.all([plates(cells), source])
   if (!canvas.isConnected) return
@@ -232,7 +235,7 @@ export async function compose(
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Missing terrain canvas")
   ctx.setTransform(pixelsPerStep, 0, 0, pixelsPerStep, canvas.width / 2, canvas.height / 2)
-  paintLandscape(ctx, cells, images, road, atlas)
+  paintLandscape(ctx, cells, images, road, atlas, undefined, undefined, beforeSites)
   canvas.dataset.ready = "true"
   return atlas
 }

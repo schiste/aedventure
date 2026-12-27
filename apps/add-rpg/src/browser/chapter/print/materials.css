@@ -1,0 +1,17 @@
+/* Quiet ink, tuffeau paper, and the amber signal from the Studio.
+   Keep the grain at paper scale, independent of world zoom. */
+:root {
+  --grain: url("./fibre.png");
+  --leaf-rule: url("./sprig.svg");
+  --brass: #dcb773;
+  --pen: #29271f;
+  --cloth:
+    var(--grain), radial-gradient(ellipse at 14% 0, #31605c66, transparent 78%),
+    linear-gradient(119deg, #162e2e, #11292b 59%, #0c2024);
+  --paper:
+    var(--grain), radial-gradient(ellipse at 77% 9%, #fff8df88, transparent 72%),
+    linear-gradient(108deg, #e1c797, #f8ebcd 21%, #efddba 78%, #e0c290);
+  --honey: var(--grain), linear-gradient(173deg, #f8dd9f, #f5cf82 48%, #dfae63);
+  --tooling: inset 0 0 0 2px #091a1c, inset 0 0 0 3px #d5ab6745, 0 2px 0 #111b1da6, 0 7px 20px #02161a55;
+  --gilt-edge: inset 0 0 0 2px #eac685, inset 0 0 0 3px #89592280, 0 2px 0 #311d1387;
+}

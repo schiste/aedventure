@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="12" viewBox="0 0 160 12">
+  <g id="b" fill="#dcb773">
+    <path d="M0 6Q60 5 78 6Q64 8 0 6Z"/>
+    <path d="M76 6Q64 5 60 1Q67 1 72 5M68 6Q61 6 55 10Q62 11 68 6M59 6Q51 2 47 4Q51 6 59 6"/>
+    <circle cx="40" cy="3" r="1"/>
+  </g>
+  <use href="#b" transform="translate(160 12) rotate(180)"/>
+  <path d="M80 1L83 6L80 11 77 6Z" fill="#e2bb79"/>
+</svg>
