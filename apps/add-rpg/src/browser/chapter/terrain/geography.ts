@@ -72,3 +72,8 @@ async function download(): Promise<Atlas> {
   ) as Atlas["ink"]
   return atlas
 }
+
+// The six centre cells straddle the axis. Boundary cells are clipped by the parent.
+export function sectionOffset([col, row]: Section, pitch: number): [number, number] {
+  return [(col + (row % 2 ? 0 : 0.5)) * pitch, (row * Math.sqrt(3) * pitch) / 2]
+}

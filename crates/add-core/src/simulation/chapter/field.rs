@@ -22,6 +22,11 @@ pub struct Field {
     pub layers: Vec<u8>,
     pub costs: [f64; 7],
     pub walk: Option<Walk>,
+    /// Manual travel uses persistent positions, not an idle search timer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub position: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local: Option<usize>,
     pub finds: Vec<usize>,
     pub last: Option<Report>,
     pub endurance: f64,
@@ -78,6 +83,10 @@ fn visible(a: &HexState, b: &HexState, walls: &[(i8, i8)]) -> bool {
 
 impl Field {
     pub(crate) fn location(&self, hexes: &[HexState]) -> Option<crate::state::HexCoordState> {
+        if let Some(i) = self.position {
+            let h = hexes.get(i)?;
+            return Some(crate::state::HexCoordState::new(h.q, h.r));
+        }
         let w = self.walk.as_ref()?;
         let h = hexes.get(*w.path.get(w.cursor)?)?;
         Some(crate::state::HexCoordState::new(h.q, h.r))
@@ -151,6 +160,13 @@ pub(super) struct Routes {
 impl Routes {
     pub(super) fn from_base(hexes: &[HexState], wild: bool) -> Option<Self> {
         let start = hexes.iter().position(|h| h.distance == 0)?;
+        Self::from_cell(hexes, start, wild)
+    }
+
+    pub(super) fn from_cell(hexes: &[HexState], start: usize, wild: bool) -> Option<Self> {
+        if blocked(hexes.get(start)?) {
+            return None;
+        }
         let mut previous = vec![usize::MAX; hexes.len()];
         let mut open = VecDeque::from([start]);
         previous[start] = start;
@@ -252,6 +268,7 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
         }
         Command::Walk { cell, exposed } => {
             if f.walk.is_some()
+                || f.position.is_some()
                 || !s.roster.hero_assigned
                 || !matches!(c.scene, Scene::Departure | Scene::Home | Scene::Retreat)
                 || f.finds.contains(&cell)
@@ -269,6 +286,7 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
             {
                 return false;
             }
+            f.local = None;
             f.walk = Some(Walk {
                 path,
                 cursor: 0,

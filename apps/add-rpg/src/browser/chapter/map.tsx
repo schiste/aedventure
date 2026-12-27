@@ -9,12 +9,16 @@ import {
   Show,
   type JSX,
 } from "solid-js"
-import { stamps } from "./region-atlas"
+import { Settlement } from "./terrain/settlements"
+import { WalkPanel } from "./terrain/on-foot"
+import { PlaceNames } from "./terrain/placenames"
+import { FineGround, sectionLayout, canExplore } from "./terrain/close-up"
 import {
   REGION_HOLDERS,
   REGION_PLACES,
   TOURAINE,
   type FieldCommand,
+  type FootCommand,
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
 
@@ -99,7 +103,8 @@ export function FieldMap(p: {
   focus: number
   compact: boolean
   onDismiss: () => void
-  sheet: (survey: JSX.Element) => JSX.Element
+  onFoot: (command: FootCommand) => void
+  sheet: (survey: JSX.Element, walking: JSX.Element) => JSX.Element
   send: (command: FieldCommand) => void
 }) {
   // The runtime uses axial coordinates. Render cells from that grid instead
@@ -128,12 +133,16 @@ export function FieldMap(p: {
   const [scoutCave, showScout] = createSignal(false)
   const onRoad = () => picked() === cave && !scoutCave() && !f().walk
   const following = () => p.surveying && !!f().walk
-  const showRoad = () => !p.regional && ((!p.surveying && cell().distance === 0 && !f().walk) || onRoad())
+  const showRoad = () =>
+    f().position == null && !p.regional && ((!p.surveying && cell().distance === 0 && !f().walk) || onRoad())
   const trace = createMemo(() => {
     if (following()) return f().walk!.path
     if (showRoad()) return access().path
+    if (f().position != null) return p.game.footRoutes?.routes[picked()]?.path ?? []
     const site = c().region.sites[selectedSite()]
-    return p.regional && site?.protected && site.path.length ? site.path : (plan()?.path ?? [])
+    return p.regional && site?.protected && site.path.length
+      ? site.path
+      : (p.game.footRoutes?.routes[picked()]?.path ?? plan()?.path ?? [])
   })
   const here = () => {
     const walk = f().walk
@@ -158,18 +167,17 @@ export function FieldMap(p: {
   let painting!: HTMLCanvasElement
   let weather!: HTMLCanvasElement
   const [atlas, setAtlas] = createSignal<Atlas>()
+  const sections = createMemo(() => {
+    const a = atlas()
+    return a && sectionLayout(a)
+  })
+  const subOffset = (i: number): [number, number] => sections()?.offsets[i] ?? [0, 0]
   const [detail, openDetail] = createSignal(false)
   const surveyData = () => atlas()?.terrain[key(land[picked()].q, land[picked()].r)]
-  const detailed = createMemo(() => {
-    const info = surveyData()
-    return (
-      info &&
-      (selectedSite() >= 0 ||
-        land[picked()].tileId === "tile.river_shallows" ||
-        info.area[0] >= 0.03 * areaOf(atlas()!.pitch) ||
-        info.sections.some((s) => s[3] >= 0.5 * s[2]))
-    )
-  })
+  const supports = (i: number) => canExplore(atlas(), land[i], siteOf(i))
+  const detailed = createMemo(() => supports(picked()))
+  const [section, selectSection] = createSignal<{ parent: number; index: number }>()
+  const localIndex = () => (zoomed() && section()?.parent === picked() ? section()?.index : undefined)
   const hearths = createMemo(() =>
     c().region.sites.flatMap(({ cell, holder }) => {
       if (cell === null || holder === "free" || (holder === "studio" && !p.game.base.studioRestored))
@@ -270,7 +278,7 @@ export function FieldMap(p: {
     if (overview()) return { x: 0, y: 0, px: far }
     const moved = pan()
     if (moved) return moved
-    const anchors = !f().walk && (picked() === home || picked() === cave)
+    const anchors = f().position == null && !f().walk && (picked() === home || picked() === cave)
     if (anchors && height >= 155) {
       // Frame both ends of the road, including a different supply path.
       // Keep space for labels above Bresme and below Studio Echo.
@@ -300,6 +308,40 @@ export function FieldMap(p: {
     const [x, y] = cells[(following() ? here() : undefined) ?? picked()].xy
     return { x, y, px: near }
   })
+  const zoomed = createMemo(() => camera().px >= 245)
+  const localInfo = createMemo(() => {
+    const i = localIndex(),
+      a = atlas(),
+      t = surveyData()
+    if (i == null || !a || !t) return
+    const sample = t.sections[i]
+    if (!sample) return
+    const [x, y] = cells[picked()].xy
+    const k = pitch / a.pitch
+    const mark = t.marks
+      .map((j) => a.landmarks[j])
+      .find(([u, v]) => sections()?.nearest(u * k - x, v * k - y) === i)
+    const cover = [
+      text("water", "d’eau"),
+      text("woods", "de bois"),
+      text("homes", "d’habitat"),
+      text("vines", "de vignes"),
+      text("fields", "de champs"),
+    ]
+    const sizes = sample.slice(3)
+    const n = sizes.indexOf(Math.max(...sizes))
+    const part = sizes[n] > 0 ? " · " + percent(sizes[n], sample[2], p.fr) + " " + cover[n] : ""
+    return (
+      (mark?.[2] ?? text("Cell ", "Case ") + (sample[0] + 4) + " · " + (sample[1] + 5)) + " · 500 m" + part
+    )
+  })
+  const mapBounds = createMemo(() => {
+    const { x, y, px } = camera()
+    const frameBox = frame()
+    const halfWidth = (frameBox.width * 10) / px,
+      halfHeight = (frameBox.height * 10) / px
+    return { left: x - halfWidth, top: y - halfHeight, right: x + halfWidth, bottom: y + halfHeight }
+  })
   // Move the entire painting with the existing camera. No redraw or
   // image decoding when the Hero moves or the Bubble changes.
   const layerPosition = (width: number, height: number) =>
@@ -323,7 +365,7 @@ export function FieldMap(p: {
       picked,
       () => {
         showScout(false)
-        reset()
+        if (overview()) reset()
       },
       { defer: true },
     ),
@@ -331,7 +373,16 @@ export function FieldMap(p: {
   createEffect(
     on(
       createMemo(() => p.focus),
-      reset,
+      () => {
+        const cam = pan()
+        if (!cam || overview()) {
+          reset()
+          return
+        }
+        const [x, y] = cells[picked()].xy
+        const rect = mapBounds()
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) focus(picked(), cam.px)
+      },
       { defer: true },
     ),
   )
@@ -339,7 +390,7 @@ export function FieldMap(p: {
   // Limit the center in axial space so the finite world cannot be lost.
   const move = (from: Camera, sx: number, sy: number, dx: number, dy: number, factor: number) => {
     const b = frame()
-    const px = Math.max(b.far, Math.min(b.near * 2.45, from.px * factor))
+    const px = Math.max(b.far, Math.min(Math.max(540, Math.min(850, b.width)), from.px * factor))
     const x = from.x + pitch * ((sx - b.x) / from.px - (dx - b.x) / px)
     const y = from.y + pitch * ((sy - b.y) / from.px - (dy - b.y) / px)
     const r = (2 * y) / Math.sqrt(3)
@@ -349,14 +400,20 @@ export function FieldMap(p: {
     setPan({ x: x / limit, y: y / limit, px })
   }
   const zoomBy = (factor: number, sx = frame().x, sy = frame().y) => move(camera(), sx, sy, sx, sy, factor)
+  const zoomIn = () => {
+    if (!pan() || overview()) focus(picked(), camera().px * 1.35)
+    else zoomBy(1.35)
+  }
   const showOverview = () => {
     p.onDismiss()
     setOverview(true)
   }
   const toggleOverview = () => {
-    if (overview()) reset()
+    if (overview()) setOverview(false)
     else showOverview()
   }
+  const zoomTitle = () => text("Zoom in", "Zoom avant")
+  const shrinkTitle = () => text("Zoom out", "Zoom arrière")
   const fingers = new Map<number, PointerEvent>()
   const position = () => {
     const [a, b = a] = fingers.values()
@@ -475,6 +532,89 @@ export function FieldMap(p: {
     const { q, r } = p.game.heroMap
     return here() ?? p.game.hexes.findIndex((h) => h.q === q && h.r === r)
   })
+  // The worker has the last word. Only animate an accepted move, following
+  // its actual waypoints. Idle scouts interpolate using worker time alone.
+  type Point = [number, number]
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const [stride, showStride] = createSignal<Point>()
+  const point = (i: number, local?: number): Point => {
+    const [x, y] = cells[i].xy
+    const [u, v] =
+      local != null && zoomed()
+        ? subOffset(local)
+        : siteOf(i) >= 0
+          ? [Math.min(5.2, world(38)), -Math.min(3.1, world(23))]
+          : [0, 0]
+    return [x + u, y + v]
+  }
+  const between = ([x, y]: Point, [u, v]: Point, t: number): Point => [x + (u - x) * t, y + (v - y) * t]
+  const localHero = () => (p.game.footRoutes?.sections.length ? p.game.footRoutes.trailhead : undefined)
+  const walker = () => {
+    const w = f().walk
+    if (w && !motion.matches) {
+      const next = w.path[w.cursor + (w.returning ? -1 : 1)]
+      if (next != null)
+        return between(point(hero()), point(next), Math.min(1, w.progress / (w.forced ? 120 : 60)))
+    }
+    return stride() ?? point(hero(), localHero())
+  }
+  let order: { end: number; local?: number; path: Point[] } | undefined
+  const walk = (cmd: FootCommand) => {
+    const routes = p.game.footRoutes
+    if (routes && "move" in cmd) {
+      const end = cmd.move.cell
+      const path = routes.routes[end]?.path.map((i, n) => point(i, n === 0 ? localHero() : undefined))
+      if (path) order = { end, path }
+    } else if (routes && "local" in cmd && zoomed() && !detail()) {
+      const local = cmd.local.section
+      const path = routes.sections[local]?.path.map((i) => point(routes.from, i))
+      if (path) order = { end: routes.from, local, path }
+    }
+    p.onFoot(cmd)
+  }
+  createEffect(
+    on(
+      createMemo(() => hero() + ":" + localHero() + ":" + zoomed()),
+      () => {
+        showStride(undefined)
+        const request = order
+        order = undefined
+        if (
+          !request ||
+          request.end !== hero() ||
+          motion.matches ||
+          (request.local != null && request.local !== localHero())
+        )
+          return
+        const path = request.path
+        const count = path.length - 1
+        if (count < 1) return
+        path[count] = point(hero(), localHero())
+        const duration = Math.min(1050, 160 + count * 145)
+        const start = performance.now()
+        let handle = 0
+        const tick = (now: number) => {
+          const t = Math.max(0, (now - start) / duration)
+          if (t >= 1 || motion.matches) {
+            showStride(undefined)
+            return
+          }
+          const u = t * count,
+            n = Math.floor(u)
+          showStride(between(path[n], path[n + 1], u - n))
+          handle = requestAnimationFrame(tick)
+        }
+        tick(start)
+        onCleanup(() => cancelAnimationFrame(handle))
+      },
+      { defer: true },
+    ),
+  )
+  const clearSpots = createMemo(
+    () => cells.filter((_, i) => siteOf(i) >= 0 || i === hero()).map((h) => h.xy),
+    undefined,
+    { equals: (a, b) => a?.length === b.length && a.every((v, i) => v === b[i]) },
+  )
   const describe = (i: number) => {
     const h = p.game.hexes[i]
     return [
@@ -499,8 +639,8 @@ export function FieldMap(p: {
   }
   const navigate = (e: KeyboardEvent) => {
     const commands: Record<string, () => void> = {
-      "+": () => zoomBy(1.35),
-      "=": () => zoomBy(1.35),
+      "+": () => zoomIn(),
+      "=": () => zoomIn(),
       "-": () => zoomBy(1 / 1.35),
       "0": showOverview,
       Enter: () => browse(picked()),
@@ -532,15 +672,18 @@ export function FieldMap(p: {
   const world = (u: number) => (u * pitch) / camera().px
   const labelAnchor = (i: number, above: boolean) => {
     const [x, y] = cells[i].xy
-    const px = Math.max(11, Math.min(20, camera().px * 0.26))
-    const offset = above ? -pitch * 0.62 : pitch * 0.55 + world(px * 0.8)
+    const px = Math.max(11, Math.min(17, camera().px * 0.26))
+    const span = Math.min(pitch, world(145))
+    const offset = above ? -span * 0.62 : span * 0.55 + world(px * 0.8)
     return "translate(" + x + " " + (y + offset) + ") scale(" + world(px / 14) + ")"
   }
   const centerHero = () => {
     const i = hero()
     if (i < 0) return
+    const px = camera().px
     browse(i)
-    reset()
+    if (px <= frame().near && (i === home || i === cave)) reset()
+    else focus(i, Math.max(frame().near, px))
     grid.focus({ preventScroll: true })
   }
   const corridor = () => {
@@ -590,6 +733,9 @@ export function FieldMap(p: {
           style={{ transform: panHaze(), width: fieldSpan * pixelsPerStep + "px" }}
         />
         <canvas aria-hidden="true" ref={painting} data-terrain-art="" style={{ transform: panLandscape() }} />
+        <Show when={atlas()} keyed>
+          {(a) => <FineGround atlas={a} cells={land} frame={frame()} camera={camera()} />}
+        </Show>
         <canvas aria-hidden="true" ref={weather} data-weather="" />
         <div class="field-title" style={{ width: frame().width + "px" }}>
           <div class="field-meter">
@@ -612,6 +758,30 @@ export function FieldMap(p: {
             </div>
           </div>
           <div class="field-lens">
+            <button
+              type="button"
+              class="scale-control"
+              data-field="farther"
+              aria-label={shrinkTitle()}
+              title={shrinkTitle()}
+              onClick={() => zoomBy(1 / 1.35)}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 12H20" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="scale-control"
+              data-field="closer"
+              aria-label={zoomTitle()}
+              title={zoomTitle()}
+              onClick={zoomIn}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 12H20M12 4V20" />
+              </svg>
+            </button>
             <Show when={detailed()}>
               <button
                 type="button"
@@ -683,10 +853,14 @@ export function FieldMap(p: {
         <svg
           viewBox={view()}
           class="grid"
+          classList={{ fine: camera().px > 124 }}
           ref={grid}
           role="group"
           tabindex="0"
           onKeyDown={navigate}
+          onDblClick={(event) => {
+            if (!moved) zoomBy(1.7, event.clientX, event.clientY)
+          }}
           onPointerDown={down}
           onPointerMove={drag}
           onPointerUp={release}
@@ -695,8 +869,18 @@ export function FieldMap(p: {
           onClick={(event) => {
             if (moved && event.detail) return
             const tile = (event.target as Element).closest("[data-hex]")
-            if (tile) browse(Number(tile.getAttribute("data-hex")))
-            else p.onDismiss()
+            if (tile) {
+              const i = Number(tile.getAttribute("data-hex"))
+              const a = atlas()
+              if (zoomed() && a && supports(i)) {
+                const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+                  (tile as SVGGElement).getScreenCTM()!.inverse(),
+                )
+                const index = sections()!.nearest(pt.x, pt.y)
+                selectSection({ parent: i, index })
+              } else selectSection(undefined)
+              browse(i)
+            } else p.onDismiss()
           }}
           aria-label={text(
             "Bubble coverage. Arrow keys inspect hexes, Shift changes diagonal. Home for Studio, End for Bresme. + and − change scale, 0 shows all.",
@@ -704,6 +888,11 @@ export function FieldMap(p: {
           )}
         >
           <Signs />
+          <defs>
+            <clipPath id="world-cell">
+              <path d={hex} />
+            </clipPath>
+          </defs>
           <Index each={p.game.hexes}>
             {(tile, i) => {
               const h = cells[i]
@@ -755,12 +944,30 @@ export function FieldMap(p: {
                   <Show when={f().layers[i] === 255 && tile().state !== "blocked"}>
                     <path d={hex} style="fill:url(#shadow-lines);stroke:none" />
                   </Show>
+                  <Show when={zoomed() && supports(i)}>
+                    <g clip-path="url(#world-cell)" pointer-events="none">
+                      <path data-neighbourhood={i} class="minor-grid" d={sections()?.grid} />
+                      <Show when={picked() === i && localIndex() != null}>
+                        <path
+                          class="sub-selected"
+                          transform={"translate(" + subOffset(localIndex() ?? 0).join(" ") + ")"}
+                          d={outline(pitch / 6)}
+                        />
+                      </Show>
+                    </g>
+                  </Show>
                   <Show when={siteId >= 2}>
-                    <g class="field-seal" transform="scale(.84)" pointer-events="none">
-                      <circle cy="1" r="6.3" fill="#192523" opacity=".72" />
-                      <circle r="5.6" fill="currentColor" />
-                      <circle r={site()?.charted ? 4.9 : 5.3} class="seal-ground" />
-                      <path d={stamps[siteId]} transform="scale(.39) translate(-12 -12)" class="seal-icon" />
+                    <g transform={"scale(" + Math.min(1, 145 / camera().px) + ")"} pointer-events="none">
+                      <Settlement
+                        site={siteId}
+                        name={REGION_PLACES[siteId].name}
+                        holder={site()?.holder ?? "free"}
+                        charted={!!site()?.charted}
+                        selected={picked() === i}
+                        reachable={!!site()?.protected}
+                        px={Math.min(camera().px, 145)}
+                        overview={overview()}
+                      />
                     </g>
                   </Show>
                   <Show when={target()}>
@@ -808,15 +1015,21 @@ export function FieldMap(p: {
             </Index>
             <Index each={f().finds}>
               {(id) => (
-                <g transform={at(id())}>
-                  <circle r="5" fill="#152728" />
+                <g transform={at(id()) + " scale(" + Math.min(1, 63 / camera().px) + ")"}>
+                  <path
+                    d="M-3.8 0l2.8 3 5-6"
+                    fill="none"
+                    stroke="#1b2620"
+                    stroke-width="3.2"
+                    stroke-linecap="round"
+                  />
                   <path class="visited" d="M-3 0l2 2 4-5" />
                 </g>
               )}
             </Index>
             <Index each={f().relays}>
               {(id) => (
-                <g transform={at(id())}>
+                <g transform={at(id()) + " scale(" + Math.min(1, 63 / camera().px) + ")"}>
                   <circle
                     cx="5"
                     cy="-4"
@@ -828,6 +1041,9 @@ export function FieldMap(p: {
                 </g>
               )}
             </Index>
+            <Show when={camera().px >= 125 && atlas()} keyed>
+              {(a) => <PlaceNames atlas={a} px={camera().px} bounds={mapBounds()} avoid={clearSpots()} />}
+            </Show>
             <path class="field-chosen" transform={at(picked())} d={hex} />
             <circle
               class="field-marker"
@@ -844,8 +1060,12 @@ export function FieldMap(p: {
                 href="#field-walker"
                 class="hiker"
                 transform={
-                  at(hero()) +
-                  (hero() === home || hero() === cave ? " translate(6.7 -5.3) scale(.93)" : " scale(1.14)")
+                  "translate(" +
+                  walker().join(" ") +
+                  ")" +
+                  " scale(" +
+                  Math.min(siteOf(hero()) >= 0 ? 0.88 : 1, 65 / camera().px) +
+                  ")"
                 }
               />
             </Show>
@@ -871,18 +1091,22 @@ export function FieldMap(p: {
               class="field-scale"
               transform={`translate(${camera().x + world(18 - frame().x)} ${camera().y + world(top() + 18 - frame().y)})`}
             >
-              <line x2={pitch} stroke="currentColor" stroke-width={world(2)} />
+              <line
+                x2={camera().px > 156 ? pitch / 6 : pitch}
+                stroke="currentColor"
+                stroke-width={world(2)}
+              />
               <line y1={world(-3)} y2={world(2)} stroke="currentColor" stroke-width={world(2)} />
               <line
-                x1={pitch}
-                x2={pitch}
+                x1={camera().px > 156 ? pitch / 6 : pitch}
+                x2={camera().px > 156 ? pitch / 6 : pitch}
                 y1={world(-3)}
                 y2={world(2)}
                 stroke="currentColor"
                 stroke-width={world(2)}
               />
               <text x="0" y="-7" transform={`scale(${world(1)})`} fill="currentColor">
-                {HEX_KM} km
+                {camera().px > 156 ? "500 m" : HEX_KM + " km"}
               </text>
             </g>
           </g>
@@ -892,6 +1116,9 @@ export function FieldMap(p: {
         {(data) => (
           <GroundMap
             atlas={data}
+            startIndex={localIndex()}
+            options={p.game.footRoutes}
+            commit={walk}
             world={painting}
             cells={land}
             index={picked()}
@@ -935,7 +1162,7 @@ export function FieldMap(p: {
                 </div>
               </section>
             </Show>
-            <Show when={!f().walk}>
+            <Show when={!f().walk && f().position == null && ready()}>
               <div class="field-picks">
                 <select
                   aria-label={text("Search location", "Lieu de recherche")}
@@ -991,7 +1218,7 @@ export function FieldMap(p: {
                 <Show
                   when={ready() && !onRoad()}
                   fallback={
-                    <Show when={!onRoad()}>
+                    <Show when={!onRoad() && !p.game.footRoutes}>
                       <small>
                         {text(
                           "The Hero must be home with a crew.",
@@ -1212,6 +1439,19 @@ export function FieldMap(p: {
             </a>
           </details>
         </>,
+        <WalkPanel
+          fr={p.fr}
+          parent={picked()}
+          home={home}
+          localInfo={localInfo()}
+          local={localIndex()}
+          title={picked() === home ? "Studio Echo" : (REGION_PLACES[selectedSite()]?.name ?? place(picked()))}
+          options={p.game.footRoutes}
+          commit={walk}
+          initial={c().scene === "arrival" && !p.surveying}
+          load={p.game.heroSurvival.viralLoadRatio}
+          blocked={cell().state === "blocked"}
+        />,
       )}
     </section>
   )

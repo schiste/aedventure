@@ -12,7 +12,7 @@
 
 ## Exploring the survey
 
-Select a site, a ford, or a hex with substantial surface water. The magnifier marked **500 m** opens a survey of the same footprint. Tap a section to see measured cover and named features. Tap the selected section again to see the parent totals. On a keyboard use Tab, arrows, Shift with a vertical arrow for the other diagonal, Enter or Space, and Escape. The world camera stays mounted. The survey sends no commands. Ordinary idle simulation continues.
+Select a site, a ford, or a hex with substantial surface water. The magnifier marked **500 m** opens a survey of the same footprint. Tap a section to see measured cover and named features. Tap the selected section again to see the parent totals. On a keyboard use Tab, arrows, Shift with a vertical arrow for the other diagonal, Enter or Space, and Escape. The world camera stays mounted. Inspecting a section leaves the Hero in place. The separate [Walk action](on-foot.md) requests a turn inside the current parent. Ordinary idle simulation continues.
 
 The availability rule for this chapter is a design choice. Every game site with a cell and every authored ford qualifies. Elsewhere the threshold is at least 3% mapped water in the parent or at least one local section with half or more of its area under water. The survey grants no expedition, settlement or trade access. Its mapped housing is a modern land-use footprint. Smoke follows the state of the game's restored Studio and occupied settlements.
 
@@ -37,7 +37,7 @@ python3 scripts/fetch-places.py "$cache/places"
 /tmp/aed-geo/bin/python -W error scripts/compile-touraine.py "$cache"
 ```
 
-The first two scripts fetch current public data. Use a fresh cache when updating. For offline replay keep the full cache and use the places script with `--replay`. The landscape fetcher validates and reuses cached files. The compiler checks the sources, assigns point features and writes `apps/add-rpg/src/browser/chapter/terrain/touraine.geo.gz`. Rebuild the app to update its fingerprint. Recheck the Luynes fixture if the underlying survey changes. No credentials or raw query responses enter the distribution.
+The first two scripts fetch current public data. Use a fresh cache when updating. For offline replay keep the full cache and use the places script with `--replay`. The landscape fetcher validates and reuses cached files. The compiler checks the sources, assigns point features and writes `apps/add-rpg/src/browser/chapter/terrain/touraine.geo.gz`. The same compiler writes the section layout and water mask in `crates/add-core/src/simulation/chapter/shore.rs`. Rebuild WASM and the app together after each import. Recheck the Luynes fixture if the underlying survey changes. No credentials or raw query responses enter the distribution.
 
 - [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via the public Overpass API. The derived geographic database is available as gzip-compressed JSON under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), linked from each local map. It includes the source timestamps and attribution. Coordinates in the SVG paths are east and south metres from the world origin.
 - [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) under CC0. The snapshot links 76 commune relations and administrative centres to QIDs, entity revisions, French names and INSEE codes. The first 11 entries retain the story site order. The other places support nearest-centre labels.

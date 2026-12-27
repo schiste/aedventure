@@ -405,28 +405,6 @@
   }
 }
 
-.field .field-scape .field-seal {
-  color: #e6c499;
-}
-.field .field-scape .reachable .field-seal {
-  color: #aeefd4;
-}
-.field .field-scape [data-holder="rebel"] .field-seal {
-  color: #ff926e;
-}
-.field .field-scape .seal-ground {
-  fill: #243331;
-}
-.field .field-scape .charted .seal-ground {
-  fill: #293d39;
-}
-.field .field-scape .grid .field-seal .seal-icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
 .field .field-scape .grid .field-flag path {
   fill: #ffb969;
   stroke: #351f13;
@@ -512,5 +490,156 @@
   }
   .field .field-meter span {
     font-size: 10px;
+  }
+}
+
+.foot-panel {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 10px;
+}
+.foot-turn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 51px;
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: #b3ead5;
+  color: #142725;
+  line-height: 1.28;
+}
+.foot-turn.outside {
+  background: #ffe0a6;
+  color: #332515;
+}
+.foot-turn.urgent {
+  background: #f7b19c;
+}
+.foot-turn[data-field="home"]:not(.urgent) {
+  border: 1px solid #e8d09970;
+  background: #f4dfb70a;
+  color: #ffdfaa;
+}
+.foot-turn:disabled {
+  background: #efe2ca0b;
+  border: 1px solid #e2cc9554;
+  color: #ebd9bb;
+}
+.foot-turn svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.foot-turn b {
+  margin-left: auto;
+  font-size: 19px;
+}
+.foot-turn strong,
+.foot-here strong,
+.rock-warning {
+  font-size: 15px;
+  display: block;
+}
+.foot-turn small,
+.foot-here small {
+  display: block;
+  color: inherit;
+  font-size: 12px;
+}
+.foot-here small {
+  color: #b4d7cb;
+}
+.rock-warning {
+  color: #ffd39e;
+}
+.foot-intro {
+  font-size: 13px;
+  color: #b1e0cf;
+  margin: 0 0 7px;
+}
+.ground-info .foot-turn {
+  margin: 4px 0;
+}
+
+.field-scape [data-fine-art] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.field .grid .minor-grid,
+.field .grid .sub-selected {
+  stroke: #fff5cb69;
+  stroke-width: 0.7;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.field .grid .sub-selected {
+  stroke: #fff2b7;
+  stroke-width: 2.4;
+  fill: #ffd77425;
+  filter: drop-shadow(0 0 0.1px #192a28);
+}
+.field .grid.fine .field-chosen {
+  stroke-width: 2.6px;
+  vector-effect: non-scaling-stroke;
+}
+.field .grid.fine .field-leg polyline {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 4px;
+  stroke-dasharray: none;
+}
+.field .grid.fine .field-leg polyline + polyline {
+  stroke-width: 2px;
+}
+.field .grid.fine .field-leg:not(.protected) polyline + polyline {
+  stroke-dasharray: 6 5;
+}
+.field .grid.fine .field-leg circle {
+  display: none;
+}
+.field .grid.fine .field-marker {
+  display: none;
+}
+.field .grid.fine .field-shield,
+.field .grid.fine .field-rim {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 4px;
+}
+.field .grid.fine .field-rim {
+  stroke-width: 2px;
+}
+.field .grid.fine [data-hex] > path:first-of-type {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-scape [data-fine-art] {
+    transition: none;
+  }
+}
+
+.within > .foot-panel {
+  padding: 0 12px;
+}
+.within > .foot-intro {
+  padding: 0 14px;
+}
+.foot-info {
+  font-size: 13px;
+  color: #cce9dc;
+}
+@media (max-width: 555px), (max-height: 500px) {
+  .field .field-lens .scale-control {
+    display: none;
   }
 }

@@ -29,7 +29,7 @@ export function paintLandUse(
   ctx.save()
   ctx.scale(1 / atlas.pitch, 1 / atlas.pitch)
   ctx.lineJoin = "round"
-  const { woods, vineyards, residential, farms } = atlas.ink
+  const { woods, vineyards, farms } = atlas.ink
   // A second pass of fine brushwork keeps a half-kilometre crop from
   // magnifying the individual pixels of the large field painting.
   if (local) {
@@ -76,6 +76,15 @@ export function paintLandUse(
   }
   ctx.fillStyle = "#d2c557a8"
   ctx.fill(vineyards, "evenodd")
+  ctx.restore()
+}
+
+// Keep real villages visible on the wooded slopes and at the foot of ledges.
+export function paintSettlements(ctx: Brush, atlas: Atlas) {
+  const { residential } = atlas.ink
+  ctx.save()
+  ctx.scale(1 / atlas.pitch, 1 / atlas.pitch)
+  ctx.lineJoin = "round"
   ctx.fillStyle = "#c3845ead"
   ctx.fill(residential, "evenodd")
   line(ctx, residential, 27, "#fae3b542")

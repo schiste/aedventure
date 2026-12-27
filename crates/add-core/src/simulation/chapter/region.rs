@@ -10,7 +10,7 @@ const TURN: f64 = 60.;
 // Only Studio and Bresme are canonical assignments. Other authored settlements
 // use the nearest open 3 km hex to their commune's offset from Pernay.
 // The Dead City lies outside this chapter and has no tile or political offers.
-const ANCHORS: [Option<(i8, i8)>; N] = [
+pub(super) const ANCHORS: [Option<(i8, i8)>; N] = [
     Some((BASE_Q, BASE_R)),
     Some((SURVIVOR_CAVE_Q, SURVIVOR_CAVE_R)),
     Some((-1, 3)), // Ambillou

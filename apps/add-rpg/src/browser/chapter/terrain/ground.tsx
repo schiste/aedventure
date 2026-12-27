@@ -1,16 +1,26 @@
 import { createSignal, For, Show, onMount, onCleanup } from "solid-js"
+import { LocalStep } from "./on-foot"
+import type { FootCommand, FootRoutes } from "@aedventure/add-runtime-client"
 import { center, outline } from "../world-hex"
-import { areaOf, atlasURL, key, osmCredit, percent, type Atlas, type Section } from "./geography"
+import {
+  sectionOffset as offset,
+  areaOf,
+  atlasURL,
+  key,
+  osmCredit,
+  percent,
+  type Atlas,
+  type Section,
+} from "./geography"
 import { paintDetail } from "./landscape"
 import type { PaintedCell } from "./variants"
 import { animate, surveyMarks } from "./weather"
 import "./ground.css"
 
-function offset([col, row]: Section, pitch: number) {
-  return [(col + (row % 2 ? 0 : 0.5)) * pitch, (row * Math.sqrt(3) * pitch) / 2]
-}
-
 export function GroundMap(p: {
+  options?: FootRoutes
+  commit: (action: FootCommand) => void
+  startIndex?: number
   atlas: Atlas
   world: HTMLCanvasElement
   cells: PaintedCell[]
@@ -25,7 +35,8 @@ export function GroundMap(p: {
   const text = (en: string, fr: string) => (p.fr ? fr : en)
   const { atlas, name, site } = p
   const { pitch, local } = atlas
-  const cell = p.cells[p.index]
+  const parent = p.index
+  const cell = p.cells[parent]
   const [x, y] = center(cell.q, cell.r, pitch)
   const survey = atlas.terrain[key(cell.q, cell.r)]
   const { sections } = survey
@@ -47,7 +58,7 @@ export function GroundMap(p: {
     })
     return { x: u - x, y: v - y, label, kind, index, source }
   })
-  const [choice, choose] = createSignal(-1)
+  const [choice, choose] = createSignal(p.startIndex ?? -1)
   const picked = () => sections[choice()]
   const total = () => picked()?.[2] ?? areaOf(pitch)
   const share = (i: number) => percent(picked()?.[3 + i] ?? survey.area[i], total(), p.fr)
@@ -170,6 +181,13 @@ export function GroundMap(p: {
                   </g>
                 )}
               </For>
+              <Show when={p.options?.from === parent && p.options.sections.length}>
+                <use
+                  pointer-events="none"
+                  href="#field-walker"
+                  transform={target(sections[p.options!.trailhead]) + " scale(18)"}
+                />
+              </Show>
             </g>
             <path d={outline(pitch)} fill="none" stroke="#f4da94" stroke-width="10" pointer-events="none" />
           </svg>
@@ -234,6 +252,7 @@ export function GroundMap(p: {
             </For>
           </div>
         </div>
+        <LocalStep options={p.options} parent={parent} commit={p.commit} index={choice()} fr={p.fr} />
         <div class="ground-sources">
           <div>
             {text("Modern place", "Localité actuelle")} ·{" "}

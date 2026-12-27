@@ -45,6 +45,8 @@ struct WebSnapshot<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     bresme_access: Option<add_core::simulation::chapter::road::Access>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    foot_routes: Option<add_core::simulation::chapter::roam::RoutesNow>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     field_plans: Option<Vec<Option<add_core::simulation::chapter::field::Plan>>>,
     command_availability: BTreeMap<String, CommandOutcome>,
     /// Authoritative build estimates, so the browser does not keep a second copy
@@ -74,6 +76,7 @@ impl WebRuntime {
             state: self.simulation.state(),
             chapter_actions: self.simulation.chapter_offers(),
             bresme_access: self.simulation.bresme_access(),
+            foot_routes: self.simulation.foot_routes(),
             field_plans: add_core::simulation::chapter::field::plans(self.simulation.state()),
             command_availability: self.simulation.command_availability(),
             construction: self.simulation.construction_estimate(),

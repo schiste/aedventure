@@ -1,12 +1,12 @@
 import { center, corners, WORLD_RADIUS } from "../world-hex"
 import type { Atlas } from "./geography"
-import { paintLandUse, paintChannels, paintFords } from "./cartography"
+import { paintLandUse, paintSettlements, paintChannels, paintFords } from "./cartography"
 import { paintWater } from "./water"
 import { grain, type PaintedCell } from "./variants"
 import water from "./reflections.webp"
 import fields from "./fields.webp"
 import escarpment from "./escarpment.webp"
-import { paintGrove } from "./groves"
+import { paintGrove, paintLedges } from "./groves"
 import { paintLane } from "./road"
 import limestone from "./limestone.webp"
 import meadows from "./meadows.webp"
@@ -18,7 +18,6 @@ const catalog: Record<string, [string, number]> = {
   "tile.plains_open": [meadows, 0],
   "tile.scrub_patch": [meadows, 2],
   "tile.ridge_line": [limestone, 0],
-  "tile.mountain_wall": [limestone, 2],
   "tile.base_core": [sanctuaries, 0],
   "tile.survivor_cave": [sanctuaries, 2],
 }
@@ -106,6 +105,7 @@ export function paintLandscape(
   road: readonly number[] = [],
   atlas?: Atlas,
   local?: PaintedCell,
+  area?: { left: number; top: number; right: number; bottom: number },
 ) {
   ctx.save()
   ctx.clip(disk(cells))
@@ -119,15 +119,20 @@ export function paintLandscape(
   const field = sheets.get(fields)!
   const span = Math.max(width, height) * bleed
   ctx.drawImage(field, left + (width - span) / 2, top + (height - span) / 2, span, span)
-  const nearby = local
-    ? cells.filter((h) => Math.abs(h.r - local.r) <= 1 && Math.abs(h.q - local.q) <= 1)
-    : cells
+  const nearby = area
+    ? cells.filter((_, i) => {
+        const [x, y] = points[i]
+        return x >= area.left - 1 && x <= area.right + 1 && y >= area.top - 1 && y <= area.bottom + 1
+      })
+    : local
+      ? cells.filter((h) => Math.abs(h.r - local.r) <= 1 && Math.abs(h.q - local.q) <= 1)
+      : cells
   const relief = sheets.get(escarpment)
   if (relief) {
-    if (atlas) paintLandUse(ctx, atlas, relief, field, !!local)
-    else paintGrove(ctx, cells, relief, "tile.scrub_patch")
-    if (!local || nearby.some((h) => h.tileId === "tile.mountain_wall"))
-      paintGrove(ctx, cells, relief, "tile.mountain_wall")
+    if (atlas) paintLandUse(ctx, atlas, relief, field, !!local || !!area)
+    else paintGrove(ctx, cells, relief)
+    paintLedges(ctx, nearby, relief)
+    if (atlas) paintSettlements(ctx, atlas)
   }
   const size = 192
   const dab = brush(size)
@@ -163,27 +168,20 @@ export function paintLandscape(
     const [x, y] = center(q, r)
     if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") continue
     const plain = tileId === "tile.plains_open"
-    const rock = tileId === "tile.mountain_wall"
     const forest = tileId === "tile.scrub_patch"
-    const scale = plain
-      ? breadth[variant] * (1.04 + grain(q, r, 64) * 0.38)
-      : rock
-        ? 0.65
-        : forest
-          ? 0.59
-          : 0.87
-    const jitter = plain ? 0.22 : forest || rock ? 0.21 : 0
+    const scale = plain ? breadth[variant] * (1.04 + grain(q, r, 64) * 0.38) : forest ? 0.59 : 0.87
+    const jitter = plain ? 0.22 : forest ? 0.21 : 0
     const ox = (grain(q, r, 15) * 2 - 1) * jitter
     const oy = (grain(q, r, 45) * 2 - 1) * jitter
     const crop = plain && [2, 3, 8, 9].includes(variant)
     ctx.save()
-    ctx.globalAlpha = forest ? 0.23 : rock ? 0.24 : crop ? 0.33 : plain ? 0.46 : 1
+    ctx.globalAlpha = forest ? 0.23 : crop ? 0.33 : plain ? 0.46 : 1
     if (crop) ctx.globalCompositeOperation = "soft-light"
-    stamp(tileId, variant, x + ox, y + oy, scale, rock ? scale * 0.78 : scale)
+    stamp(tileId, variant, x + ox, y + oy, scale)
     ctx.restore()
   }
   if (atlas) {
-    paintChannels(ctx, atlas, sheets.get(water)!, !!local)
+    paintChannels(ctx, atlas, sheets.get(water)!, !!local || !!area)
     if (!local) paintFords(ctx, inOrder)
   } else paintWater(ctx, inOrder, sheets.get(water))
   // Access and order come from the worker. A protected scouting detour
@@ -196,7 +194,7 @@ export function paintLandscape(
   for (const { q, r, tileId, variant } of inOrder) {
     if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") {
       const [x, y] = center(q, r)
-      if (!local) stamp(tileId, variant, x, y, atlas ? 0.69 : 1.08)
+      if (!local) stamp(tileId, variant, x, y, area?.left !== undefined ? 0.32 : atlas ? 0.69 : 1.08)
     }
   }
   const light = ctx.createLinearGradient(left, top, left + width * 0.53, top + height)

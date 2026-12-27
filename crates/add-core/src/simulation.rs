@@ -133,6 +133,29 @@ impl Simulation {
             effective_balance: balance_snapshot(),
             probing: false,
         };
+        // A manual stop is meaningful only on a passable cell, apart from
+        // a running scout, trip or encounter. Older saves have no stop.
+        if let Some(c) = &mut simulation.state.chapter {
+            let hexes = &simulation.state.hexes;
+            if c.field.position.is_some() {
+                let valid = !chapter::road::at_caves(c)
+                    && c.field.walk.is_none()
+                    && c.field
+                        .position
+                        .and_then(|i| hexes.get(i))
+                        .is_some_and(|h| {
+                            h.distance != 0
+                                && crate::game_data::tile_def(&h.tile_id)
+                                    .is_some_and(|t| !t.is_blocker)
+                        });
+                if !valid {
+                    c.field.position = None;
+                    c.field.local = None;
+                }
+                simulation.state.roster.hero_assigned =
+                    !valid && !chapter::road::at_caves(c) && c.field.walk.is_none();
+            }
+        }
         // Old chapter saves only recorded the field cursor or cave scene.
         // Restore the physical location without charging the trip again.
         if let Some(c) = &simulation.state.chapter {
@@ -255,6 +278,9 @@ impl Simulation {
             } => self.start_expedition(&target_id, assigned_crew),
             GameCommand::ClearExpeditionReports => self.clear_expedition_reports(),
             GameCommand::RecruitFromSurvivorCave => self.recruit_from_survivor_cave(),
+            GameCommand::MoveHeroTo { .. } if self.state.chapter.is_some() => {
+                self.reject(BlockerKind::MissingRequirement)
+            }
             GameCommand::MoveHeroTo { q, r } => self.move_hero_to(q, r),
             GameCommand::OpenDoor { key } => {
                 self.state.open_doors.insert(key);
@@ -2115,12 +2141,11 @@ impl Simulation {
         self.resolve_station_power(safe_seconds);
         self.refresh_power_state();
         self.progress_bubble(safe_seconds);
-        if !self
-            .state
-            .chapter
-            .as_ref()
-            .is_some_and(|c| c.field.walk.is_some() || chapter::road::at_caves(c))
-        {
+        if !self.state.chapter.as_ref().is_some_and(|c| {
+            c.field.walk.is_some()
+                || chapter::road::at_caves(c)
+                || (c.field.position.is_some() && self.hero_beyond_the_field())
+        }) {
             self.progress_hero_survival(safe_seconds, offline);
         }
         if self.state.chapter.is_none() {

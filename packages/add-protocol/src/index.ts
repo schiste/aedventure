@@ -526,7 +526,26 @@ export interface Chronicle {
   total: number
 }
 export type FieldCommand = {relay:number} | {walk:{cell:number; exposed:boolean}} | "recall"
+export type FootCommand =
+  | {move:{from:number; cell:number; exposed:boolean; limit:boolean; rescue:boolean}}
+  | {local:{parent:number; from:number; section:number; exposed:boolean; limit:boolean}}
+export type FootRoute = {
+  path:number[]
+  seconds:number
+  limit:boolean
+  exposed:boolean
+  allowed:boolean
+  rescue:boolean
+}
+export interface FootRoutes {
+  from:number
+  routes:(FootRoute|null)[]
+  trailhead:number
+  sections:(FootRoute|null)[]
+}
 export interface AcousticField {
+  position?:number
+  local?:number
   relays: number[]
   powered: number[]
   layers: number[]
@@ -556,6 +575,7 @@ export interface Crossing {
 export type ChapterAction = ChapterKey
   | { crossing: CrossingCommand }
   | { field: FieldCommand }
+  | { foot: FootCommand }
   | { record: {reel: number; side: number} }
   | { town: TownCommand }
   | { depths: DepthsCommand }
@@ -635,6 +655,7 @@ export interface SimulationSnapshot {
     nextBass: number
     recruitmentBass: number
   }
+  footRoutes?:FootRoutes
   fieldPlans?: ({ path: number[]; exposed: boolean; seconds: number; cargo: number } | null)[]
   schemaVersion: number
   /** Content catalog identity this save was authored against (see save migration). */

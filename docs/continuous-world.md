@@ -22,6 +22,8 @@ The painted crossing uses the Hero’s existing route and choices. After entry i
 | Inspect Bresme | See the cost of the same six steps. Recheck access before travel or entry into the depths. |
 | Inspect a named settlement | Its story, local costs, faction and supply line appear together. Inspecting its ground also permits ordinary field orders. |
 | Inspect open ground | Preview a path, choose whether to risk exposure and check the return before leaving. |
+| Choose Walk here | The [Hero](on-foot.md) spends the shown turns, stays there and can resume on the next launch. |
+| Zoom closer | Lanes and named landmarks appear. In detailed hexes the same camera reveals 500 m ground. Select a dry section, walk and zoom out without changing the enclosing hex. |
 | Revisit the first crossing | Read the prior route. Close the log at the same selected hex, with no second reward. |
 | Restore after a failed download | Reopen the action and selected site once. Never reroute the next launch. |
 

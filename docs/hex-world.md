@@ -26,7 +26,7 @@ The [original movement test](../crates/add-core/src/lib.rs) and [map scale](../p
 | 5 | (5, 0) | 15 km | Exposed |
 | 6 | (6, 0) | 18 km | Bresme |
 
-Every Hero step costs one game hour. The [live exposure rules](../crates/add-core/src/exposure.rs) convert that hour to 60 simulation seconds. The opening and cave trips resolve in turns. Auto-walk traverses each real cell. It reveals terrain and pays exposure at each departure. Ordinary idle searches take a real minute per edge under normal conditions. A covered one-step round trip therefore takes 120 seconds of production. On Watch the unupgraded maximum is 45 seconds per long absence. An exposed search waits for the player.
+Every 3 km Hero step costs one game hour. [Walking on foot](on-foot.md) is available immediately after the crossing. A local step inside an eligible world hex spans 500 m and costs ten game minutes. The [live exposure rules](../crates/add-core/src/exposure.rs) convert that hour to 60 simulation seconds. The opening and cave trips resolve in turns. Auto-walk traverses each real cell. It reveals terrain and pays exposure at each departure. Ordinary idle searches take a real minute per edge under normal conditions. A covered one-step round trip therefore takes 120 seconds of production. On Watch the unupgraded maximum is 45 seconds per long absence. An exposed search waits for the player.
 
 ## What access means
 

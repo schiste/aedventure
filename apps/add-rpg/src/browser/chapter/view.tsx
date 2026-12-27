@@ -135,7 +135,8 @@ function Chapter() {
   const heroCell = () => {
     const walk = c().field.walk
     if (walk) return walk.path[walk.cursor]
-    return c().depths.run || scene().place === "bresme" ? bresme() : studio()
+    const at = game().heroMap
+    return game().hexes.findIndex((h) => h.q === at.q && h.r === at.r)
   }
   const cellIndex = () => selected() ?? c().field.walk?.path.at(-1) ?? heroCell()
   const site = () => c().region.sites.findIndex((s) => s.cell === cellIndex())
@@ -144,7 +145,8 @@ function Chapter() {
   const meeting = () =>
     !c().depths.run &&
     !c().field.walk &&
-    (cellIndex() === heroCell() || (caves() && !!(offer("travel") || offer("repeat") || offer("recruit"))))
+    ((c().field.position == null && cellIndex() === heroCell()) ||
+      (caves() && !!(offer("travel") || offer("repeat") || offer("recruit"))))
   // Checkpoint and restore only the failed download and its inspected hex.
   // Inspecting a place never sends a movement command.
   const reopen = history.state?.chapterDestination
@@ -926,7 +928,7 @@ function Chapter() {
       </Show>
     </div>
   )
-  const Sheet = (p: { survey: JSX.Element }) => (
+  const Sheet = (p: { survey: JSX.Element; walking: JSX.Element }) => (
     <aside
       class="here"
       data-mode={activity() ?? "local"}
@@ -993,6 +995,9 @@ function Chapter() {
           if ((event.target as Element).closest("summary") && !expanded()) expand(true)
         }}
       >
+        <Show when={!activity() || activity() === "survey" || (activity() === "region" && !review())}>
+          {p.walking}
+        </Show>
         <Show when={!activity()}>
           <Local />
         </Show>
@@ -1079,8 +1084,18 @@ function Chapter() {
   const World = () => {
     if (!game().hexes[cellIndex()]) pick(undefined)
     if (activity() === "region" && site() < 0) pick(studio())
+    if (!activity() && c().field.position != null) inspect(heroCell())
     if (!activity() && c().field.walk) enter("survey")
-    if (activity()) expand(true)
+    if (activity() && c().field.position == null) expand(true)
+    createEffect(
+      on(
+        createMemo(() => c().field.position),
+        () => {
+          if (!c().field.walk) follow()
+        },
+        { defer: true },
+      ),
+    )
     // Keep an inspected site stable across ticks. Follow an actual move, a
     // resolved encounter or the end of a field order, never a camera gesture.
     createEffect(
@@ -1122,7 +1137,8 @@ function Chapter() {
           }}
           regional={activity() === "region"}
           surveying={activity() === "survey"}
-          sheet={(survey) => <Sheet survey={survey} />}
+          sheet={(survey, walking) => <Sheet survey={survey} walking={walking} />}
+          onFoot={(foot) => send({ foot })}
           send={(field) => send({ field })}
           onCrossing={() => setRoadOpen(true)}
         />

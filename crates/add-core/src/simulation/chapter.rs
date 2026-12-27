@@ -6,6 +6,8 @@ pub mod depths;
 pub mod field;
 pub mod region;
 pub mod road;
+pub mod roam;
+mod shore;
 pub mod town;
 use super::*;
 use serde::{Deserialize, Serialize};
@@ -16,6 +18,7 @@ pub enum Action {
     Crossing(crossing::Command),
     Record { reel: u8, side: u8 },
     Field(field::Command),
+    Foot(roam::Command),
     Town(town::Command),
     Depths(depths::Command),
     Region(region::Command),
@@ -181,6 +184,13 @@ impl Simulation {
         let road = self.bresme_access()?;
         let mut out = vec![];
         let mut add = |action, bass: u16, chorus: u16, rings: u8| {
+            if c.field.position.is_some()
+                && (matches!(action, Restore | Recruit | Tune | Loft | Play)
+                    || (matches!(action, Travel | Repeat)
+                        && s.hero_map != crate::state::HexCoordState::survivor_cave()))
+            {
+                return;
+            }
             if (c.depths.active() || c.field.walk.is_some())
                 && matches!(action, Travel | Repeat | Tune | Loft | Play)
             {
@@ -318,6 +328,12 @@ impl Simulation {
 
     pub(super) fn chapter_action(&mut self, action: Action) {
         use Action::*;
+        if let Foot(command) = action {
+            if !self.foot_command(command) {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
         if let Crossing(command) = action {
             self.crossing_action(command);
             return;
@@ -353,6 +369,7 @@ impl Simulation {
             self.state.chapter = Some(c);
             if accepted {
                 if was_away != away {
+                    self.state.chapter.as_mut().unwrap().field.local = None;
                     self.walk_bresme(away);
                 }
                 self.chapter_sync();
@@ -377,7 +394,14 @@ impl Simulation {
         s.resources.lifetime_spent += f64::from(offer.bass);
         s.resources.chorus -= f64::from(offer.chorus);
         match action {
-            Begin | Crossing(_) | Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_) => {
+            Begin
+            | Crossing(_)
+            | Foot(_)
+            | Record { .. }
+            | Field(_)
+            | Town(_)
+            | Depths(_)
+            | Region(_) => {
                 unreachable!()
             }
             Play => {
@@ -425,6 +449,8 @@ impl Simulation {
             ReserveMore => c.reserve = c.reserve.saturating_add(10),
             ReserveLess => c.reserve = c.reserve.saturating_sub(10),
             Travel | Repeat => {
+                c.field.local = None;
+                c.field.position = None;
                 c.scene = Scene::Threshold;
                 c.cargo = 0;
                 c.deep = false;
@@ -515,7 +541,9 @@ impl Simulation {
         }
         let away = road::at_caves(&c);
         self.state.chapter = Some(c);
-        if was_away != away {
+        if was_away != away
+            && !(away && self.state.hero_map == crate::state::HexCoordState::survivor_cave())
+        {
             self.walk_bresme(away);
         }
         self.chapter_sync();
@@ -699,7 +727,9 @@ impl Simulation {
         }
         let away = road::at_caves(&c);
         self.state.chapter = Some(c);
-        if was_away != away {
+        if was_away != away
+            && !(away && self.state.hero_map == crate::state::HexCoordState::survivor_cave())
+        {
             self.walk_bresme(away);
         }
         self.chapter_sync();
