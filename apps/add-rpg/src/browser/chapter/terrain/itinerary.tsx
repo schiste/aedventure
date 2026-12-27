@@ -127,7 +127,11 @@ export function Itinerary(p: Geometry & { hidden: (cell: number) => boolean; fr:
       </Show>
       <Show
         when={
-          p.pixels >= 84 && current() < BRESME_ROUTE.length - 2 && p.road.target() == null && !p.road.busy()
+          p.pixels >= 84 &&
+          current() < BRESME_ROUTE.length - 2 &&
+          p.road.target() == null &&
+          !p.road.busy() &&
+          !p.road.refusal()
         }
       >
         <text class="road-label" transform={label(current() + 1, 1)}>

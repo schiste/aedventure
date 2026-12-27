@@ -193,6 +193,8 @@ async function check(browser, url, width, height, locale) {
   await noSpend(outside)
   await click(page, polygon([5, 1]))
   await checkRefusal(page, 5, 1, "shiver")
+  // Only the endpoints are labelled while a nearby hex is blocked.
+  assert.deepEqual(await page.locator(".itinerary .road-label").allTextContents(), ["Bresme", "Studio Echo"])
   assert.equal(await page.locator(".road-scene").innerText(), atBresme)
   await noSpend(outside)
   await shot("shiver")
