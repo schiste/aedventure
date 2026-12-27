@@ -45,7 +45,7 @@ The [full-screen map](continuous-world.md) stays under your hand. Tap the Studio
 
 The location title expands or shrinks the details. Close them to see more ground. Drag to pan, pinch or use the wheel to zoom. The frame button shows all 127 hexes. The target follows the Hero. On a keyboard focus the map, use Home for Studio Echo and End for Bresme. The flag sets offline orders. The book opens the journal, recordings and portable saves. Tap Bassline for reserves and rates.
 
-1. **Start the drum.** Let Bassline accumulate or play a phrase. Restore the
+1. **Wake the Crystal.** Lift the loose board, follow the wire and remove the moss. Let Bassline accumulate or beat the drum. Restore the
    Studio and grow the Bubble along the [Bresme road](hex-world.md). Protect the first three hexes and call the two musicians. The trip takes six seconds. Studio offers a flywheel and a choice
    of instruments. A full store stops accumulating that band.
 2. **Choose a journey.** Follow the signal from the Studio to the archive. The

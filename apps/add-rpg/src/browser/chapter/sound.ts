@@ -1,3 +1,4 @@
+import { crystalAwake } from "./resonance"
 import { preferences } from "./preferences"
 import { effectiveMusicVolume, effectiveSfxVolume } from "../settings/settings-state"
 import { CHAPTER_SCENES, type SimulationSnapshot, type ChapterAction } from "@aedventure/add-runtime-client"
@@ -14,6 +15,7 @@ function voices({ game, panel }: Frame, step: number): Voice[] {
     if (c.crossing.inside && step % 4 === 0) return [{ hz: 168, end: 62, duration: 0.6, level: 0.14 }]
     return []
   }
+  if (!crystalAwake(game)) return []
   const scene = CHAPTER_SCENES[c.scene]
   const danger =
     scene.voice === "danger" || !!c.depths.run?.fight || (panel === "region" && c.region.policy === "march")
@@ -144,6 +146,11 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
         sound({ hz: 112, end: 44, duration: 0.16, level: 0.072 }, time + 0.26)
         return
       }
+      if (action === "play") {
+        sound({ hz: 168, end: 49, duration: 0.41, level: 0.2 }, time)
+        sound({ hz: 370, end: 130, duration: 0.045, level: 0.05, shape: "triangle" }, time)
+        return
+      }
       const phrase =
         typeof action === "object"
           ? "record" in action
@@ -159,11 +166,9 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
                 : "region" in action
                   ? [147, 294, 441]
                   : [220, 440]
-          : action === "play"
-            ? [146.83, 220, 329.63]
-            : action === "share"
-              ? [220, 330, 440, 660]
-              : [293.66]
+          : action === "share"
+            ? [220, 330, 440, 660]
+            : [293.66]
       phrase.forEach((hz, i) => sound({ hz, duration: 0.7, level: 0.084 }, time + i * 0.12))
     },
   }

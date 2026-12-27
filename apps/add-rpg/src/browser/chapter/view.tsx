@@ -1,3 +1,6 @@
+import * as UI from "./design/elements"
+import * as geometry from "./design/geometry"
+import { crystalAwake } from "./resonance"
 import { preferences, changePreference } from "./preferences"
 import {
   createSignal,
@@ -39,9 +42,9 @@ import { useCrossing, RoadStory, RoadHeader } from "./crossing"
 import { FieldMap } from "./map"
 import { score } from "./sound"
 import { ART } from "./art"
-import "./style.css"
-import "./expanse.css"
-import "./world.css"
+import "./design/style.css"
+import "./design/expanse.css"
+import "./design/world.css"
 
 // Following the Hero doesn't need to parse the supply plan, the village
 // workshop, a tactical board or the reel reader. Load each on first visit.
@@ -104,14 +107,14 @@ function Prompt(props: { close: () => void; explicit?: boolean; children: JSX.El
   })
   onCleanup(() => dialog.close())
   return (
-    <dialog
+    <UI.Dialog
       class="report"
       aria-labelledby={title}
       ref={dialog}
       onCancel={(event) => (props.explicit ? event.preventDefault() : props.close())}
     >
       {props.children}
-    </dialog>
+    </UI.Dialog>
   )
 }
 
@@ -121,6 +124,7 @@ function Chapter() {
   const game = () => campaign.snapshot()!
   const c = () => game().chapter!
   const scene = () => CHAPTER_SCENES[c().scene]
+  const awake = () => crystalAwake(game())
   const [fr, language] = createSignal(
     (localStorage.getItem("aedventure.chapter.language") ?? navigator.language).startsWith("fr"),
   )
@@ -199,7 +203,7 @@ function Chapter() {
     if (!game().hexes[index]) return
     pick(index)
     if (site() < 0 || c().field.walk?.path.at(-1) === index) enter("survey")
-    else if (site() > 1) enter("region")
+    else if (site() > 1) enter(awake() ? "region" : "survey")
     else enter()
     refocus((n) => n + 1)
   }
@@ -223,7 +227,7 @@ function Chapter() {
     document.querySelector<SVGElement>(".field .grid")?.focus({ preventScroll: true })
   }
   const back = () => {
-    if (activity() === "survey" && site() > 1) enter("region")
+    if (activity() === "survey" && site() > 1 && awake()) enter("region")
     else if (activity() && (base() || caves()) && !c().field.walk) enter()
     else if (activity() && (activity() === "orders" || activity() === "stocks" || activity() === "reels"))
       inspect(cellIndex())
@@ -305,25 +309,25 @@ function Chapter() {
       }
     }
     return (
-      <div class="area-recovery">
-        <h2>{names()[place()!]}</h2>
-        <p>
+      <UI.Group class="area-recovery">
+        <UI.Heading>{names()[place()!]}</UI.Heading>
+        <UI.Paragraph>
           {text(
             "This area couldn’t open. You can keep playing in the Studio.",
             "Zone inaccessible. Tu peux continuer à jouer au Studio.",
           )}
-        </p>
-        <button class="action gold" disabled={busy()} data-retry="area" onClick={retry}>
+        </UI.Paragraph>
+        <UI.Primary disabled={busy()} data-retry="area" onClick={retry}>
           {busy()
             ? text("Checking…", "Vérification…")
             : text("Save and reload this area", "Sauvegarder et recharger cette zone")}
-        </button>
-        <p role="status">{message()}</p>
-        <button class="plain" data-retry="leave" onClick={dismiss}>
+        </UI.Primary>
+        <UI.Paragraph role="status">{message()}</UI.Paragraph>
+        <UI.TextButton data-retry="leave" onClick={dismiss}>
           <Icon name="back" size={16} />
           {text("Back to the map", "Retour à la carte")}
-        </button>
-      </div>
+        </UI.TextButton>
+      </UI.Group>
     )
   }
   const council = () => c().scene === "council"
@@ -440,8 +444,7 @@ function Chapter() {
     }
     return (
       <Show when={!!offer(id()) && !(id() === "recruit" && c().crewArrival > 0)}>
-        <button
-          class="action"
+        <UI.Action
           data-action={id()}
           classList={{
             gold: !!props.first && !risk() && !disabled(),
@@ -452,28 +455,24 @@ function Chapter() {
           aria-disabled={disabled() ? "true" : undefined}
           onClick={() => choose(id())}
         >
-          <span>
-            <strong>
+          <UI.Inline>
+            <UI.Strong>
               {id() === "recruit" && funding() ? text("Extend the Bubble", "Étendre la Bulle") : label(id())}
-            </strong>
-            <Show when={openingWait(id())}>{(wait) => <em class="wait">{wait()}</em>}</Show>
+            </UI.Strong>
+            <Show when={openingWait(id())}>{(wait) => <UI.Emphasis class="wait">{wait()}</UI.Emphasis>}</Show>
             <Show when={details()}>
-              <small>{details()}</small>
+              <UI.Hint>{details()}</UI.Hint>
               <Show when={funding()}>
-                <span class="funds" aria-hidden="true">
-                  <i
-                    style={{
-                      width: Math.min(100, (100 * game().resources.bassline) / targetStock(id())) + "%",
-                    }}
-                  />
-                </span>
+                <UI.Inline class="funds" aria-hidden="true">
+                  <UI.Accent style={geometry.progress(game().resources.bassline, targetStock(id()))} />
+                </UI.Inline>
               </Show>
             </Show>
-          </span>
+          </UI.Inline>
           <Show when={!disabled()}>
             <Icon name={risk() ? "warning" : "arrow"} size={21} />
           </Show>
-        </button>
+        </UI.Action>
       </Show>
     )
   }
@@ -483,127 +482,140 @@ function Chapter() {
       .chapterActions?.map((a) => a.action)
       .filter((id) => groups[group].includes(id)) ?? []
   const Choices = (p: { group: keyof typeof groups }) => (
-    <div class="choices">
+    <UI.Choices>
       <Index each={options(p.group)}>{(id, i) => <ActionButton id={id()} first={i === 0} />}</Index>
-    </div>
+    </UI.Choices>
   )
-  const phraseGain = () => {
+  const drumGain = () => {
     const room = game().resources.basslineCap - game().resources.bassline
     if (room <= 0) return text("Full", "Plein")
-    if (room < 0.1) return "<0.1"
-    return "+" + Math.min(4, Math.floor(room * 10) / 10)
+    const amount = room < 0.1 ? "<0.1" : "+" + Math.min(4, Math.floor(room * 10) / 10)
+    return (fr() ? amount.replace(".", ",") : amount) + text(" Bassline", " Basses")
   }
   const Band = (p: { icon: Glyph; name: string; amount: number; cap: number; rate: number }) => (
-    <div class={"band " + p.icon}>
+    <UI.Group
+      class="band"
+      classList={{ bass: p.icon === "bass", chorus: p.icon === "chorus", harmonics: p.icon === "harmonics" }}
+    >
       <Icon name={p.icon} size={25} />
-      <div>
-        <small>{p.name}</small>
-        <div class="readout">
-          <b>{p.amount.toFixed(1)}</b>
-          <span> / {p.cap}</span>
-          <em>
+      <UI.Group>
+        <UI.Hint>{p.name}</UI.Hint>
+        <UI.Group class="readout">
+          <UI.Bold>{p.amount.toFixed(1)}</UI.Bold>
+          <UI.Inline> / {p.cap}</UI.Inline>
+          <UI.Emphasis>
             {p.amount >= p.cap && p.rate > 0 ? text("Full", "Plein") : signed(+p.rate.toFixed(2)) + "/s"}
-          </em>
-        </div>
-        <div class="track">
-          <i style={{ width: (p.amount / p.cap) * 100 + "%" }} />
-        </div>
-      </div>
-    </div>
+          </UI.Emphasis>
+        </UI.Group>
+        <UI.Group class="track">
+          <UI.Accent style={geometry.progress(p.amount, p.cap)} />
+        </UI.Group>
+      </UI.Group>
+    </UI.Group>
   )
 
   const newStudio = () => !!c().opening && !c().crewArrival && !game().roster.totalCrew && base()
+  const showPlaces = () => !newStudio() || expanded()
   const Encounter = () => (
-    <article class="encounter" data-scene={c().scene}>
+    <UI.Article class="encounter" data-scene={c().scene}>
       <Show when={expanded()}>
-        <img class="site-painting" width="640" height="320" src={art().src} alt={art().alt[fr() ? 1 : 0]} />
+        <UI.Image
+          class="site-painting"
+          width="640"
+          height="320"
+          src={art().src}
+          alt={art().alt[fr() ? 1 : 0]}
+        />
       </Show>
       <Show when={c().deep && cave() && c().route.length > 0}>
-        <div class="trail">
+        <UI.Group class="trail">
           {text("Lower tunnels", "Galeries")} {Math.min(c().room + 1, c().route.length)} / {c().route.length}
           <Index each={c().route}>
             {(room, i) => (
-              <span classList={{ done: i < c().room, current: i === c().room }}>
+              <UI.Inline classList={{ done: i < c().room, current: i === c().room }}>
                 {i > c().room ? "?" : <Icon name={room() === "fight" ? "blade" : "memory"} size={14} />}
-              </span>
+              </UI.Inline>
             )}
           </Index>
-        </div>
+        </UI.Group>
       </Show>
-      <Show when={!newStudio()} fallback={<FirstSession game={game()} fr={fr()} send={send} />}>
-        <p class="prose" aria-live="polite">
+      <Show
+        when={!newStudio()}
+        fallback={<FirstSession game={game()} fr={fr()} send={send} expanded={expanded()} />}
+      >
+        <UI.Story aria-live="polite">
           {c().crewArrival > 0
             ? text(
                 "Two figures leave the caves. The drums keep time until they reach the light.",
                 "Deux silhouettes quittent les grottes. Le tambour marque le pas jusqu’à la lumière.",
               )
             : text(...(crossingArrival(c()) ?? scene().text))}
-        </p>
+        </UI.Story>
         <Show when={game().activeCombat}>
           {(fight) => (
-            <div class="fight">
-              <strong>
+            <UI.Group class="fight">
+              <UI.Strong>
                 <Icon name="blade" />
                 {text("Round", "Tour")} {fight().round + 1} · {c().auto ? "Auto" : text("Your move", "À toi")}
-              </strong>
-              <p>
+              </UI.Strong>
+              <UI.Paragraph>
                 {text("Hero", "Héros")} {Math.ceil(fight().heroHp)} / {fight().heroHpMax} ·{" "}
                 {text("Giant rat", "Rat géant")} {Math.ceil(fight().creatureHp)} / {fight().creatureHpMax}
-              </p>
-            </div>
+              </UI.Paragraph>
+            </UI.Group>
           )}
         </Show>
 
         <Choices group="encounter" />
-        <Index each={chapterNotes(c(), text)}>{(note) => <p class="note">{note()}</p>}</Index>
+        <Index each={chapterNotes(c(), text)}>{(note) => <UI.Note>{note()}</UI.Note>}</Index>
       </Show>
-    </article>
+    </UI.Article>
   )
   const Settlement = () => (
     <>
-      <div class="eyebrow">
+      <UI.Group class="eyebrow">
         {text("Settlement", "Village")} · {game().roster.totalCrew + 1} {text("residents", "habitants")}
-      </div>
-      <h2>Studio Echo</h2>
-      <p>
+      </UI.Group>
+      <UI.Heading>Studio Echo</UI.Heading>
+      <UI.Paragraph>
         {text("Drummer level", "Niveau de percussion")} {game().heroProgress.drummerLevel} ·{" "}
         {Math.floor(game().heroProgress.drummerXp)} XP
-      </p>
+      </UI.Paragraph>
       <Show when={c().allies + c().rebellions > 0}>
-        <p>
+        <UI.Paragraph>
           {text("Allied settlements", "Villages alliés")} {c().allies} · {text("Rebellions", "Rébellions")}{" "}
           {c().rebellions}
-        </p>
+        </UI.Paragraph>
       </Show>
       <Show
         when={game().roster.totalCrew > 0}
         fallback={
-          <p class="note">
+          <UI.Note>
             {text(
               "Restore the Studio and welcome two survivors to unlock work assignments and upgrades.",
               "Restaure le Studio et accueille deux survivants pour débloquer les postes et améliorations.",
             )}
-          </p>
+          </UI.Note>
         }
       >
-        <p>
+        <UI.Paragraph>
           {text("Crew", "Équipe")} ·{" "}
           {c().overtone
             ? text("Synth and voice", "Synthé et voix")
             : text("Drum and voice", "Tambour et voix")}
           {game().roster.totalCrew === 4 ? text(" + loft duo", " + duo du grenier") : ""}
-        </p>
-        <p>
+        </UI.Paragraph>
+        <UI.Paragraph>
           {text("Drive", "Production")} {game().crystalCircle.outputLevel} · {text("Storage", "Stockage")}{" "}
           {game().crystalCircle.storageLevel} · {text("Polish", "Poli")}{" "}
           {game().crystalCircle.fieldPolishLevel}
-        </p>
-        <p class="note">
+        </UI.Paragraph>
+        <UI.Note>
           {text(
             "Upgrades spend stored sound. Your Bubble can shrink as you build.",
             "Les travaux puisent dans les réserves sonores. La Bulle peut se rétracter.",
           )}
-        </p>
+        </UI.Note>
       </Show>
     </>
   )
@@ -640,88 +652,87 @@ function Chapter() {
         ),
     })
     return (
-      <section class="orders">
-        <div class="eyebrow">{text("Offline strategy", "Stratégie hors ligne")}</div>
-        <h2>{text("While you’re away", "En ton absence")}</h2>
-        <p>
+      <UI.Section class="orders">
+        <UI.Group class="eyebrow">{text("Offline strategy", "Stratégie hors ligne")}</UI.Group>
+        <UI.Heading>{text("While you’re away", "En ton absence")}</UI.Heading>
+        <UI.Paragraph>
           {text(
             "Your Hero’s fights and story choices wait for you.",
             "Les combats du héros et les choix du récit t’attendent.",
           )}
-        </p>
+        </UI.Paragraph>
         <Show when={marching()}>
-          <p class="warn">
+          <UI.Paragraph class="warn">
             {text(
               "March is active in Touraine. Watch and Gather pause attacks only while away. Patrol allows offline attacks. Choose Hold in Touraine to stop them.",
               "Marche active en Touraine. Les ordres Veille et Collecte suspendent les attaques en ton absence. Patrouilles les autorise. Choisis Veille en Touraine pour les arrêter.",
             )}
-          </p>
-          <button class="plain" data-review="march" onClick={commandPost}>
+          </UI.Paragraph>
+          <UI.TextButton data-review="march" onClick={commandPost}>
             {text("Review March orders", "Vérifier les ordres de Marche")} <Icon name="arrow" size={16} />
-          </button>
+          </UI.TextButton>
         </Show>
-        <div class="policies">
+        <UI.Group class="policies">
           {policies.map((id) => (
             <Show when={c().orders === id || offer(id)}>
-              <button
+              <UI.Action
                 type="button"
-                class="action"
                 classList={{ risky: id === "patrol" }}
                 aria-pressed={c().orders === id}
                 data-action={id}
                 disabled={c().orders === id || !offer(id)?.enabled}
                 onClick={() => choose(id)}
               >
-                <span>
-                  <strong>{label(id)}</strong>
-                  <small>{terms()[id]}</small>
-                </span>
+                <UI.Inline>
+                  <UI.Strong>{label(id)}</UI.Strong>
+                  <UI.Hint>{terms()[id]}</UI.Hint>
+                </UI.Inline>
                 <Icon name={c().orders === id ? "save" : id === "patrol" ? "warning" : "arrow"} size={20} />
-              </button>
+              </UI.Action>
             </Show>
           ))}
-        </div>
+        </UI.Group>
         <Show when={!c().automation}>
-          <p class="note">
+          <UI.Note>
             {text(
               "Fit the Studio flywheel for an hour of gathering. Patrols also need one memory.",
               "Installe le volant pour une heure de collecte. Les patrouilles demandent aussi un souvenir.",
             )}
-          </p>
-          <button class="plain" data-unlock="gather" onClick={findUpgrade}>
+          </UI.Note>
+          <UI.TextButton data-unlock="gather" onClick={findUpgrade}>
             {game().roster.totalCrew
               ? text("Find the flywheel", "Trouver le volant")
               : text("Welcome the survivors first", "Accueillir les survivants d’abord")}{" "}
             <Icon name="arrow" />
-          </button>
+          </UI.TextButton>
         </Show>
         <Show when={c().automation && !c().memory}>
-          <p class="note">
+          <UI.Note>
             {text(
               "Bring back a memory to unlock patrols and their reserve.",
               "Rapporte un souvenir pour débloquer les patrouilles et leur réserve.",
             )}
-          </p>
+          </UI.Note>
         </Show>
         <Show when={c().decision}>
-          <button class="plain" onClick={commandPost}>
+          <UI.TextButton onClick={commandPost}>
             <Icon name="region" />
             {text("Regional strategy and supply reserve", "Stratégie et réserve de provisions")}
             <Icon name="arrow" size={16} />
-          </button>
+          </UI.TextButton>
         </Show>
         <Show when={offer("reserveMore") || offer("reserveLess")}>
-          <div class="reserve">
-            <button disabled={!offer("reserveLess")} onClick={() => choose("reserveLess")}>
+          <UI.Group class="reserve">
+            <UI.Button disabled={!offer("reserveLess")} onClick={() => choose("reserveLess")}>
               −10
-            </button>
+            </UI.Button>
             {text("Reserve", "Réserve")} {c().reserve}
-            <button disabled={!offer("reserveMore")} onClick={() => choose("reserveMore")}>
+            <UI.Button disabled={!offer("reserveMore")} onClick={() => choose("reserveMore")}>
               +10
-            </button>
-          </div>
+            </UI.Button>
+          </UI.Group>
         </Show>
-      </section>
+      </UI.Section>
     )
   }
 
@@ -740,21 +751,21 @@ function Chapter() {
       [text("Attacks", "Attaques"), l.strikes, true],
     ]
     const entries = rows.filter(([, v]) => v !== 0)
-    if (!entries.length) return <span>{text("No changes to report.", "Aucun changement.")}</span>
+    if (!entries.length) return <UI.Inline>{text("No changes to report.", "Aucun changement.")}</UI.Inline>
     return entries.map(([name, value, count]) => {
       const amount =
         Math.abs(value) < 0.1 ? (value < 0 ? "−" : "+") + "<0.1" : count ? value : signed(+value.toFixed(1))
       return (
-        <span>
+        <UI.Inline>
           {name}
-          <b classList={{ loss: value < 0 }}>{amount}</b>
-        </span>
+          <UI.Bold classList={{ loss: value < 0 }}>{amount}</UI.Bold>
+        </UI.Inline>
       )
     })
   }
 
   const Stocks = () => (
-    <div class="inventory">
+    <UI.Group class="inventory">
       <Band
         icon="bass"
         name={text("Bassline", "Basses")}
@@ -777,28 +788,28 @@ function Chapter() {
         rate={game().power.harmonicsGenerationPerSecond * game().power.harmonicsOutputMultiplier}
       />
 
-      <p>
+      <UI.Paragraph>
         {text("Residents", "Habitants")} · {game().base.occupantCount + c().town.residents.length}
-        <br />
+        <UI.Break />
         {text("Memories", "Souvenirs")} · {c().memory} {c().cargo > 0 ? "+" + c().cargo : ""}
-        <br />
+        <UI.Break />
         {text("Viral load", "Charge virale")} · {Math.round(game().heroSurvival.viralLoadRatio * 100)}%
-      </p>
-      <p>
+      </UI.Paragraph>
+      <UI.Paragraph>
         Cycle {String(c().cycle).padStart(2, "0")} · {text("Drummer level", "Niveau de percussion")}{" "}
         {game().heroProgress.drummerLevel}
-      </p>
-      <p class="note">
+      </UI.Paragraph>
+      <UI.Note>
         {text(
           "Stored Bassline carries the Bubble across the land. Spending can shrink the safe ground after ten seconds.",
           "Les Basses stockées étendent la Bulle. Une dépense peut la réduire après dix secondes.",
         )}
-      </p>
-      <p>{campaign.saved() ? text("Saved here", "Sauvé ici") : "…"}</p>
-      <a class="plain" href="./">
+      </UI.Note>
+      <UI.Paragraph>{campaign.saved() ? text("Saved here", "Sauvé ici") : "…"}</UI.Paragraph>
+      <UI.Link class="plain" href="./">
         {text("Title screen", "Accueil")}
-      </a>
-    </div>
+      </UI.Link>
+    </UI.Group>
   )
   const bubble = () => game().bubble
   const threshold = () =>
@@ -808,77 +819,87 @@ function Chapter() {
         ? text("Full reach", "Portée maximale")
         : text("Next ", "À ") + Math.ceil(access().nextBass * 10) / 10 + text(" Bassline", " Basses")
   const Header = (p: { busy: boolean }) => (
-    <header class="skyline" inert={p.busy}>
-      <button
-        data-tool="stocks"
-        class="ear"
-        title={names().stocks}
-        aria-label={
-          names().stocks +
-          " · " +
-          text("Bassline ", "Basses ") +
-          game().resources.bassline.toFixed(1) +
-          " · " +
-          text("Bubble ", "Bulle ") +
-          bubble().stabilizedRing +
-          " · " +
-          threshold()
+    <UI.Header class="skyline" classList={{ quiet: !awake() }} inert={p.busy}>
+      <Show
+        when={awake()}
+        fallback={
+          <UI.Button class="map-item" data-paper onClick={() => setRoadOpen(true)} aria-haspopup="dialog">
+            <Icon name="map" />
+            {text("Old map", "Vieille carte")}
+          </UI.Button>
         }
-        onClick={() => enter("stocks")}
       >
-        <Icon name="bass" size={20} />
-        <span class="reserve-rate">
-          <b>
-            {text("Bassline", "Basses")} {game().resources.bassline.toFixed(1)}
-          </b>
-          <small>
-            {game().resources.bassline >= game().resources.basslineCap
-              ? text("Full", "Plein")
-              : signed(+bassRate().toFixed(2)) + "/s"}
-            <Show when={game().roster.totalCrew}>
-              <span class="secondary-rate">
-                {" "}
-                · {text("Chorus", "Chœur")} {Math.floor(game().resources.chorus)}
-              </span>
-            </Show>
-          </small>
-        </span>
-        <span class="field-meter">
-          <b>
-            {text("Bubble", "Bulle")} <span class="ring-word">{text("ring", "anneau")} </span>
-            {bubble().stabilizedRing}/{WORLD_RADIUS}
-          </b>
-          <small data-field="threshold">{threshold()}</small>
-          <span class="field-progress" aria-hidden="true" style={{ "--rings": WORLD_RADIUS }}>
-            <span
-              style={{
-                width: (100 * (bubble().stabilizedRing + bubble().frontierProgress)) / WORLD_RADIUS + "%",
-              }}
-            />
-          </span>
-        </span>
-      </button>
-      <div class="instruments">
-        <button
-          data-tool="orders"
-          aria-label={names().orders}
-          title={names().orders}
-          classList={{ warned: marching() }}
-          onClick={() => enter("orders")}
+        <UI.Button
+          data-tool="stocks"
+          class="ear"
+          title={names().stocks}
+          aria-label={
+            names().stocks +
+            " · " +
+            text("Bassline ", "Basses ") +
+            game().resources.bassline.toFixed(1) +
+            " · " +
+            text("Bubble ", "Bulle ") +
+            bubble().stabilizedRing +
+            " · " +
+            threshold()
+          }
+          onClick={() => enter("stocks")}
         >
-          <Icon name="orders" />
-          <span>{marching() ? text("March", "Marche") : label(c().orders)}</span>
-        </button>
-        <button
-          data-tool="journal"
-          aria-label={names().reels}
-          title={names().reels}
-          onClick={() => enter("reels")}
-        >
-          <Icon name="reels" />
-          <span>{text("Recordings", "Bandes")}</span>
-        </button>
-        <button
+          <Icon name="bass" size={20} />
+          <UI.Inline class="reserve-rate">
+            <UI.Bold>
+              {text("Bassline", "Basses")} {game().resources.bassline.toFixed(1)}
+            </UI.Bold>
+            <UI.Hint>
+              {game().resources.bassline >= game().resources.basslineCap
+                ? text("Full", "Plein")
+                : signed(+bassRate().toFixed(2)) + "/s"}
+              <Show when={game().roster.totalCrew}>
+                <UI.Inline class="secondary-rate">
+                  {" "}
+                  · {text("Chorus", "Chœur")} {Math.floor(game().resources.chorus)}
+                </UI.Inline>
+              </Show>
+            </UI.Hint>
+          </UI.Inline>
+          <UI.Inline class="field-meter">
+            <UI.Bold>
+              {text("Bubble", "Bulle")} <UI.Inline class="ring-word">{text("ring", "anneau")} </UI.Inline>
+              {bubble().stabilizedRing}/{WORLD_RADIUS}
+            </UI.Bold>
+            <UI.Hint data-field="threshold">{threshold()}</UI.Hint>
+            <UI.Inline class="field-progress" aria-hidden="true" style={geometry.rings(WORLD_RADIUS)}>
+              <UI.Inline
+                style={geometry.progress(bubble().stabilizedRing + bubble().frontierProgress, WORLD_RADIUS)}
+              />
+            </UI.Inline>
+          </UI.Inline>
+        </UI.Button>
+      </Show>
+      <UI.Group class="instruments">
+        <Show when={awake()}>
+          <UI.Button
+            data-tool="orders"
+            aria-label={names().orders}
+            title={names().orders}
+            classList={{ warned: marching() }}
+            onClick={() => enter("orders")}
+          >
+            <Icon name="orders" />
+            <UI.Inline>{marching() ? text("March", "Marche") : label(c().orders)}</UI.Inline>
+          </UI.Button>
+          <UI.Button
+            data-tool="journal"
+            aria-label={names().reels}
+            title={names().reels}
+            onClick={() => enter("reels")}
+          >
+            <Icon name="reels" />
+            <UI.Inline>{text("Recordings", "Bandes")}</UI.Inline>
+          </UI.Button>
+        </Show>
+        <UI.Button
           data-tool="more"
           data-game-menu="open"
           aria-label="Menu"
@@ -887,9 +908,9 @@ function Chapter() {
           onClick={campaign.openMenu}
         >
           <Icon name="more" />
-        </button>
-      </div>
-    </header>
+        </UI.Button>
+      </UI.Group>
+    </UI.Header>
   )
 
   const title = () =>
@@ -925,69 +946,69 @@ function Chapter() {
         (access().path.length - 1) +
         text(" sheltered", " à l’abri")
   const Local = () => (
-    <div class="local">
+    <UI.Group class="local">
       <Show when={meeting()}>
         <Encounter />
       </Show>
       <Show when={caves() && c().depths.run}>
-        <button data-local="resume" class="action gold" onClick={() => enter("depths")}>
+        <UI.Primary data-local="resume" onClick={() => enter("depths")}>
           <Icon name="depths" />
           {text("Rejoin your Hero underground", "Rejoindre le héros sous terre")}
           <Icon name="arrow" />
-        </button>
+        </UI.Primary>
       </Show>
       <Show when={c().field.walk}>
-        <button data-local="follow" class="action" onClick={follow}>
+        <UI.Action data-local="follow" onClick={follow}>
           <Icon name="hero" />
           {text("Follow the scout", "Suivre l’éclaireur")}
           <Icon name="arrow" />
-        </button>
+        </UI.Action>
       </Show>
-      <Show when={base()}>
+      <Show when={base() && showPlaces()}>
         <Show when={c().scene !== "arrival"}>
-          <button class="local-link" data-local="route" onClick={() => inspect(bresme())}>
+          <UI.PlaceLink data-local="route" onClick={() => inspect(bresme())}>
             <Icon name="route" />
             {routeNow()}
             <Icon name="arrow" />
-          </button>
+          </UI.PlaceLink>
         </Show>
         <Show when={game().roster.totalCrew > 0}>
-          <button class="local-link" data-local="work" onClick={() => enter("work")}>
+          <UI.PlaceLink data-local="work" onClick={() => enter("work")}>
             <Icon name="crystal" />
             {text("Upgrade the Studio", "Améliorer le Studio")}
             <Icon name="arrow" />
-          </button>
+          </UI.PlaceLink>
         </Show>
-        <button class="local-link" data-local="town" onClick={() => enter("town")}>
+        <UI.PlaceLink data-local="town" onClick={() => enter("town")}>
           <Icon name="town" />
           {game().roster.totalCrew
             ? text("Meet the residents", "Retrouver les habitants")
             : text("Inspect the empty yard", "Examiner la cour déserte")}
           <Icon name="arrow" />
-        </button>
+        </UI.PlaceLink>
       </Show>
       <Show when={caves()}>
         <Show when={!c().depths.run}>
-          <button class="local-link" data-local="depths" onClick={() => enter("depths")}>
+          <UI.PlaceLink data-local="depths" onClick={() => enter("depths")}>
             <Icon name="depths" />
             {names().depths}
             <Icon name="arrow" />
-          </button>
+          </UI.PlaceLink>
         </Show>
-        <button class="local-link" data-local="survey" onClick={() => enter("survey")}>
+        <UI.PlaceLink data-local="survey" onClick={() => enter("survey")}>
           <Icon name="route" />
           {routeNow()}
           <Icon name="arrow" />
-        </button>
+        </UI.PlaceLink>
       </Show>
-      <Show when={base() || caves()}>
-        <button class="local-link" data-local="region" onClick={() => enter("region")}>
+      <Show when={awake() && (base() || caves()) && showPlaces()}>
+        <UI.PlaceLink data-local="region" onClick={() => enter("region")}>
           <Icon name="region" />
           {names().region}
           <Icon name="arrow" />
-        </button>
+        </UI.PlaceLink>
       </Show>
-    </div>
+    </UI.Group>
   )
   const mapContent = () => !activity() || activity() === "survey" || (activity() === "region" && !review())
   const Sheet = (p: {
@@ -998,13 +1019,14 @@ function Chapter() {
     findLevel?: string
     clear?: () => void
   }) => (
-    <aside
+    <UI.Sheet
       class="here"
       inert={p.busy}
       data-mode={activity() ?? "local"}
       data-index={cellIndex()}
       classList={{
         narrative: mapContent(),
+        "chapter-page": newStudio() && meeting() && !activity() && !p.findTitle,
         folded: compact(),
         raised: expanded(),
         broad: !!place() && place() !== "region",
@@ -1012,10 +1034,9 @@ function Chapter() {
       }}
       aria-label={locationName()}
     >
-      <div class="lip">
+      <UI.PageHeading>
         <Show when={!compact() && (!!activity() || (p.findTitle && !c().discovery?.run))}>
-          <button
-            class="shutter"
+          <UI.IconButton
             data-close=""
             onClick={() => {
               if (p.findTitle && mapContent() && !c().discovery?.run) p.clear?.()
@@ -1024,12 +1045,13 @@ function Chapter() {
             aria-label={text("Back", "Retour")}
           >
             <Icon name="back" />
-          </button>
+          </UI.IconButton>
         </Show>
-        <button
+        <UI.Button
           class="caption"
           data-expand=""
           aria-expanded={!compact() && expanded()}
+          title={expanded() ? text("Show less", "Réduire") : text("More about this place", "Détails du lieu")}
           onClick={() => {
             if (compact()) minimize(false)
             else {
@@ -1038,23 +1060,25 @@ function Chapter() {
             }
           }}
         >
-          <span>
-            <small>
-              {mapContent() && p.findTitle
-                ? (p.findLevel === "vault"
-                    ? text("Vault", "Souterrain")
-                    : p.findLevel === "world"
-                      ? text("On foot", "À pied")
-                      : "500 m") +
-                  " · " +
-                  locationName()
-                : locationName()}
-            </small>
-            <strong role="heading" aria-level="1" aria-live="polite">
+          <UI.Inline>
+            <Show when={expanded() || activity() || !meeting() || p.findTitle}>
+              <UI.Hint>
+                {mapContent() && p.findTitle
+                  ? (p.findLevel === "vault"
+                      ? text("Vault", "Souterrain")
+                      : p.findLevel === "world"
+                        ? text("On foot", "À pied")
+                        : "500 m") +
+                    " · " +
+                    locationName()
+                  : locationName()}
+              </UI.Hint>
+            </Show>
+            <UI.Strong role="heading" aria-level="1" aria-live="polite">
               {(mapContent() && p.findTitle) || title()}
-            </strong>
-          </span>
-          <svg
+            </UI.Strong>
+          </UI.Inline>
+          <UI.Drawing
             width="16"
             height="12"
             viewBox="0 0 16 12"
@@ -1063,24 +1087,23 @@ function Chapter() {
             stroke-width="1.7"
             aria-hidden="true"
           >
-            <path d={!compact() && expanded() ? "M2 3 8 9 14 3" : "M2 9 8 3 14 9"} />
-          </svg>
-        </button>
+            <UI.Path d={!compact() && expanded() ? "M2 3 8 9 14 3" : "M2 9 8 3 14 9"} />
+          </UI.Drawing>
+        </UI.Button>
         <Show when={mapContent() && !compact()}>
           <CrossingLog iconOnly game={game()} fr={fr()} disabled={p.busy} />
         </Show>
         <Show when={!compact()}>
-          <button
-            class="shutter"
+          <UI.IconButton
             aria-label={text("Clear the map", "Dégager la carte")}
             data-fold=""
             onClick={dismiss}
           >
             <Icon name="close" />
-          </button>
+          </UI.IconButton>
         </Show>
-      </div>
-      <div
+      </UI.PageHeading>
+      <UI.Group
         class="within"
         ref={sheetBody}
         hidden={compact()}
@@ -1098,11 +1121,11 @@ function Chapter() {
             <Local />
           </Show>
           <Show when={activity() === "work"}>
-            <div class="toolshed">
-              <img src={art().src} alt={art().alt[fr() ? 1 : 0]} />
+            <UI.Group class="toolshed">
+              <UI.Image src={art().src} alt={art().alt[fr() ? 1 : 0]} />
               <Choices group="studio" />
               <Settlement />
-            </div>
+            </UI.Group>
           </Show>
           <Show when={activity() === "stocks"}>
             <Stocks />
@@ -1111,17 +1134,17 @@ function Chapter() {
             <Orders />
           </Show>
           <Show when={activity() === "survey" && (p.findLevel !== "world" || expanded())}>
-            <div class="ground-survey">{p.survey}</div>
+            <UI.Group class="ground-survey">{p.survey}</UI.Group>
           </Show>
           <Show when={place()} keyed>
-            <section class="local-action">
+            <UI.Section class="local-action">
               <Show when={!failedAreas.has(place()!)} fallback={<Recovery />}>
                 <ErrorBoundary fallback={() => <Recovery />}>
                   <Suspense
                     fallback={
-                      <p class="note" role="status">
+                      <UI.Note role="status">
                         {text("Opening", "Ouverture")} · {names()[place()!]}
-                      </p>
+                      </UI.Note>
                     }
                   >
                     <Show when={place() === "town"}>
@@ -1152,30 +1175,44 @@ function Chapter() {
                   </Suspense>
                 </ErrorBoundary>
               </Show>
-            </section>
+            </UI.Section>
           </Show>
         </Show>
-      </div>
-      <Show when={!compact() && !p.findTitle && !activity() && base() && offer("play")}>
-        <div class="rhythm">
-          <button
+      </UI.Group>
+      <Show
+        when={
+          awake() &&
+          !compact() &&
+          !p.findTitle &&
+          !activity() &&
+          base() &&
+          offer("play") &&
+          (!newStudio() || game().resources.bassline < game().resources.basslineCap || expanded())
+        }
+      >
+        <UI.BeatBar>
+          <UI.Button
             class="play"
             classList={{
-              lead: !!(openingWait("restore") || openingWait("recruit")),
+              lead: !newStudio() && !!(openingWait("restore") || openingWait("recruit")),
               beat: pulse(),
             }}
             disabled={!offer("play")?.enabled}
             data-action="play"
+            title={text(
+              "Add up to 4 Bassline every 12 seconds",
+              "Gagne jusqu’à 4 Basses toutes les 12 secondes",
+            )}
             onClick={() => choose("play")}
           >
-            <Icon name="bass" size={21} />
+            <Icon name="drum" size={21} />
             {label("play")}
-            <em>{c().cooldown > 0 ? Math.ceil(c().cooldown) + "s" : phraseGain()}</em>
-            <span class="fill" style={{ width: 100 - (c().cooldown / 12) * 100 + "%" }} />
-          </button>
-        </div>
+            <UI.Emphasis>{c().cooldown > 0 ? Math.ceil(c().cooldown) + " s" : drumGain()}</UI.Emphasis>
+            <UI.Inline class="fill" style={geometry.progress(12 - c().cooldown, 12)} />
+          </UI.Button>
+        </UI.BeatBar>
       </Show>
-    </aside>
+    </UI.Sheet>
   )
 
   const World = () => {
@@ -1228,7 +1265,7 @@ function Chapter() {
       ),
     )
     return (
-      <div
+      <UI.Group
         class="world"
         classList={{ crossing: road.active() }}
         data-walking={travel.busy() ? "true" : undefined}
@@ -1283,50 +1320,50 @@ function Chapter() {
         </Show>
         <Show when={!road.active() && travel.trip()}>
           {(trip) => (
-            <div
+            <UI.Group
               class="journey"
               role="status"
               data-journey={trip().seconds}
-              style={{ "--duration": travelMs(trip().seconds) + "ms" }}
+              style={geometry.duration(travelMs(trip().seconds))}
             >
               <Icon name="route" />
-              <span>
+              <UI.Inline>
                 {text("Walking", "En marche")} ·{" "}
                 {((trip().path.length - 1) * (trip().local ? 0.5 : 3)).toLocaleString(fr() ? "fr-FR" : "en")}{" "}
                 km
-              </span>
-              <strong>
+              </UI.Inline>
+              <UI.Strong>
                 {trip().seconds % 60 === 0 ? trip().seconds / 60 + " h" : trip().seconds + " min"}
-              </strong>
-            </div>
+              </UI.Strong>
+            </UI.Group>
           )}
         </Show>
         <Show when={confirm()}>
           <Prompt close={() => arm(false)}>
-            <h2>{label("tune")}?</h2>
-            <p class="warn">
+            <UI.Heading>{label("tune")}?</UI.Heading>
+            <UI.Paragraph class="warn">
               {text(
                 "Resets crew, supplies, buildings, territories, orders and local relays. Keep your Hero’s XP and scars, memories, relics, research, surveys and recordings. Every 2 memories add an output level (max 10).",
                 "Perte de l’équipe, des stocks, bâtiments, territoires, ordres et relais. Garde l’XP, les cicatrices, souvenirs, reliques, recherches, relevés et bandes. +1 niveau par paire de souvenirs (max. 10).",
               )}
-            </p>
-            <button class="action risky" data-action="confirm-tune" onClick={() => choose("tune")}>
+            </UI.Paragraph>
+            <UI.Risk data-action="confirm-tune" onClick={() => choose("tune")}>
               {text("Confirm retuning", "Confirmer l’accord")}
-            </button>
-            <button autofocus class="plain" onClick={() => arm(false)}>
+            </UI.Risk>
+            <UI.TextButton autofocus onClick={() => arm(false)}>
               {text("Cancel", "Annuler")}
-            </button>
+            </UI.TextButton>
           </Prompt>
         </Show>
-      </div>
+      </UI.Group>
     )
   }
 
   return (
-    <main
+    <UI.Game
       class="campaign"
       data-still={preferences().reducedMotion ? "" : undefined}
-      style={{ "--reading": String(preferences().textScale) }}
+      style={geometry.reading(preferences().textScale)}
       classList={{
         downbeat: step() >= 0 && step() % 4 === 0,
         offbeat: step() >= 0 && step() % 4 === 1,
@@ -1334,7 +1371,7 @@ function Chapter() {
       lang={fr() ? "fr" : "en"}
     >
       <Show when={campaign.error()}>
-        <div role="alert">{campaign.error()}</div>
+        <UI.Group role="alert">{campaign.error()}</UI.Group>
       </Show>
       <GameMenu
         onMap={() => {
@@ -1348,43 +1385,44 @@ function Chapter() {
         toggleSound={toggleSound}
       />
       <Show when={campaign.started()}>
-        <Show when={campaign.snapshot()} fallback={<div class="loading">◇ &nbsp; Studio Echo</div>}>
+        <Show when={campaign.snapshot()} fallback={<UI.Group class="loading">◇ &nbsp; Studio Echo</UI.Group>}>
           <World />
           <Show when={roadOpen() && c().inventory.includes("item.lindquist_map")}>
             <MapItem game={game()} trip={c().crossing} fr={fr()} hero={game().heroMap} close={closeRoad} />
           </Show>
           <Show when={campaign.report()}>
             <Prompt close={campaign.dismiss} explicit={marching()}>
-              <div class="eyebrow">
+              <UI.Group class="eyebrow">
                 {label(c().orders)} · {duration(campaign.returnTime())} {text("away", "d’absence")}
-              </div>
-              <h2>
+              </UI.Group>
+              <UI.Heading>
                 {duration(c().lastOffline)} {text("of production", "de production")}
-              </h2>
-              <p class="credit">
+              </UI.Heading>
+              <UI.Paragraph class="credit">
                 {schedule(c().orders)} {text("away.", "d’absence.")}
-              </p>
-              <div class="tally">
+              </UI.Paragraph>
+              <UI.Group class="tally">
                 <Receipt />
-              </div>
-              <p class="resting">{text("Paused while you read.", "Jeu en pause pendant ta lecture.")}</p>
+              </UI.Group>
+              <UI.Paragraph class="resting">
+                {text("Paused while you read.", "Jeu en pause pendant ta lecture.")}
+              </UI.Paragraph>
               <Show when={c().ledger.stoodDown}>
-                <p class="warn">
+                <UI.Paragraph class="warn">
                   {text(
                     "Offline attack limit reached. March stood down. See Touraine for the dispatches.",
                     "Limite d’attaques atteinte. Marche suspendue. Consulte le carnet de Touraine.",
                   )}
-                </p>
+                </UI.Paragraph>
               </Show>
               <Show when={marching()}>
-                <p class="warn" data-return="warning">
+                <UI.Paragraph class="warn" data-return="warning">
                   {text(
                     "March is still active. The next attack could cost a relay as soon as play resumes. Hold stops March and keeps your offline plan.",
                     "Marche reste active. Dès la reprise, une attaque peut coûter un relais. Veille arrête la Marche sans changer tes ordres hors ligne.",
                   )}
-                </p>
-                <button
-                  class="action gold"
+                </UI.Paragraph>
+                <UI.Primary
                   data-return="hold"
                   onClick={() => {
                     send({ region: { policy: "hold" } })
@@ -1392,22 +1430,21 @@ function Chapter() {
                   }}
                 >
                   {text("Hold in Touraine and continue", "Veille en Touraine et reprise")}
-                </button>
+                </UI.Primary>
               </Show>
-              <button
-                class="action"
+              <UI.Action
                 classList={{ gold: !marching(), risky: marching() }}
                 data-return="continue"
                 onClick={campaign.dismiss}
               >
                 {marching() ? text("Resume March", "Reprendre la Marche") : text("Continue", "Continuer")}
                 <Icon name="arrow" />
-              </button>
+              </UI.Action>
             </Prompt>
           </Show>
         </Show>
       </Show>
-    </main>
+    </UI.Game>
   )
 }
 

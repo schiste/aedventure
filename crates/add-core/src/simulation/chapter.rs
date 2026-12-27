@@ -273,7 +273,10 @@ impl Simulation {
                 add(Tune, 0, 0, 0);
             }
         }
-        if s.roster.hero_assigned && (c.opening.is_none() || opening::idle(s)) {
+        if s.roster.hero_assigned
+            && !opening::dormant(s)
+            && (c.opening.is_none() || opening::idle(s))
+        {
             add(Play, 0, 0, 0);
         }
         if s.roster.total_crew > 0 {
@@ -309,10 +312,16 @@ impl Simulation {
         Some(out)
     }
 
-    fn chapter_start(&mut self, previous: Option<Chapter>, crossing: Option<crossing::Crossing>) {
+    fn chapter_start(
+        &mut self,
+        previous: Option<Chapter>,
+        crossing: Option<crossing::Crossing>,
+        opening: Option<opening::Opening>,
+    ) {
         let mut s = GameState::new();
         let mut c = Chapter {
             crossing,
+            opening,
             inventory: vision::heirlooms(),
             cycle: 1,
             reserve: 30,
@@ -346,7 +355,9 @@ impl Simulation {
         s.rng_seed = self.state.rng_seed;
         s.crystal_circle.storage_level = c.allies.min(4) as u8;
         s.crystal_circle.output_level = (c.memory / 2).min(10) as u8;
-        s.resources.bassline = (4. + f64::from(c.memory)).min(45.);
+        if c.opening.is_none() {
+            s.resources.bassline = (4. + f64::from(c.memory)).min(45.);
+        }
         s.chapter = Some(c);
         *self = Self::from_state(s);
     }
@@ -579,7 +590,7 @@ impl Simulation {
                 }
             }
             Tune => {
-                self.chapter_start(Some(c), None);
+                self.chapter_start(Some(c), None, None);
                 return;
             }
         }
@@ -699,14 +710,18 @@ impl Simulation {
             } else {
                 left
             };
-            let step = left
-                .min(arrival)
-                .min(boundary)
-                .min(if orders == Orders::Patrol {
-                    90. - progress.clamp(0., 89.999999)
-                } else {
-                    90.
-                });
+            // A single offline step can span the last seconds of cleanup.
+            // Produce for the time after the builder returns to the Crystal.
+            let built = self.opening_build_boundary();
+            let step =
+                left.min(arrival)
+                    .min(built)
+                    .min(boundary)
+                    .min(if orders == Orders::Patrol {
+                        90. - progress.clamp(0., 89.999999)
+                    } else {
+                        90.
+                    });
             let before = self.state.resources.chorus;
             let income = self.state.power.chorus_generation_per_second
                 * self.state.power.chorus_output_multiplier;
@@ -757,7 +772,7 @@ impl Simulation {
                 c.scene = Scene::Departure;
             }
             self.state.chapter = Some(c);
-            if arrived {
+            if arrived || step >= built {
                 self.chapter_sync();
             }
             left -= step;

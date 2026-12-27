@@ -1,3 +1,4 @@
+import { paintSurface } from "../design/geometry"
 import { createEffect, on } from "solid-js"
 import { preferences } from "../preferences"
 import type { Atlas } from "./geography"
@@ -40,7 +41,7 @@ export function surveyMarks(atlas: Atlas, cells: PaintedCell[]) {
   if (cached) return cached
   // Classify once, far below painting resolution. No per-frame terrain
   // reads, canvas filters or changes to the immutable field illustration.
-  const mask = document.createElement("canvas")
+  const mask = paintSurface()
   const step = 48
   const side = (mask.width = mask.height = 14 * step)
   const g = mask.getContext("2d", { willReadFrequently: true })!
@@ -84,7 +85,7 @@ export function surveyMarks(atlas: Atlas, cells: PaintedCell[]) {
 }
 
 function cloud() {
-  const c = document.createElement("canvas")
+  const c = paintSurface()
   c.width = 240
   c.height = 126
   const g = c.getContext("2d")!

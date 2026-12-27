@@ -171,10 +171,9 @@ impl Simulation {
 
     pub(super) fn crossing_action(&mut self, command: Command) {
         if matches!(command, Command::Start | Command::Prologue) && self.state.chapter.is_none() {
-            self.chapter_start(None, Some(Crossing::new()));
-            if command == Command::Prologue {
-                self.state.chapter.as_mut().unwrap().opening = Some(Default::default());
-            }
+            // Install the opening before initial power, sight and Bubble projection.
+            let opening = (command == Command::Prologue).then(Default::default);
+            self.chapter_start(None, Some(Crossing::new()), opening);
             return;
         }
         let Some(trip) = self.crossing().filter(|c| c.active) else {
@@ -377,7 +376,7 @@ mod tests {
         assert!(s.foot_routes().is_some());
         assert_eq!(s.state.hero_map, HexCoordState::base());
         assert!(s.state.hero_survival.viral_load_ratio > 0.);
-        assert_eq!(s.state.resources.bassline, 4.);
+        assert_eq!(s.state.resources.bassline, 0.);
         assert_eq!(s.state.resources.chorus, 0.);
     }
 

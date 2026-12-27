@@ -1,6 +1,7 @@
+import * as UI from "../design/elements"
 import { createMemo } from "solid-js"
 import { grain } from "./variants"
-import "./trail.css"
+import "../design/trail.css"
 
 // Keep the centreline supplied by the field. Sampling its normals lets us
 // vary the pressure of each brush without bending a leg off the road.
@@ -66,11 +67,11 @@ export function Trail(p: { points: string; pixels: number; reverse: boolean }) {
   const art = createMemo(() => paint(line(), pixels()))
   return (
     <>
-      <polyline class="trail-verge" points={points()} stroke-width={art().scale * 5.3} />
-      <path class="trail-wash" d={art().wash} />
-      <path class="trail-flecks" d={art().flecks} />
-      <path class="trail-prints" d={art().prints} />
-      <path
+      <UI.Polyline class="trail-verge" points={points()} stroke-width={art().scale * 5.3} />
+      <UI.Path class="trail-wash" d={art().wash} />
+      <UI.Path class="trail-flecks" d={art().flecks} />
+      <UI.Path class="trail-prints" d={art().prints} />
+      <UI.Path
         class="trail-tip"
         d="M-3.5 -3.2Q-.4 -2.35 3.8 0Q.25 1.7 -3.2 3.05L-1.3 0Z"
         transform={art().tip + (p.reverse ? " rotate(180)" : "")}

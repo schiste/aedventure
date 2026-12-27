@@ -1,3 +1,4 @@
+import * as UI from "../design/elements"
 import { Show } from "solid-js"
 
 // Small ink studies from the margins of the inherited paper. Index by
@@ -12,25 +13,28 @@ const sketches: Record<number, string> = {
 }
 export function Impression(p: { id: number }) {
   return (
-    <svg class="road-study" aria-hidden="true" viewBox="0 0 52 36" width="52" height="36">
-      <path
+    <UI.Drawing class="road-study" aria-hidden="true" viewBox="0 0 52 36" width="52" height="36">
+      <UI.Path
         d="M5 24Q6 16 12 12L9 10Q19 3 29 6L34 4Q48 9 47 24L43 22 46 26 6 28"
         fill="#bba35a"
         opacity=".23"
       />
-      <path d="M19 15A7.6 7.6 0 1 1 34 15Q28 18 19 15" fill="#c16a32" opacity=".7" />
-      <path
+      <UI.Path d="M19 15A7.6 7.6 0 1 1 34 15Q28 18 19 15" fill="#c16a32" opacity=".7" />
+      <UI.Path
         d="M1 26L4 21 13 22Q22 12 30 19T50 22L48 26 51 27Q36 23 34 27L26 21 16 26 1 29"
         fill="#627664"
         opacity=".54"
       />
       <Show when={p.id === 0}>
-        <path fill="#213b38" d="M14 29Q15 16 25 15Q36 14 38 28L33 27Q25 17 17 28Z" />
+        <UI.Path fill="#213b38" d="M14 29Q15 16 25 15Q36 14 38 28L33 27Q25 17 17 28Z" />
       </Show>
-      <g fill="none" stroke="#293b32" stroke-linecap="round" stroke-linejoin="round">
-        <path d={sketches[p.id]} stroke-width="1.45" />
-        <path d="M2 30L17 29M33 30L50 29M9 32L19 31M32 32L43 31M48 18L51 17M2 16L4 16" stroke-width=".92" />
-      </g>
-    </svg>
+      <UI.Layer fill="none" stroke="#293b32" stroke-linecap="round" stroke-linejoin="round">
+        <UI.Path d={sketches[p.id]} stroke-width="1.45" />
+        <UI.Path
+          d="M2 30L17 29M33 30L50 29M9 32L19 31M32 32L43 31M48 18L51 17M2 16L4 16"
+          stroke-width=".92"
+        />
+      </UI.Layer>
+    </UI.Drawing>
   )
 }

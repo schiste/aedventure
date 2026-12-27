@@ -1,28 +1,32 @@
 .discovery {
-  padding: 0 13px 10px;
+  padding: 0 var(--space-3) var(--inset);
   display: grid;
-  gap: 7px;
+  gap: var(--space-2);
   line-height: 1.28;
   text-align: left;
-  color: #f3ebd7;
+  color: var(--tone-ivory);
 }
 .discovery .find-scene {
   display: flex;
   align-items: center;
-  font: 16px/1.26 var(--serif);
+  font: var(--type-16) / 1.26 var(--serif);
   text-wrap: pretty;
-  gap: 10px;
+  gap: var(--inset);
 }
 .discovery .find-picture {
   width: 50px;
   height: 50px;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 2px #08130b);
-  background: radial-gradient(ellipse, #dfc48840, transparent 70%);
+  filter: drop-shadow(0 2px 2px var(--tone-night));
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--tone-wheat) 25%, transparent),
+    transparent 70%
+  );
 }
 .discovery .find-actions {
   display: grid;
-  gap: 5px;
+  gap: var(--space-1);
   grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
 }
 .discovery .find-actions:empty {
@@ -40,66 +44,67 @@
 .discovery .find-actions button,
 .discovery .lead-next,
 .discovery-guide {
-  min-height: 44px;
+  min-height: var(--target);
   display: flex;
   width: 100%;
-  border-radius: 3px;
+  border-radius: var(--corner);
   justify-content: center;
   align-items: center;
   background: var(--honey);
   color: var(--pen);
-  padding: 5px 8px;
+  padding: var(--space-1) var(--space-2);
   line-height: 1.23;
-  font-size: 14px;
+  font-size: var(--type-14);
   font-weight: 650;
 }
 .discovery .find-actions button:disabled {
-  background: #a4a48b1f;
-  color: #e3ddc9;
-  border: 1px dashed #edd39b60;
+  background: color-mix(in srgb, var(--tone-lichen) 12%, transparent);
+  color: var(--tone-vellum);
+  border: 1px dashed color-mix(in srgb, var(--tone-butter) 38%, transparent);
   box-shadow: none;
   opacity: 1;
 }
 .discovery .find-actions .escape,
 .discovery .lead-next,
 .discovery-guide {
-  background: #071d1c38;
+  background: color-mix(in srgb, var(--tone-night) 22%, transparent);
   box-shadow: none;
   color: var(--gold);
-  border: 1px solid #edd39b55;
+  border: 1px solid color-mix(in srgb, var(--tone-butter) 33%, transparent);
 }
 .discovery button:enabled:hover {
-  box-shadow: inset 0 0 0 2px #91602795;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone-ochre) 58%, transparent);
 }
 .discovery button:enabled:active {
   filter: brightness(0.9);
 }
 .discovery .find-actions small {
-  color: #ffd69d;
-  margin-top: 3px;
+  color: var(--tone-butter);
+  margin-top: var(--space-1);
   display: block;
 }
 .discovery small,
 .find-stock {
-  font-size: 12px;
-  color: #bedbd1;
+  font-size: var(--type-12);
+  color: var(--tone-faint);
 }
 .find-stock {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 11px;
+  gap: var(--space-1) var(--space-3);
   justify-content: space-between;
-  background: linear-gradient(90deg, #dcbd7933, transparent) left top / 100% 1px no-repeat;
-  padding-top: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-wheat) 20%, transparent), transparent) left
+    top / 100% 1px no-repeat;
+  padding-top: var(--space-1);
 }
 .find-stock span:first-child {
-  color: #ffc795;
+  color: var(--tone-apricot);
 }
 .find-stock span.lit:first-child {
-  color: #a5f2d4;
+  color: var(--tone-mint);
 }
 .find-name {
-  font: 20px/1.15 var(--serif);
+  font: var(--type-20) / 1.15 var(--serif);
   color: var(--gold);
 }
 .ground-info:has(.discovery),
@@ -109,7 +114,7 @@
   overscroll-behavior: contain;
 }
 .ground-info .discovery {
-  padding: 0 3px 8px;
+  padding: 0 var(--space-1) var(--space-2);
 }
 .here.discovering:not(.folded):not(.raised) {
   max-height: min(47dvh, 342px);
@@ -125,19 +130,19 @@
 }
 @media (max-width: 355px) {
   .discovery .find-scene {
-    font-size: 15px;
+    font-size: var(--type-15);
   }
   .discovery .find-actions button {
-    font-size: 13px;
+    font-size: var(--type-13);
   }
 }
 .discovery-guide {
   background: transparent;
-  font-size: 13px;
+  font-size: var(--type-13);
   text-align: left;
   justify-content: space-between;
   border: none;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .field .field-trace .map-points .site-hit {

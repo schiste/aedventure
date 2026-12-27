@@ -1,3 +1,4 @@
+import * as UI from "./design/elements"
 import { createMemo, createSignal, onCleanup, Show } from "solid-js"
 import {
   BRESME_ROAD,
@@ -14,7 +15,7 @@ import type { FootTrip } from "./map"
 import type { useJourney } from "./travel"
 import { HEX_KM } from "./world-hex"
 import { Impression } from "./print/impressions"
-import "./crossing.css"
+import "./design/crossing.css"
 
 // Crossing is a sequence of deliberate adjacent moves. The worker supplies
 // the one legal destination. Looking at the road never commits a step.
@@ -132,15 +133,15 @@ type RoadProps = { road: CrossingController; fr: boolean }
 
 export function RoadHeader(p: RoadProps & { menu: () => void; open: () => void }) {
   return (
-    <header class="skyline road-bar">
-      <button data-paper onClick={p.open} disabled={p.road.busy()} aria-haspopup="dialog">
+    <UI.Header class="skyline road-bar">
+      <UI.Button data-paper onClick={p.open} disabled={p.road.busy()} aria-haspopup="dialog">
         <Icon name="map" />
         {p.fr ? "Vieille carte" : "Old map"}
-      </button>
-      <div>
-        Studio Echo <span>· {p.road.remaining()} km</span>
-      </div>
-      <button
+      </UI.Button>
+      <UI.Group>
+        Studio Echo <UI.Inline>· {p.road.remaining()} km</UI.Inline>
+      </UI.Group>
+      <UI.Button
         data-game-menu="open"
         aria-label="Menu"
         aria-haspopup="dialog"
@@ -148,8 +149,8 @@ export function RoadHeader(p: RoadProps & { menu: () => void; open: () => void }
         onClick={p.menu}
       >
         <Icon name="more" />
-      </button>
-    </header>
+      </UI.Button>
+    </UI.Header>
   )
 }
 
@@ -159,36 +160,36 @@ export function RoadStory(p: RoadProps & { game: SimulationSnapshot; compact: bo
   const text = (en: string, fr: string) => (p.fr ? fr : en)
   const reaction = () => road.reaction()
   return (
-    <aside
+    <UI.Sheet
       class="here road"
       classList={{ folded: p.compact }}
       data-at={road.at()}
       data-inside={String(road.inside())}
     >
-      <div class="road-heading">
-        <button class="road-fold" aria-expanded={!p.compact} onClick={p.fold}>
+      <UI.Group class="road-heading">
+        <UI.Button class="road-fold" aria-expanded={!p.compact} onClick={p.fold}>
           <Impression id={road.at()} />
-          <strong>{text(...stop().name)}</strong>
+          <UI.Strong>{text(...stop().name)}</UI.Strong>
           <Show when={road.at() !== 0}>
-            <span>{p.game.chapter!.crossing!.trail.length - 1} h</span>
+            <UI.Inline>{p.game.chapter!.crossing!.trail.length - 1} h</UI.Inline>
           </Show>
-          <svg width="16" height="12" aria-hidden="true">
-            <path
+          <UI.Drawing width="16" height="12" aria-hidden="true">
+            <UI.Path
               stroke="currentColor"
               fill="none"
               stroke-width="2"
               d={p.compact ? "M2 9 8 3 14 9" : "M2 3 8 9 14 3"}
             />
-          </svg>
-        </button>
+          </UI.Drawing>
+        </UI.Button>
         <CrossingLog game={p.game} fr={p.fr} disabled={road.busy()} />
-      </div>
+      </UI.Group>
       <Show when={!p.compact}>
-        <p class="road-scene" aria-live="polite">
+        <UI.Paragraph class="road-scene" aria-live="polite">
           {text(...stop().scene)}
-        </p>
+        </UI.Paragraph>
       </Show>
-      <div
+      <UI.Group
         class="road-feeling"
         data-skill="fear"
         role="status"
@@ -196,42 +197,42 @@ export function RoadStory(p: RoadProps & { game: SimulationSnapshot; compact: bo
         classList={{ blocked: reaction() != null }}
       >
         <Icon name="warning" size={16} />
-        <span>
-          <b>{text(...LINDQUIST.fear)}</b>
+        <UI.Inline>
+          <UI.Bold>{text(...LINDQUIST.fear)}</UI.Bold>
           <Show when={reaction() != null} fallback={text(" · Stay on the road", " · Reste sur la route")}>
-            <span class="road-denied">{text(" · Path blocked", " · Passage bloqué")}</span>
-            <em>{text(...GROTTO.refusals[reaction()!])}</em>
+            <UI.Inline class="road-denied">{text(" · Path blocked", " · Passage bloqué")}</UI.Inline>
+            <UI.Emphasis>{text(...GROTTO.refusals[reaction()!])}</UI.Emphasis>
           </Show>
-        </span>
-      </div>
-      <div class="road-exits">
+        </UI.Inline>
+      </UI.Group>
+      <UI.Group class="road-exits">
         <Show
           when={!road.inside()}
           fallback={
-            <button data-crossing="leave" disabled={road.busy()} onClick={road.confirm}>
+            <UI.Button data-crossing="leave" disabled={road.busy()} onClick={road.confirm}>
               {text(...GROTTO.leave)} <Icon name="arrow" />
-            </button>
+            </UI.Button>
           }
         >
           <Show when={road.next()} keyed>
             {(id) => (
-              <button
+              <UI.Button
                 data-go={id}
                 disabled={road.busy()}
                 onClick={road.confirm}
                 classList={{ aimed: road.target() === id }}
               >
-                <span>
+                <UI.Inline>
                   {road.busy() ? text("Walking", "En marche") : text("Walk", "Marcher")} ·{" "}
                   {text(...BRESME_ROAD[id].name)}
-                </span>
-                <small>3 km · 1 h</small>
+                </UI.Inline>
+                <UI.Hint>3 km · 1 h</UI.Hint>
                 <Icon name="arrow" />
-              </button>
+              </UI.Button>
             )}
           </Show>
         </Show>
-      </div>
-    </aside>
+      </UI.Group>
+    </UI.Sheet>
   )
 }

@@ -1,12 +1,12 @@
 .field-leg {
-  --earth: #885020;
-  --pigment: #d38635;
-  --chalk: #fff1bd;
+  --earth: var(--tone-copper);
+  --pigment: var(--tone-coral);
+  --chalk: var(--tone-focus);
 }
 .field-leg.protected {
-  --earth: #365e4a;
-  --pigment: #86c3a2;
-  --chalk: #ecffe2;
+  --earth: var(--tone-moss);
+  --pigment: var(--tone-verdigris);
+  --chalk: var(--tone-porcelain);
 }
 .trail-verge {
   fill: none;

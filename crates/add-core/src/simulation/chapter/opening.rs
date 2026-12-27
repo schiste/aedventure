@@ -47,6 +47,23 @@ pub(super) fn idle(s: &GameState) -> bool {
         && s.roster.hero_assigned
 }
 
+/// Only a full first crossing starts with the Crystal buried. Classic,
+/// quick starts and subsequent cycles retain their original production.
+pub(in crate::simulation) fn dormant(s: &GameState) -> bool {
+    !s.crystal_circle.removing_moss_completed
+        && s.chapter.as_ref().is_some_and(|c| c.opening.is_some())
+}
+
+pub(in crate::simulation) fn restore(s: &mut GameState) {
+    // Older opening saves accrued Bassline and a frontier while waiting
+    // to investigate. Keep the actual job, route, diary and Hero intact.
+    if dormant(s) {
+        s.resources.bassline = 0.;
+        s.bubble = Default::default();
+        s.chapter.as_mut().unwrap().cooldown = 0.;
+    }
+}
+
 impl Opening {
     pub(super) fn ready(&self, s: &GameState) -> bool {
         idle(s)
@@ -58,6 +75,22 @@ impl Opening {
 }
 
 impl Simulation {
+    pub(super) fn opening_build_boundary(&self) -> f64 {
+        if let Some(job) = &self.state.active_construction
+            && self
+                .state
+                .chapter
+                .as_ref()
+                .is_some_and(|c| c.opening.is_some())
+        {
+            let rate = self.construction_worker_throughput();
+            if rate > 0. {
+                return (job.remaining_work_seconds / rate).max(f64::EPSILON);
+            }
+        }
+        f64::INFINITY
+    }
+
     pub(super) fn opening_action(&mut self, command: Command) -> bool {
         use Command::*;
         let s = &self.state;
@@ -217,6 +250,119 @@ mod tests {
         }
         assert!(s.state.crystal_circle.removing_moss_completed);
     }
+
+    fn assert_quiet(s: &mut Simulation) {
+        assert!(dormant(&s.state));
+        assert_eq!(s.state.resources.bassline, 0.);
+        assert_eq!(s.state.resources.lifetime_generated, 0.);
+        assert_eq!(s.state.power.bassline_generation_per_second, 0.);
+        assert_eq!(s.state.hero_progress.drummer_xp, 0.);
+        assert_eq!(s.state.bubble.field_budget, 0.);
+        assert_eq!(s.state.bubble.stabilized_ring, 0);
+        assert_eq!(s.state.bubble.frontier_progress, 0.);
+        assert_eq!(s.state.bubble.target_frontier_progress, 0.);
+        assert_eq!(s.bresme_access().unwrap().protected_steps, 0);
+        assert!(s.state.hexes.iter().all(|h| h.distance == 0
+            || matches!(h.state, HexVisualState::Inactive | HexVisualState::Blocked)));
+        assert!(
+            !s.chapter_offers()
+                .unwrap()
+                .iter()
+                .any(|o| o.action == Action::Play)
+        );
+        assert!(!act(s, Action::Play));
+        assert!(!act(s, Action::Opening(Bass)));
+    }
+
+    #[test]
+    fn the_first_sound_waits_for_the_last_second_of_cleanup() {
+        let mut s = Simulation::new();
+        assert!(act(&mut s, Action::Crossing(crossing::Command::Prologue)));
+        assert_quiet(&mut s);
+        let mut s = arrive();
+        tick(&mut s, 900.);
+        assert_quiet(&mut s);
+        assert!(
+            s.apply(GameCommand::RunOfflineCatchup {
+                elapsed_seconds: 7200.
+            })
+            .accepted
+        );
+        assert_quiet(&mut s);
+        for cmd in [Investigate, Explore] {
+            do_job(&mut s, cmd);
+            wait_idle(&mut s);
+            assert_quiet(&mut s);
+        }
+        do_job(&mut s, Clean);
+        let until = s.opening_build_boundary();
+        tick(&mut s, until - 1.);
+        let mut s = reload(&s);
+        assert_quiet(&mut s);
+        let mut offline = reload(&s);
+        tick(&mut s, 1.);
+        assert!(s.state.crystal_circle.removing_moss_completed);
+        assert_eq!(s.state.resources.bassline, 0.);
+        assert_eq!(s.state.bubble.field_budget, 0.);
+        let rate = s.state.power.bassline_generation_per_second;
+        assert!(
+            rate > s
+                .balance()
+                .crystal
+                .removing_moss_passive_bassline_per_second
+        );
+        tick(&mut s, 4.);
+        assert!(s.state.hero_progress.drummer_xp > 0.);
+        assert!((s.state.resources.bassline - rate * 4.).abs() < 1e-8);
+        assert!(s.state.bubble.frontier_progress > 0.);
+        // Watch credits 25%. Of five credited seconds, one belongs to
+        // the builder and only the other four produce Bassline.
+        assert!(
+            offline
+                .apply(GameCommand::RunOfflineCatchup {
+                    elapsed_seconds: 20.
+                })
+                .accepted
+        );
+        assert_eq!(offline.state.resources.bassline, s.state.resources.bassline);
+        let mut s = reload(&offline);
+        let before = s.state.resources.bassline;
+        assert!(act(&mut s, Action::Play));
+        assert_eq!(s.state.resources.bassline, before + 4.);
+        assert!(!act(&mut s, Action::Play));
+        do_job(&mut s, GatherStone);
+        let trickle = s
+            .balance()
+            .crystal
+            .removing_moss_passive_bassline_per_second;
+        assert_eq!(s.state.power.bassline_generation_per_second, trickle);
+        let xp = s.state.hero_progress.drummer_xp;
+        tick(&mut s, 1.);
+        assert!((s.state.resources.bassline - before - 4. - trickle).abs() < 1e-8);
+        assert_eq!(s.state.hero_progress.drummer_xp, xp);
+    }
+
+    #[test]
+    fn reloading_a_dormant_studio_removes_only_the_premature_field() {
+        let mut s = arrive();
+        do_job(&mut s, Investigate);
+        let job = s.state.active_world_action.clone();
+        let known = s.state.discovered_cells.clone();
+        s.state.resources.bassline = 50.;
+        s.state.bubble.stabilized_ring = 3;
+        s.state.bubble.frontier_progress = 0.6;
+        s.state.chapter.as_mut().unwrap().cooldown = 12.;
+        let mut s = reload(&s);
+        assert_quiet(&mut s);
+        assert_eq!(s.state.active_world_action, job);
+        assert_eq!(s.state.discovered_cells, known);
+        assert_eq!(s.state.chapter.as_ref().unwrap().cooldown, 0.);
+        let mut quick = crossing::arrive(crossing::Command::Start);
+        assert_eq!(quick.state.resources.bassline, 4.);
+        assert!(act(&mut quick, Action::Play));
+        assert_eq!(quick.state.resources.bassline, 8.);
+    }
+
     #[test]
     fn studio_does_not_skip_the_hero_jobs_or_charge_twice() {
         let mut s = arrive();
@@ -272,6 +418,15 @@ mod tests {
                 option_id: PROJECT_BUILD_FIRE_PIT.to_string(),
             },
             GameCommand::RecruitFromSurvivorCave,
+            GameCommand::SpendBassline { amount: 1. },
+            GameCommand::CompletePreArrivalRoute,
+            GameCommand::SetRoleCrew {
+                role_id: ROLE_CRYSTAL_BASSLINE.into(),
+                crew: 1,
+            },
+            GameCommand::SetHeroRole {
+                role_id: ROLE_SCAVENGE.into(),
+            },
         ] {
             assert!(!s.apply(cmd).accepted);
         }

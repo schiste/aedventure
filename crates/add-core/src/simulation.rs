@@ -87,6 +87,7 @@ impl Simulation {
 
     pub fn from_state(mut state: GameState) -> Self {
         let balance = balance_snapshot();
+        chapter::opening::restore(&mut state);
         // `import_save` already migrates + stamps the version before deserialize;
         // this also covers states built directly (tests, resets). Idempotent.
         if state.schema_version < crate::migrations::CURRENT_SCHEMA_VERSION {
@@ -225,18 +226,13 @@ impl Simulation {
             GameCommand::RunOfflineCatchup { elapsed_seconds } if self.state.chapter.is_some() => {
                 self.chapter_tick(elapsed_seconds, true)
             }
-            // A legacy shortcut must not pull the sole builder out of a job,
-            // start the Fire Pit early or bring in one crew member separately.
-            GameCommand::SetHeroAssigned { .. }
-            | GameCommand::SetHeroRole { .. }
-            | GameCommand::StartWorldAction { .. }
-            | GameCommand::StartConstruction { .. }
-            | GameCommand::RecruitFromSurvivorCave
-                if self
-                    .state
-                    .chapter
-                    .as_ref()
-                    .is_some_and(|c| c.opening.is_some()) =>
+            // The first crew follows Chapter I commands and its own clock.
+            // Legacy story, economy and staffing commands cannot shortcut it.
+            _ if self
+                .state
+                .chapter
+                .as_ref()
+                .is_some_and(|c| c.opening.is_some()) =>
             {
                 self.reject(BlockerKind::MissingRequirement)
             }
@@ -2199,6 +2195,10 @@ impl Simulation {
     }
 
     fn bassline_output_per_worker(&self) -> f64 {
+        // Shared by credited production, Hero XP and the rate forecast.
+        if chapter::opening::dormant(&self.state) {
+            return 0.;
+        }
         let base_output = self.balance().crystal.output_per_worker_base
             + f64::from(self.state.crystal_circle.output_level)
                 * self.balance().crystal.output_per_worker_level_bonus;
@@ -3128,6 +3128,9 @@ impl Simulation {
     }
 
     fn field_budget(&self) -> f64 {
+        if chapter::opening::dormant(&self.state) {
+            return 0.;
+        }
         self.state.resources.bassline
             * self.balance().bubble.field_k_base
             * self.field_k_multiplier()
@@ -3220,6 +3223,7 @@ impl Simulation {
     }
 
     fn refresh_bubble_state(&mut self) {
+        let dormant = chapter::opening::dormant(&self.state);
         let budget = self.field_budget();
         let state = &mut self.state;
         if let Some(c) = &mut state.chapter {
@@ -3260,7 +3264,7 @@ impl Simulation {
             } else if layer <= stabilized_ring {
                 hex.state = HexVisualState::Stabilized;
                 hex.progress = 1.0;
-            } else if layer == frontier_ring && frontier_ring <= GRID_RADIUS as u8 {
+            } else if !dormant && layer == frontier_ring && frontier_ring <= GRID_RADIUS as u8 {
                 hex.state = HexVisualState::Converting;
                 hex.progress = frontier_progress;
             } else {

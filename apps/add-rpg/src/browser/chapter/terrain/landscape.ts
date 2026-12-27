@@ -1,3 +1,4 @@
+import { paintSurface } from "../design/geometry"
 import { center, corners, WORLD_RADIUS } from "../world-hex"
 import type { Atlas } from "./geography"
 import { paintLandUse, paintSettlements, paintChannels, paintFords } from "./cartography"
@@ -27,7 +28,7 @@ const catalog: Record<string, [string, number]> = {
 const breadth = [0.43, 0.39, 0.66, 0.55, 0.44, 0.28, 0.5, 0.38, 0.48, 0.62, 0.44, 0.33]
 
 function brush(size: number) {
-  const page = document.createElement("canvas")
+  const page = paintSurface()
   page.width = page.height = size
   return page.getContext("2d")!
 }

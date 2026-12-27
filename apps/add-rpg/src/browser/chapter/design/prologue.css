@@ -1,24 +1,24 @@
 dialog.map-item {
-  --edge: #e6ce9a42;
-  --gutter: clamp(16px, 3vw, 36px);
-  color: #fff3da;
+  --edge: color-mix(in srgb, var(--tone-butter) 26%, transparent);
+  --gutter: var(--paper-inset);
+  color: var(--tone-ivory);
   background: var(--cloth);
   width: min(1130px, calc(100vw - 42px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-width: none;
   max-height: calc(100dvh - 42px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   padding: 0;
-  border: 1px solid #c09f5b;
-  border-radius: 5px 13px 13px 5px;
+  border: 1px solid var(--tone-sand);
+  border-radius: var(--corner) var(--corner-round) var(--corner-round) var(--corner);
   margin: auto;
   overflow: auto;
   overscroll-behavior: contain;
   box-shadow:
     var(--tooling),
-    1px 3px #8f693e,
-    0 18px 78px #01080bb8;
+    1px 3px var(--tone-clay),
+    0 18px 78px color-mix(in srgb, var(--tone-black) 72%, transparent);
 }
 .map-item::backdrop {
-  background: #041116a6;
+  background: color-mix(in srgb, var(--tone-night) 65%, transparent);
 }
 .map-item > header,
 .map-item h3,
@@ -26,7 +26,7 @@ dialog.map-item {
 .map-location {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--inset);
 }
 .map-item > header,
 .map-item h3 {
@@ -38,29 +38,29 @@ dialog.map-item {
   z-index: 1;
   background: var(--cloth);
   border-bottom: 1px solid var(--edge);
-  padding: 13px var(--gutter);
+  padding: var(--space-3) var(--gutter);
 }
 .map-item small {
   color: var(--gold);
   letter-spacing: 0.15em;
-  font: 600 11px/1.5 system-ui;
+  font: 600 var(--type-11) / 1.5 system-ui;
   text-transform: uppercase;
 }
 .map-item h2 {
-  margin: 3px 0 0;
-  font-size: clamp(22px, 3vw, 34px);
+  margin: var(--space-1) 0 0;
+  font-size: clamp(var(--type-21), 3vw, var(--type-32));
 }
 .map-item button {
-  min-height: 44px;
-  border-radius: 6px;
-  padding: 0 12px;
-  font: 600 14px system-ui;
-  color: #182321;
+  min-height: var(--target);
+  border-radius: var(--corner-panel);
+  padding: 0 var(--space-3);
+  font: 600 var(--type-14) system-ui;
+  color: var(--tone-deep);
   background: var(--honey);
   box-shadow: var(--gilt-edge);
 }
 .map-item button:hover {
-  background: #ffe5ba;
+  background: var(--tone-honeyLight);
 }
 .map-pages {
   display: grid;
@@ -76,39 +76,50 @@ dialog.map-item {
 .map-location {
   justify-content: center;
   color: var(--frost);
-  font-size: 14px;
-  margin: 16px 0 6px;
+  font-size: var(--type-14);
+  margin: var(--space-4) 0 var(--tight);
 }
 .map-location span {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 3px solid #005648;
-  background: #ffdf9e;
-  box-shadow: 0 0 0 2px #fff1cd;
+  border: 3px solid var(--tone-pine);
+  background: var(--tone-honeyLight);
+  box-shadow: 0 0 0 2px var(--tone-ivory);
 }
 .folded-map {
   width: 100%;
   height: auto;
   transform: rotate(-1.25deg);
-  filter: drop-shadow(0 10px 24px #040d10ab);
+  filter: drop-shadow(0 10px 24px color-mix(in srgb, var(--tone-night) 67%, transparent));
   color-scheme: light;
   background:
     var(--grain),
     linear-gradient(
       92deg,
       transparent 30%,
-      #92550b3b 33%,
-      #ffefb255 33.2%,
+      color-mix(in srgb, var(--tone-ochre) 23%, transparent) 33%,
+      color-mix(in srgb, var(--tone-focus) 33%, transparent) 33.2%,
       transparent 38% 63%,
-      #ffefb244 66%,
-      #7d50194f 66.2%,
+      color-mix(in srgb, var(--tone-focus) 27%, transparent) 66%,
+      color-mix(in srgb, var(--tone-copper) 31%, transparent) 66.2%,
       transparent 70%
     ),
-    linear-gradient(179deg, transparent 45%, #623c1833 50%, #fff5cf50 50.2%, transparent 53%),
-    radial-gradient(ellipse, #ffe6aae3 20%, #eac88be6 62%, #ad7a36f2),
-    url("./terrain/fields.webp") center/cover;
-  box-shadow: inset 0 0 20px #844b21;
+    linear-gradient(
+      179deg,
+      transparent 45%,
+      color-mix(in srgb, var(--tone-copper) 20%, transparent) 50%,
+      color-mix(in srgb, var(--tone-ivory) 31%, transparent) 50.2%,
+      transparent 53%
+    ),
+    radial-gradient(
+      ellipse,
+      color-mix(in srgb, var(--tone-honeyLight) 89%, transparent) 20%,
+      color-mix(in srgb, var(--tone-butter) 90%, transparent) 62%,
+      color-mix(in srgb, var(--tone-clay) 95%, transparent)
+    ),
+    url("../terrain/fields.webp") center/cover;
+  box-shadow: inset 0 0 20px var(--tone-copper);
   clip-path: polygon(
     0 2%,
     18% 0,
@@ -139,50 +150,52 @@ dialog.map-item {
 .map-margin {
   max-height: calc(100dvh - 163px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
-  --edge: #90613155;
+  --edge: color-mix(in srgb, var(--tone-ochre) 33%, transparent);
   color: var(--pen);
   color-scheme: light;
-  margin: 16px 16px 16px 0;
-  padding: clamp(14px, 2vw, 24px);
-  background: linear-gradient(90deg, #94622d57, transparent 10px), var(--paper);
+  margin: var(--space-4) var(--space-4) var(--space-4) 0;
+  padding: clamp(var(--space-4), 2vw, var(--space-6));
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--tone-ochre) 34%, transparent), transparent 10px),
+    var(--paper);
   box-shadow:
-    inset 0 0 0 4px #f0dfb888,
-    inset 0 0 0 5px #8b5a2759,
-    0 2px #b9925b,
-    0 4px #dec9a4,
-    0 8px 18px #01171b66;
-  border-radius: 2px 6px 6px 2px;
-  scrollbar-color: #aa8c50 transparent;
+    inset 0 0 0 4px color-mix(in srgb, var(--tone-vellum) 53%, transparent),
+    inset 0 0 0 5px color-mix(in srgb, var(--tone-ochre) 35%, transparent),
+    0 2px var(--tone-sand),
+    0 4px var(--tone-butter),
+    0 8px 18px color-mix(in srgb, var(--tone-night) 40%, transparent);
+  border-radius: var(--corner-small) var(--corner-panel) var(--corner-panel) var(--corner-small);
+  scrollbar-color: var(--tone-sand) transparent;
   scrollbar-width: thin;
 }
 .map-item h3 {
   margin: 0;
-  font: 23px/1.2 var(--serif);
+  font: var(--type-24) / 1.2 var(--serif);
   letter-spacing: -0.02em;
 }
 .map-item h3 span {
   white-space: nowrap;
-  font: 600 14px system-ui;
-  color: #773915;
+  font: 600 var(--type-14) system-ui;
+  color: var(--tone-rust);
 }
 .map-margin p {
-  margin: 9px 0;
-  font: 17px/1.38 var(--serif);
+  margin: var(--space-2) 0;
+  font: var(--type-17) / 1.38 var(--serif);
   text-wrap: pretty;
   color: var(--pen);
 }
 .map-stages {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  margin: 16px 0;
+  margin: var(--space-4) 0;
   padding: 0;
   list-style: none;
-  gap: 8px;
-  font-size: 14px;
+  gap: var(--space-2);
+  font-size: var(--type-14);
 }
 .map-stages li {
   display: flex;
-  gap: 7px;
+  gap: var(--space-2);
   align-items: center;
 }
 .map-stages li::before {
@@ -192,32 +205,32 @@ dialog.map-item {
   width: 23px;
   height: 23px;
   flex-shrink: 0;
-  color: #fff1cd;
-  border: 1px solid #ffe8b8;
+  color: var(--tone-ivory);
+  border: 1px solid var(--tone-honeyLight);
   border-radius: 50%;
-  font: bold 16px var(--serif);
-  background: #982d18;
+  font: bold var(--type-16) var(--serif);
+  background: var(--tone-rust);
 }
 .map-stages li[aria-current] {
-  color: #064841;
+  color: var(--tone-pine);
   font-weight: 600;
 }
 .map-stages li[aria-current]::before {
-  box-shadow: 0 0 0 2px #005648;
+  box-shadow: 0 0 0 2px var(--tone-pine);
 }
 .map-margin p.map-rule {
-  color: #773915;
-  font: 14px/1.4 system-ui;
+  color: var(--tone-rust);
+  font: var(--type-14) / 1.4 system-ui;
 }
 .map-margin details {
-  scroll-margin-top: 12px;
-  margin-top: 16px;
+  scroll-margin-top: var(--space-3);
+  margin-top: var(--space-4);
   border-top: 1px solid var(--edge);
 }
 .map-margin summary {
-  color: #154438;
+  color: var(--tone-juniper);
   font-weight: 650;
-  font-size: 15px;
+  font-size: var(--type-15);
   cursor: pointer;
   min-height: 48px;
   list-style: none;
@@ -228,37 +241,37 @@ dialog.map-item {
 .map-margin summary::after {
   content: "+";
   margin-left: auto;
-  font-size: 22px;
+  font-size: var(--type-21);
 }
 .map-margin details[open] summary::after {
   content: "−";
 }
 .map-margin summary:focus-visible {
-  outline: 2px solid #15594c;
+  outline: 2px solid var(--tone-pine);
   outline-offset: 2px;
 }
 .map-margin .map-origin img {
   width: 100%;
   aspect-ratio: 2;
   object-fit: cover;
-  margin-bottom: 12px;
-  border-radius: 2px;
-  outline: 1px solid #9a6534;
+  margin-bottom: var(--space-3);
+  border-radius: var(--corner-small);
+  outline: 1px solid var(--tone-clay);
   outline-offset: 3px;
 }
 .map-margin .map-origin {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-6);
 }
 .map-margin [data-journal-stop],
 .map-margin [data-diary-cell] {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--edge);
 }
 .map-margin h4 {
   margin: 0;
-  color: #773915;
-  font-size: 14px;
+  color: var(--tone-rust);
+  font-size: var(--type-14);
 }
 @media (max-width: 760px) {
   dialog.map-item {
@@ -269,55 +282,55 @@ dialog.map-item {
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .map-item > header {
-    padding-top: max(9px, env(safe-area-inset-top));
-    padding-bottom: 9px;
+    padding-top: max(var(--space-2), env(safe-area-inset-top));
+    padding-bottom: var(--space-2);
   }
   .map-pages {
     grid-template-columns: 1fr;
   }
   .map-sheet {
     width: min(100%, 520px);
-    padding: 12px 8px 0;
+    padding: var(--space-3) var(--space-2) 0;
   }
   .map-location {
-    margin: 9px auto 0;
+    margin: var(--space-2) auto 0;
   }
   .map-margin {
-    margin: 12px auto 10px;
+    margin: var(--space-3) auto var(--inset);
     width: min(calc(100% - 16px), 520px);
     max-height: none;
-    padding: 16px var(--gutter);
+    padding: var(--space-4) var(--gutter);
     overflow: visible;
   }
   .map-margin details {
-    scroll-margin-top: calc(80px + env(safe-area-inset-top));
+    scroll-margin-top: calc(var(--space-20) + env(safe-area-inset-top));
   }
   .map-item h3 {
-    font-size: 21px;
+    font-size: var(--type-21);
   }
 }
 @media (max-height: 520px) and (min-width: 761px) {
   dialog.map-item {
-    --gutter: 14px;
+    --gutter: var(--space-3);
     max-height: 100dvh;
     width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
     border: none;
   }
   .map-item > header {
-    padding-block: 4px;
+    padding-block: var(--space-1);
   }
   .map-item small {
     display: none;
   }
   .map-sheet {
     max-width: calc((100dvh - 114px) * 1.3);
-    padding-block: 6px;
+    padding-block: var(--tight);
   }
   .map-location {
-    margin: 6px 0 0;
+    margin: var(--tight) 0 0;
   }
   .map-margin {
-    margin: 10px 12px 10px 0;
+    margin: var(--inset) var(--space-3) var(--inset) 0;
     max-height: calc(100dvh - 74px - env(safe-area-inset-bottom));
   }
 }
@@ -335,35 +348,35 @@ dialog.map-item {
 
 @media (max-width: 360px) {
   .map-item button {
-    font-size: 13px;
-    padding: 0 7px;
-    gap: 4px;
+    font-size: var(--type-13);
+    padding: 0 var(--space-2);
+    gap: var(--space-1);
   }
   .map-item h2 {
-    font-size: 20px;
+    font-size: var(--type-20);
   }
   .map-margin p {
-    font-size: 16px;
+    font-size: var(--type-16);
     line-height: 1.28;
   }
   .map-stages {
-    margin: 10px 0;
-    gap: 6px;
-    font-size: 13px;
+    margin: var(--inset) 0;
+    gap: var(--tight);
+    font-size: var(--type-13);
   }
   .map-margin details {
-    margin-top: 8px;
-    scroll-margin-top: calc(90px + env(safe-area-inset-top));
+    margin-top: var(--space-2);
+    scroll-margin-top: calc(var(--space-20) + env(safe-area-inset-top));
   }
   .map-margin {
-    padding-block: 10px;
+    padding-block: var(--inset);
   }
   .map-stages li {
-    gap: 5px;
+    gap: var(--space-1);
   }
   .map-stages li::before {
     width: 20px;
     height: 20px;
-    font-size: 14px;
+    font-size: var(--type-14);
   }
 }

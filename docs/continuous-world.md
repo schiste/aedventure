@@ -18,7 +18,7 @@ The painted crossing uses the Hero’s existing route and choices. After entry i
 
 | Gesture | Result to verify |
 | --- | --- |
-| Tap Studio Echo | The Crystal answers. Play a phrase, restore the Studio, meet the crew and improve their work there. |
+| Tap Studio Echo | Investigate the floor, follow the wire and clear the moss. Beat the drum, restore the Studio and meet the crew. |
 | Inspect Bresme | See the cost of the same six steps. Recheck access before travel or entry into the depths. |
 | Inspect a named settlement | Its story, local costs, faction and supply line appear together. Inspecting its ground also permits ordinary field orders. |
 | Inspect open ground | Preview a path, choose whether to risk exposure and check the return before leaving. |

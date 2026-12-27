@@ -148,7 +148,7 @@ async function check(browser, url, width, height, locale) {
   await pause()
   await shot("pause")
   await menu("inventory")
-  await tap("[data-paper]")
+  await tap("dialog[open] [data-paper]")
   await el("dialog[open] [data-old-map]").waitFor()
   await page.keyboard.press("Escape")
   await pause()

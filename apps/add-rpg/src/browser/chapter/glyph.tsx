@@ -1,4 +1,6 @@
+import * as UI from "./design/elements"
 const paths = {
+  drum: "M3 9c0-4 18-4 18 0s-18 4-18 0Zm0 0v8c0 4 18 4 18 0V9M4 10l4 9 4-6 4 6 4-9M5 2l6 6M19 2l-5 5",
   more: "M4 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm8 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm8 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z",
   region: "m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15M16 6v15",
   town: "M1 12l6-5 5 5m-9-1v10h8v-9M9 8l7-6 7 6m-2-1v14H11m4-10h2m-2 4h2M6 21v-4h2v4",
@@ -28,7 +30,7 @@ const paths = {
 export type Glyph = keyof typeof paths
 export function Icon(props: { name: Glyph; size?: number }) {
   return (
-    <svg
+    <UI.Drawing
       aria-hidden="true"
       width={props.size ?? 19}
       height={props.size ?? 19}
@@ -39,7 +41,7 @@ export function Icon(props: { name: Glyph; size?: number }) {
       stroke-linecap="round"
       stroke-linejoin="round"
     >
-      <path d={paths[props.name]} />
-    </svg>
+      <UI.Path d={paths[props.name]} />
+    </UI.Drawing>
   )
 }

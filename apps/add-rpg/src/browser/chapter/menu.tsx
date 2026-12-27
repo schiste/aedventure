@@ -1,9 +1,10 @@
+import * as UI from "./design/elements"
 import { preferences, changePreference, pace, changePace } from "./preferences"
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js"
 import { FALLBACK, SLOT, type useCampaign } from "./campaign"
 import { inspect, PortableSave, type Preview } from "./portable"
 import { Icon } from "./glyph"
-import "./menu.css"
+import "./design/menu.css"
 
 type Props = {
   campaign: ReturnType<typeof useCampaign>
@@ -211,7 +212,7 @@ function Menu(p: Props) {
   const home = () => page() === "root" && !pending()
   const labels = () => text("Previous autosave", "Sauvegarde auto précédente")
   return (
-    <dialog
+    <UI.Dialog
       ref={dialog}
       class="campaign-menu"
       data-game-menu={c.menu()}
@@ -226,41 +227,43 @@ function Menu(p: Props) {
         back()
       }}
     >
-      <div class="menu-sheet">
-        <header>
+      <UI.Group class="menu-sheet">
+        <UI.Header>
           <Show when={!home() && !pending()}>
-            <button type="button" class="menu-back" data-menu="back" onClick={back} disabled={busy()}>
+            <UI.Button type="button" class="menu-back" data-menu="back" onClick={back} disabled={busy()}>
               <Icon name="back" />
               {text("Back", "Retour")}
-            </button>
+            </UI.Button>
           </Show>
           <Show when={home()}>
-            <div class="menu-kicker">
+            <UI.Group class="menu-kicker">
               <Icon name="crystal" size={20} />
               {text("Chapter I", "Chapitre I")} · Touraine
-            </div>
+            </UI.Group>
           </Show>
-          <h1 id="menu-heading" tabindex="-1">
+          <UI.Title id="menu-heading" tabindex="-1">
             {heading()}
-          </h1>
+          </UI.Title>
           <Show when={home() && title()}>
-            <p class="menu-subtitle">{text("The First Resonance", "La Première Résonance")}</p>
+            <UI.Paragraph class="menu-subtitle">
+              {text("The First Resonance", "La Première Résonance")}
+            </UI.Paragraph>
           </Show>
-        </header>
+        </UI.Header>
         <Show
           when={pending()}
           keyed
           fallback={
             <Switch>
               <Match when={page() === "root"}>
-                <div class="menu-choices" classList={{ paused: !title() }}>
+                <UI.Group class="menu-choices" classList={{ paused: !title() }}>
                   <Show when={c.started()}>
-                    <button class="menu-primary" data-menu="resume" onClick={c.resume}>
+                    <UI.Button class="menu-primary" data-menu="resume" onClick={c.resume}>
                       {text("Resume", "Reprendre")}
                       <Icon name="arrow" />
-                    </button>
+                    </UI.Button>
                   </Show>
-                  <button
+                  <UI.Button
                     data-menu="new"
                     classList={{ "menu-primary": !c.started() }}
                     disabled={!c.started() && !c.prepared() && !c.error()}
@@ -268,29 +271,29 @@ function Menu(p: Props) {
                   >
                     {text("New game", "Nouvelle partie")}
                     <Icon name={c.started() ? "route" : "arrow"} />
-                  </button>
-                  <button data-menu="slots" onClick={() => visit("slots")}>
+                  </UI.Button>
+                  <UI.Button data-menu="slots" onClick={() => visit("slots")}>
                     {c.started()
                       ? text("Save & load", "Sauvegarder et charger")
                       : text("Load game", "Charger une partie")}
                     <Icon name="reels" />
-                  </button>
+                  </UI.Button>
                   <Show when={!title()}>
-                    <button data-menu="inventory" onClick={() => visit("inventory")}>
+                    <UI.Button data-menu="inventory" onClick={() => visit("inventory")}>
                       {text("Belongings", "Sac du héros")}
                       <Icon name="map" />
-                    </button>
+                    </UI.Button>
                   </Show>
-                  <button data-menu="settings" onClick={() => visit("settings")}>
+                  <UI.Button data-menu="settings" onClick={() => visit("settings")}>
                     {text("Settings", "Options")}
                     <Icon name="harmonics" />
-                  </button>
+                  </UI.Button>
                   <Show when={!title()}>
-                    <button data-menu="controls" onClick={() => visit("controls")}>
+                    <UI.Button data-menu="controls" onClick={() => visit("controls")}>
                       {text("Controls", "Commandes")}
                       <Icon name="hero" />
-                    </button>
-                    <button
+                    </UI.Button>
+                    <UI.Button
                       data-menu="main"
                       onClick={() => {
                         c.main()
@@ -299,12 +302,12 @@ function Menu(p: Props) {
                     >
                       {text("Main menu", "Menu principal")}
                       <Icon name="studio" />
-                    </button>
+                    </UI.Button>
                   </Show>
-                </div>
+                </UI.Group>
                 <Show when={!title()}>
-                  <nav class="menu-quick">
-                    <button
+                  <UI.Navigation class="menu-quick">
+                    <UI.Button
                       data-tool="language"
                       onClick={() => {
                         p.toggleLanguage()
@@ -312,8 +315,8 @@ function Menu(p: Props) {
                       }}
                     >
                       {text("Français", "English")}
-                    </button>
-                    <button
+                    </UI.Button>
+                    <UI.Button
                       data-tool="sound"
                       aria-label={text("Sound", "Son")}
                       aria-pressed={p.sound}
@@ -323,62 +326,62 @@ function Menu(p: Props) {
                       }}
                     >
                       <Icon name={p.sound ? "sound" : "muted"} />
-                    </button>
-                    <button data-menu="admin" onClick={() => visit("admin")}>
+                    </UI.Button>
+                    <UI.Button data-menu="admin" onClick={() => visit("admin")}>
                       Admin
-                    </button>
-                    <button data-menu="dev" onClick={() => visit("dev")}>
+                    </UI.Button>
+                    <UI.Button data-menu="dev" onClick={() => visit("dev")}>
                       Dev
-                    </button>
-                  </nav>
+                    </UI.Button>
+                  </UI.Navigation>
                 </Show>
                 <Show when={c.error()}>
-                  <p role="alert">
+                  <UI.Paragraph role="alert">
                     {text(
                       "Could not read the current game. Try a saved copy.",
                       "Impossible de lire la partie. Essaie une sauvegarde.",
                     )}
-                  </p>
+                  </UI.Paragraph>
                 </Show>
               </Match>
               <Match when={page() === "inventory"}>
                 <Show when={c.snapshot()?.chapter}>
                   {(chapter) => (
                     <>
-                      <div class="menu-options">
+                      <UI.Group class="menu-options">
                         <Show when={chapter().inventory.includes("item.lindquist_map")}>
-                          <button data-paper onClick={p.onMap} aria-haspopup="dialog">
-                            <span>
+                          <UI.Button data-paper onClick={p.onMap} aria-haspopup="dialog">
+                            <UI.Inline>
                               {text("The Lindquist map", "La carte Lindquist")}
-                              <small>
+                              <UI.Hint>
                                 {text(
                                   "Family map of the road from Bresme",
                                   "La route de la Bresme tracée par ta famille",
                                 )}
-                              </small>
-                            </span>
+                              </UI.Hint>
+                            </UI.Inline>
                             <Icon name="map" />
-                          </button>
+                          </UI.Button>
                         </Show>
-                      </div>
+                      </UI.Group>
                       <Show when={chapter().discovery}>
                         {(book) => (
-                          <dl class="menu-status">
+                          <UI.Ledger class="menu-status">
                             <Show when={book().lamp}>
-                              <dt>{text("Lamp", "Lampe")}</dt>
-                              <dd>1</dd>
+                              <UI.Term>{text("Lamp", "Lampe")}</UI.Term>
+                              <UI.Value>1</UI.Value>
                             </Show>
                             <Show when={book().key}>
-                              <dt>{text("Key", "Clé")}</dt>
-                              <dd>1</dd>
+                              <UI.Term>{text("Key", "Clé")}</UI.Term>
+                              <UI.Value>1</UI.Value>
                             </Show>
-                            <dt>{text("Timber", "Bois")}</dt>
-                            <dd>{book().timber}</dd>
-                            <dt>{text("Wire", "Fil")}</dt>
-                            <dd>{book().wire}</dd>
-                            <dt>{text("Charts", "Relevés")}</dt>
-                            <dd>{book().charts}</dd>
-                          </dl>
+                            <UI.Term>{text("Timber", "Bois")}</UI.Term>
+                            <UI.Value>{book().timber}</UI.Value>
+                            <UI.Term>{text("Wire", "Fil")}</UI.Term>
+                            <UI.Value>{book().wire}</UI.Value>
+                            <UI.Term>{text("Charts", "Relevés")}</UI.Term>
+                            <UI.Value>{book().charts}</UI.Value>
+                          </UI.Ledger>
                         )}
                       </Show>
                     </>
@@ -386,64 +389,64 @@ function Menu(p: Props) {
                 </Show>
               </Match>
               <Match when={page() === "controls"}>
-                <div class="menu-guide">
-                  <h2>{text("Walking", "Marche")}</h2>
-                  <p>
+                <UI.Group class="menu-guide">
+                  <UI.Heading>{text("Walking", "Marche")}</UI.Heading>
+                  <UI.Paragraph>
                     {text(
                       "Click a hex, then choose Walk beside it or below the story. Arrow keys move one step. Press two together for a diagonal.",
                       "Choisis une case, puis clique sur « Marcher » à côté ou sous le récit. Les flèches font avancer d’un pas. Combine deux flèches pour une diagonale.",
                     )}
-                  </p>
-                  <p>
+                  </UI.Paragraph>
+                  <UI.Paragraph>
                     {text(
                       "Leave the grotto, then follow the six red marks on the Lindquist map. You can leave the road once you reach Studio Echo.",
                       "Sors de la grotte, puis suis les six marques rouges de la carte Lindquist. Tu pourras quitter la route à ton arrivée au Studio Echo.",
                     )}
-                  </p>
-                  <h2>Exploration</h2>
-                  <p>
+                  </UI.Paragraph>
+                  <UI.Heading>Exploration</UI.Heading>
+                  <UI.Paragraph>
                     {text(
                       "Drag to move the map. Pinch or scroll to zoom. After arrival, press I to inspect with the arrow keys. Zoom in to find local sites.",
                       "Fais glisser la carte. Pince ou utilise la molette pour zoomer. Après ton arrivée, appuie sur I pour explorer avec les flèches. Zoome pour trouver les lieux.",
                     )}
-                  </p>
-                  <p>
+                  </UI.Paragraph>
+                  <UI.Paragraph>
                     {text(
                       "Faded places are memories. The Studio keeps watch over its six neighbours. Check the mint boundary for Bubble protection.",
                       "Les cases pâles sont tes souvenirs. Le Studio veille sur ses six voisines. Le contour vert indique la protection de la Bulle.",
                     )}
-                  </p>
-                </div>
+                  </UI.Paragraph>
+                </UI.Group>
               </Match>
               <Match when={page() === "settings"}>
-                <div class="menu-options">
-                  <button data-menu="language" onClick={p.toggleLanguage}>
+                <UI.Group class="menu-options">
+                  <UI.Button data-menu="language" onClick={p.toggleLanguage}>
                     {text("Language", "Langue")}
-                    <b>{text("English", "Français")}</b>
-                  </button>
-                  <button
+                    <UI.Bold>{text("English", "Français")}</UI.Bold>
+                  </UI.Button>
+                  <UI.Button
                     data-menu="sound"
                     disabled={!c.snapshot()}
                     aria-pressed={p.sound}
                     onClick={p.toggleSound}
                   >
                     {text("Sound", "Son")}
-                    <b>
+                    <UI.Bold>
                       <Icon name={p.sound ? "sound" : "muted"} />
                       {p.sound ? text("On", "Activé") : text("Off", "Coupé")}
-                    </b>
-                  </button>
-                  <details class="menu-mix">
-                    <summary>{text("Volume & music", "Volume et musique")}</summary>
+                    </UI.Bold>
+                  </UI.Button>
+                  <UI.Disclosure class="menu-mix">
+                    <UI.Summary>{text("Volume & music", "Volume et musique")}</UI.Summary>
                     <For each={["masterVolume", "musicVolume", "sfxVolume"] as const}>
                       {(id) => (
-                        <label>
+                        <UI.Label>
                           {id === "masterVolume"
                             ? text("Overall", "Général")
                             : id === "musicVolume"
                               ? text("Music", "Musique")
                               : text("Effects", "Effets")}
-                          <input
+                          <UI.Input
                             type="range"
                             min="0"
                             max="100"
@@ -452,32 +455,36 @@ function Menu(p: Props) {
                             value={preferences()[id] * 100}
                             onInput={(e) => changePreference({ [id]: e.currentTarget.valueAsNumber / 100 })}
                           />
-                          <output>{Math.round(preferences()[id] * 100)}%</output>
-                        </label>
+                          <UI.Output>{Math.round(preferences()[id] * 100)}%</UI.Output>
+                        </UI.Label>
                       )}
                     </For>
-                    <button
+                    <UI.Button
                       data-menu="music"
                       aria-pressed={!preferences().musicMuted}
                       onClick={() => changePreference({ musicMuted: !preferences().musicMuted })}
                     >
                       {text("Music", "Musique")}
-                      <b>{preferences().musicMuted ? text("Off", "Coupée") : text("On", "Activée")}</b>
-                    </button>
-                  </details>
-                  <button data-menu="pace" onClick={changePace}>
+                      <UI.Bold>
+                        {preferences().musicMuted ? text("Off", "Coupée") : text("On", "Activée")}
+                      </UI.Bold>
+                    </UI.Button>
+                  </UI.Disclosure>
+                  <UI.Button data-menu="pace" onClick={changePace}>
                     {text("Walk time per hour", "Marche par heure de jeu")}
-                    <b>{pace()} s</b>
-                  </button>
-                  <button
+                    <UI.Bold>{pace()} s</UI.Bold>
+                  </UI.Button>
+                  <UI.Button
                     data-menu="motion"
                     aria-pressed={preferences().reducedMotion}
                     onClick={() => changePreference({ reducedMotion: !preferences().reducedMotion })}
                   >
                     {text("Reduce motion", "Réduire les animations")}
-                    <b>{preferences().reducedMotion ? text("On", "Oui") : text("System", "Système")}</b>
-                  </button>
-                  <button
+                    <UI.Bold>
+                      {preferences().reducedMotion ? text("On", "Oui") : text("System", "Système")}
+                    </UI.Bold>
+                  </UI.Button>
+                  <UI.Button
                     data-menu="reading"
                     onClick={() =>
                       changePreference({
@@ -487,9 +494,9 @@ function Menu(p: Props) {
                     }
                   >
                     {text("Story text", "Texte du récit")}
-                    <b>{Math.round(preferences().textScale * 100)}%</b>
-                  </button>
-                  <button
+                    <UI.Bold>{Math.round(preferences().textScale * 100)}%</UI.Bold>
+                  </UI.Button>
+                  <UI.Button
                     data-menu="recap"
                     aria-pressed={c.skipRecap()}
                     onClick={() => {
@@ -501,127 +508,129 @@ function Menu(p: Props) {
                       }
                     }}
                   >
-                    <span>
+                    <UI.Inline>
                       {text("Quick start", "Démarrage rapide")}
-                      <small>
+                      <UI.Hint>
                         {text(
-                          "Skip the Studio tutorial after the walk",
-                          "Passer le tutoriel du Studio après la marche",
+                          "Skip Studio jobs and start with an active Crystal after the walk",
+                          "Sauter les travaux du Studio et activer le Cristal dès l’arrivée",
                         )}
-                      </small>
-                    </span>
-                    <b>{c.skipRecap() ? text("On", "Activé") : text("Off", "Désactivé")}</b>
-                  </button>
-                  <button data-menu="admin" onClick={() => visit("admin")}>
+                      </UI.Hint>
+                    </UI.Inline>
+                    <UI.Bold>{c.skipRecap() ? text("On", "Activé") : text("Off", "Désactivé")}</UI.Bold>
+                  </UI.Button>
+                  <UI.Button data-menu="admin" onClick={() => visit("admin")}>
                     {text("Admin", "Administration")}
                     <Icon name="arrow" />
-                  </button>
-                </div>
+                  </UI.Button>
+                </UI.Group>
               </Match>
               <Match when={page() === "admin"}>
-                <p>
+                <UI.Paragraph>
                   {text(
                     "Reveals terrain after you reach Studio Echo. Lasts for this session and leaves discoveries unchanged.",
                     "Révèle le terrain après ton arrivée au Studio Echo, pour cette session. Tes découvertes restent inchangées.",
                   )}
-                </p>
-                <div class="menu-options">
-                  <button
+                </UI.Paragraph>
+                <UI.Group class="menu-options">
+                  <UI.Button
                     data-menu="reveal"
                     aria-pressed={c.reveal()}
                     onClick={() => c.setReveal(!c.reveal())}
                   >
                     {text("Reveal map", "Révéler la carte")}
-                    <b>{c.reveal() ? text("On", "Activé") : text("Off", "Désactivé")}</b>
-                  </button>
-                </div>
+                    <UI.Bold>{c.reveal() ? text("On", "Activé") : text("Off", "Désactivé")}</UI.Bold>
+                  </UI.Button>
+                </UI.Group>
                 <Show when={c.snapshot()}>
                   {(state) => (
-                    <dl class="menu-status">
-                      <dt>{text("Hero", "Héros")}</dt>
-                      <dd>
+                    <UI.Ledger class="menu-status">
+                      <UI.Term>{text("Hero", "Héros")}</UI.Term>
+                      <UI.Value>
                         {state().heroMap.q}, {state().heroMap.r}
-                      </dd>
-                      <dt>{text("Exposure", "Exposition")}</dt>
-                      <dd>{Math.round(state().heroSurvival.viralLoadRatio * 100)}%</dd>
-                      <dt>{text("Game clock", "Horloge du jeu")}</dt>
-                      <dd>{Math.floor(state().clockSeconds)} s</dd>
-                      <dt>{text("Bubble ring", "Anneau de la Bulle")}</dt>
-                      <dd>{state().bubble.stabilizedRing}</dd>
-                      <dt>Cycle · {text("scene", "scène")}</dt>
-                      <dd>
+                      </UI.Value>
+                      <UI.Term>{text("Exposure", "Exposition")}</UI.Term>
+                      <UI.Value>{Math.round(state().heroSurvival.viralLoadRatio * 100)}%</UI.Value>
+                      <UI.Term>{text("Game clock", "Horloge du jeu")}</UI.Term>
+                      <UI.Value>{Math.floor(state().clockSeconds)} s</UI.Value>
+                      <UI.Term>{text("Bubble ring", "Anneau de la Bulle")}</UI.Term>
+                      <UI.Value>{state().bubble.stabilizedRing}</UI.Value>
+                      <UI.Term>Cycle · {text("scene", "scène")}</UI.Term>
+                      <UI.Value>
                         {state().chapter?.cycle} · {state().chapter?.scene}
-                      </dd>
-                      <dt>{text("Seen hexes", "Cases vues")}</dt>
-                      <dd>
+                      </UI.Value>
+                      <UI.Term>{text("Seen hexes", "Cases vues")}</UI.Term>
+                      <UI.Value>
                         {state().discoveredCells.length} / {state().hexes.length}
-                      </dd>
-                      <dt>{text("Studio sight", "Vue du Studio")}</dt>
-                      <dd>{state().chapter?.vision.studioRadius ?? "—"}</dd>
-                      <dt>{text("Hero sight", "Vue du héros")}</dt>
-                      <dd>{state().chapter?.vision.heroRadius}</dd>
-                      <dt>{text("Autosave", "Sauvegarde auto")}</dt>
-                      <dd>{c.saved() ? text("Saved", "À jour") : text("Pending", "En attente")}</dd>
-                    </dl>
+                      </UI.Value>
+                      <UI.Term>{text("Studio sight", "Vue du Studio")}</UI.Term>
+                      <UI.Value>{state().chapter?.vision.studioRadius ?? "—"}</UI.Value>
+                      <UI.Term>{text("Hero sight", "Vue du héros")}</UI.Term>
+                      <UI.Value>{state().chapter?.vision.heroRadius}</UI.Value>
+                      <UI.Term>{text("Autosave", "Sauvegarde auto")}</UI.Term>
+                      <UI.Value>
+                        {c.saved() ? text("Saved", "À jour") : text("Pending", "En attente")}
+                      </UI.Value>
+                    </UI.Ledger>
                   )}
                 </Show>
-                <div class="menu-options">
-                  <button data-menu="recovery" onClick={() => visit("slots")}>
+                <UI.Group class="menu-options">
+                  <UI.Button data-menu="recovery" onClick={() => visit("slots")}>
                     {text("Save recovery", "Récupération")}
                     <Icon name="arrow" />
-                  </button>
-                  <button data-menu="dev" onClick={() => visit("dev")}>
+                  </UI.Button>
+                  <UI.Button data-menu="dev" onClick={() => visit("dev")}>
                     {text("Developer", "Développement")}
                     <Icon name="arrow" />
-                  </button>
-                </div>
+                  </UI.Button>
+                </UI.Group>
               </Match>
               <Match when={page() === "dev"}>
                 <Show when={c.snapshot()}>
                   {(state) => (
-                    <div class="menu-diagnostics">
-                      <p>
+                    <UI.Group class="menu-diagnostics">
+                      <UI.Paragraph>
                         {text(
                           "Worker events · newest first",
                           "Événements du moteur · plus récents en premier",
                         )}
-                      </p>
-                      <pre>{c.events().join("\n")}</pre>
+                      </UI.Paragraph>
+                      <UI.Code>{c.events().join("\n")}</UI.Code>
                       <For each={["crossing", "vision", "discovery", "field", "region"] as const}>
                         {(name) => (
-                          <details>
-                            <summary>{name}</summary>
-                            <pre>{JSON.stringify(state().chapter?.[name], null, 2)}</pre>
-                          </details>
+                          <UI.Disclosure>
+                            <UI.Summary>{name}</UI.Summary>
+                            <UI.Code>{JSON.stringify(state().chapter?.[name], null, 2)}</UI.Code>
+                          </UI.Disclosure>
                         )}
                       </For>
-                    </div>
+                    </UI.Group>
                   )}
                 </Show>
               </Match>
               <Match when={page() === "slots"}>
-                <p>
+                <UI.Paragraph>
                   {text(
                     "Three slots on this device. Loading returns you to the saved moment.",
                     "Trois emplacements sur cet appareil. La partie reprend à l’instant sauvegardé.",
                   )}
-                </p>
-                <div class="menu-slots">
+                </UI.Paragraph>
+                <UI.Group class="menu-slots">
                   <For each={slots()}>
                     {(slot, index) => {
                       const n = index() + 1
                       const label = text("Save ", "Partie ") + n
                       let field!: HTMLInputElement
                       return (
-                        <div data-slot={n}>
-                          <label>
+                        <UI.Group data-slot={n}>
+                          <UI.Label>
                             {label} ·{" "}
                             {slot.raw === null
                               ? text("Empty", "Vide")
                               : slot.at === undefined
                                 ? text("Unreadable", "Illisible")
                                 : date(slot.at)}
-                            <input
+                            <UI.Input
                               ref={field}
                               type="text"
                               maxlength={40}
@@ -630,10 +639,10 @@ function Menu(p: Props) {
                               placeholder={label}
                               disabled={!c.started() || busy()}
                             />
-                          </label>
-                          <div>
+                          </UI.Label>
+                          <UI.Group>
                             <Show when={c.started()}>
-                              <button
+                              <UI.Button
                                 data-save-slot={n}
                                 disabled={busy()}
                                 onClick={() =>
@@ -641,23 +650,23 @@ function Menu(p: Props) {
                                 }
                               >
                                 {text("Save", "Sauvegarder")}
-                              </button>
+                              </UI.Button>
                             </Show>
-                            <button
+                            <UI.Button
                               data-load-slot={n}
                               disabled={busy() || slot.raw === null}
                               onClick={() => check(slot)}
                             >
                               {text("Load", "Charger")}
-                            </button>
-                          </div>
-                        </div>
+                            </UI.Button>
+                          </UI.Group>
+                        </UI.Group>
                       )
                     }}
                   </For>
-                </div>
+                </UI.Group>
                 <Show when={previous()?.raw != null}>
-                  <button
+                  <UI.Button
                     data-menu="previous"
                     class="menu-back"
                     disabled={busy()}
@@ -665,7 +674,7 @@ function Menu(p: Props) {
                   >
                     <Icon name="back" />
                     {labels()}
-                  </button>
+                  </UI.Button>
                 </Show>
                 <PortableSave fr={p.fr} replace={c.replace} inMenu canDownload={c.started()} />
               </Match>
@@ -677,55 +686,57 @@ function Menu(p: Props) {
               <Switch>
                 <Match when={action.kind === "save" && action}>
                   {(save) => (
-                    <p>
+                    <UI.Paragraph>
                       {save().slot.raw === null
                         ? text("Save in ", "Enregistrer dans ")
                         : text("Overwrite this slot with ", "Remplacer cette sauvegarde par ")}
-                      <strong>{save().name}</strong>
+                      <UI.Strong>{save().name}</UI.Strong>
                       {text("?", " ?")}
-                    </p>
+                    </UI.Paragraph>
                   )}
                 </Match>
                 <Match when={action.kind === "load" && action}>
                   {(load) => (
-                    <p>
-                      <strong>
+                    <UI.Paragraph>
+                      <UI.Strong>
                         {load().slot.name ||
                           (load().slot.key === FALLBACK ? labels() : text("Saved game", "Partie"))}
-                      </strong>
-                      <br />
+                      </UI.Strong>
+                      <UI.Break />
                       Cycle {load().preview.hero.cycle} · {date(load().preview.date.getTime())}
-                    </p>
+                    </UI.Paragraph>
                   )}
                 </Match>
               </Switch>
               <Show when={action.kind !== "save" && c.started()}>
-                <p>
+                <UI.Paragraph>
                   {text(
                     "Your current game will replace the previous autosave. Named saves stay intact.",
                     "Ta partie actuelle remplacera la sauvegarde auto précédente. Tes sauvegardes nommées resteront intactes.",
                   )}
-                </p>
+                </UI.Paragraph>
               </Show>
-              <div class="menu-confirm">
-                <button data-menu="cancel" disabled={busy()} onClick={back}>
+              <UI.Group class="menu-confirm">
+                <UI.Button data-menu="cancel" disabled={busy()} onClick={back}>
                   {text("Cancel", "Annuler")}
-                </button>
-                <button data-menu="confirm" disabled={busy()} onClick={() => commit(action)}>
+                </UI.Button>
+                <UI.Button data-menu="confirm" disabled={busy()} onClick={() => commit(action)}>
                   {action.kind === "save"
                     ? text("Save", "Sauvegarder")
                     : action.kind === "load"
                       ? text("Load", "Charger")
                       : text("New game", "Nouvelle partie")}
-                </button>
-              </div>
+                </UI.Button>
+              </UI.Group>
             </>
           )}
         </Show>
         <Show when={busy() || notice()}>
-          <p role="status">{busy() ? text("Checking save…", "Vérification…") : notice()}</p>
+          <UI.Paragraph role="status">
+            {busy() ? text("Checking save…", "Vérification…") : notice()}
+          </UI.Paragraph>
         </Show>
-      </div>
-    </dialog>
+      </UI.Group>
+    </UI.Dialog>
   )
 }

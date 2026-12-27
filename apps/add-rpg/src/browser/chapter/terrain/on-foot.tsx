@@ -1,3 +1,4 @@
+import * as UI from "../design/elements"
 import { Show } from "solid-js"
 import type { FootCommand, FootRoutes, FootRoute } from "@aedventure/add-runtime-client"
 
@@ -41,8 +42,8 @@ function TrailButton(p: {
       ? text("Emergency route · +1 scar", "Retour forcé · +1 cicatrice")
       : !p.route.allowed
         ? text(
-            "Too far to return. Extend the Bubble or recover.",
-            "Retour trop risqué. Étends la Bulle ou récupère.",
+            "Too far to get back safely. Recover at the Studio.",
+            "Retour trop risqué. Récupère au Studio.",
           )
         : p.route.limit
           ? text("Beyond your known limit", "Au-delà de ta limite connue")
@@ -65,7 +66,7 @@ function TrailButton(p: {
       keyed
     >
       {(_consent) => (
-        <button
+        <UI.Button
           type="button"
           class="foot-turn"
           classList={{ outside: p.route.exposed, urgent: p.route.rescue || p.route.limit }}
@@ -74,21 +75,21 @@ function TrailButton(p: {
           disabled={!p.route.allowed}
           onClick={p.act}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 19c-2-2-3-7-2-9 1-3 4-2 5 0l1 7ZM5.5 21l4-1M15 13l1-8c.5-2 3-3 4-.5 2 3 .3 7-1 9ZM15 16l4 .5" />
-          </svg>
-          <span>
-            <strong>
+          <UI.Drawing viewBox="0 0 24 24" aria-hidden="true">
+            <UI.Path d="M5 19c-2-2-3-7-2-9 1-3 4-2 5 0l1 7ZM5.5 21l4-1M15 13l1-8c.5-2 3-3 4-.5 2 3 .3 7-1 9ZM15 16l4 .5" />
+          </UI.Drawing>
+          <UI.Inline>
+            <UI.Strong>
               {p.label} · {distance().toLocaleString(p.fr ? "fr" : "en")} km
-            </strong>
-            <small>
+            </UI.Strong>
+            <UI.Hint>
               {duration(cost())} · {risk()}
-            </small>
-          </span>
+            </UI.Hint>
+          </UI.Inline>
           <Show when={p.route.allowed}>
-            <b aria-hidden="true">→</b>
+            <UI.Bold aria-hidden="true">→</UI.Bold>
           </Show>
-        </button>
+        </UI.Button>
       )}
     </Show>
   )
@@ -103,19 +104,21 @@ export function LocalStep(p: TravelProps & { index: number }) {
       <Show
         when={trips()?.from === p.parent}
         fallback={
-          <small>
+          <UI.Hint>
             {text("Walk to this hex on the world map first.", "Rejoins d’abord cette case sur la carte.")}
-          </small>
+          </UI.Hint>
         }
       >
         <Show
           when={p.index !== trips()?.trailhead}
-          fallback={<small>{text("You are here.", "Tu es ici.")}</small>}
+          fallback={<UI.Hint>{text("You are here.", "Tu es ici.")}</UI.Hint>}
         >
           <Show
             when={route()}
             fallback={
-              <small>{text("No dry path across this water.", "Aucun passage à pied à travers l’eau.")}</small>
+              <UI.Hint>
+                {text("No dry path across this water.", "Aucun passage à pied à travers l’eau.")}
+              </UI.Hint>
             }
           >
             {(r) => (
@@ -174,35 +177,35 @@ export function WalkPanel(
         when={p.parent !== from() || away() || p.local != null}
         fallback={
           <Show when={p.initial}>
-            <p class="foot-intro">
+            <UI.Paragraph class="foot-intro">
               {p.inspect
                 ? text("Tap the eye to resume walking", "Touche l’œil pour reprendre la marche")
                 : text("Select a hex, then confirm the walk", "Choisis une case, puis confirme le trajet")}
-            </p>
+            </UI.Paragraph>
           </Show>
         }
       >
-        <section class="foot-panel">
+        <UI.Section class="foot-panel">
           <Show when={!p.finding && p.localInfo}>
-            <span class="foot-info">{p.localInfo}</span>
+            <UI.Inline class="foot-info">{p.localInfo}</UI.Inline>
           </Show>
           <Show when={p.local != null && p.parent !== from()}>
-            <span class="foot-info">
+            <UI.Inline class="foot-info">
               {text(
                 "Arrive at the trailhead, then walk to the site.",
                 "Rejoins d’abord le départ du sentier, puis le lieu.",
               )}
-            </span>
+            </UI.Inline>
           </Show>
           <Show when={p.parent !== from() && p.parent !== p.home}>
             <Show
               when={route(p.parent)}
               fallback={
-                <strong class="rock-warning">
+                <UI.Strong class="rock-warning">
                   {p.blocked
                     ? text("Cliff · choose a way around", "Falaise · choisis un détour")
                     : text("No path from here", "Aucun chemin d’ici")}
-                </strong>
+                </UI.Strong>
               }
             >
               {(r) => (
@@ -221,15 +224,15 @@ export function WalkPanel(
           </Show>
           <Show when={!p.finding && p.parent === from()}>
             <Show when={p.local == null}>
-              <div class="foot-here">
-                <strong>
+              <UI.Group class="foot-here">
+                <UI.Strong>
                   {text("You’re here", "Tu es ici")} · {p.title}
-                </strong>
-                <small>
+                </UI.Strong>
+                <UI.Hint>
                   {text("Exposure", "Exposition")} {Math.round(p.load * 100)}% ·{" "}
                   {text("Choose the next hex", "Choisis la prochaine case")}
-                </small>
-              </div>
+                </UI.Hint>
+              </UI.Group>
             </Show>
             <Show when={p.local != null}>
               <LocalStep {...p} index={p.local!} />
@@ -246,7 +249,7 @@ export function WalkPanel(
               />
             )}
           </Show>
-        </section>
+        </UI.Section>
       </Show>
     </Show>
   )

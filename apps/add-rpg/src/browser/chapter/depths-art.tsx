@@ -1,3 +1,4 @@
+import * as UI from "./design/elements"
 import { Show } from "solid-js"
 
 // Silhouette, engraved details and bright inlay. All marks use the same
@@ -56,7 +57,7 @@ const dies = {
 export function DepthsMark(props: { name: keyof typeof dies; size?: number }) {
   const die = (): readonly string[] => dies[props.name]
   return (
-    <svg
+    <UI.Drawing
       class="depths-mark"
       aria-hidden="true"
       viewBox="0 0 40 40"
@@ -66,13 +67,13 @@ export function DepthsMark(props: { name: keyof typeof dies; size?: number }) {
       stroke-linecap="round"
       stroke-linejoin="round"
     >
-      <path d={die()[0]} fill="currentColor" stroke="currentColor" />
+      <UI.Path d={die()[0]} fill="currentColor" stroke="currentColor" />
       <Show when={die()[1]}>
-        <path d={die()[1]} stroke="#142329" fill={props.name === "hero" ? "#142329" : "none"} />
+        <UI.Path d={die()[1]} stroke="#142329" fill={props.name === "hero" ? "#142329" : "none"} />
       </Show>
       <Show when={die()[2]}>
-        <path d={die()[2]} fill="#fff3ba" />
+        <UI.Path d={die()[2]} fill="#fff3ba" />
       </Show>
-    </svg>
+    </UI.Drawing>
   )
 }

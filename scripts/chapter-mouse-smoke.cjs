@@ -143,7 +143,7 @@ async function check(browser, url, width, height, locale) {
     assert.deepEqual(after.chapter.diary, before.chapter.diary)
   }
   const review = async (before) => {
-    await press("[data-paper]:visible")
+    await press(before.chapter.crossing.active ? ".road-bar [data-paper]" : "dialog[open] [data-paper]")
     const journal = page.locator("dialog[open] [data-journal]")
     await click(page, journal.locator("summary"))
     const ids = (attr) =>

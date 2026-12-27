@@ -1,3 +1,6 @@
+import * as UI from "./design/elements"
+import * as geometry from "./design/geometry"
+import { crystalAwake } from "./resonance"
 import { Traveller } from "./print/traveller"
 import { ART } from "./art"
 import { preferences } from "./preferences"
@@ -57,7 +60,8 @@ import { compose, fieldSpan, pixelsPerStep, worldWidth, worldHeight } from "./te
 import { readAtlas, areaOf, key, percent, osmCredit, type Atlas } from "./terrain/geography"
 import { animate, surveyMarks } from "./terrain/weather"
 import { GroundMap } from "./terrain/ground"
-import "./field.css"
+import "./design/field.css"
+import "./design/compass.css"
 
 // All terrain, hit targets, frontier edges, routes and the scale bar share
 // one projection. The viewBox scales equally on both axes at every zoom.
@@ -73,27 +77,33 @@ const duration = (s: number) =>
 // below also keep the game usable if an atlas cannot download.
 function Signs() {
   return (
-    <defs>
-      <pattern
+    <UI.Definitions>
+      <UI.Pattern
         id="shadow-lines"
         width="4"
         height="4"
         patternUnits="userSpaceOnUse"
         patternTransform="rotate(32)"
       >
-        <rect width=".52" height="4" fill="#192d30" opacity=".54" />
-      </pattern>
+        <UI.Rect width=".52" height="4" fill="#192d30" opacity=".54" />
+      </UI.Pattern>
       <Traveller />
-      <g id="plain-signs" stroke="#262f31" stroke-width=".65" fill="#eee7c4">
-        <path id="base_core" d="M-7 0L0 -6L7 0L5 0V5H-5V0Z" />
-        <path id="survivor_cave" d="M-8 5L-5 -4L1 -6L6 -3L8 5H5Q0 -7 -5 5Z" />
-        <path id="river_shallows" d="M-10 0Q-4 -5 0 0T10 0" fill="none" stroke="#418cab" stroke-width="3" />
-        <path id="mountain_wall" d="M-8 4L-4 -3L-1 1L3 -6L8 4Z" />
-        <path id="ridge_line" d="M-7 0L3 -4L7 -1L-5 4Z" />
-        <path id="scrub_patch" d="M-7 2L-3 -4L1 2L4 -6L8 3Z" fill="#426c56" />
-        <path id="plains_open" d="M-3 -2L-1 2M0 -3V2L3 -1" fill="none" />
-      </g>
-    </defs>
+      <UI.Layer id="plain-signs" stroke="#262f31" stroke-width=".65" fill="#eee7c4">
+        <UI.Path id="base_core" d="M-7 0L0 -6L7 0L5 0V5H-5V0Z" />
+        <UI.Path id="survivor_cave" d="M-8 5L-5 -4L1 -6L6 -3L8 5H5Q0 -7 -5 5Z" />
+        <UI.Path
+          id="river_shallows"
+          d="M-10 0Q-4 -5 0 0T10 0"
+          fill="none"
+          stroke="#418cab"
+          stroke-width="3"
+        />
+        <UI.Path id="mountain_wall" d="M-8 4L-4 -3L-1 1L3 -6L8 4Z" />
+        <UI.Path id="ridge_line" d="M-7 0L3 -4L7 -1L-5 4Z" />
+        <UI.Path id="scrub_patch" d="M-7 2L-3 -4L1 2L4 -6L8 3Z" fill="#426c56" />
+        <UI.Path id="plains_open" d="M-3 -2L-1 2M0 -3V2L3 -1" fill="none" />
+      </UI.Layer>
+    </UI.Definitions>
   )
 }
 
@@ -134,6 +144,7 @@ export function FieldMap(p: {
   const c = () => p.game.chapter!
   const f = () => c().field
   const access = () => p.game.bresmeAccess!
+  const awake = () => crystalAwake(p.game)
   const bubble = () => p.game.bubble
   const awaitingCrew = () => !p.game.roster.totalCrew
   const incoming = () => c().crewArrival > 0
@@ -334,19 +345,31 @@ export function FieldMap(p: {
   // Distances are fixed in the world. The camera only changes how many
   // screen pixels represent one pitch, and where the free viewport lies.
   const [size, resize] = createSignal({ w: window.innerWidth, h: window.innerHeight })
-  const [cutout, measure] = createSignal<{ left: number; top: number }>()
-  const [top, measureTop] = createSignal(118)
+  const [cutout, measure] = createSignal<{
+    width: number
+    upper: number
+    lower: number
+    reserve: number
+    tools: DOMRect
+    gap: number
+  }>()
+  const [ruler, placeRuler] = createSignal<DOMRect>()
   const frame = createMemo(() => {
     const { w, h } = size()
-    const side = !crossing() && !p.narrative && (w >= 900 || (w > h && h <= 500))
-    const sheet = cutout()
-    const right = side ? (sheet && !p.compact ? w - sheet.left : Math.min(390, w * 0.46)) + 6 : 0
-    const bottom = side ? 0 : (sheet ? h - sheet.top : Math.min(300, h * 0.34)) + 4
-    const width = Math.max(192, w - right)
-    // Short landscape screens can use the space between the scale and lens.
-    const inset = crossing() && h <= 500 && w > h ? 45 : inside() ? 45 * (1 - p.road.threshold()) : 0
-    const upper = top() - inset
-    const height = Math.max(43, h - upper - bottom)
+    const box = cutout()
+    const upper = box?.upper ?? 64
+    let width = box?.width ?? w
+    let lower = box?.lower ?? h * 0.66
+    // On a very short road view the stops fit to the left of the tools.
+    // In portrait, give them the full width above the controls instead.
+    if (box && box.tools.top < lower) {
+      const shown = inside() ? p.road.threshold() : 1
+      const left = box.tools.left - box.gap
+      if ((crossing() || lower - upper < 140) && lower - upper < 195 && left > (lower - upper) * 1.35)
+        width += (left - width) * shown
+      else lower += (box.tools.top - box.gap - lower) * shown
+    }
+    const height = Math.max(32, lower - upper - (box?.reserve ?? 0))
     return {
       w,
       h,
@@ -662,7 +685,9 @@ export function FieldMap(p: {
       .catch(() => fallback(true))
     let sheet: Element | null | undefined
     const scape = grid.parentElement!
-    const lens = scape.querySelector(".field-title")
+    const lens = scape.querySelector<HTMLElement>(".field-title")!
+    const scale = lens.querySelector(".field-ruler")!
+    let skyline: Element | null | undefined
     // Observe the HTML viewport. WebKit also reports changes to content
     // inside an SVG when its viewBox changes. Measure the settled layout
     // once per frame, outside the resize observation cycle.
@@ -672,24 +697,49 @@ export function FieldMap(p: {
       const { width: w, height: h } = scape.getBoundingClientRect()
       if (!w || !h) return
       const edge = sheet?.getBoundingClientRect()
-      if (edge && crossing() && h > 500) {
-        // Leave space for a spoken refusal before the player taps. When
-        // the line appears, only the ink should move under their finger.
-        const reserve = w < 640 ? 45 : 24
+      if (!edge) return
+      const gap = parseFloat(getComputedStyle(lens).columnGap)
+      const upper = (skyline?.getBoundingClientRect().bottom ?? 56) + gap
+      const side = !crossing() && !p.narrative && (w >= 900 || (w > h && h <= 500))
+      // If the book lies in the centre and there is room in its gutter,
+      // use the lower right corner. A management sheet owns that corner.
+      const beside = !side && w - edge.right >= 340
+      const width = side ? Math.max(112, edge.left - gap) : w
+      geometry.dock(
+        lens,
+        w - width,
+        side || beside ? 0 : h - edge.top + gap,
+        beside ? w - edge.right - gap * 3 : 500,
+      )
+      const tools = lens.getBoundingClientRect()
+      placeRuler(scale.getBoundingClientRect())
+      const lower = side ? h : edge.top - gap
+      let reserve = 0
+      if (crossing() && h > 500) {
+        // Reserve a refusal before the player taps. When the line appears,
+        // only the ink should move under their finger.
         const spoken = sheet?.querySelector(".road-feeling em")?.getBoundingClientRect().height ?? 0
-        edge.y -= Math.max(0, reserve - spoken)
+        reserve = Math.max(0, (w < 640 ? 45 : 24) - spoken)
       }
-      const upper = lens?.getBoundingClientRect()
       if (w !== size().w || h !== size().h) {
         resize({ w, h })
         setPan(undefined)
       }
-      if (edge && (edge.left !== cutout()?.left || edge.top !== cutout()?.top)) {
+      const old = cutout()
+      if (
+        !old ||
+        old.reserve !== reserve ||
+        old.width !== width ||
+        old.upper !== upper ||
+        old.lower !== lower ||
+        old.tools.left !== tools.left ||
+        old.tools.top !== tools.top
+      ) {
         // A shorter encounter changes the free viewport. Offset an
         // established view so the painting stays under the player's finger.
         const prev = frame(),
           cam = pan()
-        measure(edge)
+        measure({ width, upper, lower, reserve, tools, gap })
         const next = frame()
         if (cam && !overview() && next.width === prev.width && next.y !== prev.y) {
           const y = cam.y + ((next.y - prev.y) * pitch) / cam.px
@@ -699,7 +749,6 @@ export function FieldMap(p: {
           setPan({ ...cam, y: picked() === a ? Math.max(target - margin, Math.min(y, target + margin)) : y })
         }
       }
-      if (upper) measureTop(upper.bottom + 8)
     }
     const observer = new ResizeObserver(() => {
       if (!pending) pending = requestAnimationFrame(layout)
@@ -710,6 +759,9 @@ export function FieldMap(p: {
       on([crossing, () => p.narrative], () => {
         queueMicrotask(() => {
           if (!grid.isConnected) return
+          if (skyline) observer.unobserve(skyline)
+          skyline = grid.closest(".world")?.querySelector(".skyline")
+          if (skyline) observer.observe(skyline)
           if (sheet) observer.unobserve(sheet)
           sheet = grid.closest(".field")?.querySelector(".here")
           if (sheet) observer.observe(sheet)
@@ -717,7 +769,7 @@ export function FieldMap(p: {
         })
       }),
     )
-    if (lens) observer.observe(lens)
+    observer.observe(lens)
     grid.addEventListener("wheel", wheel, { passive: false })
     onCleanup(() => {
       observer.disconnect()
@@ -726,7 +778,7 @@ export function FieldMap(p: {
     })
   })
   const at = (i: number) => "translate(" + cells[i].xy.join(" ") + ")"
-  const shield = (i: number) => p.game.hexes[i]?.state === "stabilized"
+  const shield = (i: number) => awake() && p.game.hexes[i]?.state === "stabilized"
   const perimeter = createMemo(() =>
     cells
       .map(({ xy: [x, y], neighbours }, i) =>
@@ -746,11 +798,13 @@ export function FieldMap(p: {
   const coverage = (i: number) =>
     p.game.hexes[i].state === "blocked"
       ? text("Impassable", "Infranchissable")
-      : shield(i)
-        ? text("Covered", "À l’abri")
-        : f().layers[i] === 255
-          ? text("Acoustic shadow", "Ombre acoustique")
-          : text("Outside the Bubble", "Hors de la Bulle")
+      : !awake()
+        ? ""
+        : shield(i)
+          ? text("Covered", "À l’abri")
+          : f().layers[i] === 255
+            ? text("Acoustic shadow", "Ombre acoustique")
+            : text("Outside the Bubble", "Hors de la Bulle")
   const outbound = createMemo(() =>
     incoming()
       ? roadArcs(
@@ -1282,46 +1336,55 @@ export function FieldMap(p: {
         ? text("Return to selection", "Revenir à la sélection")
         : text("Show whole map", "Voir toute la carte")
   const shortScale = () => !zoomed() && camera().px > Math.min(100, Math.max(72, frame().width - 252))
-  const scaleLength = () => (zoomed() ? pitch / 6 : shortScale() ? pitch / 3 : pitch)
+  const halfBar = () => camera().px / (zoomed() ? 12 : shortScale() ? 6 : 2)
+  // Keep the ruler in the projected SVG so it measures the very same
+  // kilometre as the route and hit areas, even during pinch and pan.
+  const scaleTransform = () => {
+    const rect = ruler()
+    if (!rect) return
+    const x = camera().x + world(rect.left + rect.width / 2 - frame().x)
+    const y = camera().y + world(rect.top + 21 - frame().y)
+    return "translate(" + x + " " + y + ") scale(" + world(1) + ")"
+  }
   const heroTitle = () => text("Find the Hero", "Retrouver le héros")
   return (
-    <section class="field">
-      <div
+    <UI.Section class="field">
+      <UI.Group
         class="field-scape"
         classList={{ "in-grotto": inside() }}
-        style={{ "--cave-shade": inside() ? 1 - p.road.threshold() : 0 }}
+        style={geometry.shade(inside() ? 1 - p.road.threshold() : 0)}
       >
-        <div class="mist" hidden={!lens()} style={{ "clip-path": lens()?.fog }} aria-hidden="true">
-          <canvas
+        <UI.Group class="mist" hidden={!lens()} style={geometry.mask(lens()?.fog)} aria-hidden="true">
+          <UI.Canvas
             ref={impression}
             width={worldWidth * softPitch}
             height={worldHeight * softPitch}
-            style={{ transform: panMist() }}
+            style={geometry.painting(panMist())}
           />
-        </div>
-        <div class="terrain-window" style={{ "clip-path": lens()?.land }}>
-          <div
+        </UI.Group>
+        <UI.Group class="terrain-window" style={geometry.mask(lens()?.land)}>
+          <UI.Group
             aria-hidden="true"
             class="field-haze"
-            style={{ transform: panHaze(), width: fieldSpan * pixelsPerStep + "px" }}
+            style={geometry.painting(panHaze(), fieldSpan * pixelsPerStep)}
           />
-          <canvas
+          <UI.Canvas
             aria-hidden="true"
             ref={painting}
             data-terrain-art=""
-            style={{ transform: panLandscape() }}
+            style={geometry.painting(panLandscape())}
           />
           <Show when={atlas()} keyed>
             {(a) => <FineGround atlas={a} cells={land} frame={frame()} camera={camera()} />}
           </Show>
-          <div
+          <UI.Group
             class="memory-wash"
             aria-hidden="true"
             hidden={!lens()}
-            style={{ "clip-path": lens()?.memory }}
+            style={geometry.mask(lens()?.memory)}
           />
-          <canvas aria-hidden="true" style={{ "clip-path": lens()?.clear }} ref={weather} data-weather="" />
-        </div>
+          <UI.Canvas aria-hidden="true" style={geometry.mask(lens()?.clear)} ref={weather} data-weather="" />
+        </UI.Group>
         <Show when={entering()}>
           {(step) => (
             <ArrivalLight
@@ -1337,9 +1400,9 @@ export function FieldMap(p: {
             />
           )}
         </Show>
-        <div class="field-title" inert={busy() || inside()} style={{ width: frame().width + "px" }}>
-          <div class="field-lens">
-            <button
+        <UI.Group class="field-title" inert={busy() || inside()}>
+          <UI.Group class="field-lens">
+            <UI.Button
               type="button"
               class="map-mode"
               hidden={crossing()}
@@ -1349,19 +1412,19 @@ export function FieldMap(p: {
               aria-label={text("Inspect with arrow keys", "Observer avec les flèches")}
               onClick={() => setInspectOnly(!inspectOnly())}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
+              <UI.Drawing aria-hidden="true" viewBox="0 0 24 24">
                 <Show
                   when={inspectOnly()}
                   fallback={
-                    <path d="M6 17c-2-2-4-7-2-10 2-4 5-2 5 1l.5 8ZM6 20l4-1M15 12l.4-7c.5-3 4-4 5-1 1 4-1 8-2 9ZM15 15l4 1" />
+                    <UI.Path d="M6 17c-2-2-4-7-2-10 2-4 5-2 5 1l.5 8ZM6 20l4-1M15 12l.4-7c.5-3 4-4 5-1 1 4-1 8-2 9ZM15 15l4 1" />
                   }
                 >
-                  <path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0" />
+                  <UI.Path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0" />
                 </Show>
-              </svg>
+              </UI.Drawing>
               {inspectOnly() ? text("Inspect", "Observer") : text("Arrows", "Flèches")}
-            </button>
-            <button
+            </UI.Button>
+            <UI.Button
               type="button"
               class="scale-control"
               data-field="farther"
@@ -1369,11 +1432,11 @@ export function FieldMap(p: {
               title={shrinkTitle()}
               onClick={() => zoomBy(1 / 1.35)}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M4 12H20" />
-              </svg>
-            </button>
-            <button
+              <UI.Drawing aria-hidden="true" viewBox="0 0 24 24">
+                <UI.Path d="M4 12H20" />
+              </UI.Drawing>
+            </UI.Button>
+            <UI.Button
               type="button"
               class="scale-control"
               data-field="closer"
@@ -1381,12 +1444,12 @@ export function FieldMap(p: {
               title={zoomTitle()}
               onClick={zoomIn}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M4 12H20M12 4V20" />
-              </svg>
-            </button>
+              <UI.Drawing aria-hidden="true" viewBox="0 0 24 24">
+                <UI.Path d="M4 12H20M12 4V20" />
+              </UI.Drawing>
+            </UI.Button>
             <Show when={detailed()}>
-              <button
+              <UI.Button
                 type="button"
                 data-field="detail"
                 aria-haspopup="dialog"
@@ -1394,26 +1457,26 @@ export function FieldMap(p: {
                 aria-label={text("Local map · 500 m", "Carte locale · 500 m")}
                 onClick={() => openDetail(true)}
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M10 2l7 4v8l-7 4-7-4V6zM16 15l6 6M10 6v8M6 10h8" />
-                </svg>
+                <UI.Drawing aria-hidden="true" viewBox="0 0 24 24">
+                  <UI.Path d="M10 2l7 4v8l-7 4-7-4V6zM16 15l6 6M10 6v8M6 10h8" />
+                </UI.Drawing>
                 {zoomed() ? text("Survey", "Relevé") : "500 m"}
-              </button>
+              </UI.Button>
             </Show>
-            <button
+            <UI.Button
               type="button"
               data-field="hero"
               aria-label={heroTitle()}
               title={heroTitle()}
               onClick={centerHero}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="8" />
-                <path d="M1 12H6M18 12H23M12 1V6M12 18V23" />
-                <circle cx="12" cy="12" r="2" fill="currentColor" />
-              </svg>
-            </button>
-            <button
+              <UI.Drawing aria-hidden="true" viewBox="0 0 24 24">
+                <UI.Circle cx="12" cy="12" r="8" />
+                <UI.Path d="M1 12H6M18 12H23M12 1V6M12 18V23" />
+                <UI.Circle cx="12" cy="12" r="2" fill="currentColor" />
+              </UI.Drawing>
+            </UI.Button>
+            <UI.Button
               type="button"
               data-field="zoom"
               aria-pressed={crossing() ? undefined : overview()}
@@ -1421,25 +1484,27 @@ export function FieldMap(p: {
               title={fullTitle()}
               onClick={toggleOverview}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path
+              <UI.Drawing aria-hidden="true" viewBox="0 0 24 24">
+                <UI.Path
                   d={
                     overview()
                       ? "M2 8H8V2M16 2V8H22M2 16H8V22M16 22V16H22"
                       : "M2 8V2H8M16 2H22V8M2 16V22H8M16 22H22V16"
                   }
                 />
-                <path d="M12 7L16.3 9.5V14.5L12 17L7.7 14.5V9.5Z" />
-              </svg>
-            </button>
-          </div>
-          <Show when={atlas()}>
-            <a class="field-credit" href={osmCredit} target="_blank" rel="noreferrer">
-              © OpenStreetMap
-            </a>
-          </Show>
-        </div>
-        <svg
+                <UI.Path d="M12 7L16.3 9.5V14.5L12 17L7.7 14.5V9.5Z" />
+              </UI.Drawing>
+            </UI.Button>
+          </UI.Group>
+          <UI.Group class="field-ruler">
+            <Show when={atlas()}>
+              <UI.Link class="field-credit" href={osmCredit} target="_blank" rel="noreferrer">
+                © OpenStreetMap
+              </UI.Link>
+            </Show>
+          </UI.Group>
+        </UI.Group>
+        <UI.Drawing
           viewBox={view()}
           class="grid"
           classList={{ fine: camera().px > 124 }}
@@ -1498,12 +1563,12 @@ export function FieldMap(p: {
           }
         >
           <Signs />
-          <defs>
+          <UI.Definitions>
             <LandmarkDefs prefix="map-point-" />
-            <clipPath id="world-cell">
-              <path d={hex} />
-            </clipPath>
-          </defs>
+            <UI.Clip id="world-cell">
+              <UI.Path d={hex} />
+            </UI.Clip>
+          </UI.Definitions>
           <Index each={p.game.hexes}>
             {(tile, i) => {
               const h = cells[i]
@@ -1519,7 +1584,7 @@ export function FieldMap(p: {
                 return describe(i) + " · " + holder
               }
               return (
-                <g
+                <UI.Layer
                   data-hex={i}
                   data-point={p.road.stopId(i)}
                   data-qr={tile().q + "," + tile().r}
@@ -1560,30 +1625,39 @@ export function FieldMap(p: {
                   }}
                   transform={at(i)}
                 >
-                  <title>{status()}</title>
-                  <path class={tile().state} d={hex} />
+                  <UI.Description>{status()}</UI.Description>
+                  <UI.Path
+                    classList={{
+                      stabilized: tile().state === "stabilized",
+                      blocked: tile().state === "blocked",
+                      inactive: tile().state === "inactive",
+                      converting: tile().state === "converting",
+                    }}
+                    d={hex}
+                  />
                   <Show when={unpainted() && sight()[i] === "clear"}>
-                    <use href={"#" + h.kind} pointer-events="none" />
+                    <UI.Stamp href={"#" + h.kind} pointer-events="none" />
                   </Show>
-                  <Show
-                    when={!crossing() && readable(i) && f().layers[i] === 255 && tile().state !== "blocked"}
-                  >
-                    <path d={hex} style="fill:url(#shadow-lines);stroke:none" />
+                  <Show when={awake() && readable(i) && f().layers[i] === 255 && tile().state !== "blocked"}>
+                    <UI.Path d={hex} class="shadow-lines" />
                   </Show>
                   <Show when={zoomed() && supports(i)}>
-                    <g clip-path="url(#world-cell)" pointer-events="none">
-                      <path data-neighbourhood={i} class="minor-grid" d={sections()?.grid} />
+                    <UI.Layer clip-path="url(#world-cell)" pointer-events="none">
+                      <UI.Path data-neighbourhood={i} class="minor-grid" d={sections()?.grid} />
                       <Show when={picked() === i && localIndex() != null}>
-                        <path
+                        <UI.Path
                           class="sub-selected"
                           transform={"translate(" + subOffset(localIndex() ?? 0).join(" ") + ")"}
                           d={outline(pitch / 6)}
                         />
                       </Show>
-                    </g>
+                    </UI.Layer>
                   </Show>
                   <Show when={!crossing() && readable(i) && siteId >= 2 && !zoomed()}>
-                    <g transform={"scale(" + Math.min(1, 145 / camera().px) + ")"} pointer-events="none">
+                    <UI.Layer
+                      transform={"scale(" + Math.min(1, 145 / camera().px) + ")"}
+                      pointer-events="none"
+                    >
                       <Settlement
                         site={siteId}
                         name={REGION_PLACES[siteId].name}
@@ -1594,24 +1668,24 @@ export function FieldMap(p: {
                         px={Math.min(camera().px, 145)}
                         overview={overview()}
                       />
-                    </g>
+                    </UI.Layer>
                   </Show>
                   <Show when={notes().has(i) && i !== hero() && i !== cave && !zoomed()}>
-                    <path pointer-events="none" stroke="#382a1e" fill="#ffe5a0" d="M0 -4L3 0L0 4L-3 0Z" />
+                    <UI.Path pointer-events="none" stroke="#382a1e" fill="#ffe5a0" d="M0 -4L3 0L0 4L-3 0Z" />
                   </Show>
                   <Show when={target()}>
-                    <g transform="translate(-6 -4)" class="field-flag" pointer-events="none">
-                      <path d="M0 5V-6L7-4L0-1Z" />
-                    </g>
+                    <UI.Layer transform="translate(-6 -4)" class="field-flag" pointer-events="none">
+                      <UI.Path d="M0 5V-6L7-4L0-1Z" />
+                    </UI.Layer>
                   </Show>
-                </g>
+                </UI.Layer>
               )
             }}
           </Index>
-          <g class="field-trace" pointer-events="none" aria-hidden="true">
-            <Show when={!crossing()}>
-              <path d={perimeter()} class="field-shield" />
-              <path d={perimeter()} class="field-rim" />
+          <UI.Layer class="field-trace" pointer-events="none" aria-hidden="true">
+            <Show when={awake()}>
+              <UI.Path d={perimeter()} class="field-shield" />
+              <UI.Path d={perimeter()} class="field-rim" />
             </Show>
             <Show when={crossing() && !inside()}>
               <Itinerary
@@ -1625,7 +1699,7 @@ export function FieldMap(p: {
             </Show>
             <Index each={legs()}>
               {(leg) => (
-                <g class="field-leg" classList={{ protected: leg().covered }}>
+                <UI.Layer class="field-leg" classList={{ protected: leg().covered }}>
                   <Trail
                     points={leg().points}
                     pixels={camera().px}
@@ -1633,11 +1707,11 @@ export function FieldMap(p: {
                       following() ? f().walk!.returning : showRoad() && (incoming() || hero() === cave)
                     }
                   />
-                </g>
+                </UI.Layer>
               )}
             </Index>
             <Show when={footpath().length}>
-              <g
+              <UI.Layer
                 transform={at(trip()?.from ?? picked())}
                 class="field-leg local-trail"
                 classList={{ protected: shield(picked()) }}
@@ -1645,34 +1719,34 @@ export function FieldMap(p: {
                 <Index each={footpath()}>
                   {(arc) => <Trail points={arc()} pixels={camera().px / 6} reverse={false} />}
                 </Index>
-              </g>
+              </UI.Layer>
             </Show>
             <Index each={f().finds}>
               {(id) => (
-                <g transform={at(id()) + " scale(" + Math.min(1, 63 / camera().px) + ")"}>
-                  <path
+                <UI.Layer transform={at(id()) + " scale(" + Math.min(1, 63 / camera().px) + ")"}>
+                  <UI.Path
                     d="M-3.8 0l2.8 3 5-6"
                     fill="none"
                     stroke="#1b2620"
                     stroke-width="3.2"
                     stroke-linecap="round"
                   />
-                  <path class="visited" d="M-3 0l2 2 4-5" />
-                </g>
+                  <UI.Path class="visited" d="M-3 0l2 2 4-5" />
+                </UI.Layer>
               )}
             </Index>
             <Index each={f().relays}>
               {(id) => (
-                <g transform={at(id()) + " scale(" + Math.min(1, 63 / camera().px) + ")"}>
-                  <circle
+                <UI.Layer transform={at(id()) + " scale(" + Math.min(1, 63 / camera().px) + ")"}>
+                  <UI.Circle
                     cx="5"
                     cy="-4"
                     r="3"
                     stroke="#162b26"
                     fill={f().powered.includes(id()) ? "#acfceb" : "#d3a585"}
                   />
-                  <path d="M5-5v7" stroke="#19201c" stroke-width="1.2" />
-                </g>
+                  <UI.Path d="M5-5v7" stroke="#19201c" stroke-width="1.2" />
+                </UI.Layer>
               )}
             </Index>
             <Show when={!inside() && (!crossing() || zoomed()) && camera().px >= 125 && atlas()} keyed>
@@ -1699,7 +1773,7 @@ export function FieldMap(p: {
                       h().xy[1] < mapBounds().bottom + pitch
                     }
                   >
-                    <g transform={at(i)} class="map-points" data-sites-for={i}>
+                    <UI.Layer transform={at(i)} class="map-points" data-sites-for={i}>
                       <Landmarks
                         parent={i}
                         fr={p.fr}
@@ -1711,14 +1785,18 @@ export function FieldMap(p: {
                         here={hero() === i ? localHero() : undefined}
                         size={Math.min(pitch * 0.144, world(53))}
                       />
-                    </g>
+                    </UI.Layer>
                   </Show>
                 )}
               </Index>
             </Show>
             <Show when={inside()}>
-              <g transform={at(cave)} data-grotto="" opacity={Math.max(0, 1 - p.road.threshold() * 1.75)}>
-                <image
+              <UI.Layer
+                transform={at(cave)}
+                data-grotto=""
+                opacity={Math.max(0, 1 - p.road.threshold() * 1.75)}
+              >
+                <UI.Picture
                   href={ART.bresme.src}
                   clip-path="url(#world-cell)"
                   x={-pitch * 1.735}
@@ -1727,12 +1805,12 @@ export function FieldMap(p: {
                   height={pitch * 1.16}
                   preserveAspectRatio="xMidYMid slice"
                 />
-                <path d={hex} fill="none" stroke="#ffe0a6" stroke-width={world(1.7)} />
-              </g>
+                <UI.Path d={hex} fill="none" stroke="#ffe0a6" stroke-width={world(1.7)} />
+              </UI.Layer>
             </Show>
             <Show when={firstLight() && !busy() && picked() === home && !overview() && !pan()}>
-              <g transform={at(home)} data-studio-arrival="">
-                <image
+              <UI.Layer transform={at(home)} data-studio-arrival="">
+                <UI.Picture
                   class="first-view"
                   href={ART.studio.src}
                   clip-path="url(#world-cell)"
@@ -1742,24 +1820,24 @@ export function FieldMap(p: {
                   height={pitch * 1.16}
                   preserveAspectRatio="xMidYMid slice"
                 />
-                <path class="first-light" d={hex} />
+                <UI.Path class="first-light" d={hex} />
                 <Index each={directions}>
                   {(dir) => (
-                    <path
+                    <UI.Path
                       class="first-light overlook"
                       transform={"translate(" + hexCenter(...dir(), pitch).join(" ") + ")"}
                       d={hex}
                     />
                   )}
                 </Index>
-              </g>
+              </UI.Layer>
             </Show>
-            <path
+            <UI.Path
               class="field-chosen"
               transform={at(p.road.target() != null ? (p.road.exits()[0] ?? picked()) : picked())}
               d={hex}
             />
-            <circle
+            <UI.Circle
               class="field-marker"
               cx={cells[picked()].xy[0]}
               cy={cells[picked()].xy[1]}
@@ -1770,10 +1848,10 @@ export function FieldMap(p: {
               opacity={crossing() || f().finds.includes(picked()) || selectedSite() !== -1 ? 0 : 1}
             />
             <Show when={hero() >= 0}>
-              <use
+              <UI.Stamp
                 href="#field-walker"
                 class="hiker"
-                style={{ "--stride": stride() }}
+                style={geometry.stride(stride())}
                 opacity={inside() ? Math.max(0, p.road.threshold() * 2 - 1) : 1}
                 transform={
                   "translate(" +
@@ -1788,17 +1866,17 @@ export function FieldMap(p: {
               />
             </Show>
             <Show when={incoming()}>
-              <g data-field="crew" transform={partyAt()}>
-                <circle r="7.5" stroke="#1b2c2d" stroke-width="1.1" fill="#d7f0d7" />
-                <use href="#field-walker" transform="translate(-2.9 1) scale(.7)" />
-                <use href="#field-walker" transform="translate(2.8 -1) scale(.65)" />
-              </g>
+              <UI.Layer data-field="crew" transform={partyAt()}>
+                <UI.Circle r="7.5" stroke="#1b2c2d" stroke-width="1.1" fill="#d7f0d7" />
+                <UI.Stamp href="#field-walker" transform="translate(-2.9 1) scale(.7)" />
+                <UI.Stamp href="#field-walker" transform="translate(2.8 -1) scale(.65)" />
+              </UI.Layer>
             </Show>
             <Show when={crossing() && !inside()}>
               <RefusedHex road={p.road} pitch={pitch} pixels={camera().px} xy={centerOf} still={still()} />
             </Show>
             <Show when={!crossing() && !zoomed()}>
-              <text
+              <UI.Lettering
                 class="field-place"
                 transform={labelAnchor(
                   home,
@@ -1809,62 +1887,62 @@ export function FieldMap(p: {
                 )}
               >
                 Studio Echo
-              </text>
-              <text class="field-place" transform={labelAnchor(cave, true)}>
+              </UI.Lettering>
+              <UI.Lettering class="field-place" transform={labelAnchor(cave, true)}>
                 Bresme
-              </text>
+              </UI.Lettering>
               <Show when={selectedSite() > 1}>
-                <text class="field-place" transform={labelAnchor(picked(), true)}>
+                <UI.Lettering class="field-place" transform={labelAnchor(picked(), true)}>
                   {REGION_PLACES[selectedSite()].name}
-                </text>
+                </UI.Lettering>
               </Show>
             </Show>
-            <g
-              style={{ visibility: inside() ? "hidden" : "visible" }}
+            <UI.Layer
+              style={geometry.visible(!inside() && !!ruler())}
               class="field-scale"
-              transform={`translate(${camera().x + world(18 - frame().x)} ${camera().y + world(top() - 33 - frame().y)})`}
+              transform={scaleTransform()}
             >
-              <line x2={scaleLength()} stroke="currentColor" stroke-width={world(2)} />
-              <line y1={world(-3)} y2={world(2)} stroke="currentColor" stroke-width={world(2)} />
-              <line
-                x1={scaleLength()}
-                x2={scaleLength()}
-                y1={world(-3)}
-                y2={world(2)}
-                stroke="currentColor"
-                stroke-width={world(2)}
+              <UI.Rect
+                x={-(ruler()?.width ?? 0) / 2}
+                y="-21"
+                width={ruler()?.width}
+                height={ruler()?.height}
+                rx="5"
               />
-              <text x="0" y="-7" transform={`scale(${world(1)})`} fill="currentColor">
+              <UI.Line x1={-halfBar()} x2={halfBar()} />
+              <UI.Line x1={-halfBar()} x2={-halfBar()} y1="-3" y2="2" />
+              <UI.Line x1={halfBar()} x2={halfBar()} y1="-3" y2="2" />
+              <UI.Lettering y="-6" text-anchor="middle" fill="currentColor">
                 {zoomed() ? "500 m" : shortScale() ? "1 km" : HEX_KM + " km"}
-              </text>
-            </g>
-          </g>
-        </svg>
+              </UI.Lettering>
+            </UI.Layer>
+          </UI.Layer>
+        </UI.Drawing>
         <Show when={walkPosition() && mouseOrder()?.key} keyed>
           {(key) => {
             const quote = mouseOrder()!
             return (
-              <button
+              <UI.Button
                 type="button"
                 class="map-walk"
                 data-map-walk=""
-                style={walkPosition()}
+                style={geometry.marker(walkPosition())}
                 onClick={() => {
                   if (mouseOrder()?.key === key) quote.confirm()
                 }}
               >
-                <strong>
+                <UI.Strong>
                   {text("Walk", "Marcher")} ·{" "}
                   {quote.seconds % 60 === 0 ? quote.seconds / 60 + " h" : quote.seconds + " min"}
-                </strong>
+                </UI.Strong>
                 <Show when={quote.exposed}>
-                  <small>{text("Exposed", "À découvert")}</small>
+                  <UI.Hint>{text("Exposed", "À découvert")}</UI.Hint>
                 </Show>
-              </button>
+              </UI.Button>
             )
           }}
         </Show>
-      </div>
+      </UI.Group>
       <Show when={detail() && atlas()} keyed>
         {(data) => (
           <GroundMap
@@ -1891,89 +1969,99 @@ export function FieldMap(p: {
       </Show>
       {p.sheet(
         <>
-          <div class="survey">
-            <Show when={notes().get(picked())}>{(note) => <p class="clue">{note()[p.fr ? 1 : 0]}</p>}</Show>
-            <Show when={onRoad()}>
-              <section class="field-corridor" data-field="bresme">
-                <h2>{text("Bresme path", "Route de Bresme")}</h2>
-                <div class="field-distance">
+          <UI.Group class="survey">
+            <Show when={notes().get(picked())}>
+              {(note) => <UI.Paragraph class="clue">{note()[p.fr ? 1 : 0]}</UI.Paragraph>}
+            </Show>
+            <Show when={awake() && onRoad()}>
+              <UI.Section class="field-corridor" data-field="bresme">
+                <UI.Heading>{text("Bresme path", "Route de Bresme")}</UI.Heading>
+                <UI.Group class="field-distance">
                   {routeSteps()} {text("hexes", "cases")} · {routeSteps() * HEX_KM} km · {access().hours} h
-                </div>
-                <div class="field-protection">
-                  <span>
+                </UI.Group>
+                <UI.Group class="field-protection">
+                  <UI.Inline>
                     {text("Covered", "À l’abri")} {access().protectedSteps}/{routeSteps()}
-                  </span>
-                  <span>
+                  </UI.Inline>
+                  <UI.Inline>
                     {text("Exposed", "À découvert")} {access().exposedSteps} · {text("crew max", "max.")}{" "}
                     {access().safeLimit}
-                  </span>
-                </div>
-                <p>
-                  <span role="status">{corridor()}</span>{" "}
+                  </UI.Inline>
+                </UI.Group>
+                <UI.Paragraph>
+                  <UI.Inline role="status">{corridor()}</UI.Inline>{" "}
                   <Show when={incoming()}>
-                    <span data-field="arrival">{Math.ceil(c().crewArrival)} s</span>
+                    <UI.Inline data-field="arrival">{Math.ceil(c().crewArrival)} s</UI.Inline>
                   </Show>
-                </p>
-                <div class="field-decisions">
+                </UI.Paragraph>
+                <UI.Group class="field-decisions">
                   <Show when={ready() && plan() && !f().finds.includes(cave)}>
-                    <button class="action" data-field="scout-cave" onClick={() => showScout(true)}>
+                    <UI.Action data-field="scout-cave" onClick={() => showScout(true)}>
                       {text("Plan a search", "Préparer une fouille")}
-                    </button>
+                    </UI.Action>
                   </Show>
-                </div>
-              </section>
+                </UI.Group>
+              </UI.Section>
             </Show>
             <Show when={!f().walk && f().position == null && ready()}>
-              <div class="field-picks">
-                <select
+              <UI.Group class="field-picks">
+                <UI.Select
                   aria-label={text("Search location", "Lieu de recherche")}
                   onChange={(e) => survey(+e.currentTarget.value)}
                 >
                   <Index each={p.game.hexes}>
                     {(_, i) => (
-                      <option value={i} hidden={sight()[i] === "hidden"} selected={picked() === i}>
+                      <UI.Option value={i} hidden={sight()[i] === "hidden"} selected={picked() === i}>
                         ({p.game.hexes[i].q}, {p.game.hexes[i].r}){" "}
                         {readable(i) ? place(i) : text("Mist", "Brume")}
                         {f().finds.includes(i) ? " ✓" : ""}
-                      </option>
+                      </UI.Option>
                     )}
                   </Index>
-                </select>
-                <button data-pick="covered" disabled={first(false) < 0} onClick={() => survey(first(false))}>
+                </UI.Select>
+                <UI.Button
+                  data-pick="covered"
+                  disabled={first(false) < 0}
+                  onClick={() => survey(first(false))}
+                >
                   {text("Nearest safe", "À l’abri")}
-                </button>
-                <button data-pick="frontier" disabled={first(true) < 0} onClick={() => survey(first(true))}>
+                </UI.Button>
+                <UI.Button
+                  data-pick="frontier"
+                  disabled={first(true) < 0}
+                  onClick={() => survey(first(true))}
+                >
                   {text("Nearest wild", "À découvert")}
-                </button>
-              </div>
+                </UI.Button>
+              </UI.Group>
               <Show when={!onRoad()}>
-                <div class="field-readout" role="status">
+                <UI.Group class="field-readout" role="status">
                   <Show
                     when={plan()}
                     fallback={
-                      <small>
+                      <UI.Hint>
                         {cell().distance === 0
                           ? text("Home · select a destination", "Refuge · choisis un lieu")
                           : coverage(picked()) + " · " + text("No route", "Aucun trajet")}
-                      </small>
+                      </UI.Hint>
                     }
                   >
                     {(route) => (
-                      <div class="field-route" classList={{ exposed: route().exposed }}>
-                        <span class="field-place-read">
+                      <UI.Group class="field-route" classList={{ exposed: route().exposed }}>
+                        <UI.Inline class="field-place-read">
                           {readable(picked()) ? place(picked()) : text("Mist", "Brume")} ·{" "}
-                        </span>
+                        </UI.Inline>
                         {f().layers[picked()] === 255 ? coverage(picked()) + " · " : ""}
                         {route().exposed ? text("Exposed", "Exposé") : text("Covered", "À l’abri")} ·{" "}
                         {route().path.length - 1} {text("hex", "cases")} ·{" "}
                         {(route().path.length - 1) * HEX_KM} km
-                        <span class="field-duration">
+                        <UI.Inline class="field-duration">
                           {duration(route().seconds)} {text("round trip", "aller-retour")}
-                        </span>
-                      </div>
+                        </UI.Inline>
+                      </UI.Group>
                     )}
                   </Show>
-                </div>
+                </UI.Group>
               </Show>
             </Show>
             <Show
@@ -1983,12 +2071,12 @@ export function FieldMap(p: {
                   when={ready() && !onRoad()}
                   fallback={
                     <Show when={!onRoad() && !p.game.footRoutes}>
-                      <small>
+                      <UI.Hint>
                         {text(
                           "The Hero must be home with a crew.",
                           "Le héros doit être au Studio avec une équipe.",
                         )}
-                      </small>
+                      </UI.Hint>
                     </Show>
                   }
                 >
@@ -1999,17 +2087,16 @@ export function FieldMap(p: {
                       <Show
                         when={!f().finds.includes(picked())}
                         fallback={
-                          <small>{text("Already searched this cycle.", "Déjà fouillé ce cycle.")}</small>
+                          <UI.Hint>{text("Already searched this cycle.", "Déjà fouillé ce cycle.")}</UI.Hint>
                         }
                       >
-                        <button
-                          class="action"
+                        <UI.Action
                           data-field="walk"
                           classList={{ risky: wild() }}
                           onClick={() => p.send({ walk: { cell: picked(), exposed: consent === "wild" } })}
                         >
-                          <span>
-                            <strong>
+                          <UI.Inline>
+                            <UI.Strong>
                               {wild()
                                 ? text("Risk the Silence", "Braver le Silence")
                                 : text("Scout under cover", "Explorer à l’abri")}{" "}
@@ -2018,8 +2105,8 @@ export function FieldMap(p: {
                                 plan()?.cargo === 1 ? "memory" : "memories",
                                 plan()?.cargo === 1 ? "souvenir" : "souvenirs",
                               )}
-                            </strong>
-                            <small>
+                            </UI.Strong>
+                            <UI.Hint>
                               {wild()
                                 ? text(
                                     "Forced return possible. Collapse on return costs cargo and leaves a scar. Pauses offline.",
@@ -2029,9 +2116,9 @@ export function FieldMap(p: {
                                     "Safe route · returns if the Bubble shrinks. No wild bonus.",
                                     "Trajet sûr · retour si la Bulle se rétracte. Pas de prime.",
                                   )}
-                            </small>
-                          </span>
-                        </button>
+                            </UI.Hint>
+                          </UI.Inline>
+                        </UI.Action>
                       </Show>
                     )}
                   </Show>
@@ -2039,8 +2126,8 @@ export function FieldMap(p: {
               }
             >
               {(w) => (
-                <div>
-                  <strong>
+                <UI.Group>
+                  <UI.Strong>
                     {place(w().path.at(-1)!)} ·{" "}
                     {w().forced
                       ? text("Forced return", "Retour forcé")
@@ -2048,28 +2135,30 @@ export function FieldMap(p: {
                         ? text("Heading home", "Retour")
                         : text("Searching", "Recherche")}{" "}
                     · {w().cursor} / {w().path.length - 1}
-                  </strong>
+                  </UI.Strong>
                   <Show when={!w().returning}>
-                    <button class="plain" data-field="recall" onClick={() => p.send("recall")}>
+                    <UI.TextButton data-field="recall" onClick={() => p.send("recall")}>
                       {text("Recall Hero", "Rappeler le héros")}
-                    </button>
+                    </UI.TextButton>
                   </Show>
-                </div>
+                </UI.Group>
               )}
             </Show>
-            <Show when={!onRoad() && !f().walk}>
-              <button data-field="focus-bresme" class="field-access" onClick={() => survey(cave)}>
+            <Show when={awake() && !onRoad() && !f().walk}>
+              <UI.Button data-field="focus-bresme" class="field-access" onClick={() => survey(cave)}>
                 Bresme · {access().protectedSteps}/{routeSteps()} {text("covered", "à l’abri")} →
-              </button>
+              </UI.Button>
             </Show>
-            <small class="field-stat">
-              {text("Covered", "Couvertes")} {bubble().stabilizedHexes} / {p.game.hexes.length} ·{" "}
+            <UI.Hint class="field-stat">
+              <Show when={awake()}>
+                {text("Covered", "Couvertes")} {bubble().stabilizedHexes} / {p.game.hexes.length} ·{" "}
+              </Show>
               {text("Exposure", "Exposition")} {Math.round(p.game.heroSurvival.viralLoadRatio * 100)}% ·{" "}
               {text("Scars", "Cicatrices")} {p.game.heroSurvival.echoScars}
-            </small>
+            </UI.Hint>
             <Show when={!f().walk && f().last}>
               {(result) => (
-                <small class="field-last" role="status">
+                <UI.Hint class="field-last" role="status">
                   {result().forced
                     ? text("Forced return", "Retour forcé")
                     : text("Last search", "Dernière sortie")}{" "}
@@ -2078,23 +2167,23 @@ export function FieldMap(p: {
                     result().cargo === 1 ? "memory" : "memories",
                     result().cargo === 1 ? "souvenir" : "souvenirs",
                   )}
-                </small>
+                </UI.Hint>
               )}
             </Show>
             <Show when={!f().walk && notes().size}>
-              <details class="field-guide finds" data-notebook="">
-                <summary>
+              <UI.Disclosure class="field-guide finds" data-notebook="">
+                <UI.Summary>
                   {text("Map notes", "Notes sur la carte")} · {notes().size}
-                </summary>
-                <p>
+                </UI.Summary>
+                <UI.Paragraph>
                   {text(
                     "You see the ground underfoot and the ring around Studio Echo. Explored land stays sharp in faded colours. Mist hides unknown neighbours. Clues let you inspect distant places.",
                     "Tu vois ta case et celles autour du Studio Echo. Les lieux explorés restent nets, avec des teintes pâles. La brume cache les cases voisines inconnues. Les indices révèlent des lieux lointains.",
                   )}
-                </p>
+                </UI.Paragraph>
                 <Index each={[...notes()]}>
                   {(note) => (
-                    <button
+                    <UI.Button
                       type="button"
                       data-note={note()[0]}
                       onClick={() => {
@@ -2104,19 +2193,19 @@ export function FieldMap(p: {
                       }}
                     >
                       {note()[1][p.fr ? 1 : 0]} ({land[note()[0]].q}, {land[note()[0]].r})
-                    </button>
+                    </UI.Button>
                   )}
                 </Index>
-              </details>
+              </UI.Disclosure>
             </Show>
             <Show when={!f().walk && f().finds.length}>
-              <details class="field-guide finds">
-                <summary>
+              <UI.Disclosure class="field-guide finds">
+                <UI.Summary>
                   {text("Discoveries", "Découvertes")} · {f().finds.length}
-                </summary>
+                </UI.Summary>
                 <Index each={f().finds}>
                   {(id) => (
-                    <button
+                    <UI.Button
                       type="button"
                       onClick={() => {
                         survey(id())
@@ -2125,14 +2214,13 @@ export function FieldMap(p: {
                       }}
                     >
                       {describe(id())}
-                    </button>
+                    </UI.Button>
                   )}
                 </Index>
-              </details>
+              </UI.Disclosure>
             </Show>
             <Show when={!f().walk && !awaitingCrew()}>
-              <button
-                class="action"
+              <UI.Action
                 data-field="relay"
                 disabled={
                   !relay() &&
@@ -2144,92 +2232,103 @@ export function FieldMap(p: {
                 }
                 onClick={() => p.send({ relay: picked() })}
               >
-                <span>
-                  <strong>
+                <UI.Inline>
+                  <UI.Strong>
                     {relay()
                       ? text("Remove relay", "Retirer le relais")
                       : text("Place relay", "Poser un relais")}{" "}
                     · {f().relays.length}/{room()}
-                  </strong>
-                  <small>
+                  </UI.Strong>
+                  <UI.Hint>
                     {relay()
                       ? f().powered.includes(picked())
                         ? text("Powered", "Alimenté")
                         : text("Disconnected · store more sound", "Hors réseau · stocke plus de son")
                       : text("6 Chorus · covered hex · live crew", "6 Chœur · case protégée · équipe")}
-                  </small>
-                </span>
-              </button>
-              <small>
+                  </UI.Hint>
+                </UI.Inline>
+              </UI.Action>
+              <UI.Hint>
                 {text(
                   "Relays share the field budget and cost 0.012 Chorus/s each. Archive coils add slots.",
                   "Les relais partagent la Bulle et coûtent 0,012 Chœur/s chacun. Les bobines des archives ajoutent des places.",
                 )}
-              </small>
+              </UI.Hint>
             </Show>
-          </div>
+          </UI.Group>
           <Show when={surveyData()}>
             {(s) => (
-              <small class="field-stat" data-survey="">
+              <UI.Hint class="field-stat" data-survey="">
                 {text("Near ", "Près de ")}
                 {atlas()!.places[s().nearest].name} · {percent(s().area[0], areaOf(atlas()!.pitch), p.fr)}{" "}
                 {text("water", "d’eau")} · {percent(s().area[1], areaOf(atlas()!.pitch), p.fr)}{" "}
                 {text("woods", "de bois")}
-              </small>
+              </UI.Hint>
             )}
           </Show>
-          <details class="field-guide">
-            <summary>{text("How the Bubble travels", "Portée et obstacles")}</summary>
-            <p>
-              {text(
-                "The mint outline encloses covered ground. Solid mint paths are protected. Dashed amber paths cross exposed ground. Peaks block travel. Stripes mark acoustic shadows. A tick marks a site already searched.",
-                "Le liseré turquoise délimite la Bulle. Les traits pleins indiquent les tronçons à l’abri, les pointillés orange les tronçons exposés. Les pics bloquent le passage. Les hachures signalent les ombres acoustiques, les coches les fouilles déjà faites.",
-              )}
-            </p>
-            <p>
-              {text("Each hex spans ", "Chaque case représente ")}
-              {HEX_KM} km.{" "}
-              {text("Survivors can cross up to ", "Les survivants peuvent parcourir au maximum ")}
-              {access().safeLimit}{" "}
-              {text("unprotected hexes to reach the Bubble.", "cases à découvert pour atteindre la Bulle.")}{" "}
-              {text("Farthest covered ring", "Dernier anneau atteint")} · {bubble().reachFromBase}.
-            </p>
-            <p>
-              {text(
-                "Stored Bassline pushes the field across the terrain. Harmonics make it travel further. Spending can shrink it after a 10-second hold.",
-                "Les Basses stockées étendent la Bulle sur le terrain. Les Harmoniques renforcent la portée. Une dépense peut la réduire après 10 secondes.",
-              )}
-            </p>
-          </details>
-          <details class="field-guide">
-            <summary>{text("Before the Silence", "Avant le Silence")}</summary>
-            <p>
+          <Show when={awake()}>
+            <UI.Disclosure class="field-guide">
+              <UI.Summary>{text("How the Bubble travels", "Portée et obstacles")}</UI.Summary>
+              <UI.Paragraph>
+                {text(
+                  "The mint outline encloses covered ground. Solid mint paths are protected. Dashed amber paths cross exposed ground. Peaks block travel. Stripes mark acoustic shadows. A tick marks a site already searched.",
+                  "Le liseré turquoise délimite la Bulle. Les traits pleins indiquent les tronçons à l’abri, les pointillés orange les tronçons exposés. Les pics bloquent le passage. Les hachures signalent les ombres acoustiques, les coches les fouilles déjà faites.",
+                )}
+              </UI.Paragraph>
+              <UI.Paragraph>
+                {text("Each hex spans ", "Chaque case représente ")}
+                {HEX_KM} km.{" "}
+                {text("Survivors can cross up to ", "Les survivants peuvent parcourir au maximum ")}
+                {access().safeLimit}{" "}
+                {text("unprotected hexes to reach the Bubble.", "cases à découvert pour atteindre la Bulle.")}{" "}
+                {text("Farthest covered ring", "Dernier anneau atteint")} · {bubble().reachFromBase}.
+              </UI.Paragraph>
+              <UI.Paragraph>
+                {text(
+                  "Stored Bassline pushes the field across the terrain. Harmonics make it travel further. Spending can shrink it after a 10-second hold.",
+                  "Les Basses stockées étendent la Bulle sur le terrain. Les Harmoniques renforcent la portée. Une dépense peut la réduire après 10 secondes.",
+                )}
+              </UI.Paragraph>
+            </UI.Disclosure>
+          </Show>
+          <UI.Disclosure class="field-guide">
+            <UI.Summary>{text("Before the Silence", "Avant le Silence")}</UI.Summary>
+            <UI.Paragraph>
               {text(
                 "Modern villages near the two sites. The game uses hex distances for travel and protection.",
                 "Les communes proches des deux sites. Le trajet et la protection se mesurent en cases.",
               )}
-            </p>
+            </UI.Paragraph>
             {TOURAINE.map((t) => (
-              <div class="places">
-                <a
+              <UI.Group class="places">
+                <UI.Link
                   target="_blank"
                   rel="noreferrer"
                   href={"https://www.openstreetmap.org/relation/" + t.relation}
                 >
                   {t.name} ↗
-                </a>
-                <a target="_blank" rel="noreferrer" href={"https://www.wikidata.org/wiki/" + t.wikidata}>
+                </UI.Link>
+                <UI.Link
+                  target="_blank"
+                  rel="noreferrer"
+                  href={"https://www.wikidata.org/wiki/" + t.wikidata}
+                >
                   {t.wikidata}
-                </a>
-                <small>
+                </UI.Link>
+                <UI.Hint>
                   {t.lat.toFixed(5)}° N · {t.lon.toFixed(5)}° E
-                </small>
-              </div>
+                </UI.Hint>
+              </UI.Group>
             ))}
-            <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            <UI.Link
+              class="source"
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+            >
               © OpenStreetMap contributors · ODbL
-            </a>
-          </details>
+            </UI.Link>
+          </UI.Disclosure>
         </>,
         <>
           <Show when={entered() != null}>
@@ -2248,25 +2347,25 @@ export function FieldMap(p: {
             when={!run() && entered() == null && localIndex() == null && zoomed() && detailed() && guide()}
           >
             {(target) => (
-              <div class="foot-panel">
-                <button
+              <UI.WalkPanel>
+                <UI.Button
                   type="button"
                   class="discovery-guide"
                   data-guide={target()[2]}
                   onClick={() => focusSection(target()[2])}
                 >
                   {choicesAt(picked()).length} {text("sites · Find ", "lieux · Repérer ")}
-                  {siteName(target(), atlas(), p.fr)} <span>↗</span>
-                </button>
-              </div>
+                  {siteName(target(), atlas(), p.fr)} <UI.Inline>↗</UI.Inline>
+                </UI.Button>
+              </UI.WalkPanel>
             )}
           </Show>
           <Show when={!run() && entered() != null && ink().length}>
-            <div class="foot-panel chart-updates" role="status">
-              <small>{text("Marked on your map", "Ajout sur ta carte")}</small>
+            <UI.Group class="foot-panel chart-updates" role="status">
+              <UI.Hint>{text("Marked on your map", "Ajout sur ta carte")}</UI.Hint>
               <Index each={ink()}>
                 {(i) => (
-                  <button
+                  <UI.Button
                     type="button"
                     class="discovery-guide"
                     data-reveal={i()}
@@ -2279,15 +2378,15 @@ export function FieldMap(p: {
                     }}
                   >
                     {notes().get(i())?.[p.fr ? 1 : 0]} ↗
-                  </button>
+                  </UI.Button>
                 )}
               </Index>
-            </div>
+            </UI.Group>
           </Show>
           <Show when={hereNow() && !run() && localIndex() == null && c().diary.includes(picked())}>
-            <p class="field-diary" data-diary-line={picked()} aria-live="polite">
+            <UI.Paragraph class="field-diary" data-diary-line={picked()} aria-live="polite">
               {fieldDiary(cell().q, cell().r)[p.fr ? 1 : 0]}
-            </p>
+            </UI.Paragraph>
           </Show>
           <Show when={!run()}>
             <WalkPanel
@@ -2306,7 +2405,7 @@ export function FieldMap(p: {
               }
               options={p.game.footRoutes}
               commit={walk}
-              initial={c().scene === "arrival" && !p.surveying && !zoomed()}
+              initial={awake() && c().scene === "arrival" && !p.surveying && !zoomed()}
               inspect={inspectOnly()}
               load={p.game.heroSurvival.viralLoadRatio}
               blocked={cell().state === "blocked"}
@@ -2317,6 +2416,6 @@ export function FieldMap(p: {
         () => (run() ? "vault" : entered() === 46 ? "world" : "local"),
         clearFind,
       )}
-    </section>
+    </UI.Section>
   )
 }

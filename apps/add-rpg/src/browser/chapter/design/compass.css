@@ -1,0 +1,150 @@
+/* The sheet edge is measured by FieldMap. Allow a second line for the
+   ruler in a book's narrow gutter or beside a wide management panel. */
+.field .field-title {
+  --clear-right: max(var(--edge), env(safe-area-inset-right), var(--inset-side, 0px));
+  position: absolute;
+  z-index: 1;
+  right: var(--clear-right);
+  bottom: max(var(--edge), env(safe-area-inset-bottom), var(--inset-foot, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: min(
+    var(--dock-max, 460px),
+    calc(100% - var(--clear-right) - max(var(--edge), env(safe-area-inset-left)))
+  );
+  pointer-events: none;
+}
+.field .in-grotto .field-title {
+  visibility: hidden;
+}
+.field .field-lens {
+  display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100%;
+  justify-content: flex-end;
+  color: var(--tone-honeyLight);
+  background: var(--cloth);
+  border: 1px solid var(--tone-sand);
+  border-radius: var(--corner-panel);
+  box-shadow: var(--tooling);
+  pointer-events: auto;
+}
+.field .field-lens button {
+  width: var(--target);
+  height: var(--target);
+  justify-content: center;
+  border-radius: var(--corner);
+  color: var(--tone-honeyLight);
+  padding: 0;
+  touch-action: manipulation;
+}
+.field .field-lens button[hidden] {
+  display: none;
+}
+.field .field-lens button:focus-visible,
+.field .field-credit:focus-visible {
+  outline-offset: -3px;
+}
+.field .field-lens svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  fill: none;
+}
+.field .field-lens button:hover,
+.field .field-lens button[aria-pressed="true"] {
+  color: var(--tone-ivory);
+  background: color-mix(in srgb, var(--tone-spring) 14%, transparent);
+}
+.field .field-lens [data-field="detail"] {
+  flex-direction: column;
+  gap: var(--hair);
+  color: var(--tone-honeyLight);
+  font-size: var(--type-11);
+  line-height: 1;
+  background: color-mix(in srgb, var(--tone-amber) 7%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--tone-amber) 21%, transparent);
+}
+.field .field-lens .map-mode {
+  width: auto;
+  min-width: var(--target);
+  gap: var(--space-1);
+  font-size: var(--type-13);
+  padding-inline: var(--space-2);
+  border-right: 1px solid color-mix(in srgb, var(--tone-amber) 25%, transparent);
+}
+.field .field-lens .map-mode[aria-pressed="true"] {
+  background: var(--honey);
+  box-shadow: var(--gilt-edge);
+  color: var(--tone-clothBase);
+}
+.field .field-ruler {
+  width: clamp(112px, calc(100vw / 6 + 10px), 152px);
+  height: calc(var(--target) + 2px);
+}
+.field .field-title .field-credit {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  padding-bottom: var(--space-1);
+  font:
+    var(--type-11) / 1.35 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  color: var(--tone-ivory);
+  pointer-events: auto;
+}
+.field .field-credit:hover {
+  text-decoration: underline;
+}
+.field .field-scale {
+  font:
+    600 var(--type-12) system-ui,
+    sans-serif;
+  color: var(--tone-focus);
+  pointer-events: none;
+}
+.field .field-scale rect {
+  fill: color-mix(in srgb, var(--tone-deep) 90%, transparent);
+  stroke: color-mix(in srgb, var(--tone-wheat) 63%, transparent);
+}
+.field .field-scale line {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+/* Retain the single-row touch layout. The plus/minus pair supplements
+   pinch and keyboard zoom whenever there is room. */
+@media (max-width: 470px), (max-height: 500px) {
+  .field .field-lens:has(.map-mode:not([hidden])) .scale-control {
+    display: none;
+  }
+}
+@media (max-width: 390px), (max-height: 500px) {
+  .field .field-lens .map-mode {
+    padding-inline: var(--space-1);
+    gap: var(--hair);
+    font-size: var(--type-11);
+    flex-direction: column;
+  }
+}
+@media (max-width: 350px) {
+  .field .field-title {
+    gap: var(--space-1);
+  }
+  .field .field-ruler {
+    width: 104px;
+  }
+  .field .field-lens .map-mode {
+    padding-inline: var(--hair);
+  }
+}

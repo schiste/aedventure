@@ -1,3 +1,6 @@
+import { paintSurface } from "../design/geometry"
+import * as UI from "../design/elements"
+import * as geometry from "../design/geometry"
 import { createMemo, Index } from "solid-js"
 import type { Atlas } from "./geography"
 
@@ -28,7 +31,7 @@ const prepared = new WeakMap<Atlas, Label[]>()
 function prepare(atlas: Atlas): Label[] {
   const cached = prepared.get(atlas)
   if (cached) return cached
-  const meter = document.createElement("canvas").getContext("2d")
+  const meter = paintSurface().getContext("2d")
   const scale = 20 / atlas.pitch
   // The atlas begins with the eleven REGION_PLACES commune references.
   // Their modern seats can differ from their authored sites by an entire
@@ -175,7 +178,7 @@ export function PlaceNames(p: {
         ),
   )
   return (
-    <g
+    <UI.Layer
       data-place-names=""
       pointer-events="none"
       aria-hidden="true"
@@ -187,13 +190,13 @@ export function PlaceNames(p: {
           const point = () => label().point
           const face = () => point().face
           return (
-            <g
+            <UI.Layer
               data-osm={point().source}
               data-kind={point().kind}
               transform={"translate(" + (point().x * p.px) / 20 + " " + (point().y * p.px) / 20 + ")"}
             >
-              <circle r={face().radius} fill={face().dot} stroke="#3b3637" stroke-width="1.25" />
-              <text
+              <UI.Circle r={face().radius} fill={face().dot} stroke="#3b3637" stroke-width="1.25" />
+              <UI.Lettering
                 x={label().dx}
                 y={label().dy + 4.3}
                 text-anchor="middle"
@@ -202,14 +205,14 @@ export function PlaceNames(p: {
                 stroke-opacity=".92"
                 stroke-width="3"
                 fill={face().ink}
-                style={{ font: face().font }}
+                style={geometry.typeface(face().font)}
               >
                 {point().name}
-              </text>
-            </g>
+              </UI.Lettering>
+            </UI.Layer>
           )
         }}
       </Index>
-    </g>
+    </UI.Layer>
   )
 }

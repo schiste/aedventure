@@ -4,17 +4,17 @@ type Passage = { title: [string, string]; line: [string, string] }
 
 export const FIRST_SESSION: Record<OpeningCommand | "recruit" | "returning", Passage> = {
   investigate: {
-    title: ["Investigate the base", "Examiner la base"],
+    title: ["Lift the floorboard", "Soulever la latte"],
     line: [
       "You tap twice on a loose floorboard. After 311 years of Silence, something underneath taps back.",
       "Tu frappes deux coups sur une latte du parquet. Après 311 ans de Silence, quelque chose te répond sous tes pieds.",
     ],
   },
   explore: {
-    title: ["Explore the base", "Explorer la base"],
+    title: ["Follow the wire", "Suivre le fil"],
     line: [
-      "A copper wire runs under the boards and out into the yard. Beyond the door, the Silence bites again.",
-      "Un fil de cuivre passe sous les lattes et traverse la cour. Dehors, le Silence mord à nouveau.",
+      "A copper wire runs into the yard. Someone tied a label to it. “Do not follow.” Finally, directions.",
+      "Un fil de cuivre file dans la cour. Une étiquette dit « Ne pas suivre ». Enfin, des indications.",
     ],
   },
   returning: {
@@ -25,24 +25,24 @@ export const FIRST_SESSION: Record<OpeningCommand | "recruit" | "returning", Pas
     ],
   },
   clean: {
-    title: ["Clear the Crystal", "Nettoyer le Cristal"],
+    title: ["Clear the moss", "Retirer la mousse"],
     line: [
-      "Moss chokes the Crystal. Free its lower edge and a faint Bassline will keep the Bubble alive even while you work elsewhere.",
-      "La mousse étouffe le Cristal. Dégage sa base pour que les Basses entretiennent la Bulle même quand tu travailles ailleurs.",
+      "The wire ends in a lump of moss. I tap it. Something hard underneath taps back.",
+      "Le fil finit dans une boule de mousse. Je tapote dessus. Quelque chose de dur me répond.",
     ],
   },
   gatherStone: {
     title: ["Gather Stone", "Ramasser des pierres"],
     line: [
-      "The collapsed wall is full of good stone. Leave the drum for a while to carry it inside.",
-      "Le mur écroulé regorge de pierres intactes. Laisse le tambour un instant pour les rentrer.",
+      "The Crystal hums on its own. Each drumbeat feeds the Bubble. That gives me time to salvage the fallen wall.",
+      "Le Cristal vibre tout seul. Chaque coup de tambour étend la Bulle. Je peux aller récupérer les pierres du mur.",
     ],
   },
   restore: {
     title: ["Restore Studio Echo", "Restaurer le Studio Echo"],
     line: [
-      "The stones fit. With a roof over the Crystal, the Studio can carry a voice and shelter the first survivors.",
-      "Les pierres s’emboîtent. Un toit au-dessus du Cristal, et le Studio pourra porter une voix et abriter les premiers survivants.",
+      "The Crystal keeps humming. I have enough stone for a roof. I’ve always wanted one of those.",
+      "Le Cristal vibre encore. J’ai de quoi me faire un toit. J’en ai toujours rêvé.",
     ],
   },
   chorus: {
@@ -76,8 +76,8 @@ export const FIRST_SESSION: Record<OpeningCommand | "recruit" | "returning", Pas
   recruit: {
     title: ["Invite both survivors", "Inviter les deux survivants"],
     line: [
-      "Three hours outside the Bubble they can survive. A fourth would kill them. Keep the first three hexes lit to bring them home.",
-      "Ils peuvent passer trois heures hors de la Bulle. La quatrième leur serait fatale. Éclaire les trois premières cases pour les accueillir.",
+      "They can survive three hours in the Silence. I need to shelter the other half of the road.",
+      "Ils tiendront trois heures dans le Silence. À moi de protéger l’autre moitié du chemin.",
     ],
   },
 }

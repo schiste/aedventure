@@ -1,3 +1,6 @@
+import { paintSurface } from "../design/geometry"
+import * as UI from "../design/elements"
+import * as geometry from "../design/geometry"
 import { createEffect, createMemo } from "solid-js"
 import { pixelsPerStep as pitch } from "./landscape"
 import type { Point } from "../vision"
@@ -6,7 +9,7 @@ import type { Point } from "../vision"
 // offscreen world or a readback of its pixels.
 const height = Math.ceil(pitch / Math.sqrt(3)) * 2
 function surface(w: number, h: number) {
-  const page = document.createElement("canvas")
+  const page = paintSurface()
   page.width = w
   page.height = h
   return page
@@ -74,7 +77,7 @@ export function ArrivalLight(p: {
     ctx.restore()
   })
   return (
-    <canvas
+    <UI.Canvas
       aria-hidden="true"
       ref={canvas}
       class="arrival-light"
@@ -82,7 +85,7 @@ export function ArrivalLight(p: {
       data-from={p.leg.from}
       width={pitch}
       height={height}
-      style={{ transform: position() }}
+      style={geometry.painting(position())}
     />
   )
 }

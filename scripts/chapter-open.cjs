@@ -44,6 +44,30 @@ async function atStudio(page) {
   })
 }
 
+// In the full Prologue even the walk home and time spent cleaning should
+// leave the Crystal dormant. Check the exported worker state separately
+// from the map, including the labels read aloud for individual hexes.
+async function beforeMossCleared(page, saved) {
+  const { resources, power, heroProgress, bubble, crystalCircle } = saved
+  assert.equal(crystalCircle.removingMossCompleted, false)
+  assert.equal(resources.bassline, 0)
+  assert.equal(resources.chorus, 0)
+  assert.equal(resources.harmonics, 0)
+  assert.equal(power.basslineGenerationPerSecond, 0)
+  assert.equal(heroProgress.drummerXp, 0)
+  assert.equal(bubble.fieldBudget, 0)
+  assert.equal(bubble.reachFromBase, 0)
+  const world = page.locator(".world")
+  assert.equal(await world.locator(".field-rim, .field-shield").count(), 0, "Early Bubble outline")
+  const early = world.locator(
+    "[data-action=play], [data-tool=stocks], [data-field=threshold], [data-tool=orders], [data-tool=journal]",
+  )
+  assert.equal(await early.count(), 0, "A music or management control appeared before clearing the Crystal")
+  const disclosure = /\b(?:Bassline|Basses|Bubble|Bulle|Chorus|Chœur|Harmonics|Harmoniques|Vibes|Ondes)\b/iu
+  assert.doesNotMatch(await world.innerText(), disclosure)
+  assert.doesNotMatch(await world.ariaSnapshot(), disclosure)
+}
+
 // Check actual DOM identity. Replacing either node with a fresh map on the
 // last step would lose the camera and re-paint the whole region.
 async function trackMap(page) {
@@ -59,4 +83,4 @@ async function trackMap(page) {
   }
 }
 
-module.exports = { quickStart, road, walkToStudio, atStudio, trackMap }
+module.exports = { quickStart, road, walkToStudio, atStudio, beforeMossCleared, trackMap }

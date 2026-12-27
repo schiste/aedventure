@@ -13,18 +13,19 @@ Choose **The First Resonance** on the title screen or open
 has its own autosave. Choose **New game** or **Load game** for the original
 hex exploration interface and its existing saves.
 
-Play a phrase to amplify the Crystal or let the Hero drum alone. Restore
+Follow the wire and clear the moss. The Crystal then sustains the Bubble.
+Beat the drum for up to four extra Bassline every twelve seconds. Restore
 Studio Echo, recruit a crew and invest in automation. The safe route to the
 archive can finish the story. The lower tunnels put the Hero and cargo at
 risk. You can replay expeditions, call a council and voluntarily retune the
 settlement while carrying experience and memories forward.
 
-The four destinations below the landscape open the village, dungeon runs,
-Touraine’s regional map, and the Hero’s recordings. To move your game between
+Open the place heading for local actions, the caves for dungeon runs,
+and the reel icon for recordings. To move your game between
 browsers, open **Reels → Move a save**. The download includes the current
 chapter slot. It works with the offline build.
 
-See [Chapter I](docs/first-resonance.md) and the [campaign guide](docs/chapter-campaign.md).
+See [Studio unlocks and shared design](docs/studio-interface.md), [Chapter I](docs/first-resonance.md) and the [campaign guide](docs/chapter-campaign.md).
 Run `npm run smoke:campaign:built` after the browser build for all four paths.
 Both views use the same Rust simulation, Web Worker, WASM and content packages.
 

@@ -1,0 +1,167 @@
+.tapes {
+  display: grid;
+  grid-template-columns: minmax(280px, 40%) 1fr;
+  min-height: 100%;
+  margin: auto;
+  max-width: 1390px;
+  background: var(--paper);
+}
+.tape-portrait {
+  background-size: cover;
+  background-position: center 42%;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding: clamp(var(--space-6), 4vw, var(--space-18));
+  outline: 1px solid color-mix(in srgb, var(--tone-amber) 51%, transparent);
+  outline-offset: -6px;
+  box-shadow: inset 0 0 22px color-mix(in srgb, var(--tone-night) 50%, transparent);
+}
+.tape-portrait p {
+  margin: var(--half) 0;
+  color: var(--tone-vellum);
+  text-shadow: 0 1px 5px var(--tone-night);
+}
+.tape-content {
+  --gold: var(--tone-copper);
+  --subtle: var(--tone-bark);
+  color: var(--pen);
+  color-scheme: light;
+  width: min(100%, 760px);
+  padding: clamp(var(--space-6), 4.6vw, var(--space-20));
+  align-self: center;
+}
+.tape-content h2 {
+  margin-top: var(--space-3);
+  padding-top: var(--space-5);
+  background: var(--leaf-rule) left top / 144px auto no-repeat;
+  color: var(--tone-juniper);
+}
+.tape-content p,
+.tape-content .note,
+.tape-content .action {
+  color: var(--pen);
+}
+.tape-content .note {
+  border-color: var(--tone-clay);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-clay) 9%, transparent), transparent);
+}
+.tape-content .action {
+  background: color-mix(in srgb, var(--tone-white) 27%, transparent);
+  border-color: color-mix(in srgb, var(--tone-clay) 53%, transparent);
+  border-radius: var(--corner);
+}
+.tape-content .action:enabled:hover {
+  box-shadow: inset 3px 0 var(--tone-ochre);
+}
+.tape-content button:focus-visible {
+  outline-color: var(--tone-copper);
+}
+.tape-content .prose {
+  font: clamp(var(--type-18), 1.65vw, var(--type-28)) / 1.52 var(--serif);
+  color: var(--tone-umber);
+}
+.tape-content > .eyebrow {
+  color: var(--gold);
+}
+.tape-select {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-5) 0 var(--space-3);
+}
+.tape-select button {
+  border: 1px dashed color-mix(in srgb, var(--tone-clay) 66%, transparent);
+  color: var(--subtle);
+  border-radius: var(--corner-small);
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: var(--space-1);
+  gap: 0;
+  flex-direction: column;
+  font: 600 var(--type-15) / 1.1 var(--serif);
+}
+.tape-select button span:not(:empty) {
+  font-size: var(--type-11);
+  line-height: 12px;
+}
+.tape-select .ready {
+  color: var(--gold);
+  border: 1px solid var(--tone-ochre);
+  background: color-mix(in srgb, var(--tone-coral) 20%, transparent);
+}
+.tape-select .heard {
+  color: var(--tone-pine);
+  border: 1px solid var(--tone-sea);
+  background: color-mix(in srgb, var(--tone-sage) 14%, transparent);
+}
+.tape-select button:hover,
+.tape-select [aria-pressed="true"] {
+  color: var(--tone-focus);
+  background: var(--cloth);
+  border: 1px solid var(--tone-juniper);
+}
+.tape-select [aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--tone-clothBase),
+    inset 0 0 0 3px var(--brass);
+}
+.tape-content .action small,
+.tape-content small {
+  color: var(--subtle);
+}
+@media (max-width: 760px) {
+  .tapes {
+    display: block;
+  }
+  .tape-portrait {
+    min-height: 200px;
+    background-position: 50% 35%;
+    padding: var(--space-5);
+  }
+  .tape-content {
+    padding: var(--space-6) var(--space-5);
+  }
+  .tape-select {
+    gap: var(--space-1);
+  }
+  .tape-select button {
+    flex: 1;
+  }
+}
+.portable {
+  background: color-mix(in srgb, var(--tone-night) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-amber) 32%, transparent);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--corner-panel);
+  margin-top: var(--space-4);
+  font-size: var(--type-13);
+  width: fit-content;
+}
+.portable summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+.portable div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.portable button {
+  padding: var(--space-2) 0;
+  color: var(--frost);
+}
+.portable button:hover {
+  text-decoration: underline;
+}
+.portable p {
+  font-size: var(--type-13);
+}
+
+.tape-portrait {
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--tone-night) 72%, transparent), transparent 81%),
+    linear-gradient(0deg, color-mix(in srgb, var(--tone-night) 97%, transparent), transparent 65%),
+    url("../hero.webp");
+}

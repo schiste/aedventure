@@ -1,3 +1,4 @@
+import * as UI from "./design/elements"
 import { createSignal, createUniqueId, For, onCleanup, onMount, Show } from "solid-js"
 import {
   BRESME_ROAD,
@@ -10,7 +11,7 @@ import {
 } from "@aedventure/add-runtime-client"
 import { Icon } from "./glyph"
 import { HEX_KM } from "./world-hex"
-import "./crossing-log.css"
+import "./design/crossing-log.css"
 
 type Props = { fr: boolean; game: SimulationSnapshot }
 type Copy = readonly [string, string]
@@ -55,12 +56,12 @@ export function DiaryLeaves(p: Props) {
   return (
     <For each={pages}>
       {(page) => (
-        <article data-journal-stop={page.stop} data-diary-cell={page.cell}>
-          <h4>
+        <UI.Article data-journal-stop={page.stop} data-diary-cell={page.cell}>
+          <UI.MinorHeading>
             {page.heading} · {page.stamp}
-          </h4>
-          <For each={page.lines}>{(line) => <p>{line}</p>}</For>
-        </article>
+          </UI.MinorHeading>
+          <For each={page.lines}>{(line) => <UI.Paragraph>{line}</UI.Paragraph>}</For>
+        </UI.Article>
       )}
     </For>
   )
@@ -106,17 +107,23 @@ const leaves = [
 function Impression(p: { stop?: number }) {
   const drawing = () => impressions[p.stop ?? -1] ?? leaves
   return (
-    <svg viewBox="0 0 210 66" aria-hidden="true" class="diary-sketch">
-      <path d={drawing()[0]} fill="#547d63" opacity=".34" />
-      <g fill="none" stroke="#324937" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
-        <path d={drawing()[1]} />
-        <path
+    <UI.Drawing viewBox="0 0 210 66" aria-hidden="true" class="diary-sketch">
+      <UI.Path d={drawing()[0]} fill="#547d63" opacity=".34" />
+      <UI.Layer
+        fill="none"
+        stroke="#324937"
+        stroke-width="1.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <UI.Path d={drawing()[1]} />
+        <UI.Path
           d="M13 55L64 54M50 57L84 56M125 53L197 53M147 56L183 55M112 59L163 57"
           opacity=".65"
           stroke-width=".8"
         />
-      </g>
-    </svg>
+      </UI.Layer>
+    </UI.Drawing>
   )
 }
 
@@ -139,7 +146,7 @@ function Book(p: Props & { close: () => void }) {
     onCleanup(() => book.close())
   })
   return (
-    <dialog
+    <UI.Dialog
       class="pocket-diary"
       aria-labelledby={id}
       ref={book}
@@ -155,15 +162,15 @@ function Book(p: Props & { close: () => void }) {
         }
       }}
     >
-      <header>
-        <h2 id={id}>{copy(log.title)}</h2>
-        <button data-close-diary aria-label={copy(log.close)} onClick={p.close}>
+      <UI.Header>
+        <UI.Heading id={id}>{copy(log.title)}</UI.Heading>
+        <UI.Button data-close-diary aria-label={copy(log.close)} onClick={p.close}>
           <Icon name="close" />
-        </button>
-      </header>
+        </UI.Button>
+      </UI.Header>
       <Show when={pages.length}>
-        <nav>
-          <button
+        <UI.Navigation>
+          <UI.Button
             aria-pressed={first()}
             onClick={() => {
               earlier(true)
@@ -171,8 +178,8 @@ function Book(p: Props & { close: () => void }) {
             }}
           >
             {copy(log.first)}
-          </button>
-          <button
+          </UI.Button>
+          <UI.Button
             aria-pressed={!first()}
             onClick={() => {
               earlier(false)
@@ -180,57 +187,57 @@ function Book(p: Props & { close: () => void }) {
             }}
           >
             {copy(log.second)}
-          </button>
-        </nav>
+          </UI.Button>
+        </UI.Navigation>
       </Show>
-      <section ref={body} aria-live="polite">
-        <small>{copy(log.year)}</small>
+      <UI.Section ref={body} aria-live="polite">
+        <UI.Hint>{copy(log.year)}</UI.Hint>
         <Show
           when={!first() && page()}
           fallback={
             <For each={FIRST_EXPEDITION}>
               {(item) => (
-                <p>
-                  <b>{item.time ?? copy(log.later)}</b> {copy(item.note)}
-                </p>
+                <UI.Paragraph>
+                  <UI.Bold>{item.time ?? copy(log.later)}</UI.Bold> {copy(item.note)}
+                </UI.Paragraph>
               )}
             </For>
           }
         >
           {(item) => (
-            <article data-journal-stop={item().stop} data-diary-cell={item().cell}>
-              <h3>{item().heading}</h3>
-              <b>{item().stamp}</b>
-              <For each={item().lines}>{(line) => <p>{line}</p>}</For>
+            <UI.Article data-journal-stop={item().stop} data-diary-cell={item().cell}>
+              <UI.Subheading>{item().heading}</UI.Subheading>
+              <UI.Bold>{item().stamp}</UI.Bold>
+              <For each={item().lines}>{(line) => <UI.Paragraph>{line}</UI.Paragraph>}</For>
               <Impression stop={item().stop} />
-            </article>
+            </UI.Article>
           )}
         </Show>
-      </section>
+      </UI.Section>
       <Show when={!first()}>
-        <footer>
-          <button
+        <UI.Footer>
+          <UI.Button
             data-diary-prev
             disabled={!selected()}
             aria-label={p.fr ? "Page précédente" : "Previous page"}
             onClick={() => turn(selected() - 1)}
           >
             <Icon name="back" />
-          </button>
-          <span>
+          </UI.Button>
+          <UI.Inline>
             {selected() + 1} / {pages.length}
-          </span>
-          <button
+          </UI.Inline>
+          <UI.Button
             data-diary-next
             disabled={selected() >= pages.length - 1}
             aria-label={p.fr ? "Page suivante" : "Next page"}
             onClick={() => turn(selected() + 1)}
           >
             <Icon name="arrow" />
-          </button>
-        </footer>
+          </UI.Button>
+        </UI.Footer>
       </Show>
-    </dialog>
+    </UI.Dialog>
   )
 }
 
@@ -239,7 +246,7 @@ export function CrossingLog(p: Props & { iconOnly?: boolean; disabled?: boolean 
   let toggle!: HTMLButtonElement
   return (
     <>
-      <button
+      <UI.Button
         ref={toggle}
         class="log-toggle"
         data-diary
@@ -251,7 +258,7 @@ export function CrossingLog(p: Props & { iconOnly?: boolean; disabled?: boolean 
       >
         <Icon name="story" size={18} />
         <Show when={!p.iconOnly}>{log.button[p.fr ? 1 : 0]}</Show>
-      </button>
+      </UI.Button>
       <Show when={open()}>
         <Book
           game={p.game}

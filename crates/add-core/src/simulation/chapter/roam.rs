@@ -379,6 +379,23 @@ mod tests {
         assert!(s.state.discovered_cells.contains(&s.state.hero_map));
     }
     #[test]
+    fn a_quiet_studio_can_be_left_and_returned_to_without_waking_it() {
+        use crate::simulation::chapter::opening::Command::Investigate;
+        let mut s = crossing::arrive(crossing::Command::Prologue);
+        go(&mut s, 0, 2);
+        assert!(!apply(&mut s, Action::Opening(Investigate)));
+        assert!(!apply(&mut s, Action::Play));
+        let mut s = Simulation::from_state(s.into_state());
+        assert!(s.apply(GameCommand::Tick { seconds: 600. }).accepted);
+        assert_eq!(s.state.hero_map, HexCoordState::new(0, 2));
+        assert_eq!(s.state.bubble.field_budget, 0.);
+        go(&mut s, 0, 3);
+        assert_eq!(s.state.resources.bassline, 0.);
+        assert!(!apply(&mut s, Action::Play));
+        assert!(apply(&mut s, Action::Opening(Investigate)));
+    }
+
+    #[test]
     fn diary_follows_physical_legs_once_instead_of_sight_or_index_order() {
         let mut s = arrive();
         let lane = id(&s, 1, 3);

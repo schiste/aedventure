@@ -1,3 +1,5 @@
+import * as UI from "./design/elements"
+import * as geometry from "./design/geometry"
 import { For, Index, Show, createSignal } from "solid-js"
 import {
   DEPTHS_NOTES,
@@ -14,7 +16,7 @@ import {
 } from "@aedventure/add-runtime-client"
 import { Icon } from "./glyph"
 import { DepthsMark } from "./depths-art"
-import "./depths.css"
+import "./design/depths.css"
 
 type Props = {
   game: SimulationSnapshot
@@ -42,14 +44,14 @@ function Entrance(props: Props) {
   const effect = (id: DepthsGear, rank = d().relics[id]) =>
     "+" + rank + " " + (id === "flask" && rank === 1 ? t("tonic", "tonique") : t(...DEPTHS_RELICS[id].effect))
   return (
-    <div class="depths-entrance">
-      <header>
-        <div class="depths-caption">
+    <UI.Group class="depths-entrance">
+      <UI.Header>
+        <UI.Group class="depths-caption">
           <Icon name="route" />
           {t("Bresme caves · Side route", "Grottes de la Bresme · Détour")}
-        </div>
-        <h2>{t("The drowned bells", "Les cloches noyées")}</h2>
-        <p aria-live="polite">
+        </UI.Group>
+        <UI.Heading>{t("The drowned bells", "Les cloches noyées")}</UI.Heading>
+        <UI.Paragraph aria-live="polite">
           {t(...DEPTHS_REPORT[d().result])}
           <Show when={d().lastPrize}>
             {(item) => (
@@ -59,19 +61,19 @@ function Entrance(props: Props) {
               </>
             )}
           </Show>
-        </p>
+        </UI.Paragraph>
         <Show when={d().lastPrize}>
           {(item) => (
             <Show
               when={d().equipped !== item()}
               fallback={
-                <small class="depths-worn">
+                <UI.Hint class="depths-worn">
                   <Icon name="save" size={15} />
                   {t("Equipped", "Équipé")} · {effect(item())}
-                </small>
+                </UI.Hint>
               }
             >
-              <button
+              <UI.Button
                 type="button"
                 class="depths-equip"
                 data-depths="equip"
@@ -80,19 +82,19 @@ function Entrance(props: Props) {
                 onClick={() => props.send({ equip: item() })}
               >
                 <DepthsMark name={item()} size={20} /> {t("Equip", "Équiper")} · {effect(item())}
-              </button>
+              </UI.Button>
             </Show>
           )}
         </Show>
-      </header>
-      <div class="depths-lists">
-        <section>
-          <div class="depths-caption">
+      </UI.Header>
+      <UI.Group class="depths-lists">
+        <UI.Section>
+          <UI.Group class="depths-caption">
             {ready()
               ? t("Choose your descent", "Choisis ta descente")
               : t("Descent locked", "Descente verrouillée")}
-          </div>
-          <p class="depths-rule">
+          </UI.Group>
+          <UI.Paragraph class="depths-rule">
             {ready()
               ? t("Retreat or defeat loses your haul.", "En cas de fuite ou de défaite, tu perds le butin.")
               : here()
@@ -104,13 +106,13 @@ function Entrance(props: Props) {
                     "Welcome the crew and return to Studio Echo before entering.",
                     "Accueille l’équipe et rentre au Studio pour entrer.",
                   )}
-          </p>
+          </UI.Paragraph>
           <For each={routes}>
             {(id) => {
               const route = DEPTHS_ROUTES[id]
               const open = () => d().clears >= route.clears
               return (
-                <button
+                <UI.Button
                   class="depths-row"
                   data-depths={id}
                   title={t(...route.short)}
@@ -118,9 +120,9 @@ function Entrance(props: Props) {
                   onClick={() => props.send({ enter: id })}
                 >
                   <DepthsMark name={route.prize} size={29} />
-                  <span>
-                    <strong>{t(...route.title)}</strong>
-                    <small>
+                  <UI.Inline>
+                    <UI.Strong>{t(...route.title)}</UI.Strong>
+                    <UI.Hint>
                       {open()
                         ? d().relics[route.prize] === 3
                           ? relic(route.prize) + " · " + t("Max rank", "Rang max.")
@@ -129,49 +131,49 @@ function Entrance(props: Props) {
                             `Clear ${route.clears} floor${route.clears > 1 ? "s" : ""} to unlock`,
                             `Termine ${route.clears} niveau${route.clears > 1 ? "x" : ""} pour débloquer`,
                           )}
-                    </small>
-                  </span>
+                    </UI.Hint>
+                  </UI.Inline>
                   <Show
                     when={open()}
                     fallback={
-                      <span>
+                      <UI.Inline>
                         {d().clears}/{route.clears}
-                      </span>
+                      </UI.Inline>
                     }
                   >
                     <Show when={ready()}>
                       <Icon name="arrow" />
                     </Show>
                   </Show>
-                </button>
+                </UI.Button>
               )
             }}
           </For>
-        </section>
-        <section>
-          <div class="depths-caption depths-wide">{t("Equip one relic", "Équipe une relique")}</div>
-          <button
+        </UI.Section>
+        <UI.Section>
+          <UI.Group class="depths-caption depths-wide">{t("Equip one relic", "Équipe une relique")}</UI.Group>
+          <UI.Button
             type="button"
             class="depths-pocket"
             aria-expanded={inventory()}
             onClick={() => toggleInventory(!inventory())}
           >
             <DepthsMark name={d().equipped ?? "mallet"} size={20} />
-            <span>
+            <UI.Inline>
               {t("Relics", "Reliques")} ·{" "}
               {d().equipped
                 ? relic(d().equipped!) + " · " + effect(d().equipped!)
                 : t("None equipped", "Aucune équipée")}
-            </span>
+            </UI.Inline>
             <Icon name="arrow" size={16} />
-          </button>
-          <div class="depths-loadout" classList={{ "is-shown": inventory() }}>
+          </UI.Button>
+          <UI.Group class="depths-loadout" classList={{ "is-shown": inventory() }}>
             <For each={relics}>
               {(id) => {
                 const rank = () => d().relics[id]
                 const active = () => d().equipped === id
                 return (
-                  <button
+                  <UI.Button
                     class="depths-row"
                     data-gear={id}
                     disabled={!here() || !rank()}
@@ -179,30 +181,30 @@ function Entrance(props: Props) {
                     onClick={() => props.send({ equip: id })}
                   >
                     <DepthsMark name={id} size={27} />
-                    <span>
-                      <strong>{relic(id)}</strong>
-                      <small>
+                    <UI.Inline>
+                      <UI.Strong>{relic(id)}</UI.Strong>
+                      <UI.Hint>
                         {rank()
                           ? `+${rank()} ${t(...DEPTHS_RELICS[id].effect)} · ${rank()}/3`
                           : t("Bring home a haul from ", "Rapporte un butin de ") +
                             t(...DEPTHS_ROUTES[routes.find((r) => DEPTHS_ROUTES[r].prize === id)!].title)}
-                      </small>
-                    </span>
+                      </UI.Hint>
+                    </UI.Inline>
                     <Show when={active()}>
                       <Icon name="save" />
                     </Show>
-                  </button>
+                  </UI.Button>
                 )
               }}
             </For>
-          </div>
-        </section>
-        <div class="depths-record">
+          </UI.Group>
+        </UI.Section>
+        <UI.Group class="depths-record">
           <Icon name="memory" size={16} /> {t("Cleared", "Terminés")} {d().clears} ·{" "}
           {t("Best depth", "Record")} {d().best}
-        </div>
-      </div>
-    </div>
+        </UI.Group>
+      </UI.Group>
+    </UI.Group>
   )
 }
 
@@ -224,24 +226,24 @@ function Board(props: ExpeditionProps & { message: string }) {
     if (r().seen[to] && r().board[to] !== "wall") props.send({ move: to })
   }
   return (
-    <section class="depths-chart">
-      <header class="depths-heading">
-        <div class="depths-caption">
+    <UI.Section class="depths-chart">
+      <UI.Header class="depths-heading">
+        <UI.Group class="depths-caption">
           {t("Depth", "Niveau")} {number(r().depth)}
-          <span>№ {r().seed.toString(16).padStart(8, "0")}</span>
-        </div>
-        <h2 class="depths-name">{t(...DEPTHS_ROUTES[r().route].title)}</h2>
+          <UI.Inline>№ {r().seed.toString(16).padStart(8, "0")}</UI.Inline>
+        </UI.Group>
+        <UI.Heading class="depths-name">{t(...DEPTHS_ROUTES[r().route].title)}</UI.Heading>
         <Show when={r().fight}>
-          <p class="depths-beat" aria-live="polite">
+          <UI.Paragraph class="depths-beat" aria-live="polite">
             {props.message}
-          </p>
+          </UI.Paragraph>
         </Show>
-        <h2 class="depths-aim">
+        <UI.Heading class="depths-aim">
           <DepthsMark name={r().fork ? "gate" : "fork"} size={20} />
           {r().fork ? t("Face the warden", "Affronte le gardien") : t("Find the fork", "Trouve le diapason")}
-        </h2>
-      </header>
-      <div
+        </UI.Heading>
+      </UI.Header>
+      <UI.Group
         class="depths-board"
         role="group"
         tabindex={manual() ? 0 : -1}
@@ -262,7 +264,7 @@ function Board(props: ExpeditionProps & { message: string }) {
               return kind === "wall" || kind === "floor" || kind === "open" ? null : kind
             }
             return (
-              <button
+              <UI.Button
                 type="button"
                 class="depths-cell"
                 classList={{
@@ -299,31 +301,26 @@ function Board(props: ExpeditionProps & { message: string }) {
                     {(name) => <DepthsMark name={name()} />}
                   </Show>
                 </Show>
-              </button>
+              </UI.Button>
             )
           }}
         </Index>
-        <span
-          class="depths-piece"
-          style={{
-            transform: `translate(${(r().position % 9) * 100}%,${Math.floor(r().position / 9) * 100}%)`,
-          }}
-        >
+        <UI.Inline class="depths-piece" style={geometry.dungeon(r().position)}>
           <DepthsMark name="hero" />
-        </span>
-      </div>
-      <div class="depths-key">
+        </UI.Inline>
+      </UI.Group>
+      <UI.Group class="depths-key">
         <For each={legend}>
           {(id) => (
-            <span>
+            <UI.Inline>
               <DepthsMark name={id} size={16} />
               {tileName(id)}
               {id === "trap" ? " −" + (r().depth + 2) : id === "spring" ? " +10" : ""}
-            </span>
+            </UI.Inline>
           )}
         </For>
-      </div>
-    </section>
+      </UI.Group>
+    </UI.Section>
   )
 }
 
@@ -357,7 +354,7 @@ function Technique(props: {
     return "−" + cost() + t(" HP", " PV")
   }
   return (
-    <button
+    <UI.Button
       class="depths-btn"
       classList={{ "is-lethal": !disabled() && finish(), "is-risk": !disabled() && danger() }}
       data-depths={props.action}
@@ -365,14 +362,14 @@ function Technique(props: {
       onClick={() => props.send(props.action)}
     >
       {burst ? "Crescendo" : parry ? t("Parry", "Parade") : t("Strike", "Frappe")}
-      <small>
+      <UI.Hint>
         {damage()} {t("damage", damage() === 1 ? "dégât" : "dégâts")}
         <Show when={focus()}> · {focus()}</Show>
-      </small>
+      </UI.Hint>
       <Show when={!disabled()}>
-        <strong classList={{ "has-cost": cost() > 0 }}>{result()}</strong>
+        <UI.Strong classList={{ "has-cost": cost() > 0 }}>{result()}</UI.Strong>
       </Show>
-    </button>
+    </UI.Button>
   )
 }
 
@@ -401,127 +398,128 @@ function Expedition(props: ExpeditionProps) {
     return text
   }
   return (
-    <div
+    <UI.Group
       class="depths-run"
       classList={{ "is-fighting": !!r().fight, "is-cleared": r().note === "clear", "is-auto": r().auto }}
     >
       <Board {...props} message={note()} send={send} />
-      <section class="depths-journal">
-        <div class="depths-status">
-          <span>
-            <DepthsMark name="hero" size={20} /> <span class="depths-wide">{t("Hero", "Héros")}</span>
-          </span>
-          <span>
+      <UI.Section class="depths-journal">
+        <UI.Group class="depths-status">
+          <UI.Inline>
+            <DepthsMark name="hero" size={20} />{" "}
+            <UI.Inline class="depths-wide">{t("Hero", "Héros")}</UI.Inline>
+          </UI.Inline>
+          <UI.Inline>
             {r().hp} / {r().maxHp} {t("HP", "PV")}
-          </span>
-        </div>
-        <div class="depths-meter">
-          <i style={{ width: (100 * r().hp) / r().maxHp + "%" }} />
-        </div>
-        <div class="depths-stats">
-          <span role="img" aria-label={t("Memories", "Souvenirs") + " " + r().haul}>
+          </UI.Inline>
+        </UI.Group>
+        <UI.Group class="depths-meter">
+          <UI.Accent style={geometry.progress(r().hp, r().maxHp)} />
+        </UI.Group>
+        <UI.Group class="depths-stats">
+          <UI.Inline role="img" aria-label={t("Memories", "Souvenirs") + " " + r().haul}>
             <Icon name="memory" size={16} />
             {r().haul}
-          </span>
-          <span>
+          </UI.Inline>
+          <UI.Inline>
             <Show
               when={r().fight || r().auto}
               fallback={
                 <>
                   <DepthsMark name="fork" size={17} />
-                  <span role="img" aria-label={t(...DEPTHS_TILES.fork) + (r().fork ? " 1/1" : " 0/1")}>
+                  <UI.Inline role="img" aria-label={t(...DEPTHS_TILES.fork) + (r().fork ? " 1/1" : " 0/1")}>
                     {r().fork ? "1/1" : "0/1"}
-                  </span>
+                  </UI.Inline>
                 </>
               }
             >
               <DepthsMark name="flask" size={17} />
-              <span role="img" aria-label={t("Tonics", "Toniques") + " " + r().tonics}>
+              <UI.Inline role="img" aria-label={t("Tonics", "Toniques") + " " + r().tonics}>
                 {r().tonics}
-              </span>
+              </UI.Inline>
             </Show>
-          </span>
-          <span>
+          </UI.Inline>
+          <UI.Inline>
             {t("Focus", "Élan")} {r().focus}/3
-          </span>
-        </div>
+          </UI.Inline>
+        </UI.Group>
         <Show
           when={r().note !== "clear"}
           fallback={
-            <div class="depths-finish">
-              <h2>{t("The gate opens", "La porte s’ouvre")}</h2>
-              <p>{note()}</p>
-              <button class="depths-btn is-primary" data-depths="bank" onClick={() => send("bank")}>
+            <UI.Group class="depths-finish">
+              <UI.Heading>{t("The gate opens", "La porte s’ouvre")}</UI.Heading>
+              <UI.Paragraph>{note()}</UI.Paragraph>
+              <UI.Button class="depths-btn is-primary" data-depths="bank" onClick={() => send("bank")}>
                 <Icon name="memory" />
-                <span>
+                <UI.Inline>
                   {t("Bank", "Rapporter")} {r().haul} {t("memories", "souvenirs")}
-                  <small>
+                  <UI.Hint>
                     {t(...DEPTHS_RELICS[r().prize].name)} · {t("rank", "rang")}{" "}
                     {Math.min(3, d().relics[r().prize] + r().depth)}/3
-                  </small>
-                </span>
-              </button>
-              <p class="depths-risk">
+                  </UI.Hint>
+                </UI.Inline>
+              </UI.Button>
+              <UI.Paragraph class="depths-risk">
                 {t(
                   "Next floor +1 attack, +10 HP, richer loot. Stronger foes. Defeat costs the pack and leaves a permanent Echo Scar.",
                   "Plus bas, +1 en attaque, +10 PV, plus de butin. Ennemis renforcés. Défaite = perte du butin et cicatrice d’écho permanente.",
                 )}
-              </p>
-              <button class="depths-btn is-risk" data-depths="deeper" onClick={() => send("deeper")}>
+              </UI.Paragraph>
+              <UI.Button class="depths-btn is-risk" data-depths="deeper" onClick={() => send("deeper")}>
                 <Icon name="warning" />
                 {t("Risk the pack", "Risquer la besace")} · {t("Depth", "Niveau")} {r().depth + 1}
-              </button>
-            </div>
+              </UI.Button>
+            </UI.Group>
           }
         >
           <Show
             when={r().fight}
             fallback={
-              <div class="depths-goal">
-                <h2>
+              <UI.Group class="depths-goal">
+                <UI.Heading>
                   {r().fork
                     ? t("Face the warden", "Affronte le gardien")
                     : t("Find the fork", "Trouve le diapason")}
-                </h2>
+                </UI.Heading>
                 <Show when={!r().auto}>
-                  <p>
+                  <UI.Paragraph>
                     {t("Choose a lit stone.", "Choisis une dalle éclairée.")}
-                    <span class="depths-wide">
+                    <UI.Inline class="depths-wide">
                       {t(
                         " Short detours avoid visible snares when possible.",
                         " Un court détour peut éviter un piège visible.",
                       )}
-                    </span>
-                  </p>
+                    </UI.Inline>
+                  </UI.Paragraph>
                 </Show>
-              </div>
+              </UI.Group>
             }
           >
             {(fight) => (
-              <div class="depths-enemy">
-                <div class="depths-status">
-                  <span>
+              <UI.Group class="depths-enemy">
+                <UI.Group class="depths-status">
+                  <UI.Inline>
                     <DepthsMark name={fight().kind} /> {t(...DEPTHS_TILES[fight().kind])}
-                  </span>
-                  <span>
+                  </UI.Inline>
+                  <UI.Inline>
                     {fight().hp} / {fight().maxHp}
-                  </span>
-                </div>
-                <div class="depths-meter">
-                  <i style={{ width: (100 * fight().hp) / fight().maxHp + "%" }} />
-                </div>
-                <p classList={{ "depths-lethal": fight().incoming - armor() >= r().hp }}>
+                  </UI.Inline>
+                </UI.Group>
+                <UI.Group class="depths-meter">
+                  <UI.Accent style={geometry.progress(fight().hp, fight().maxHp)} />
+                </UI.Group>
+                <UI.Paragraph classList={{ "depths-lethal": fight().incoming - armor() >= r().hp }}>
                   {t("Turn", "Tour")} {fight().round + 1} · {t("Incoming", "Dégâts prévus")}{" "}
                   {Math.max(0, fight().incoming - armor())}
                   <Show when={armor() > 0}>
-                    <span class="depths-block">
+                    <UI.Inline class="depths-block">
                       {" "}
                       · {t("Armour", "Armure")} {armor()}
-                    </span>
+                    </UI.Inline>
                   </Show>
-                </p>
+                </UI.Paragraph>
                 <Show when={!r().auto}>
-                  <div class="depths-attacks">
+                  <UI.Group class="depths-attacks">
                     <For each={["strike", "guard", "burst"] as const}>
                       {(action) => (
                         <Technique
@@ -533,12 +531,12 @@ function Expedition(props: ExpeditionProps) {
                         />
                       )}
                     </For>
-                  </div>
+                  </UI.Group>
                 </Show>
-              </div>
+              </UI.Group>
             )}
           </Show>
-          <p
+          <UI.Paragraph
             class="depths-note"
             classList={{
               "depths-wide": r().note === "arrive" || r().note === "ambush" || r().note === "sound",
@@ -546,14 +544,14 @@ function Expedition(props: ExpeditionProps) {
             aria-live="polite"
           >
             {note()}
-          </p>
+          </UI.Paragraph>
           <Show when={r().auto}>
-            <p class="depths-auto" role="status">
+            <UI.Paragraph class="depths-auto" role="status">
               {t("Auto stops at the gate and pauses offline.", "Arrêt à la porte. Pause hors ligne.")}
-            </p>
+            </UI.Paragraph>
           </Show>
-          <div class="depths-controls">
-            <button
+          <UI.Group class="depths-controls">
+            <UI.Button
               class="depths-btn"
               classList={{ "is-primary": r().auto || !r().fight }}
               aria-pressed={r().auto}
@@ -562,9 +560,9 @@ function Expedition(props: ExpeditionProps) {
             >
               <Icon name={r().auto ? "hero" : "route"} size={17} />
               {r().auto ? t("Manual", "Manuel") : t("Auto floor", "Auto")}
-            </button>
+            </UI.Button>
             <Show when={!r().fight && !r().auto && !r().seen.every(Boolean)}>
-              <button
+              <UI.Button
                 class="depths-btn"
                 data-depths="sound"
                 disabled={props.game.resources.chorus < 3}
@@ -572,18 +570,18 @@ function Expedition(props: ExpeditionProps) {
               >
                 <Icon name="chorus" size={18} />
                 {t("Map · 3 Chorus", "Carte · 3 Chœur")}
-              </button>
+              </UI.Button>
             </Show>
             <Show when={!r().auto && r().hp < r().maxHp && r().tonics > 0}>
-              <button class="depths-btn" data-depths="heal" onClick={() => send("heal")}>
+              <UI.Button class="depths-btn" data-depths="heal" onClick={() => send("heal")}>
                 <DepthsMark name="flask" size={17} />
                 {t("Heal", "Soin")} +{Math.min(14, r().maxHp - r().hp)} {t("HP", "PV")}
-              </button>
+              </UI.Button>
             </Show>
             <Show
               when={leaving()}
               fallback={
-                <button
+                <UI.Button
                   class="depths-withdraw"
                   data-depths="withdraw"
                   onClick={() => {
@@ -593,35 +591,35 @@ function Expedition(props: ExpeditionProps) {
                 >
                   <Icon name="back" size={15} />
                   {t("Withdraw", "Fuir")}
-                </button>
+                </UI.Button>
               }
             >
-              <div class="depths-confirm">
-                <button
+              <UI.Group class="depths-confirm">
+                <UI.Button
                   class="depths-withdraw"
                   data-depths="confirm-withdraw"
                   onClick={() => send("withdraw")}
                 >
                   {t("Leave pack behind", "Abandonner la besace")}
-                </button>
-                <button class="depths-withdraw" data-depths="stay" onClick={() => confirm(false)}>
+                </UI.Button>
+                <UI.Button class="depths-withdraw" data-depths="stay" onClick={() => confirm(false)}>
                   {t("Stay", "Rester")}
-                </button>
-              </div>
+                </UI.Button>
+              </UI.Group>
             </Show>
-          </div>
+          </UI.Group>
         </Show>
-      </section>
-    </div>
+      </UI.Section>
+    </UI.Group>
   )
 }
 
 export function DepthsPanel(props: Props) {
   return (
-    <div class="depths">
+    <UI.Group class="depths">
       <Show when={props.game.chapter?.depths.run} fallback={<Entrance {...props} />}>
         {(run) => <Expedition {...props} run={run()} />}
       </Show>
-    </div>
+    </UI.Group>
   )
 }

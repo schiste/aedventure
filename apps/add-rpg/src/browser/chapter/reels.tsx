@@ -1,3 +1,4 @@
+import * as UI from "./design/elements"
 import { createSignal, Index, Show } from "solid-js"
 import {
   CHAPTER_REELS,
@@ -7,9 +8,8 @@ import {
 } from "@aedventure/add-runtime-client"
 import { PortableSave } from "./portable"
 import { CrossingLog } from "./crossing-log"
-import hero from "./hero.webp"
 import { Icon } from "./glyph"
-import "./reels.css"
+import "./design/reels.css"
 
 export function ReelsPanel(p: {
   replace: (data: string) => void
@@ -61,43 +61,35 @@ export function ReelsPanel(p: {
     return "+" + gift.amount + " " + msg[gift.kind]
   }
   return (
-    <div class="tapes">
-      <div
-        class="tape-portrait"
-        style={{
-          "background-image":
-            'linear-gradient(90deg,#081418b8,transparent 81%),linear-gradient(0deg,#071619f7,transparent 65%),url("' +
-            hero +
-            '")',
-        }}
-      >
-        <div class="eyebrow">
+    <UI.Group class="tapes">
+      <UI.Group class="tape-portrait">
+        <UI.Group class="eyebrow">
           {tr("Persistent Hero", "Héros persistant")} · {pad(c().cycle)}
-        </div>
-        <h2>{tr("The drummer", "Le batteur")}</h2>
-        <p>
+        </UI.Group>
+        <UI.Heading>{tr("The drummer", "Le batteur")}</UI.Heading>
+        <UI.Paragraph>
           {tr("Level", "Niveau")} {p.game.heroProgress.drummerLevel} ·{" "}
           {Math.floor(p.game.heroProgress.drummerXp)} XP
-        </p>
-        <p>
+        </UI.Paragraph>
+        <UI.Paragraph>
           {tr("Memories", "Souvenirs")} {c().memory} · {tr("Reels cut", "Prises")} {h().total}
-          <br />
+          <UI.Break />
           {tr("Watch", "Veille")} {3 + h().springs} min · {tr("Relay slots", "Relais")} {1 + h().coils}
-        </p>
-        <div class="tape-papers">
+        </UI.Paragraph>
+        <UI.Group class="tape-papers">
           <PortableSave fr={p.fr} replace={p.replace} />
           <CrossingLog fr={p.fr} game={p.game} />
-        </div>
-      </div>
-      <div class="tape-content">
-        <div class="eyebrow">
+        </UI.Group>
+      </UI.Group>
+      <UI.Group class="tape-content">
+        <UI.Group class="eyebrow">
           <Icon name="reels" />
           {tr("The other bank", "L’autre rive")} · {tr("Reel", "Bande")} {pad(reel().id)}
-        </div>
-        <div class="tape-select">
+        </UI.Group>
+        <UI.Group class="tape-select">
           <Index each={CHAPTER_REELS}>
             {(item) => (
-              <button
+              <UI.Button
                 aria-pressed={selected() === item().id}
                 classList={{ heard: done(item().id), ready: ready(item().id) }}
                 data-reel={item().id}
@@ -114,68 +106,70 @@ export function ReelsPanel(p: {
                 onClick={() => select(item().id)}
               >
                 {pad(item().id)}
-                <span aria-hidden="true">{ready(item().id) ? "▸" : done(item().id) ? "✓" : ""}</span>
-              </button>
+                <UI.Inline aria-hidden="true">
+                  {ready(item().id) ? "▸" : done(item().id) ? "✓" : ""}
+                </UI.Inline>
+              </UI.Button>
             )}
           </Index>
-        </div>
-        <small>
+        </UI.Group>
+        <UI.Hint>
           {tr(
             "▸ Ready    ·    ✓ Answered    ·    Blank if missing",
             "▸ À écouter    ·    ✓ Écoutée    ·    Vide si manquante",
           )}
-        </small>
-        <h2 aria-live="polite">{local(reel().title)}</h2>
+        </UI.Hint>
+        <UI.Heading aria-live="polite">{local(reel().title)}</UI.Heading>
         <Show
           when={ready(reel().id) || done(reel().id)}
           fallback={
-            <div class="note">
-              <strong>{tr("To recover this recording", "Pour retrouver cette bande")}</strong>
+            <UI.Group class="note">
+              <UI.Strong>{tr("To recover this recording", "Pour retrouver cette bande")}</UI.Strong>
               <Index each={h().missing.filter((m) => m.reel === reel().id)}>
-                {(goal) => <p>{condition(goal())}</p>}
+                {(goal) => <UI.Paragraph>{condition(goal())}</UI.Paragraph>}
               </Index>
-            </div>
+            </UI.Group>
           }
         >
-          <p class="prose">{local(reel().story)}</p>
+          <UI.Story>{local(reel().story)}</UI.Story>
           <Show when={ready(reel().id)}>
-            <div class="choices">
+            <UI.Choices>
               <Index each={reel().takes}>
                 {(t, i) => (
-                  <button class="action" data-take={i} onClick={() => p.send(reel().id, i)}>
-                    <span>
-                      <strong>{local(t().label)}</strong>
-                      <small>{reward(t())}</small>
-                    </span>
+                  <UI.Action data-take={i} onClick={() => p.send(reel().id, i)}>
+                    <UI.Inline>
+                      <UI.Strong>{local(t().label)}</UI.Strong>
+                      <UI.Hint>{reward(t())}</UI.Hint>
+                    </UI.Inline>
                     <Icon name="arrow" />
-                  </button>
+                  </UI.Action>
                 )}
               </Index>
-            </div>
-            <p>
+            </UI.Choices>
+            <UI.Paragraph>
               {tr(
                 "Choose once this cycle. Your latest take stays on tape.",
                 "Un choix par cycle. La dernière prise reste sur la bande.",
               )}
-            </p>
+            </UI.Paragraph>
           </Show>
         </Show>
         <Show when={take(reel().id)}>
           {(last) => (
-            <div class="note">
-              <span class="eyebrow">
+            <UI.Group class="note">
+              <UI.Inline class="eyebrow">
                 Cycle {pad(last().cycle)} · {local(answer().label)}
-              </span>
-              <p>{local(answer().after)}</p>
-            </div>
+              </UI.Inline>
+              <UI.Paragraph>{local(answer().after)}</UI.Paragraph>
+            </UI.Group>
           )}
         </Show>
         <Show when={!ready(reel().id) && h().open.length}>
-          <button class="plain" onClick={() => select(h().open[0])}>
+          <UI.TextButton onClick={() => select(h().open[0])}>
             {tr("Play another reel", "Écouter une autre bande")} <Icon name="arrow" />
-          </button>
+          </UI.TextButton>
         </Show>
-      </div>
-    </div>
+      </UI.Group>
+    </UI.Group>
   )
 }

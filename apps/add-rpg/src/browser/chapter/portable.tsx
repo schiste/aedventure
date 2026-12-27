@@ -1,3 +1,5 @@
+import * as UI from "./design/elements"
+import * as geometry from "./design/geometry"
 import { createSignal, Show } from "solid-js"
 import { SimulationClient, type ChapterSnapshot } from "@aedventure/add-runtime-client"
 import { FALLBACK, SLOT } from "./campaign"
@@ -80,10 +82,7 @@ export function PortableSave(p: {
     const value = localStorage.getItem(SLOT)
     if (!value) return
     const url = URL.createObjectURL(new Blob([value], { type: "application/json" }))
-    const link = document.createElement("a")
-    link.href = url
-    link.download = "Aedventure-" + new Date().toISOString().slice(0, 10) + ".json"
-    link.click()
+    geometry.saveFile(url, "Aedventure-" + new Date().toISOString().slice(0, 10) + ".json")
     setTimeout(() => URL.revokeObjectURL(url), 2000)
   }
   const check = async (input: File | string) => {
@@ -106,16 +105,16 @@ export function PortableSave(p: {
   }
   let picker!: HTMLInputElement
   return (
-    <details class="portable">
-      <summary>{text("Move a save", "Transférer une partie")}</summary>
-      <div>
+    <UI.Disclosure class="portable">
+      <UI.Summary>{text("Move a save", "Transférer une partie")}</UI.Summary>
+      <UI.Group>
         <Show when={p.canDownload !== false}>
-          <button data-transfer="download" onClick={download}>
+          <UI.Button data-transfer="download" onClick={download}>
             <Icon name="save" size={16} />
             {text("Download", "Télécharger")}
-          </button>
+          </UI.Button>
         </Show>
-        <input
+        <UI.Input
           ref={picker}
           hidden
           type="file"
@@ -126,36 +125,36 @@ export function PortableSave(p: {
             picker.value = ""
           }}
         />
-        <button disabled={busy()} onClick={() => picker.click()}>
+        <UI.Button disabled={busy()} onClick={() => picker.click()}>
           {text("Open a file", "Ouvrir un fichier")}
-        </button>
+        </UI.Button>
         <Show when={!p.inMenu && previous}>
           {(data) => (
-            <button disabled={busy()} onClick={() => check(data())}>
+            <UI.Button disabled={busy()} onClick={() => check(data())}>
               {text("Previous slot", "Partie précédente")}
-            </button>
+            </UI.Button>
           )}
         </Show>
-      </div>
+      </UI.Group>
       <Show when={busy()}>…</Show>
       <Show when={message()}>
-        <small role="status">{message()}</small>
+        <UI.Hint role="status">{message()}</UI.Hint>
       </Show>
       <Show when={candidate()}>
         {(save) => (
           <>
-            <p>
+            <UI.Paragraph>
               Cycle {save().hero.cycle} · {save().hero.memory} {text("memories", "souvenirs")} ·{" "}
               {save().date.toLocaleString(p.fr ? "fr" : "en")}
-            </p>
-            <p>
+            </UI.Paragraph>
+            <UI.Paragraph>
               {text(
                 "Restoring keeps your current save in Previous slot.",
                 "La partie actuelle sera conservée dans Partie précédente.",
               )}
-            </p>
-            <div>
-              <button
+            </UI.Paragraph>
+            <UI.Group>
+              <UI.Button
                 data-transfer="replace"
                 onClick={() => {
                   try {
@@ -166,12 +165,12 @@ export function PortableSave(p: {
                 }}
               >
                 {text("Restore save", "Charger la partie")}
-              </button>
-              <button onClick={() => preview(undefined)}>{text("Cancel", "Annuler")}</button>
-            </div>
+              </UI.Button>
+              <UI.Button onClick={() => preview(undefined)}>{text("Cancel", "Annuler")}</UI.Button>
+            </UI.Group>
           </>
         )}
       </Show>
-    </details>
+    </UI.Disclosure>
   )
 }

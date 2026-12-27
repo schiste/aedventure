@@ -1,39 +1,40 @@
 .tw-root {
-  --tw-light: #f6e8cd;
-  --rule: #dec38a44;
+  --tw-light: var(--tone-ivory);
+  --rule: color-mix(in srgb, var(--tone-wheat) 27%, transparent);
   background: var(--cloth);
   max-width: 1220px;
   margin: 0 auto;
-  padding: clamp(14px, 2.1vw, 28px) clamp(14px, 3vw, 48px) 36px;
+  padding: clamp(var(--space-4), 2.1vw, var(--space-7)) clamp(var(--space-4), 3vw, var(--space-12))
+    var(--space-9);
   color: var(--tw-light);
-  font-size: 14px;
+  font-size: var(--type-14);
   container-type: inline-size;
 }
 .tw-intro h2,
 .tw-root h3,
 .tw-root h4 {
-  margin: 8px 0 12px;
+  margin: var(--space-2) 0 var(--space-3);
   color: var(--tw-light);
-  font: 400 clamp(23px, 3cqw, 31px) / 1.12 var(--serif);
+  font: 400 clamp(var(--type-24), 3cqw, var(--type-32)) / 1.12 var(--serif);
   letter-spacing: -0.02em;
 }
 .tw-root h4 {
-  font-size: 21px;
-  margin: 6px 0;
+  font-size: var(--type-21);
+  margin: var(--tight) 0;
 }
 .tw-root p {
-  font-size: 14px;
+  font-size: var(--type-14);
   line-height: 1.55;
   text-wrap: pretty;
 }
 .tw-root small {
   color: var(--subtle);
   line-height: 1.42;
-  font-size: 12px;
+  font-size: var(--type-12);
 }
 .tw-root button:focus-visible,
 .tw-root select:focus-visible {
-  outline: 2px solid #fff4bc;
+  outline: 2px solid var(--tone-focus);
   outline-offset: 2px;
 }
 .tw-root strong {
@@ -46,7 +47,7 @@
   color: var(--gold);
 }
 .tw-root .tw-warn {
-  color: #ffb49a;
+  color: var(--tone-salmon);
 }
 .tw-stocks,
 .tw-tabs {
@@ -54,13 +55,13 @@
   grid-template-columns: repeat(6, 1fr);
 }
 .tw-stocks {
-  gap: 1px;
+  gap: var(--hair);
 }
 .tw-stock {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-3);
   line-height: 1.1;
 }
 .tw-stock + .tw-stock {
@@ -74,7 +75,7 @@
   color: var(--frost);
 }
 .tw-stock strong {
-  font: 600 18px/1.1 var(--serif);
+  font: 600 var(--type-18) / 1.1 var(--serif);
   color: var(--tw-light);
   font-variant-numeric: tabular-nums;
 }
@@ -88,10 +89,10 @@
 }
 .tw-intro li {
   border-top: 1px solid var(--rule);
-  padding: 10px 0;
+  padding: var(--inset) 0;
   color: var(--subtle);
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
 }
 .tw-intro li span {
@@ -116,25 +117,25 @@
 .tw-intro small {
   display: block;
   color: var(--gold);
-  margin-bottom: 2px;
+  margin-bottom: var(--half);
 }
 .tw-tabs {
   grid-template-columns: repeat(4, 1fr);
-  margin: 14px 0 18px;
+  margin: var(--space-4) 0 var(--space-5);
   border-block: 1px solid var(--rule);
 }
 .tw-tabs button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--tight);
   color: var(--subtle);
-  font-size: 14px;
+  font-size: var(--type-14);
 }
 .tw-tabs button[aria-pressed="true"],
 .tw-tabs button:hover {
   color: var(--gold);
-  background: linear-gradient(transparent, #f4c77824);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--tone-amber) 14%, transparent));
   box-shadow: inset 0 -2px var(--brass);
 }
 .tw-tabs button i {
@@ -142,28 +143,28 @@
   width: 6px;
   height: 6px;
   background: var(--frost);
-  box-shadow: 0 0 5px #a4dace8f;
+  box-shadow: 0 0 5px color-mix(in srgb, var(--tone-aqua) 56%, transparent);
 }
 .tw-layout {
   display: grid;
   grid-template-columns: 1.9fr minmax(295px, 1fr);
-  gap: clamp(18px, 2.6cqw, 30px);
+  gap: clamp(var(--space-5), 2.6cqw, var(--space-8));
 }
 .tw-detail {
   border-left: 1px solid var(--rule);
-  padding-left: clamp(18px, 2.6cqw, 30px);
+  padding-left: clamp(var(--space-5), 2.6cqw, var(--space-8));
 }
 .tw-picture {
   position: relative;
   aspect-ratio: 2/1;
   isolation: isolate;
-  border-radius: 3px;
+  border-radius: var(--corner);
   box-shadow:
-    0 0 0 1px #dcb773b0,
-    0 0 0 4px #071c1d,
-    0 0 0 5px #ceb27958,
-    0 7px 26px #0005;
-  background: #1b3337;
+    0 0 0 1px color-mix(in srgb, var(--tone-wheat) 69%, transparent),
+    0 0 0 4px var(--tone-night),
+    0 0 0 5px color-mix(in srgb, var(--tone-wheat) 35%, transparent),
+    0 7px 26px color-mix(in srgb, var(--tone-black) 33%, transparent);
+  background: var(--tone-juniper);
   overflow: hidden;
 }
 .tw-picture img,
@@ -177,11 +178,11 @@
   pointer-events: none;
 }
 .tw-neighbours {
-  stroke: #ffedc8db;
+  stroke: color-mix(in srgb, var(--tone-focus) 86%, transparent);
   stroke-width: 3;
   stroke-dasharray: 5 10;
   stroke-linecap: round;
-  filter: drop-shadow(0 1px 2px #160e04);
+  filter: drop-shadow(0 1px 2px var(--tone-night));
 }
 .tw-lot {
   position: absolute;
@@ -189,20 +190,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--target);
+  height: var(--target);
   border-radius: 50%;
-  color: #fff6d2;
+  color: var(--tone-ivory);
 }
 .tw-lot > span {
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
-  background: #081818b5;
-  box-shadow: 0 2px 6px #0005;
+  background: color-mix(in srgb, var(--tone-night) 71%, transparent);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tone-black) 33%, transparent);
   border-radius: 50%;
-  border: 1px dashed #fff8ccdf;
+  border: 1px dashed color-mix(in srgb, var(--tone-ivory) 87%, transparent);
   transition:
     transform 0.18s,
     background 0.18s;
@@ -211,32 +212,32 @@
 .tw-lot.tw-built > span {
   width: 41px;
   height: 41px;
-  border: 1px solid #ffdca0;
+  border: 1px solid var(--tone-honeyLight);
   color: var(--gold);
-  background: var(--grain), radial-gradient(ellipse at 30% 25%, #554835, #241e18 95%);
+  background: var(--grain), radial-gradient(ellipse at 30% 25%, var(--tone-bark), var(--tone-coal) 95%);
   box-shadow:
-    inset 0 0 0 3px #241e19,
-    inset 0 0 0 4px #f4d18a55,
-    0 4px 10px #0009;
+    inset 0 0 0 3px var(--tone-coal),
+    inset 0 0 0 4px color-mix(in srgb, var(--tone-amber) 33%, transparent),
+    0 4px 10px color-mix(in srgb, var(--tone-black) 60%, transparent);
 }
 .tw-lot.tw-working > span {
-  color: #ddfff2;
-  background: var(--grain), radial-gradient(ellipse at 30% 25%, #3b7568, #11312d 95%);
-  border-color: #c5ffe9;
+  color: var(--tone-porcelain);
+  background: var(--grain), radial-gradient(ellipse at 30% 25%, var(--tone-sea), var(--tone-clothBase) 95%);
+  border-color: var(--tone-spring);
   box-shadow:
-    inset 0 0 0 3px #103631,
-    inset 0 0 0 4px #acdac299,
-    0 4px 10px #0009;
+    inset 0 0 0 3px var(--tone-juniper),
+    inset 0 0 0 4px color-mix(in srgb, var(--tone-aqua) 60%, transparent),
+    0 4px 10px color-mix(in srgb, var(--tone-black) 60%, transparent);
 }
 .tw-lot.tw-asleep > span {
-  border-color: #9caca8;
-  color: #bac6c0;
-  background: #101719de;
+  border-color: var(--tone-lichen);
+  color: var(--tone-mist);
+  background: color-mix(in srgb, var(--tone-night) 87%, transparent);
 }
 .tw-lot.tw-destination:enabled > span,
 .tw-lot:enabled:hover > span,
 .tw-lot[aria-pressed="true"] > span {
-  outline: 2px solid #ffdc92;
+  outline: 2px solid var(--tone-butter);
   outline-offset: 3px;
   transform: scale(1.13);
 }
@@ -248,10 +249,10 @@
   position: absolute;
   right: -6px;
   top: -5px;
-  font: 700 11px/16px var(--serif);
+  font: 700 var(--type-11) / var(--type-16) var(--serif);
   min-width: 17px;
   text-align: center;
-  background: #16262b;
+  background: var(--tone-clothBase);
   color: var(--gold);
   border: 1px solid;
   border-radius: 50%;
@@ -260,13 +261,13 @@
   position: absolute;
   white-space: nowrap;
   top: calc(100% + 4px);
-  font-size: 11px;
+  font-size: var(--type-11);
   line-height: 1.3;
   color: var(--tw-light);
-  padding: 2px 6px;
-  background: #10191be6;
-  border-radius: 4px;
-  box-shadow: 0 2px 4px #0006;
+  padding: var(--half) var(--tight);
+  background: color-mix(in srgb, var(--tone-night) 90%, transparent);
+  border-radius: var(--corner);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--tone-black) 40%, transparent);
   pointer-events: none;
 }
 .tw-lot[aria-pressed="true"] small {
@@ -278,28 +279,28 @@
 .tw-tools {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--inset);
 }
 .tw-shift {
-  margin: 14px 0 10px;
-  font-size: 13px;
+  margin: var(--space-4) 0 var(--inset);
+  font-size: var(--type-13);
   color: var(--frost);
 }
 .tw-shift div {
   flex: 1;
-  background: #ffffff1a;
+  background: color-mix(in srgb, var(--tone-white) 10%, transparent);
   height: 3px;
 }
 .tw-shift i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #5e9f91, var(--frost));
+  background: linear-gradient(90deg, var(--tone-lagoon), var(--frost));
   transition: width 0.4s linear;
 }
 .tw-line {
   justify-content: space-between;
   color: var(--subtle);
-  font-size: 13px;
+  font-size: var(--type-13);
   flex-wrap: wrap;
 }
 .tw-line strong {
@@ -308,45 +309,52 @@
 .tw-detail > .tw-line {
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: var(--type-11);
 }
 .tw-gold strong {
   color: var(--gold);
 }
 .tw-action {
   min-height: 45px;
-  margin-top: 10px;
+  margin-top: var(--inset);
   width: 100%;
   justify-content: space-between;
-  padding: 10px 13px;
-  background: linear-gradient(#fff1d40c, #fff1d403);
-  border: 1px solid #e6d5aa5e;
-  border-radius: 3px;
-  font-size: 14px;
+  padding: var(--inset) var(--space-3);
+  background: linear-gradient(
+    color-mix(in srgb, var(--tone-ivory) 5%, transparent),
+    color-mix(in srgb, var(--tone-ivory) 1%, transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--tone-vellum) 37%, transparent);
+  border-radius: var(--corner);
+  font-size: var(--type-14);
 }
 .tw-action span + span {
   color: var(--gold);
-  font-size: 20px;
+  font-size: var(--type-20);
 }
 .tw-action strong {
   line-height: 1.26;
   display: block;
 }
 .tw-action small {
-  margin-top: 3px;
+  margin-top: var(--space-1);
 }
 .tw-action .tw-price {
   color: var(--gold);
 }
 .tw-action.tw-primary {
-  color: #cbf8e9;
-  background: linear-gradient(105deg, #32695e8a, #32746b44);
-  border-color: #7fc8b796;
+  color: var(--tone-spring);
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--tone-sea) 54%, transparent),
+    color-mix(in srgb, var(--tone-sea) 27%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--tone-verdigris) 59%, transparent);
 }
 .tw-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
-  column-gap: 8px;
+  column-gap: var(--space-2);
 }
 .tw-preview strong {
   color: var(--gold);
@@ -355,43 +363,43 @@
   color: var(--frost);
 }
 .tw-lot.tw-suggested > span {
-  background: #d4ffde;
-  color: #173d36;
-  border: 1px solid #fff8cc;
+  background: var(--tone-spring);
+  color: var(--tone-juniper);
+  border: 1px solid var(--tone-ivory);
 }
 .tw-alert {
-  color: #ffb49a;
-  background: #ffb58a0e;
-  border-color: #e094728a;
+  color: var(--tone-salmon);
+  background: color-mix(in srgb, var(--tone-salmon) 5%, transparent);
+  border-color: color-mix(in srgb, var(--tone-coral) 54%, transparent);
 }
 .tw-action:disabled {
   background: transparent;
-  color: #9daaa6;
+  color: var(--tone-lichen);
   border-color: var(--rule);
   border-style: dashed;
 }
 .tw-action:disabled .tw-price {
-  color: #e6ab8e;
+  color: var(--tone-salmon);
 }
 .tw-action:disabled span + span {
   opacity: 0.3;
 }
 .tw-action:enabled:hover {
-  background: #f8cc8119;
+  background: color-mix(in srgb, var(--tone-amber) 10%, transparent);
   border-color: var(--gold);
 }
 .tw-action.tw-primary:enabled:hover {
-  background: #7ccfbd29;
+  background: color-mix(in srgb, var(--tone-verdigris) 16%, transparent);
   border-color: var(--frost);
 }
 .tw-tools {
-  margin: 12px 0 0;
-  gap: 15px;
+  margin: var(--space-3) 0 0;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 .tw-tools button,
 .tw-link {
-  font-size: 13px;
+  font-size: var(--type-13);
   color: var(--frost);
 }
 .tw-tools button:hover,
@@ -400,40 +408,40 @@
   text-underline-offset: 3px;
 }
 .tw-alert {
-  padding: 10px;
+  padding: var(--inset);
   border: 1px solid;
-  border-radius: 8px;
-  margin-top: 8px;
+  border-radius: var(--corner-panel);
+  margin-top: var(--space-2);
 }
 .tw-pick {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 8px 0 0;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
 }
 .tw-pick select {
   color: var(--tw-light);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--type-16);
   flex: 1;
   min-width: 0;
-  padding: 8px;
-  border-radius: 3px;
-  border: 1px solid #cfa56985;
-  background: #132d2b;
+  padding: var(--space-2);
+  border-radius: var(--corner);
+  border: 1px solid color-mix(in srgb, var(--tone-sand) 52%, transparent);
+  background: var(--tone-clothBase);
 }
 .tw-plans {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--tight);
 }
 .tw-plans button {
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--tight);
+  font-size: var(--type-12);
   line-height: 1.22;
-  padding: 7px;
+  padding: var(--space-2);
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--corner);
 }
 .tw-plans button svg {
   color: var(--gold);
@@ -441,7 +449,7 @@
 .tw-plans button[aria-pressed="true"],
 .tw-plans button:hover {
   border-color: var(--gold);
-  background: #edc6771a;
+  background: color-mix(in srgb, var(--tone-amber) 10%, transparent);
 }
 .tw-plans button[aria-pressed="true"] {
   box-shadow: inset 0 -2px var(--brass);
@@ -449,43 +457,43 @@
 .tw-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 16px 0;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
 }
 .tw-petition {
-  --tw-light: #253e36;
-  --gold: #784519;
-  --frost: #234f45;
-  --subtle: #57462e;
+  --tw-light: var(--tone-juniper);
+  --gold: var(--tone-copper);
+  --frost: var(--tone-pine);
+  --subtle: var(--tone-bark);
   color: var(--pen);
   border: 1px solid var(--brass);
-  padding: clamp(14px, 2cqw, 22px);
+  padding: clamp(var(--space-4), 2cqw, var(--space-6));
   background:
     var(--leaf-rule) right 14px top 17px / min(36%, 150px) auto no-repeat,
     var(--paper);
   box-shadow:
-    inset 0 0 0 3px #f7eaca,
-    inset 0 0 0 4px #99774170;
-  margin: 16px 0;
+    inset 0 0 0 3px var(--tone-focus),
+    inset 0 0 0 4px color-mix(in srgb, var(--tone-clay) 44%, transparent);
+  margin: var(--space-4) 0;
 }
 .tw-root .tw-petition p {
   color: var(--pen);
 }
 .tw-petition .tw-action {
-  border-color: #7e633b88;
-  background: #fffcf545;
+  border-color: color-mix(in srgb, var(--tone-clay) 53%, transparent);
+  background: color-mix(in srgb, var(--tone-white) 27%, transparent);
 }
 .tw-petition .tw-action:enabled:hover {
-  background: #e7b96140;
+  background: color-mix(in srgb, var(--tone-wheat) 25%, transparent);
   box-shadow: inset 3px 0 currentColor;
 }
 .tw-petition .tw-action.tw-risk,
 .tw-petition .tw-warn {
-  color: #852d19;
+  color: var(--tone-rust);
   border-color: currentColor;
 }
 .tw-petition button:focus-visible {
-  outline-color: #67390e;
+  outline-color: var(--tone-copper);
 }
 .tw-cards > .tw-action {
   margin-top: 0;
@@ -495,24 +503,24 @@
 }
 .tw-portrait {
   border-radius: 50% 50% 6% 6%;
-  background: #2f4142;
+  background: var(--tone-pine);
   outline: 1px solid var(--brass);
   outline-offset: 2px;
 }
 .tw-root .tw-quote {
-  font: italic 17px/1.35 var(--serif);
-  color: #e8d5b3;
+  font: italic var(--type-17) / 1.35 var(--serif);
+  color: var(--tone-vellum);
 }
 /* The ledger stays one tap away while a worker or building is selected. */
 .tw-root summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
+  min-height: var(--target);
   color: var(--subtle);
   cursor: pointer;
-  font-size: 13px;
-  gap: 6px;
+  font-size: var(--type-13);
+  gap: var(--tight);
   list-style: none;
 }
 .tw-root summary::-webkit-details-marker {
@@ -523,7 +531,7 @@
   width: 7px;
   height: 7px;
   flex: none;
-  margin-right: 4px;
+  margin-right: var(--space-1);
   border-bottom: 1.5px solid var(--gold);
   border-right: 1.5px solid var(--gold);
   transform: rotate(45deg);
@@ -543,8 +551,8 @@
 .tw-bins {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
 }
 .tw-bins strong {
   display: block;
@@ -552,14 +560,14 @@
 }
 .tw-manage,
 .tw-offline {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   border-top: 1px solid var(--rule);
 }
 .tw-manage p {
   margin-top: 0;
 }
 .tw-pick > span {
-  font-size: 13px;
+  font-size: var(--type-13);
   color: var(--subtle);
 }
 .tw-tabs button,
@@ -567,11 +575,11 @@
 .tw-plans button,
 .tw-tools button,
 .tw-link {
-  min-height: 44px;
+  min-height: var(--target);
 }
 .tw-tools button,
 .tw-link {
-  min-width: 44px;
+  min-width: var(--target);
 }
 .tw-light {
   mix-blend-mode: screen;
@@ -608,7 +616,7 @@
   animation: tw-pulse 1s infinite alternate;
 }
 .tw-mote {
-  filter: drop-shadow(0 0 3px #fcd870);
+  filter: drop-shadow(0 0 3px var(--tone-amber));
   animation: tw-float 6.5s infinite ease-in-out;
 }
 @keyframes tw-carry {
@@ -698,13 +706,13 @@
   .tw-detail {
     border-left: none;
     border-top: 1px solid var(--rule);
-    padding: 16px 0 0;
+    padding: var(--space-4) 0 0;
   }
   .tw-root p {
-    font-size: 13px;
+    font-size: var(--type-13);
   }
   .tw-stock {
-    gap: 6px;
+    gap: var(--tight);
   }
   .tw-plans {
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -713,52 +721,52 @@
     display: contents;
   }
   .tw-layout {
-    gap: 8px;
+    gap: var(--space-2);
   }
   .tw-layout > .tw-detail {
     grid-row: 3;
-    margin-top: 6px;
+    margin-top: var(--tight);
   }
   .tw-shift {
-    margin: 5px 0 0;
+    margin: var(--space-1) 0 0;
   }
   .tw-layout p {
-    margin: 6px 0;
+    margin: var(--tight) 0;
   }
 }
 @container (max-width:560px) {
   .tw-cards {
     grid-template-columns: 1fr;
-    gap: 10px;
-    margin: 10px 0;
+    gap: var(--inset);
+    margin: var(--inset) 0;
   }
   .tw-tabs {
-    margin: 2px 0 10px;
+    margin: var(--half) 0 var(--inset);
   }
   .tw-tabs button {
-    font-size: 12px;
-    gap: 3px;
+    font-size: var(--type-12);
+    gap: var(--space-1);
   }
   .tw-detail {
     position: relative;
   }
   .tw-layout > .tw-detail {
     margin-top: 0;
-    padding-top: 10px;
+    padding-top: var(--inset);
   }
   .tw-detail > .tw-line {
     position: absolute;
     top: 14px;
     right: 0;
-    font-size: 10px;
-    gap: 5px;
+    font-size: var(--type-10);
+    gap: var(--space-1);
   }
   .tw-detail > .tw-warn {
-    margin-top: 25px;
+    margin-top: var(--space-6);
   }
   .tw-detail h3 {
-    margin: 0 142px 8px 0;
-    font-size: 20px;
+    margin: 0 var(--space-20) var(--space-2) 0;
+    font-size: var(--type-20);
   }
   .tw-stocks {
     grid-template-columns: repeat(6, auto);
@@ -767,30 +775,30 @@
     text-align: center;
   }
   .tw-stock strong {
-    font-size: 14px;
+    font-size: var(--type-14);
   }
   .tw-stock svg {
     display: none;
   }
   .tw-shift {
-    gap: 8px;
+    gap: var(--space-2);
   }
   .tw-action {
-    margin-top: 8px;
-    padding: 9px 11px;
+    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
   .tw-options .tw-action {
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
   }
   .tw-action small {
-    margin-top: 1px;
+    margin-top: var(--hair);
   }
   .tw-manage,
   .tw-offline {
-    margin-top: 2px;
+    margin-top: var(--half);
   }
   .tw-ledger summary {
-    gap: 2px;
+    gap: var(--half);
   }
   .tw-lot.tw-built > span {
     width: 31px;
@@ -800,7 +808,7 @@
     width: 16px;
   }
   .tw-lot > span i {
-    font-size: 10px;
+    font-size: var(--type-10);
     line-height: 13px;
     min-width: 14px;
   }
@@ -809,29 +817,29 @@
   }
   .tw-line,
   .tw-shift {
-    font-size: 12px;
+    font-size: var(--type-12);
   }
   .tw-action {
-    min-height: 44px;
+    min-height: var(--target);
   }
 }
 @media (max-width: 600px) {
   .tw-root {
-    padding: 4px 12px 22px;
+    padding: var(--space-1) var(--space-3) var(--space-6);
   }
 }
 /* On a short, wide phone keep the chosen workshop beside its lot.
    The map needs 270 px for three separate rows of 44 px hit targets. */
 @media (min-width: 568px) and (max-width: 1000px) and (max-height: 480px) {
   .tw-root {
-    padding: 4px 12px 22px;
+    padding: var(--space-1) var(--space-3) var(--space-6);
   }
   .tw-tabs {
-    margin: 0 0 6px;
+    margin: 0 0 var(--tight);
   }
   .tw-layout {
     grid-template-columns: clamp(270px, 200svh - 400px, 50%) minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-3);
   }
   .tw-layout > div:first-child {
     display: block;
@@ -845,21 +853,21 @@
   .tw-detail > .tw-line {
     position: static;
     float: right;
-    margin-top: 5px;
-    font-size: 10px;
-    gap: 6px;
+    margin-top: var(--space-1);
+    font-size: var(--type-10);
+    gap: var(--tight);
   }
   .tw-detail h3 {
-    font-size: 20px;
-    margin: 0 0 8px;
+    font-size: var(--type-20);
+    margin: 0 0 var(--space-2);
   }
   .tw-layout p {
-    margin: 6px 0;
+    margin: var(--tight) 0;
   }
   .tw-shift {
-    margin: 8px 0;
-    gap: 6px;
-    font-size: 12px;
+    margin: var(--space-2) 0;
+    gap: var(--tight);
+    font-size: var(--type-12);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -877,19 +885,19 @@
 }
 
 .tw-plans {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 .tw-neighbours .tw-match {
-  stroke: #d4ffde;
+  stroke: var(--tone-spring);
   stroke-width: 5;
   stroke-dasharray: none;
 }
 .tw-alternate {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--target);
   justify-content: space-between;
   color: var(--subtle);
-  font-size: 13px;
+  font-size: var(--type-13);
 }
 .tw-alternate strong {
   flex-shrink: 0;
@@ -899,57 +907,57 @@
   text-decoration: underline;
 }
 .tw-lot.tw-pair > span {
-  color: #d5ffe9;
-  border-color: #c5ffe9;
+  color: var(--tone-spring);
+  border-color: var(--tone-spring);
   border-style: solid;
-  background: #15403adb;
-  box-shadow: 0 0 12px #63e9c2a8;
+  background: color-mix(in srgb, var(--tone-juniper) 86%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tone-verdigris) 66%, transparent);
 }
 .tw-lot.tw-pair b {
   position: absolute;
   right: 0;
   top: 3px;
-  font-size: 12px;
+  font-size: var(--type-12);
   line-height: 17px;
   width: 17px;
   text-align: center;
   border-radius: 50%;
-  color: #153531;
-  background: #acedd4;
+  color: var(--tone-juniper);
+  background: var(--tone-mint);
 }
 @container (max-width:560px) {
   .tw-plans {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
+    gap: var(--space-1);
   }
   .tw-plans button {
-    gap: 4px;
-    padding: 4px 5px;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-1);
   }
 }
 
 .tw-assign-hint {
-  margin: 10px 0 6px;
+  margin: var(--inset) 0 var(--tight);
 }
 .tw-roster {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 24px;
+  column-gap: var(--space-6);
 }
 .tw-roster > section {
-  padding: 7px 0;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--rule);
 }
 .tw-roster summary {
   justify-content: flex-start;
-  gap: 12px;
-  padding: 2px 6px;
+  gap: var(--space-3);
+  padding: var(--half) var(--tight);
 }
 .tw-roster summary:after {
   margin-left: auto;
 }
 .tw-roster summary strong {
-  font: 18px/1.1 var(--serif);
+  font: var(--type-18) / 1.1 var(--serif);
   color: var(--tw-light);
 }
 .tw-roster .tw-portrait {
@@ -957,14 +965,14 @@
   height: 37px;
 }
 .tw-roster .tw-pick {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
 }
 .tw-families h3 {
-  margin: 6px 0;
+  margin: var(--tight) 0;
 }
 .tw-study-links {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   justify-content: space-between;
 }
 .tw-cards.tw-research section {
@@ -978,39 +986,39 @@
   border-bottom: 1px solid var(--rule);
 }
 .tw-manage small + small {
-  margin-top: 5px;
+  margin-top: var(--space-1);
 }
 @container (max-width:670px) {
   .tw-roster {
     grid-template-columns: 1fr;
   }
   .tw-research {
-    margin-top: 4px;
+    margin-top: var(--space-1);
   }
 }
 @container (max-width:320px) {
   .tw-roster > section {
-    padding-block: 5px;
+    padding-block: var(--space-1);
   }
 }
 .tw-lot .tw-marker {
   position: absolute;
   left: -7px;
   bottom: 1px;
-  background: #d4ffde;
-  color: #173d36;
-  font: bold 12px/1.3 sans-serif;
-  padding: 1px 3px;
-  border-radius: 4px;
+  background: var(--tone-spring);
+  color: var(--tone-juniper);
+  font: bold var(--type-12) / 1.3 sans-serif;
+  padding: var(--hair) var(--space-1);
+  border-radius: var(--corner);
   pointer-events: none;
 }
 .tw-lot.tw-target > span {
-  outline-color: #b6f9dd;
+  outline-color: var(--tone-mint);
   outline-style: double;
   outline-width: 4px;
 }
 .tw-lot.tw-destination:enabled:not(.tw-target):not(:hover) > span {
-  outline: 1px dashed #d4ffde;
+  outline: 1px dashed var(--tone-spring);
   transform: none;
 }
 @container (max-width:560px) {
@@ -1024,6 +1032,6 @@
     margin: 0;
   }
   .tw-petition {
-    margin-top: 8px;
+    margin-top: var(--space-2);
   }
 }

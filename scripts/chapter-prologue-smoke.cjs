@@ -1,5 +1,5 @@
 const { checkPlan, checkRefusal } = require("./chapter-crossing-smoke.cjs")
-const { road, atStudio, trackMap } = require("./chapter-open.cjs")
+const { road, atStudio, beforeMossCleared, trackMap } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -60,6 +60,7 @@ async function check(browser, url, width, height, locale) {
   await snap("grotto")
   await p.waitForFunction((k) => localStorage.getItem(k) !== null, slot)
   const initial = await saved()
+  await beforeMossCleared(p, initial)
   assert.equal(initial.chapter.crossing.inside, true)
   assert.equal(initial.chapter.crossing.scaredOfEverything, true)
   const origin = await grotto.locator(".road-scene").innerText()
@@ -86,6 +87,7 @@ async function check(browser, url, width, height, locale) {
   )
   await sameMap()
   const daylight = await saved()
+  await beforeMossCleared(p, daylight)
   assert.equal(daylight.clockSeconds, 0)
   assert.deepEqual(daylight.heroMap, initial.heroMap)
   assert.equal(daylight.heroSurvival.viralLoadRatio, initial.heroSurvival.viralLoadRatio)
@@ -179,7 +181,9 @@ async function check(browser, url, width, height, locale) {
     if (to === 6) break
     await p.locator('.road[data-at="' + to + '"]').waitFor()
     await fear.waitFor()
-    assert.equal((await saved()).chapter.crossing.scaredOfEverything, true)
+    const stop = await saved()
+    assert.equal(stop.chapter.crossing.scaredOfEverything, true)
+    await beforeMossCleared(p, stop)
     assert.equal(await sight(6, 0), "memory")
     if (to === 1) await refuse(() => p.keyboard.press("ArrowRight"), 6, 0)
     if (to === 3) await refuse(() => at(2, 1).tap(), 2, 1) // The old mill detour
@@ -192,8 +196,8 @@ async function check(browser, url, width, height, locale) {
   await sameMap()
   assert.equal(await fear.count(), 0)
   const first = await saved()
+  await beforeMossCleared(p, first)
   assert.equal(first.clockSeconds, 360)
-  assert.equal(first.resources.chorus, 0)
   assert.deepEqual(first.chapter.crossing.trail, road)
   assert.equal(first.chapter.crossing.scaredOfEverything, false)
   const studioSight = async () => {
@@ -222,6 +226,7 @@ async function check(browser, url, width, height, locale) {
   await recorded(420)
   await sameMap()
   const moved = await saved()
+  await beforeMossCleared(p, moved)
   assert.equal(moved.clockSeconds, 420)
   assert.equal(await sight(moved.heroMap.q, moved.heroMap.r), "clear")
   await studioSight()
@@ -231,9 +236,14 @@ async function check(browser, url, width, height, locale) {
   await recorded(480)
   await p.reload()
   await p.locator("[data-opening=investigate]").waitFor()
+  await beforeMossCleared(p, await saved())
   await studioSight()
   assert.deepEqual(errors, [])
-  console.log(width, locale, "Grotto, rotating refusals, six arrow moves, Studio reveal and return passed")
+  console.log(
+    width,
+    locale,
+    "Grotto, refusals, six moves, Studio reveal and return with dormant Crystal passed",
+  )
   await p.close()
 }
 async function main() {

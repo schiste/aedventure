@@ -118,7 +118,7 @@ export const CHAPTER_ACTIONS: Record<ChapterKey, Copy> = {
   charter: ["Grant independence", "Accorder l’indépendance"],
   seize: ["Confiscate the key", "Confisquer la clé"],
   begin: ["Begin", "Commencer"],
-  play: ["Play a phrase", "Jouer une phrase"],
+  play: ["Beat the drum", "Battre du tambour"],
   restore: ["Restore Studio Echo", "Restaurer le Studio"],
   recruit: ["Call the survivors", "Appeler les survivants"],
   choir: ["Return to Bassline", "Revenir aux Basses"],

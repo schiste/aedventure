@@ -1,3 +1,4 @@
+import { paintSurface } from "../design/geometry"
 import type { Atlas } from "./geography"
 import { center } from "../world-hex"
 import { grain, type PaintedCell } from "./variants"
@@ -49,7 +50,7 @@ export function paintLandUse(
   ctx.fill(farms, "evenodd")
   let canopy = canopies.get(trees)
   if (!canopy) {
-    const leaves = document.createElement("canvas")
+    const leaves = paintSurface()
     leaves.width = trees.width
     leaves.height = 886
     leaves.getContext("2d")!.drawImage(trees, 0, 0)
@@ -93,7 +94,7 @@ export function paintSettlements(ctx: Brush, atlas: Atlas) {
   ctx.clip(residential, "evenodd")
   ctx.fillStyle = "#89594993"
   ctx.fillRect(-21000, -21000, 42000, 42000)
-  const roofs = document.createElement("canvas")
+  const roofs = paintSurface()
   roofs.width = roofs.height = 256
   const g = roofs.getContext("2d")!
   for (let i = 0; i < 190; i++) {

@@ -1,3 +1,4 @@
+import * as UI from "../design/elements"
 import { Trail } from "./trail"
 import { bends } from "./road"
 import { createEffect, createMemo, createSignal, For, Show, onMount, onCleanup } from "solid-js"
@@ -19,7 +20,7 @@ import {
 import { paintDetail } from "./landscape"
 import type { PaintedCell } from "./variants"
 import { animate, surveyMarks } from "./weather"
-import "./ground.css"
+import "../design/ground.css"
 
 export function GroundMap(p: {
   inspect: boolean
@@ -158,7 +159,7 @@ export function GroundMap(p: {
     })
   })
   return (
-    <dialog
+    <UI.Dialog
       data-ground=""
       class="ground"
       ref={dialog}
@@ -169,22 +170,22 @@ export function GroundMap(p: {
       aria-busy={moving()}
       aria-labelledby="ground-name"
     >
-      <div class="ground-heading">
-        <button type="button" data-ground-back="" disabled={moving()} onClick={p.back}>
-          <span aria-hidden="true">←</span> {text("World", "Monde")}
-        </button>
-        <div>
-          <div class="ground-overline">
+      <UI.Group class="ground-heading">
+        <UI.Button type="button" data-ground-back="" disabled={moving()} onClick={p.back}>
+          <UI.Inline aria-hidden="true">←</UI.Inline> {text("World", "Monde")}
+        </UI.Button>
+        <UI.Group>
+          <UI.Group class="ground-overline">
             {text("Local map", "Carte locale")} · {cell.q}, {cell.r}
-          </div>
-          <h2 id="ground-name">{name}</h2>
-        </div>
-      </div>
-      <div class="ground-plate" style={{ "pointer-events": moving() ? "none" : undefined }}>
-        <div class="ground-sheet">
-          <canvas aria-hidden="true" ref={painting} data-ground-art="" />
-          <canvas aria-hidden="true" ref={air} data-breeze="" />
-          <svg
+          </UI.Group>
+          <UI.Heading id="ground-name">{name}</UI.Heading>
+        </UI.Group>
+      </UI.Group>
+      <UI.Group class="ground-plate" classList={{ "in-motion": moving() }}>
+        <UI.Group class="ground-sheet">
+          <UI.Canvas aria-hidden="true" ref={painting} data-ground-art="" />
+          <UI.Canvas aria-hidden="true" ref={air} data-breeze="" />
+          <UI.Drawing
             role="group"
             aria-label={
               canWalk()
@@ -193,22 +194,22 @@ export function GroundMap(p: {
             }
             viewBox={[-pitch / 2, -pitch / Math.sqrt(3), pitch, (pitch * 2) / Math.sqrt(3)].join(" ")}
           >
-            <defs>
+            <UI.Definitions>
               <LandmarkDefs prefix="local-point-" />
-              <clipPath id="local-boundary">
-                <path d={outline(pitch)} />
-              </clipPath>
-            </defs>
-            <g clip-path="url(#local-boundary)">
+              <UI.Clip id="local-boundary">
+                <UI.Path d={outline(pitch)} />
+              </UI.Clip>
+            </UI.Definitions>
+            <UI.Layer clip-path="url(#local-boundary)">
               <Show when={failed()}>
-                <g transform={"translate(" + -x + " " + -y + ")"} fill-rule="evenodd">
-                  <path fill="#456753" d={atlas.paths.woods} />
-                  <path fill="#6399aa" d={atlas.paths.water} />
-                </g>
+                <UI.Layer transform={"translate(" + -x + " " + -y + ")"} fill-rule="evenodd">
+                  <UI.Path fill="#456753" d={atlas.paths.woods} />
+                  <UI.Path fill="#6399aa" d={atlas.paths.water} />
+                </UI.Layer>
               </Show>
               <For each={sections}>
                 {(s, i) => (
-                  <path
+                  <UI.Path
                     role="button"
                     d={outline(local)}
                     transform={target(s)}
@@ -230,27 +231,27 @@ export function GroundMap(p: {
                 )}
               </For>
               <Show when={picked()}>
-                {(s) => <path class="ground-selection" transform={target(s())} d={outline(local)} />}
+                {(s) => <UI.Path class="ground-selection" transform={target(s())} d={outline(local)} />}
               </Show>
               <For each={points}>
                 {(m) => (
-                  <g pointer-events="none" transform={"translate(" + m.x + " " + m.y + ")"}>
-                    <circle
+                  <UI.Layer pointer-events="none" transform={"translate(" + m.x + " " + m.y + ")"}>
+                    <UI.Circle
                       r={m.index === choice() ? 35 : 24}
                       stroke="#3b2b1f"
                       stroke-width="12"
                       fill={m.index === choice() ? "#ffbb58" : "#fff7de"}
                     />
-                  </g>
+                  </UI.Layer>
                 )}
               </For>
-              <g
+              <UI.Layer
                 pointer-events="none"
                 class="field-leg local-trail"
                 classList={{ protected: p.game.hexes[parent].state === "stabilized" }}
               >
                 <For each={trail()}>{(arc) => <Trail points={arc} pixels={70} reverse={false} />}</For>
-              </g>
+              </UI.Layer>
               <Landmarks
                 here={p.options?.from === parent ? p.options.trailhead : undefined}
                 parent={parent}
@@ -263,15 +264,21 @@ export function GroundMap(p: {
                 size={local * 0.86}
               />
               <Show when={moving() || (p.options?.from === parent && p.options.sections.length)}>
-                <use pointer-events="none" href="#field-walker" transform={walker()} />
+                <UI.Stamp pointer-events="none" href="#field-walker" transform={walker()} />
               </Show>
-            </g>
-            <path d={outline(pitch)} fill="none" stroke="#f4da94" stroke-width="10" pointer-events="none" />
-          </svg>
-          <span data-ground-scale="">{local} m</span>
-        </div>
-      </div>
-      <div class="ground-info" inert={moving()} ref={info}>
+            </UI.Layer>
+            <UI.Path
+              d={outline(pitch)}
+              fill="none"
+              stroke="#f4da94"
+              stroke-width="10"
+              pointer-events="none"
+            />
+          </UI.Drawing>
+          <UI.Inline data-ground-scale="">{local} m</UI.Inline>
+        </UI.Group>
+      </UI.Group>
+      <UI.Group class="ground-info" inert={moving()} ref={info}>
         <Show
           when={onSite() || run()}
           fallback={
@@ -289,51 +296,54 @@ export function GroundMap(p: {
             aim={(n) => go(n, true)}
           />
         </Show>
-        <div data-ground-readout="" aria-live="polite">
-          <div class="ground-caption">
-            <Show when={picked()} fallback={<span>{text("Whole hex", "Case entière")} · 3 km</span>}>
+        <UI.Group data-ground-readout="" aria-live="polite">
+          <UI.Group class="ground-caption">
+            <Show
+              when={picked()}
+              fallback={<UI.Inline>{text("Whole hex", "Case entière")} · 3 km</UI.Inline>}
+            >
               {(s) => (
-                <span>
+                <UI.Inline>
                   {localName(s())} ·{" "}
                   {(total() / 10000).toLocaleString(p.fr ? "fr-FR" : "en-US", { maximumFractionDigits: 1 })}{" "}
                   ha
-                </span>
+                </UI.Inline>
               )}
             </Show>
             <Show
               when={picked()}
               fallback={
-                <small>
+                <UI.Hint>
                   {canWalk()
                     ? text("Select a site, then confirm the walk", "Choisis un lieu, puis confirme le trajet")
                     : text("Tap to inspect", "Touche pour observer")}
-                </small>
+                </UI.Hint>
               }
             >
-              <button type="button" onClick={() => choose(-1)}>
+              <UI.Button type="button" onClick={() => choose(-1)}>
                 {text("Whole hex", "Case entière")} ↗︎
-              </button>
+              </UI.Button>
             </Show>
-          </div>
-          <div class="ground-landmarks">
+          </UI.Group>
+          <UI.Group class="ground-landmarks">
             <For
               each={landmarks()}
               fallback={
-                <span>
+                <UI.Inline>
                   {choice() < 0
                     ? points.length + text(" mapped places", " lieux répertoriés")
                     : text("Near ", "Près de ") + commune.name}
-                </span>
+                </UI.Inline>
               }
             >
               {(m) => (
-                <a target="_blank" rel="noreferrer" href={"https://www.openstreetmap.org/" + m.source}>
+                <UI.Link target="_blank" rel="noreferrer" href={"https://www.openstreetmap.org/" + m.source}>
                   {m.label} ↗︎
-                </a>
+                </UI.Link>
               )}
             </For>
-          </div>
-          <div class="ground-counts">
+          </UI.Group>
+          <UI.Group class="ground-counts">
             <For
               each={[
                 text("Water", "Eau"),
@@ -344,42 +354,46 @@ export function GroundMap(p: {
               ]}
             >
               {(title, i) => (
-                <div>
-                  <strong>{share(i())}</strong>
+                <UI.Group>
+                  <UI.Strong>{share(i())}</UI.Strong>
                   {title}
-                </div>
+                </UI.Group>
               )}
             </For>
-          </div>
-        </div>
+          </UI.Group>
+        </UI.Group>
 
-        <div class="ground-sources">
-          <div>
+        <UI.Group class="ground-sources">
+          <UI.Group>
             {text("Modern place", "Localité actuelle")} ·{" "}
-            <a target="_blank" rel="noreferrer" href={"https://www.wikidata.org/wiki/" + commune.qid}>
+            <UI.Link target="_blank" rel="noreferrer" href={"https://www.wikidata.org/wiki/" + commune.qid}>
               {commune.name} ↗︎
-            </a>
-          </div>
+            </UI.Link>
+          </UI.Group>
           <Show when={reference && reference.qid !== commune.qid}>
-            <div>
+            <UI.Group>
               {text("Story reference", "Repère du récit")} ·{" "}
-              <a target="_blank" rel="noreferrer" href={"https://www.wikidata.org/wiki/" + reference.qid}>
+              <UI.Link
+                target="_blank"
+                rel="noreferrer"
+                href={"https://www.wikidata.org/wiki/" + reference.qid}
+              >
                 {reference.name} ↗︎
-              </a>
-            </div>
+              </UI.Link>
+            </UI.Group>
           </Show>
-          <div>
-            <a target="_blank" rel="noreferrer" href={osmCredit}>
+          <UI.Group>
+            <UI.Link target="_blank" rel="noreferrer" href={osmCredit}>
               © OpenStreetMap
-            </a>{" "}
+            </UI.Link>{" "}
             ·{" "}
-            <a download="touraine.geo.gz" href={atlasURL}>
+            <UI.Link download="touraine.geo.gz" href={atlasURL}>
               {text("ODbL data", "Données ODbL")}
-            </a>{" "}
+            </UI.Link>{" "}
             · Wikidata CC0
-          </div>
-        </div>
-      </div>
-    </dialog>
+          </UI.Group>
+        </UI.Group>
+      </UI.Group>
+    </UI.Dialog>
   )
 }

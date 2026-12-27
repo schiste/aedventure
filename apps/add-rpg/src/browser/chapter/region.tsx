@@ -1,3 +1,4 @@
+import * as UI from "./design/elements"
 import { createEffect, createMemo, createSignal, Index, on, Show } from "solid-js"
 import {
   REGION_ACTIONS,
@@ -13,15 +14,22 @@ import {
 } from "@aedventure/add-runtime-client"
 import { HEX_KM } from "./world-hex"
 import { Icon } from "./glyph"
-import "./region.css"
+import "./design/region.css"
 
 const policies: RegionPolicy[] = ["hold", "trade", "expand", "march"]
 
 function Arrow() {
   return (
-    <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor">
-      <path d="M1 11 10 2M3 2H10V9" stroke-width="1.5" />
-    </svg>
+    <UI.Drawing
+      aria-hidden="true"
+      width="11"
+      height="11"
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+    >
+      <UI.Path d="M1 11 10 2M3 2H10V9" stroke-width="1.5" />
+    </UI.Drawing>
   )
 }
 
@@ -213,93 +221,97 @@ export function RegionPanel(p: {
       ),
     })[site().holder]
   return (
-    <section class="rg" data-region-site={picked()} aria-label={place().name}>
-      <div class="rg-heading" aria-live="polite" aria-atomic="true">
-        <span class="rg-label" data-holder={site().holder}>
+    <UI.Section class="rg" data-region-site={picked()} aria-label={place().name}>
+      <UI.Group class="rg-heading" aria-live="polite" aria-atomic="true">
+        <UI.Inline class="rg-label" data-holder={site().holder}>
           {status()}
           {site().rank > 0 ? " · " + site().rank + "/3" : ""}
-        </span>
-        <span class="rg-distance" data-region-distance>
+        </UI.Inline>
+        <UI.Inline class="rg-distance" data-region-distance>
           {position()}
-        </span>
-      </div>
+        </UI.Inline>
+      </UI.Group>
       <Show when={region().founded}>
-        <div class="rg-strip">
-          <span>{pack(supplies())}</span>
-          <span>{memory(c().memory)}</span>
-          <span>
+        <UI.Group class="rg-strip">
+          <UI.Inline>{pack(supplies())}</UI.Inline>
+          <UI.Inline>{memory(c().memory)}</UI.Inline>
+          <UI.Inline>
             {t("Turn", "Tour")} {region().turn} · {Math.ceil(60 - region().progress)}s
-          </span>
-        </div>
+          </UI.Inline>
+        </UI.Group>
         <Show when={region().policy !== "hold"}>
-          <button
+          <UI.Button
             type="button"
             class="rg-stop"
             classList={{ "rg-recall": region().policy === "march" }}
             onClick={standDown}
           >
-            <span>{loc(REGION_POLICIES[region().policy].title)}</span>
+            <UI.Inline>{loc(REGION_POLICIES[region().policy].title)}</UI.Inline>
             <Show when={region().policy === "march"}>
-              <span>
+              <UI.Inline>
                 {t("Attack in ", "Attaque dans ")}
                 {attackIn()} s
-              </span>
+              </UI.Inline>
             </Show>
-            <b>{t("Stand down", "Suspendre")}</b>
-          </button>
+            <UI.Bold>{t("Stand down", "Suspendre")}</UI.Bold>
+          </UI.Button>
         </Show>
       </Show>
       <Show when={site().charted}>
-        <p class="rg-note" role="status">
+        <UI.Paragraph class="rg-note" role="status">
           {loc(place().discovery)}
-        </p>
+        </UI.Paragraph>
       </Show>
       <Show when={site().holder === "ally" || site().holder === "rebel"}>
-        <strong>{loc(place().faction)}</strong>
+        <UI.Strong>{loc(place().faction)}</UI.Strong>
       </Show>
       <Show when={access()}>
         {(reason) => (
-          <p class="rg-warning" data-region-lock>
+          <UI.Paragraph class="rg-warning" data-region-lock>
             {reason()}
-          </p>
+          </UI.Paragraph>
         )}
       </Show>
       <Show
         when={site().protected && site().charted && (site().holder === "relay" || site().holder === "free")}
       >
-        <div class="rg-yield">
-          <span>{t("Relay yield", "Rendement")}</span>
-          <strong>
+        <UI.Group class="rg-yield">
+          <UI.Inline>{t("Relay yield", "Rendement")}</UI.Inline>
+          <UI.Strong>
             +{product()} / {t("turn", "tour")}
-          </strong>
-        </div>
+          </UI.Strong>
+        </UI.Group>
       </Show>
       <Show
         when={site().protected && site().charted && picked() !== 0 && region().founded && !site().adjacent}
       >
-        <p class="rg-warning">
+        <UI.Paragraph class="rg-warning">
           {t(
             "No trading partner. Establish a relay or alliance with one of these partners first.",
             "Aucun partenaire. Obtiens un relais ou une alliance chez un de ces partenaires.",
           )}
-        </p>
-        <div class="rg-neighbours">
+        </UI.Paragraph>
+        <UI.Group class="rg-neighbours">
           <Index each={neighbours()}>
             {(id) => (
-              <button type="button" disabled={region().sites[id()].cell == null} onClick={() => select(id())}>
+              <UI.Button
+                type="button"
+                disabled={region().sites[id()].cell == null}
+                onClick={() => select(id())}
+              >
                 {REGION_PLACES[id()].name}
-              </button>
+              </UI.Button>
             )}
           </Index>
-        </div>
+        </UI.Group>
       </Show>
       <Show when={giveAway()}>
-        <p class="rg-warning">
+        <UI.Paragraph class="rg-warning">
           {t(
             "The relay and its income pass to an ally for this cycle.",
             "Le relais et sa production passent à un allié pour ce cycle.",
           )}
-        </p>
+        </UI.Paragraph>
       </Show>
       <Index each={site().offers}>
         {(offer) => {
@@ -324,7 +336,7 @@ export function RegionPanel(p: {
           }
           return (
             <>
-              <button
+              <UI.Button
                 type="button"
                 class="rg-act"
                 data-operation={key()}
@@ -336,93 +348,101 @@ export function RegionPanel(p: {
                 disabled={remaining() < 0 || waiting()}
                 onClick={act}
               >
-                <span>
+                <UI.Inline>
                   {key() === "charter" && giveAway()
                     ? t("Confirm independence", "Confirmer l’autonomie")
                     : key() === "survey"
                       ? t("Chart ", "Cartographier ") + place().name
                       : loc(REGION_ACTIONS[key()])}
                   <Show when={offer().memory > 0}>
-                    <small>+{memory(offer().memory)}</small>
+                    <UI.Hint>+{memory(offer().memory)}</UI.Hint>
                   </Show>
-                </span>
-                <span>{cost() || "→"}</span>
-              </button>
+                </UI.Inline>
+                <UI.Inline>{cost() || "→"}</UI.Inline>
+              </UI.Button>
               <Show when={waiting()}>
-                <p class="rg-hint" id={"rg-cost-" + key()}>
+                <UI.Paragraph class="rg-hint" id={"rg-cost-" + key()}>
                   {t(
-                    "Wait for Bassline to refill or play a phrase at Studio Echo.",
-                    "Attends que les Basses remontent ou joue une phrase au Studio Echo.",
+                    "Wait for Bassline to refill or beat the drum at Studio Echo.",
+                    "Attends que les Basses remontent ou bats du tambour au Studio Echo.",
                   )}
-                </p>
+                </UI.Paragraph>
               </Show>
               <Show when={crossesReserve()}>
-                <p class="rg-warning" id={"rg-cost-" + key()}>
+                <UI.Paragraph class="rg-warning" id={"rg-cost-" + key()}>
                   {t(
                     "This leaves " + pack(remaining()) + ", below your reserve of " + region().reserve + ".",
                     "Il restera " + pack(remaining()) + ", sous ta réserve de " + region().reserve + ".",
                   )}
-                </p>
+                </UI.Paragraph>
               </Show>
             </>
           )
         }}
       </Index>
       <Show when={picked() > 1 && hex()}>
-        <button type="button" class="local-link" data-local="survey" onClick={p.onSurvey}>
+        <UI.PlaceLink type="button" data-local="survey" onClick={p.onSurvey}>
           <Icon name="route" />
           {t("Scout this hex", "Explorer cette case")}
           <Icon name="arrow" />
-        </button>
+        </UI.PlaceLink>
       </Show>
       <Show when={site().protected && (site().holder !== "free" || !site().charted)}>
-        <p>{notes()}</p>
+        <UI.Paragraph>{notes()}</UI.Paragraph>
       </Show>
       <Show when={!region().founded && site().charted}>
-        <p>{vote()}</p>
+        <UI.Paragraph>{vote()}</UI.Paragraph>
       </Show>
       <Show when={region().founded && site().offers.some((o) => o.supplies > supplies())}>
-        <p>
+        <UI.Paragraph>
           {t(
             "Make packs at the settlement depot or build supply relays in Ambillou, La Membrolle and Savonnières.",
             "Prépare des colis au dépôt ou bâtis des relais à Ambillou, La Membrolle et Savonnières.",
           )}
-        </p>
+        </UI.Paragraph>
       </Show>
-      <details class="rg-notes" ref={notesPanel} onToggle={() => reveal(notesPanel)}>
-        <summary>
+      <UI.Disclosure class="rg-notes" ref={notesPanel} onToggle={() => reveal(notesPanel)}>
+        <UI.Summary>
           {t("Trading partners & field notes", "Partenaires et carnet")} · {place().name}
-        </summary>
-        <div class="rg-neighbours">
+        </UI.Summary>
+        <UI.Group class="rg-neighbours">
           <Index each={neighbours()}>
             {(id) => (
-              <button type="button" disabled={region().sites[id()].cell == null} onClick={() => select(id())}>
+              <UI.Button
+                type="button"
+                disabled={region().sites[id()].cell == null}
+                onClick={() => select(id())}
+              >
                 <Arrow /> {REGION_PLACES[id()].name}
-              </button>
+              </UI.Button>
             )}
           </Index>
-        </div>
+        </UI.Group>
 
-        <div class="rg-link">
-          <a
+        <UI.Group class="rg-link">
+          <UI.Link
             target="_blank"
             rel="noreferrer"
             href={`https://www.openstreetmap.org/?mlat=${place().lat}&mlon=${place().lon}#map=15/${place().lat}/${place().lon}`}
           >
             {place().town} <Arrow />
-            <small>
+            <UI.Hint>
               {place().lat.toFixed(5)}° N · {place().lon.toFixed(5)}° E
-            </small>
-          </a>
+            </UI.Hint>
+          </UI.Link>
           <Show when={REGION_SOURCES[picked()]}>
             {(v) => (
-              <a target="_blank" rel="noreferrer" href={"https://www.wikidata.org/wiki/" + v().wikidata}>
+              <UI.Link
+                target="_blank"
+                rel="noreferrer"
+                href={"https://www.wikidata.org/wiki/" + v().wikidata}
+              >
                 Wikidata <Arrow />
-              </a>
+              </UI.Link>
             )}
           </Show>
-        </div>
-        <a
+        </UI.Group>
+        <UI.Link
           class="rg-source"
           target="_blank"
           rel="noreferrer"
@@ -430,12 +450,12 @@ export function RegionPanel(p: {
         >
           {t("Before the Silence", "Avant le Silence")} ·{" "}
           {REGION_SOURCES[picked()].article.split("_(")[0].replaceAll("_", " ")}
-          <br />
+          <UI.Break />
           {t("Commune elevation", "Altitude de la commune")} {REGION_SOURCES[picked()].height} m · Wikipédia{" "}
           <Arrow />
-        </a>
-      </details>
-      <details
+        </UI.Link>
+      </UI.Disclosure>
+      <UI.Disclosure
         class="rg-notes rg-orders"
         hidden={!region().founded && !p.orders}
         ref={orders}
@@ -447,57 +467,57 @@ export function RegionPanel(p: {
           }
         }}
       >
-        <summary>
+        <UI.Summary>
           {t("Convoy orders", "Ordres des convois")} · {loc(REGION_POLICIES[region().policy].title)}
-        </summary>
-        <div class="rg-plans">
+        </UI.Summary>
+        <UI.Group class="rg-plans">
           {policies.map((id) => (
-            <button type="button" aria-pressed={plan() === id} onClick={() => preview(id)}>
+            <UI.Button type="button" aria-pressed={plan() === id} onClick={() => preview(id)}>
               {loc(REGION_POLICIES[id].title)}
-            </button>
+            </UI.Button>
           ))}
-        </div>
+        </UI.Group>
         <Show when={region().policy === "march" && plan() !== "march"}>
-          <p class="rg-warning">
+          <UI.Paragraph class="rg-warning">
             {t("March is live. Attack in ", "Marche active. Attaque dans ")}
             {attackIn()} s.{" "}
             {t("Stand down to stop attacks.", "Suspends la Marche pour arrêter les attaques.")}
-          </p>
+          </UI.Paragraph>
         </Show>
-        <p>
+        <UI.Paragraph>
           {plan() === "march" && region().target !== null
             ? t(
                 "Siege costs 4 packs. A fixed target stops patrols.",
                 "Cible fixe · siège à 4 colis, sans ronde.",
               )
             : loc(REGION_POLICIES[plan()].detail)}
-        </p>
+        </UI.Paragraph>
         <Show when={plan() === "hold" && region().pressure > 0}>
-          <small class="rg-hint">
+          <UI.Hint class="rg-hint">
             {t("Pressure stays at ", "Pression maintenue à ")}
             {region().pressure}/3. {t("March resumes from here.", "La Marche reprendra ici.")}
-          </small>
+          </UI.Hint>
         </Show>
         <Show when={plan() === "trade" || plan() === "expand"}>
-          <small class="rg-hint" data-away={c().orders}>
+          <UI.Hint class="rg-hint" data-away={c().orders}>
             {absence()} ·{" "}
             {c().orders === "watch"
               ? t("Paused while away. Resumes on return.", "En pause hors ligne. Reprise au retour.")
               : t("Spends above reserve while away.", "Dépenses hors ligne au-delà de la réserve.")}
-          </small>
+          </UI.Hint>
         </Show>
-        <p class="rg-distance">
+        <UI.Paragraph class="rg-distance">
           {t(
             "Convoys require a continuous path inside the Bubble. A chart alone cannot supply a relay.",
             "Chaque convoi exige un chemin continu dans la Bulle. Un relevé seul ne ravitaille pas un relais.",
           )}
-        </p>
+        </UI.Paragraph>
         <Show when={plan() === "march"}>
-          <p class="rg-warning" data-away={c().orders}>
-            <b>
+          <UI.Paragraph class="rg-warning" data-away={c().orders}>
+            <UI.Bold>
               {t("Online attack in ", "En ligne, attaque dans ")}
               {attackIn()} s · {region().pressure}/3.
-            </b>{" "}
+            </UI.Bold>{" "}
             {t(
               "Every 3 turns the weakest supplied relay loses a wall or rebels if unguarded, even at 0 packs.",
               "Tous les 3 tours, le relais ravitaillé le plus faible perd un mur ou se révolte sans mur, même à 0 colis.",
@@ -506,45 +526,45 @@ export function RegionPanel(p: {
             {c().orders === "patrol"
               ? t("War continues offline.", "Guerre maintenue hors ligne.")
               : t("War pauses offline and resumes on return.", "Trêve hors ligne, reprise au retour.")}
-          </p>
+          </UI.Paragraph>
         </Show>
         <Show when={plan() === "march" && region().founded}>
-          <label class="rg-budget">
-            <span>
+          <UI.Label class="rg-budget">
+            <UI.Inline>
               {t("Offline attack limit", "Limite par absence")}
               <Show when={region().budget > 0}>
-                <small>{t("Then stand down", "Puis arrêt de la Marche")}</small>
+                <UI.Hint>{t("Then stand down", "Puis arrêt de la Marche")}</UI.Hint>
               </Show>
-            </span>
-            <select
+            </UI.Inline>
+            <UI.Select
               aria-label={t("Offline attack limit", "Limite d’attaques hors ligne")}
               disabled={settingsLocked()}
               value={region().budget}
               onChange={(e) => p.send({ budget: Number(e.currentTarget.value) })}
             >
               {[1, 3, 10, 0].map((n) => (
-                <option value={n}>{n || t("Unlimited", "Sans limite")}</option>
+                <UI.Option value={n}>{n || t("Unlimited", "Sans limite")}</UI.Option>
               ))}
-            </select>
-          </label>
+            </UI.Select>
+          </UI.Label>
           <Show when={region().budget === 0}>
-            <small class="rg-hint">
+            <UI.Hint class="rg-hint">
               {t(
                 "All relays can defect. The Studio stays safe.",
                 "Tous les relais peuvent se révolter. Le Studio reste protégé.",
               )}
-            </small>
+            </UI.Hint>
           </Show>
         </Show>
         <Show when={!region().founded}>
-          <p>{vote()}</p>
+          <UI.Paragraph>{vote()}</UI.Paragraph>
         </Show>
         <Show when={region().founded}>
           <Show when={plan() !== "hold"}>
-            <div class="rg-settings">
-              <label>
+            <UI.Group class="rg-settings">
+              <UI.Label>
                 {t("Live target", "Cible active")}
-                <select
+                <UI.Select
                   disabled={settingsLocked()}
                   value={region().target ?? ""}
                   onChange={(e) =>
@@ -553,50 +573,50 @@ export function RegionPanel(p: {
                     })
                   }
                 >
-                  <option value="">{t("All routes", "Toutes les routes")}</option>
+                  <UI.Option value="">{t("All routes", "Toutes les routes")}</UI.Option>
                   {REGION_PLACES.slice(1).map((v, i) => (
-                    <option value={i + 1} disabled={region().sites[i + 1].cell == null}>
+                    <UI.Option value={i + 1} disabled={region().sites[i + 1].cell == null}>
                       {v.name}
-                    </option>
+                    </UI.Option>
                   ))}
-                </select>
-              </label>
-              <label>
+                </UI.Select>
+              </UI.Label>
+              <UI.Label>
                 {t("Reserve", "Réserve")}
-                <select
+                <UI.Select
                   disabled={settingsLocked()}
                   value={region().reserve}
                   onChange={(e) => p.send({ reserve: Number(e.currentTarget.value) })}
                 >
                   {[0, 4, 12, 24].map((n) => (
-                    <option value={n}>{pack(n)}</option>
+                    <UI.Option value={n}>{pack(n)}</UI.Option>
                   ))}
-                </select>
-              </label>
-            </div>
+                </UI.Select>
+              </UI.Label>
+            </UI.Group>
             <Show when={settingsLocked()}>
-              <small class="rg-hint rg-locked">
+              <UI.Hint class="rg-hint rg-locked">
                 {t(
                   "Stand down before changing these settings.",
                   "Suspends les ordres avant de modifier ces réglages.",
                 )}
-              </small>
+              </UI.Hint>
             </Show>
-            <Show when={unsuitableTarget()}>{(issue) => <small class="rg-hint">{issue()}</small>}</Show>
+            <Show when={unsuitableTarget()}>{(issue) => <UI.Hint class="rg-hint">{issue()}</UI.Hint>}</Show>
           </Show>
           <Show when={!c().automation}>
-            <p>
+            <UI.Paragraph>
               {t(
                 "Build a flywheel to automate the routes.",
                 "Construis un volant d’inertie pour automatiser les routes.",
               )}
-            </p>
+            </UI.Paragraph>
           </Show>
           <Show when={plan() === "march" && c().memory < 1}>
-            <p>{t("Recover one memory first.", "Rapporte d’abord un souvenir.")}</p>
+            <UI.Paragraph>{t("Recover one memory first.", "Rapporte d’abord un souvenir.")}</UI.Paragraph>
           </Show>
           <Show when={plan() !== region().policy}>
-            <button
+            <UI.Button
               type="button"
               class="rg-act"
               classList={{ danger: plan() === "march" }}
@@ -606,57 +626,62 @@ export function RegionPanel(p: {
               {plan() === "march"
                 ? t("Accept the risk and march", "Accepter le risque et marcher")
                 : t("Issue orders", "Donner les ordres")}{" "}
-              <span>→</span>
-            </button>
+              <UI.Inline>→</UI.Inline>
+            </UI.Button>
           </Show>
         </Show>
-        <details class="rg-notes">
-          <summary>{t("How offline orders work", "Ordres hors ligne")}</summary>
-          <p>{rest()}</p>
-          <p>
+        <UI.Disclosure class="rg-notes">
+          <UI.Summary>{t("How offline orders work", "Ordres hors ligne")}</UI.Summary>
+          <UI.Paragraph>{rest()}</UI.Paragraph>
+          <UI.Paragraph>
             {t(
               "Only Patrol allows March to attack offline. The limit resets per absence. Online attacks have no cap and can resume immediately on return. A target restricts spending. The reserve protects packs from automatic purchases. Neither prevents an attack.",
               "Seules les Patrouilles autorisent la Marche hors ligne. La limite vaut pour une absence. En ligne, les attaques sont illimitées et peuvent reprendre dès ton retour. La cible limite les achats. La réserve protège les colis des achats automatiques. Ni l’une ni l’autre ne bloque les attaques.",
             )}
-          </p>
-        </details>
-      </details>
-      <details
+          </UI.Paragraph>
+        </UI.Disclosure>
+      </UI.Disclosure>
+      <UI.Disclosure
         class="rg-notes rg-dispatches"
         ref={journal}
         hidden={!log().length}
         onToggle={() => reveal(journal)}
       >
-        <summary>
+        <UI.Summary>
           {t("Dispatches", "Dépêches")} · {log().length}
-        </summary>
-        <span class="rg-label">{next()}</span>
+        </UI.Summary>
+        <UI.Inline class="rg-label">{next()}</UI.Inline>
         <Index each={log()}>
           {(entry) => (
-            <button
+            <UI.Button
               type="button"
               class="rg-entry"
               disabled={region().sites[entry().site].cell == null}
               onClick={() => select(entry().site)}
             >
-              <em>{entry().turn}</em>
-              <span>
+              <UI.Emphasis>{entry().turn}</UI.Emphasis>
+              <UI.Inline>
                 {REGION_PLACES[entry().site].name}
-                <small>{loc(REGION_EVENTS[entry().event])}</small>
-              </span>
-            </button>
+                <UI.Hint>{loc(REGION_EVENTS[entry().event])}</UI.Hint>
+              </UI.Inline>
+            </UI.Button>
           )}
         </Index>
-        <p>
+        <UI.Paragraph>
           {t(
             "The modern map locates the villages. Relays, alliances and paths are imagined. The journey to Bresme still takes six hexes.",
             "La carte actuelle situe les communes. Les relais, alliances et trajets sont fictifs. Le chemin de la Bresme compte toujours six cases.",
           )}
-        </p>
-      </details>
-      <a class="rg-credit" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">
+        </UI.Paragraph>
+      </UI.Disclosure>
+      <UI.Link
+        class="rg-credit"
+        target="_blank"
+        rel="noreferrer"
+        href="https://www.openstreetmap.org/copyright"
+      >
         © OpenStreetMap contributors · ODbL <Arrow />
-      </a>
-    </section>
+      </UI.Link>
+    </UI.Section>
   )
 }

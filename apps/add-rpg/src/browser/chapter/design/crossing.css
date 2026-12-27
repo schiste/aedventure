@@ -2,12 +2,12 @@
 .road button {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 4px;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border-radius: var(--corner);
   color: var(--gold);
-  font-size: 14px;
+  font-size: var(--type-14);
 }
 .skyline.road-bar {
   max-width: 760px;
@@ -15,34 +15,40 @@
 .road-bar div {
   display: flex;
   align-items: center;
-  gap: 5px;
-  color: #fff1d2;
-  font: 20px/1.1 var(--serif);
+  gap: var(--space-1);
+  color: var(--tone-ivory);
+  font: var(--type-20) / 1.1 var(--serif);
 }
 .road-bar span {
-  color: #ecc990;
-  font: 14px system-ui;
+  color: var(--tone-butter);
+  font: var(--type-14) system-ui;
 }
 .road-bar button:hover {
-  background: #aacdb521;
+  background: color-mix(in srgb, var(--tone-mist) 13%, transparent);
 }
 .world .here.road {
   overflow: auto;
   max-height: min(49dvh, 360px);
   color-scheme: light;
   color: var(--pen);
-  --gold: #754721;
+  --gold: var(--tone-copper);
   background:
-    linear-gradient(90deg, #6e331c24, transparent 11px, transparent calc(100% - 11px), #7a461826),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tone-oxblood) 14%, transparent),
+      transparent 11px,
+      transparent calc(100% - 11px),
+      color-mix(in srgb, var(--tone-copper) 15%, transparent)
+    ),
     var(--paper);
-  border: 1px solid #deb778;
+  border: 1px solid var(--tone-wheat);
   box-shadow:
-    inset 0 0 0 2px #efdbac,
-    inset 0 0 0 3px #8e632b78,
-    0 2px 0 #967441,
-    0 4px 0 #332817,
-    0 9px 23px #07181680;
-  padding: 0 14px 5px;
+    inset 0 0 0 2px var(--tone-vellum),
+    inset 0 0 0 3px color-mix(in srgb, var(--tone-ochre) 47%, transparent),
+    0 2px 0 var(--tone-clay),
+    0 4px 0 var(--tone-soot),
+    0 9px 23px color-mix(in srgb, var(--tone-night) 50%, transparent);
+  padding: 0 var(--gutter-ui) var(--space-1);
 }
 .world .here.road.folded {
   right: max(var(--space), env(safe-area-inset-right));
@@ -51,14 +57,14 @@
   visibility: visible;
 }
 .road button:focus-visible {
-  outline-color: #9c3d1c;
+  outline-color: var(--tone-carmine);
 }
 .road .road-exits button:focus-visible {
-  outline-color: #fff0b8;
+  outline-color: var(--tone-focus);
 }
 .road .road-fold:hover,
 .road .log-toggle:hover {
-  background: #865e3015;
+  background: color-mix(in srgb, var(--tone-ochre) 8%, transparent);
 }
 .road .road-study {
   flex: none;
@@ -68,7 +74,7 @@
     width: 35px;
   }
   .road .road-fold strong {
-    font-size: 18px;
+    font-size: var(--type-18);
   }
 }
 @media (max-width: 354px), (max-height: 500px) {
@@ -83,7 +89,7 @@
     width: 76px;
     height: 12px;
     background: var(--leaf-rule) left center / 160px 12px no-repeat;
-    margin-inline: 6px;
+    margin-inline: var(--tight);
   }
   .road-bar div::after {
     transform: scaleX(-1);
@@ -94,46 +100,46 @@
 }
 .road .road-fold {
   padding: 0;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .road-fold strong {
   flex: 1;
   text-align: left;
-  font: bold 20px/1.1 var(--serif);
-  color: #203b34;
+  font: bold var(--type-20) / 1.1 var(--serif);
+  color: var(--tone-juniper);
 }
 .road-fold span,
 .road [data-skill] {
-  font-size: 12px;
-  color: #4a584a;
+  font-size: var(--type-12);
+  color: var(--tone-slate);
 }
 .road .road-scene {
-  margin: 4px 0 8px;
+  margin: var(--space-1) 0 var(--space-2);
   color: var(--pen);
-  font: calc(16px * var(--reading, 1)) / 1.34 var(--serif);
+  font: calc(var(--type-16) * var(--reading, 1)) / 1.34 var(--serif);
 }
 .road-exits {
   display: flex;
-  margin: 8px 0 6px;
+  margin: var(--space-2) 0;
 }
 .road .road-exits button {
   flex: 1;
   background: var(--cloth);
   transition: box-shadow 0.18s;
-  padding: 5px 13px;
+  padding: var(--space-1) var(--space-3);
   min-height: 46px;
   text-align: left;
   justify-content: space-between;
-  color: #ffe4ab;
+  color: var(--tone-honeyLight);
   font-weight: 650;
-  border: 1px solid #634a2e;
+  border: 1px solid var(--tone-bark);
   box-shadow:
-    inset 0 0 0 2px #132528,
-    inset 0 0 0 3px #d9b4699e,
-    0 2px 1px #60432255;
+    inset 0 0 0 2px var(--tone-clothBase),
+    inset 0 0 0 3px color-mix(in srgb, var(--tone-wheat) 62%, transparent),
+    0 2px 1px color-mix(in srgb, var(--tone-bark) 33%, transparent);
 }
 .road-exits small {
-  font-size: 13px;
+  font-size: var(--type-13);
   font-weight: 500;
   white-space: nowrap;
   margin-left: auto;
@@ -145,9 +151,9 @@
 .road .road-exits button.aimed,
 .road .road-exits button:hover {
   box-shadow:
-    inset 0 0 0 2px #173a39,
-    inset 0 0 0 3px #ffd78d,
-    0 0 0 2px #b26427a8;
+    inset 0 0 0 2px var(--tone-juniper),
+    inset 0 0 0 3px var(--tone-butter),
+    0 0 0 2px color-mix(in srgb, var(--tone-brick) 66%, transparent);
   filter: brightness(1.13);
 }
 .road .road-exits button:disabled {
@@ -155,45 +161,51 @@
 }
 .road .road-feeling {
   display: flex;
-  gap: 7px;
+  gap: var(--space-2);
   align-items: center;
-  font-size: 13px;
+  font-size: var(--type-13);
   line-height: 1.3;
 }
 .road-feeling svg {
   flex: none;
-  color: #99511b;
+  color: var(--tone-ochre);
 }
 .road-feeling b {
   font-weight: 550;
-  color: #6b381d;
+  color: var(--tone-copper);
 }
 .road-denied,
 .road-feeling.blocked svg {
-  color: #981d13;
+  color: var(--tone-carmine);
   font-weight: 650;
 }
 .road-feeling em {
   display: block;
-  color: #752515;
+  color: var(--tone-oxblood);
   font:
-    italic 16px/1.26 Georgia,
+    italic var(--type-16) / 1.26 Georgia,
     serif;
-  padding-top: 3px;
+  padding-top: var(--space-1);
 }
 .road-heading {
-  background: linear-gradient(90deg, transparent, #90613080 8%, #90613059 90%, transparent) bottom / 100% 1px
-    no-repeat;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--tone-ochre) 50%, transparent) 8%,
+      color-mix(in srgb, var(--tone-ochre) 35%, transparent) 90%,
+      transparent
+    )
+    bottom / 100% 1px no-repeat;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--tight);
 }
 .road .road-fold {
   flex: 1;
 }
 .road-heading .log-toggle {
-  font-size: 13px;
-  padding: 0 6px;
+  font-size: var(--type-13);
+  padding: 0 var(--tight);
 }
 .road-bar > div {
   white-space: nowrap;
@@ -212,80 +224,80 @@
 }
 @media (max-width: 410px) {
   .road-heading .log-toggle {
-    padding-inline: 3px;
+    padding-inline: var(--space-1);
   }
   .road-bar div {
-    font-size: 16px;
-    gap: 3px;
+    font-size: var(--type-16);
+    gap: var(--space-1);
   }
   .road-bar span {
-    font-size: 12px;
+    font-size: var(--type-12);
   }
   .road-bar button,
   .road button {
-    font-size: 13px;
-    gap: 5px;
+    font-size: var(--type-13);
+    gap: var(--space-1);
   }
   .world .here.road {
-    padding: 0 10px 4px;
+    padding: 0 var(--gutter-ui) var(--space-1);
   }
 }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
   .world .here.road,
   .world .here.road.folded {
     max-height: min(49dvh, 360px);
-    padding-inline: 20px;
+    padding-inline: var(--space-5);
   }
   .road .road-scene {
-    font-size: calc(18px * var(--reading, 1));
+    font-size: calc(var(--type-18) * var(--reading, 1));
   }
 }
 @media (max-height: 500px) {
   .road .road-scene {
-    font-size: calc(15px * var(--reading, 1));
-    margin-bottom: 6px;
+    font-size: calc(var(--type-15) * var(--reading, 1));
+    margin-bottom: var(--tight);
   }
   .road .road-fold {
-    gap: 6px;
+    gap: var(--tight);
   }
   .road-fold strong {
-    font-size: 18px;
+    font-size: var(--type-18);
   }
 }
 
 @media (max-height: 600px) and (max-width: 380px), (max-height: 360px) {
   .road .road-scene {
-    font-size: calc(15px * var(--reading, 1));
+    font-size: calc(var(--type-15) * var(--reading, 1));
     line-height: 1.24;
-    margin-bottom: 6px;
+    margin-bottom: var(--tight);
   }
   .road-fold strong {
-    font-size: 18px;
+    font-size: var(--type-18);
   }
   .road .road-fold {
-    gap: 6px;
+    gap: var(--tight);
   }
 }
 
 @media (max-width: 355px) {
   .road-bar button {
-    padding-inline: 6px;
+    padding-inline: var(--tight);
   }
   .road-heading .log-toggle {
-    font-size: 12px;
-    gap: 3px;
-    padding-inline: 2px;
+    font-size: var(--type-12);
+    gap: var(--space-1);
+    padding-inline: var(--half);
   }
   .road .road-fold {
-    gap: 4px;
+    gap: var(--space-1);
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .world .here.road:not(.folded) {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 0 12px;
-    padding-inline: 10px;
+    gap: 0 var(--space-3);
+    padding-inline: var(--inset);
     max-height: 43dvh;
   }
   .road-heading {
@@ -309,17 +321,17 @@
     align-self: start;
   }
   .road .road-exits button {
-    padding: 4px 8px;
-    gap: 4px;
+    padding: var(--space-1) var(--space-2);
+    gap: var(--space-1);
   }
   .road .road-fold {
-    gap: 5px;
+    gap: var(--space-1);
   }
   .road .road-scene {
     margin-bottom: 0;
   }
   .road-feeling.blocked em {
-    font-size: 13px;
+    font-size: var(--type-13);
   }
 }
 
@@ -332,12 +344,12 @@
   stroke-linecap: round;
 }
 .itinerary .unseen-stop {
-  stroke: #ffe6ad99;
+  stroke: color-mix(in srgb, var(--tone-honeyLight) 60%, transparent);
   stroke-dasharray: 4 5;
   stroke-width: 1.3;
 }
 .itinerary .next-stop {
-  stroke: #ffcf78;
+  stroke: var(--tone-amber);
   stroke-width: 2;
 }
 .itinerary .road-line,
@@ -345,11 +357,11 @@
   fill: none;
 }
 .itinerary .road-edge {
-  stroke: #39221bc7;
+  stroke: color-mix(in srgb, var(--tone-soot) 78%, transparent);
   stroke-width: 5;
 }
 .itinerary .road-line {
-  stroke: #ffe3a2;
+  stroke: var(--tone-honeyLight);
   stroke-width: 2.8;
   stroke-dasharray: 5 5;
 }
@@ -357,24 +369,24 @@
   opacity: 0.8;
 }
 .walked-ink .road-line {
-  stroke: #edbe88;
+  stroke: var(--tone-amber);
   stroke-width: 2;
   stroke-dasharray: none;
 }
 .road-seal {
-  fill: #713e2e;
-  stroke: #ffe1a2;
+  fill: var(--tone-copper);
+  stroke: var(--tone-honeyLight);
   stroke-width: 1.6;
 }
 .road-seal.ahead {
-  fill: #ab501c;
-  stroke: #fff3be;
+  fill: var(--tone-brick);
+  stroke: var(--tone-focus);
   stroke-width: 2.5;
 }
 .road-number {
-  fill: #fff9da;
+  fill: var(--tone-ivory);
   font:
-    bold 13px Georgia,
+    bold var(--type-13) Georgia,
     serif;
   text-anchor: middle;
 }
@@ -403,4 +415,15 @@
   82% {
     transform: translateX(-1px);
   }
+}
+
+.road-bar button {
+  min-width: var(--target);
+  justify-content: center;
+}
+.world .here.road {
+  padding-inline: var(--gutter-ui);
+}
+.world .here.road .road-fold {
+  padding-left: 0;
 }

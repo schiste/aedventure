@@ -1,3 +1,5 @@
+import * as UI from "../design/elements"
+import * as geometry from "../design/geometry"
 import { createEffect, onCleanup } from "solid-js"
 import { areaOf, key, sectionOffset, type Atlas } from "./geography"
 import { paintLandscape, plates } from "./landscape"
@@ -67,20 +69,12 @@ export function FineGround(p: {
       top = y / pitch - f.y / px
     const opacity = Math.max(0, Math.min(1, (px - 135) / 95))
     if (!opacity) {
-      canvas.style.opacity = "0"
+      geometry.zoom(canvas, 0)
       return
     }
     const align = () => {
       if (!cache) return
-      canvas.style.transform =
-        "translate(" +
-        (cache.x - left) * px +
-        "px," +
-        (cache.y - top) * px +
-        "px) scale(" +
-        px / cache.resolution +
-        ")"
-      canvas.style.opacity = String(opacity)
+      geometry.zoom(canvas, opacity, (cache.x - left) * px, (cache.y - top) * px, px / cache.resolution)
     }
     align()
     if (
@@ -123,5 +117,5 @@ export function FineGround(p: {
       clearTimeout(pending)
     })
   })
-  return <canvas aria-hidden="true" data-fine-art="" ref={canvas} />
+  return <UI.Canvas aria-hidden="true" data-fine-art="" ref={canvas} />
 }

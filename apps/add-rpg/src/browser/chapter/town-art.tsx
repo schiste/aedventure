@@ -1,3 +1,5 @@
+import * as UI from "./design/elements"
+import * as geometry from "./design/geometry"
 import { Index, Show } from "solid-js"
 import type { Town, TownBuilding } from "@aedventure/add-runtime-client"
 
@@ -39,7 +41,7 @@ const engravings = {
 
 export function Engraving(props: { kind: keyof typeof engravings; size?: number }) {
   return (
-    <svg
+    <UI.Drawing
       width={props.size ?? 21}
       height={(props.size ?? 21) * 1.15}
       viewBox="0 0 24 28"
@@ -50,8 +52,8 @@ export function Engraving(props: { kind: keyof typeof engravings; size?: number 
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d={engravings[props.kind]} />
-    </svg>
+      <UI.Path d={engravings[props.kind]} />
+    </UI.Drawing>
   )
 }
 
@@ -60,14 +62,19 @@ const paints = ["#f0bb84", "#c58a60", "#aa6755", "#e9ae70", "#915744", "#bf8069"
 const streaks = ["#cf7548", "#222531", "#5b4034", "#281b1a", "#c8b787", "#842922", "#dbab6e", "#392c26"]
 export function Portrait(props: { i: number }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 52 52" width="48" height="48" class="tw-portrait">
-      <circle cx="26" cy="26" r="26" fill="#2f4142" />
-      <path d="M4 53Q4 39 22 36h9q15 4 19 17" fill={coats[props.i]} />
-      <path d="M17 37 29 51l6-13-6-3z" fill="#34404b" />
-      <path d="M15 15Q17 5 27 6q14 1 11 19l-2 6-8 9-9-5-3-7q-8-6-1-6" fill={paints[props.i]} />
-      <path d="M20 20q4-3 6-1m5 0 5-1m-8 12h5m-4-9 2 6h-2" stroke="#432e29" fill="none" stroke-width="1.6" />
-      <path d="M31 36q-9-1-13-14l-2 5 3 8 9 5z" fill="#55251e66" />
-      <path
+    <UI.Drawing aria-hidden="true" viewBox="0 0 52 52" width="48" height="48" class="tw-portrait">
+      <UI.Circle cx="26" cy="26" r="26" fill="#2f4142" />
+      <UI.Path d="M4 53Q4 39 22 36h9q15 4 19 17" fill={coats[props.i]} />
+      <UI.Path d="M17 37 29 51l6-13-6-3z" fill="#34404b" />
+      <UI.Path d="M15 15Q17 5 27 6q14 1 11 19l-2 6-8 9-9-5-3-7q-8-6-1-6" fill={paints[props.i]} />
+      <UI.Path
+        d="M20 20q4-3 6-1m5 0 5-1m-8 12h5m-4-9 2 6h-2"
+        stroke="#432e29"
+        fill="none"
+        stroke-width="1.6"
+      />
+      <UI.Path d="M31 36q-9-1-13-14l-2 5 3 8 9 5z" fill="#55251e66" />
+      <UI.Path
         d={
           props.i % 2
             ? "M10 24Q4 6 25 4q16-2 17 10l-5 2-16-3-5 10z"
@@ -75,20 +82,20 @@ export function Portrait(props: { i: number }) {
         }
         fill={streaks[props.i]}
       />
-      <path d="M20 39 16 43l9 10M32 40l3 4-4 8" stroke="#ddc478" fill="none" />
+      <UI.Path d="M20 39 16 43l9 10M32 40l3 4-4 8" stroke="#ddc478" fill="none" />
       <Show when={props.i % 3 === 0}>
-        <path d="M5 15 13 4l15-3q10 1 11 11l7 6-15-3z" fill={coats[props.i]} stroke="#f8d987" />
+        <UI.Path d="M5 15 13 4l15-3q10 1 11 11l7 6-15-3z" fill={coats[props.i]} stroke="#f8d987" />
       </Show>
-    </svg>
+    </UI.Drawing>
   )
 }
 
 function Worker(props: { i: number; kind: TownBuilding | null }) {
   return (
-    <g class="tw-worker">
-      <ellipse cx="1" cy="0" rx="11" ry="3" fill="#110d0970" />
-      <g class="tw-body">
-        <path
+    <UI.Layer class="tw-worker">
+      <UI.Ellipse cx="1" cy="0" rx="11" ry="3" fill="#110d0970" />
+      <UI.Layer class="tw-body">
+        <UI.Path
           class="tw-step"
           d="M1-13 3-1h4"
           fill="none"
@@ -96,7 +103,7 @@ function Worker(props: { i: number; kind: TownBuilding | null }) {
           stroke-linejoin="round"
           stroke-width="5"
         />
-        <path
+        <UI.Path
           class="tw-step tw-step-back"
           d="M-1-13 -2-2h4"
           fill="none"
@@ -104,28 +111,33 @@ function Worker(props: { i: number; kind: TownBuilding | null }) {
           stroke-linejoin="round"
           stroke-width="5"
         />
-        <path d="M-3-25l-4 2-2 13h15l-1-13-4-2" fill={coats[props.i]} stroke="#43252b" stroke-width="1.25" />
-        <path d="M-6-14h11m-11-8 6 4" stroke="#704839" stroke-width="2.2" />
-        <path d="M-6-31q4-4 11 0l1 4-3 3-5 1z" fill={paints[props.i]} />
-        <path d="M-6-26q-3-10 6-9 5 0 6 6l-7-1-2 5z" fill={streaks[props.i]} />
-        <path d="M-4-24 4-23" stroke="#ffcd88" stroke-width="2.2" />
+        <UI.Path
+          d="M-3-25l-4 2-2 13h15l-1-13-4-2"
+          fill={coats[props.i]}
+          stroke="#43252b"
+          stroke-width="1.25"
+        />
+        <UI.Path d="M-6-14h11m-11-8 6 4" stroke="#704839" stroke-width="2.2" />
+        <UI.Path d="M-6-31q4-4 11 0l1 4-3 3-5 1z" fill={paints[props.i]} />
+        <UI.Path d="M-6-26q-3-10 6-9 5 0 6 6l-7-1-2 5z" fill={streaks[props.i]} />
+        <UI.Path d="M-4-24 4-23" stroke="#ffcd88" stroke-width="2.2" />
         <Show when={props.kind === "garden"}>
-          <path d="M-11-30h20l-5-2-3-5-5 1-2 4z" fill="#deac59" />
+          <UI.Path d="M-11-30h20l-5-2-3-5-5 1-2 4z" fill="#deac59" />
         </Show>
-        <g class="tw-arm">
-          <path
+        <UI.Layer class="tw-arm">
+          <UI.Path
             d="M-1-21 2-16 8-17"
             stroke={coats[props.i]}
             stroke-linecap="round"
             stroke-width="5"
             fill="none"
           />
-          <path d="M7-17h3" stroke={paints[props.i]} stroke-width="3" />
-          <path d="M6-14h6v7H6z" stroke="#614024" stroke-width="2" fill="#ffe5a0" />
-          <circle cx="9" cy="-11" r="7" class="tw-lantern" fill="#ffb550" />
-        </g>
-      </g>
-    </g>
+          <UI.Path d="M7-17h3" stroke={paints[props.i]} stroke-width="3" />
+          <UI.Path d="M6-14h6v7H6z" stroke="#614024" stroke-width="2" fill="#ffe5a0" />
+          <UI.Circle cx="9" cy="-11" r="7" class="tw-lantern" fill="#ffb550" />
+        </UI.Layer>
+      </UI.Layer>
+    </UI.Layer>
   )
 }
 
@@ -133,21 +145,21 @@ function Worker(props: { i: number; kind: TownBuilding | null }) {
 // Travel pauses during breaks. No timer or randomness drives game state here.
 export function YardLife(props: { town: Town }) {
   return (
-    <svg class="tw-life" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
-      <ellipse class="tw-light" cx="536" cy="196" rx="44" ry="64" fill="#88ffef" />
+    <UI.Drawing class="tw-life" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+      <UI.Ellipse class="tw-light" cx="536" cy="196" rx="44" ry="64" fill="#88ffef" />
       <Index each={[216, 311, 731]}>
         {(x, i) => (
-          <g transform={`translate(${x()} ${[59, 51, 297][i]})`}>
-            <path
+          <UI.Layer transform={`translate(${x()} ${[59, 51, 297][i]})`}>
+            <UI.Path
               class="tw-smoke"
               stroke="#e5e2c7"
               fill="none"
               stroke-width="8"
               stroke-linecap="round"
-              style={{ "animation-delay": -i * 1.6 + "s" }}
+              style={geometry.delay(-i * 1.6)}
               d="M0 0c-4-10 15-21 5-29S2-51 9-57"
             />
-          </g>
+          </UI.Layer>
         )}
       </Index>
       <Index each={props.town.residents}>
@@ -160,35 +172,30 @@ export function YardLife(props: { town: Town }) {
             return `translate(${x + (x < 500 ? 38 : -42)}px,${y + 26}px)`
           }
           return (
-            <g
+            <UI.Layer
               class="tw-carrier"
               classList={{ "tw-walking": working() }}
-              style={{
-                "--base": `translate(${418 + (i % 4) * 55}px,${297 + (i % 3) * 15}px)`,
-                "--end": target(),
-                "--speed": 11 + i * 0.84 + "s",
-                "--delay": -3 - i * 2.7 + "s",
-              }}
+              style={geometry.courier(i, target())}
             >
-              <g transform={LOTS[lot() ?? 5][0] < 500 ? "scale(-1 1)" : undefined}>
+              <UI.Layer transform={LOTS[lot() ?? 5][0] < 500 ? "scale(-1 1)" : undefined}>
                 <Worker i={i} kind={site()?.kind ?? null} />
-              </g>
-            </g>
+              </UI.Layer>
+            </UI.Layer>
           )
         }}
       </Index>
       <Index each={Array.from({ length: 18 }, (_, i) => i)}>
         {(_, i) => (
-          <circle
+          <UI.Circle
             class="tw-mote"
             cx={27 + ((i * 83) % 947)}
             cy={95 + ((i * 147) % 393)}
             r={1.2 + (i % 3) * 0.65}
-            style={{ "animation-delay": -i * 0.85 + "s" }}
+            style={geometry.delay(-i * 0.85)}
             fill={i % 3 === 0 ? "#bcfffe" : "#ffe8a6"}
           />
         )}
       </Index>
-    </svg>
+    </UI.Drawing>
   )
 }

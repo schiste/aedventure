@@ -20,7 +20,7 @@ and the three Crystal bands. Reference material includes legacy/add/mechanics/
 specifications.md sections 1.2–1.3 and legacy/add/documentation/general.md.
 
 ## Acceptance scenarios
-1. A new survivor generates Bassline unattended. Playing a phrase accelerates it.
+1. A first visit generates no Bassline until the moss is cleared. Drumming accelerates it from then on.
    Spending reserves lowers the target and the existing hold/decay governs loss.
 2. Leaving mid-fight in Watch keeps the Hero safe. Unlocking automation opens
    alternative orders and names the limits and consequences before commitment.
@@ -63,7 +63,7 @@ Specific timings and prices are provisional playtest values.
 
 | System | Current implementation |
 | --- | --- |
-| Idle economy | Hero produces Bassline. A phrase earns up to four more every twelve seconds. Assign a musician to drum or synth. Invest in storage, field polish and a flywheel. |
+| Idle economy | A cleared Crystal produces Bassline. A drumbeat earns up to four more every twelve seconds. Assign a musician to drum or synth. Invest in storage, field polish and a flywheel. |
 | Bubble | The existing Rust field budget, terrain impedance, hard blockers, Harmonics, power and delayed decay determine safe hexes. The panel paints the authoritative grid. The [Bresme road](hex-world.md) must be protected through the third step before recruitment and subsequent cave departures. |
 | Watch | Default defensive offline production at 25% for three minutes, up to six with recorded springs. A distant or sleeping player never commits story choices or loses combat rounds. |
 | Gather | Flywheel upgrade, 65% for an hour. Peaceful regional orders and village production can consume inputs. |

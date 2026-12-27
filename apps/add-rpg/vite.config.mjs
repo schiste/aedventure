@@ -3,9 +3,11 @@ import { fileURLToPath } from "node:url"
 
 import { defineConfig } from "vite"
 import solid from "vite-plugin-solid"
+import { createRequire } from "node:module"
 
 import { traceSink } from "./dev/trace-sink.mjs"
 
+const design = createRequire(import.meta.url)("../../scripts/chapter-design-check.cjs")
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const packageSource = (packagePath) =>
   fileURLToPath(new URL(`../../packages/${packagePath}/src`, import.meta.url))
@@ -23,7 +25,7 @@ export default defineConfig({
   // `solid()` compiles JSX to Solid's direct-DOM output. It only touches .jsx
   // and .tsx, so the existing `solid-js/html` templates are unaffected and the
   // two can coexist while components move across one at a time.
-  plugins: [solid({ include: /\.[jt]sx$/ }), traceSink()],
+  plugins: [design.designSystem(), solid({ include: /\.[jt]sx$/ }), traceSink()],
   define: {
     __ADD_GIT_SHA__: JSON.stringify(gitSha),
   },

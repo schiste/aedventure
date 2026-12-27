@@ -70,3 +70,7 @@ Review the [painted landscape](../../../../docs/terrain-painting.md) at three di
 - Use `npm run qa:terrain` to check the artwork and `npm run smoke:terrain:built` on the playable build. Compare first arrival bytes and memory on a small phone. The visual layer should move with the camera without repainting every tile for an idle tick.
 
 For an art change, trace a single hedge across at least three hexes with the grid visually suppressed. Follow it through a pan, then look for the actual river crossing and the end of safety. The decorative paths can continue beyond protection. Only the worker’s trace decides where a party can go. [Repeat the saved journey](../../../../docs/continuous-landscape.md#repeat-a-saved-journey) with `CHAPTER_PREVIOUS_BUILD` set to the last release. Compare each leg’s two endpoints and the cost of the trip, never the number of intermediate drawing samples.
+
+## Check the page and the map together
+
+Use the [shared design contract](../../../../docs/studio-interface.md). Inspect the lower-right controls on the road, at the quiet Studio and immediately after cleaning. Rotate a 320 × 568 device without resetting the save. Test both edges of the primary action before the runner scrolls. A visible secondary action can hide the actual decision. Check both header labels and map accessibility text against the worker's unlocks. Repeat in French and English.

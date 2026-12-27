@@ -1,3 +1,4 @@
+import * as UI from "./design/elements"
 import { Show, createMemo } from "solid-js"
 import {
   BALANCE,
@@ -10,7 +11,7 @@ import {
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
 import { Icon } from "./glyph"
-import "./first-session.css"
+import "./design/first-session.css"
 
 type Step = OpeningCommand | "recruit" | "returning"
 const project = (id: string) => CONSTRUCTION_OPTIONS.find((p) => p.id === id)!
@@ -31,6 +32,7 @@ const seconds = (n: number) => Math.ceil(n) + " s"
 export function FirstSession(p: {
   game: SimulationSnapshot
   fr: boolean
+  expanded: boolean
   send: (action: ChapterAction) => void
 }) {
   const opening = () => p.game.chapter!.opening!
@@ -150,61 +152,55 @@ export function FirstSession(p: {
   const now = () =>
     watch() && amounts().vibes >= opening().invitation && !access().recruitReady ? "bass" : step()
   return (
-    <section data-opening={step()}>
-      <p class="prose" aria-live="polite">
+    <UI.Section data-opening={step()}>
+      <UI.Story aria-live="polite">
         {text(
           ...(now() === "investigate"
             ? (crossingArrival(p.game.chapter!) ?? FIRST_SESSION.investigate.line)
             : FIRST_SESSION[now()].line),
         )}
-      </p>
+      </UI.Story>
       <Show when={watch()}>
-        <div class="opening-ledger">
-          <span>
+        <UI.Group class="opening-ledger">
+          <UI.Inline>
             {text("Vibes", "Ondes")}{" "}
-            <b>
+            <UI.Bold>
               {(Math.floor(amounts().vibes * 10) / 10).toFixed(1)} / {opening().invitation}
-            </b>{" "}
-            <em>
-              +{output().toFixed(3)}/s{fireWait()}
-            </em>
-          </span>
-          <span>
+            </UI.Bold>{" "}
+            <UI.Emphasis>{fireWait()}</UI.Emphasis>
+          </UI.Inline>
+          <UI.Inline>
             {text("Sheltered road", "Route protégée")}{" "}
-            <b>
-              {access().protectedSteps} / {access().requiredRing}
-            </b>{" "}
-            · {p.game.base.freeBunks} {text("free beds", "lits libres")}
-          </span>
-        </div>
+            <UI.Bold>
+              {Math.min(access().requiredRing, access().protectedSteps)} / {access().requiredRing}
+            </UI.Bold>{" "}
+            <Show when={p.expanded}>
+              · {p.game.base.freeBunks} {text("free beds", "lits libres")}
+            </Show>
+          </UI.Inline>
+        </UI.Group>
       </Show>
       <Show
         when={!waiting()}
         fallback={
-          <div class="opening-duty" role="status">
-            <strong>{title(step())}</strong>
-            <small>{detail()}</small>
-            <progress aria-label={title(step())} value={progress()} max="1" />
-          </div>
+          <UI.Group class="opening-duty" role="status">
+            <UI.Strong>{title(step())}</UI.Strong>
+            <UI.Hint>{detail()}</UI.Hint>
+            <UI.Progress aria-label={title(step())} value={progress()} max="1" />
+          </UI.Group>
         }
       >
-        <button
-          class="action"
-          classList={{ gold: !!ready() }}
-          disabled={!ready()}
-          data-action={step()}
-          onClick={act}
-        >
-          <span>
-            <strong>{title(step())}</strong>
-            <small>{detail()}</small>
-          </span>
+        <UI.Action classList={{ gold: !!ready() }} disabled={!ready()} data-action={step()} onClick={act}>
+          <UI.Inline class="task">
+            <UI.Strong>{title(step())}</UI.Strong>
+            <UI.Hint>{detail()}</UI.Hint>
+          </UI.Inline>
           <Icon name={ready() ? "arrow" : "bubble"} />
-        </button>
+        </UI.Action>
       </Show>
       <Show when={watch()}>
-        <div class="opening-shift" role="group" aria-label={text("Hero assignment", "Poste du héros")}>
-          <button
+        <UI.Group class="opening-shift" role="group" aria-label={text("Hero assignment", "Poste du héros")}>
+          <UI.Button
             data-action="bass"
             disabled={role("bass")}
             aria-pressed={role("bass")}
@@ -212,8 +208,8 @@ export function FirstSession(p: {
           >
             <Icon name="bass" size={16} />
             {text("Bassline", "Basses")}
-          </button>
-          <button
+          </UI.Button>
+          <UI.Button
             data-action="chorus"
             disabled={role("chorus")}
             aria-pressed={role("chorus")}
@@ -221,8 +217,8 @@ export function FirstSession(p: {
           >
             <Icon name="chorus" size={16} />
             {text("Chorus", "Chœur")}
-          </button>
-          <button
+          </UI.Button>
+          <UI.Button
             data-action="vibes"
             disabled={role("vibes")}
             aria-pressed={role("vibes")}
@@ -230,15 +226,17 @@ export function FirstSession(p: {
           >
             <Icon name="memory" size={16} />
             {text("Fire", "Feu")}
-          </button>
-        </div>
-        <small>
-          {text(
-            "One Hero, one post. Switch to Bassline to extend the Bubble. The new crew can add Harmonics to boost both bands.",
-            "Un héros, un poste. Passe aux Basses pour étendre la Bulle. L’équipe pourra renforcer les deux fréquences avec les Harmoniques.",
-          )}
-        </small>
+          </UI.Button>
+        </UI.Group>
+        <Show when={p.expanded}>
+          <UI.Hint>
+            {text(
+              "One Hero, one post. Switch to Bassline to extend the Bubble. The new crew can add Harmonics to boost both bands.",
+              "Un héros, un poste. Passe aux Basses pour étendre la Bulle. L’équipe pourra renforcer les deux fréquences avec les Harmoniques.",
+            )}
+          </UI.Hint>
+        </Show>
       </Show>
-    </section>
+    </UI.Section>
   )
 }

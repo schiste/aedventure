@@ -6,16 +6,26 @@
   overflow: hidden;
   isolation: isolate;
   background:
-    linear-gradient(160deg, #1e3c4dd9, #182f3cd4 50%, #193241ce),
-    url("./bresme-road.webp") center 23% / cover no-repeat,
-    #142423;
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--tone-pine) 85%, transparent),
+      color-mix(in srgb, var(--tone-juniper) 83%, transparent) 50%,
+      color-mix(in srgb, var(--tone-juniper) 81%, transparent)
+    ),
+    url("../bresme-road.webp") center 23% / cover no-repeat,
+    var(--tone-deep);
 }
 .field .field-scape::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 42% 42%, transparent 47%, #192f2712 78%, #13251c55 100%);
+  background: radial-gradient(
+    ellipse at 42% 42%,
+    transparent 47%,
+    color-mix(in srgb, var(--tone-clothBase) 7%, transparent) 78%,
+    color-mix(in srgb, var(--tone-deep) 33%, transparent) 100%
+  );
 }
 /* Continue the painting past the last stop. It fades into mist, with no
    extra hit targets. Both layers follow the exact same camera. */
@@ -23,9 +33,18 @@
   aspect-ratio: 1;
 
   background:
-    linear-gradient(145deg, #33496094, #2a455997),
-    url("./terrain/fields.webp") center/cover;
-  mask-image: radial-gradient(closest-side, #000 72%, #000b 86%, transparent 100%);
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tone-slate) 58%, transparent),
+      color-mix(in srgb, var(--tone-pine) 59%, transparent)
+    ),
+    url("../terrain/fields.webp") center/cover;
+  mask-image: radial-gradient(
+    closest-side,
+    var(--tone-black) 72%,
+    color-mix(in srgb, var(--tone-black) 73%, transparent) 86%,
+    transparent 100%
+  );
 }
 .field-scape .field-haze,
 .field-scape [data-terrain-art] {
@@ -55,111 +74,64 @@
   outline: none;
 }
 .field .field-scape .grid:focus-visible {
-  outline: 1px dashed #e2c07a;
+  outline: 1px dashed var(--tone-wheat);
 }
 .field .field-scape .grid:active,
 .field .field-scape .grid:active g {
   cursor: grabbing;
 }
-.field .field-title {
-  position: absolute;
-  z-index: 1;
-  top: calc(62px + env(safe-area-inset-top, 0px));
-  left: 0;
-  max-width: 100%;
-  padding: 0 var(--space);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 5px;
-  pointer-events: none;
-}
-.field .field-lens {
-  color: #ffdfa7;
-  background: var(--cloth);
-  border: 1px solid #bc9c69;
-  border-radius: 6px;
-  box-shadow: var(--tooling);
-}
-.field .field-lens {
-  margin-left: auto;
-  display: flex;
-  pointer-events: auto;
-}
-.field .field-lens button {
-  width: 44px;
-  height: 44px;
-  justify-content: center;
-  border-radius: 8px;
-  color: #fbe0ad;
-}
-.field .field-lens svg {
-  width: 20px;
-  height: 20px;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7;
-  fill: none;
-}
-.field .field-lens button:hover,
-.field .field-lens button[aria-pressed="true"] {
-  color: #fff3da;
-  background: #d7fee923;
-}
 /* Shared edges are drawn by both cells. Keep that double stroke quiet.
    Reserve strong contours for the current choice, the frontier and risk. */
 .field .grid [data-hex] > path:first-of-type {
-  stroke: #25354434;
+  stroke: color-mix(in srgb, var(--tone-juniper) 20%, transparent);
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   stroke-width: 0.65;
-  fill: #323e5a15;
+  fill: color-mix(in srgb, var(--tone-slate) 8%, transparent);
   pointer-events: all;
 }
 .field .grid [data-hex] > path.stabilized {
-  fill: #fff5a20d;
+  fill: color-mix(in srgb, var(--tone-honeyLight) 5%, transparent);
 }
 .field .grid [data-hex] > path.blocked {
-  fill: #4c476626;
+  fill: color-mix(in srgb, var(--tone-slate) 15%, transparent);
 }
 .field .grid [data-hex] > path.converting {
-  fill: #cbffd21d;
-  stroke: #fffacdb5;
+  fill: color-mix(in srgb, var(--tone-spring) 11%, transparent);
+  stroke: color-mix(in srgb, var(--tone-ivory) 71%, transparent);
   stroke-dasharray: 3 3;
   stroke-width: 0.84;
 }
 .field .grid [data-hex].way > path:first-of-type {
-  stroke: #d8ffd855;
+  stroke: color-mix(in srgb, var(--tone-spring) 33%, transparent);
   stroke-width: 0.78;
-  fill: #d7ffec13;
+  fill: color-mix(in srgb, var(--tone-spring) 7%, transparent);
 }
 .field .grid [data-hex].way.danger > path:first-of-type {
-  stroke: #ffe2ab66;
-  fill: #dd804917;
+  stroke: color-mix(in srgb, var(--tone-honeyLight) 40%, transparent);
+  fill: color-mix(in srgb, var(--tone-coral) 9%, transparent);
 }
 .field-scape [data-terrain-art]:not([data-ready]) ~ .grid [data-hex] > path:first-of-type {
-  fill: #a7ad78;
+  fill: var(--tone-sand);
 }
 .field-scape
   [data-terrain-art]:not([data-ready])
   ~ .grid
   [data-terrain="tile.scrub_patch"]
   > path:first-of-type {
-  fill: #68805c;
+  fill: var(--tone-sage);
 }
 .field-scape
   [data-terrain-art]:not([data-ready])
   ~ .grid
   [data-terrain="tile.mountain_wall"]
   > path:first-of-type {
-  fill: #596763;
+  fill: var(--tone-slate);
 }
 @media (hover: hover) {
   .field .grid [data-hex]:hover > path:first-of-type {
-    stroke: #fff8ce;
-    fill: #fff8db2e;
+    stroke: var(--tone-ivory);
+    fill: color-mix(in srgb, var(--tone-ivory) 18%, transparent);
     stroke-width: 1.7;
   }
 }
@@ -170,22 +142,22 @@
   stroke-linejoin: round;
   stroke-linecap: round;
   stroke-width: 1.55;
-  stroke: #123f3c;
+  stroke: var(--tone-juniper);
 }
 .field .grid .field-rim {
-  stroke: #afffde;
+  stroke: var(--tone-mint);
   stroke-width: 0.84;
 }
 .field .grid .field-chosen {
-  stroke: #fff5be;
+  stroke: var(--tone-focus);
   stroke-width: 1.18;
-  filter: drop-shadow(0 0.4px 0.36px #201a0a);
+  filter: drop-shadow(0 0.4px 0.36px var(--tone-coal));
 }
 .field .field-place {
   font-family: Georgia, serif;
-  font-size: 14px;
-  fill: #fff5da;
-  stroke: #162a28;
+  font-size: var(--type-14);
+  fill: var(--tone-ivory);
+  stroke: var(--tone-clothBase);
   stroke-width: 2.65;
   stroke-linejoin: round;
   text-anchor: middle;
@@ -197,7 +169,7 @@
 }
 .field .grid .field-trace .visited {
   fill: none;
-  stroke: #e7f2c8;
+  stroke: var(--tone-focus);
   stroke-width: 1.5;
 }
 .field .grid .field-trace .hiker {
@@ -206,27 +178,27 @@
 .field .survey .field-picks {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) 1fr 1fr;
-  gap: 4px;
+  gap: var(--space-1);
   margin: 0;
 }
 .field .field-picks button {
-  background: #ffffff06;
-  border-radius: 5px;
-  font-size: 13px;
+  background: color-mix(in srgb, var(--tone-white) 2%, transparent);
+  border-radius: var(--corner);
+  font-size: var(--type-13);
   line-height: 1.24;
   color: var(--frost);
 }
 .field .field-picks button[data-pick="frontier"] {
-  color: #ffc795;
+  color: var(--tone-apricot);
 }
 .field .field-picks button:disabled {
   opacity: 0.55;
 }
 .field .field-picks select {
-  padding: 0 6px;
+  padding: 0 var(--tight);
   min-width: 0;
-  height: 44px;
-  font-size: 16px;
+  height: var(--target);
+  font-size: var(--type-16);
   line-height: normal;
   text-overflow: ellipsis;
 }
@@ -234,20 +206,20 @@
   min-height: 21px;
 }
 .field .survey .action:not(:hover):enabled[data-field="walk"]:not(.risky) {
-  background: #315447;
-  border-color: #76aa8b;
+  background: var(--tone-moss);
+  border-color: var(--tone-lagoon);
 }
 .field .survey .action[data-field="walk"] {
-  scroll-margin-block: 70px;
+  scroll-margin-block: var(--space-18);
 }
 .field .survey small.field-stat {
-  font-size: 12px;
+  font-size: var(--type-12);
 }
 .field .survey button.plain {
-  min-height: 44px;
+  min-height: var(--target);
 }
 .field .field-place-read {
-  color: #f9ddad;
+  color: var(--tone-honeyLight);
 }
 .field .field-picks button {
   text-align: center;
@@ -257,11 +229,11 @@
   border-bottom: 1px solid var(--rule);
 }
 .field .finds summary {
-  padding: 10px 0;
+  padding: var(--inset) 0;
 }
 .field .finds button {
-  min-height: 44px;
-  font-size: 13px;
+  min-height: var(--target);
+  font-size: var(--type-13);
   color: var(--frost);
 }
 .field .survey small.field-last {
@@ -269,18 +241,18 @@
 }
 @media (max-width: 355px) {
   .field .field-route {
-    font-size: 13px;
+    font-size: var(--type-13);
   }
 }
 .field-progress {
   height: 3px;
   position: relative;
-  background: #293d3b;
+  background: var(--tone-juniper);
 }
 .field-progress > span {
   display: block;
   height: 100%;
-  background: #83dfc6;
+  background: var(--tone-verdigris);
 }
 .field-progress::after {
   content: "";
@@ -289,43 +261,37 @@
   background: linear-gradient(90deg, transparent calc(100% - 2px), var(--ink) calc(100% - 2px)) 0 0 /
     calc(100% / var(--rings)) 100%;
 }
-.field-scale {
-  font:
-    600 11px system-ui,
-    sans-serif;
-  color: #f2dfbe;
-}
 .field .field-corridor {
   display: grid;
-  column-gap: 8px;
+  column-gap: var(--space-2);
   grid-template-columns: auto auto;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--type-14);
 }
 .field .field-corridor h2 {
-  font-size: 21px;
+  font-size: var(--type-21);
   font-weight: 400;
-  margin: 2px 0;
+  margin: var(--half) 0;
 }
 .field-distance {
   text-align: right;
   text-wrap: balance;
-  font-size: 13px;
+  font-size: var(--type-13);
   color: var(--gold);
 }
 .field .field-protection {
   display: flex;
   grid-column: 1/-1;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
   flex-wrap: wrap;
   align-items: center;
   color: var(--frost);
-  font-size: 13px;
+  font-size: var(--type-13);
 }
 .field-protection span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--tight);
 }
 .field-protection span::before {
   content: "";
@@ -334,84 +300,67 @@
   border-top: 2px solid currentColor;
 }
 .field-protection span:last-child {
-  color: #ffbd91;
+  color: var(--tone-salmon);
 }
 .field-protection span:last-child::before {
   border-top-style: dashed;
 }
 .field .field-corridor p {
   grid-column: 1/-1;
-  color: #e4ecdb;
-  font-size: 14px;
-  margin: 2px 0 6px;
+  color: var(--tone-porcelain);
+  font-size: var(--type-14);
+  margin: var(--half) 0 var(--tight);
 }
 .field-decisions {
   grid-column: 1/-1;
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .field-decisions .action {
   width: auto;
   flex: 1 1 auto;
   justify-content: center;
-  font-size: 14px;
-  min-height: 44px;
+  font-size: var(--type-14);
+  min-height: var(--target);
 }
 .field-decisions .gold:disabled {
-  color: #c6d6d3;
+  color: var(--tone-faint);
 }
 .field .field-access {
-  font-size: 14px;
-  min-height: 44px;
+  font-size: var(--type-14);
+  min-height: var(--target);
   color: var(--gold);
 }
 .field-duration {
   display: block;
   color: var(--subtle);
-  font-size: 13px;
+  font-size: var(--type-13);
 }
 
 @media (max-width: 355px), (min-width: 540px) and (max-width: 705px) and (max-height: 520px) {
   .field .field-corridor h2 {
-    font-size: 18px;
+    font-size: var(--type-18);
   }
   .field .field-distance {
-    font-size: 12px;
+    font-size: var(--type-12);
   }
   .field .field-corridor p {
-    font-size: 13px;
+    font-size: var(--type-13);
   }
 }
 
 .field .field-scape .grid .field-flag path {
-  fill: #ffb969;
-  stroke: #351f13;
+  fill: var(--tone-wheat);
+  stroke: var(--tone-coal);
   stroke-width: 0.8;
-}
-.field .field-scale {
-  font-size: 12px;
-  stroke: #14211e;
-  stroke-width: 3px;
-  paint-order: stroke;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 1px 2px #121e17);
-}
-.field .field-scale line {
-  filter: drop-shadow(0 1px 1px #0e1e1e);
 }
 .field .survey {
   border: 0;
   padding: 0;
   border-radius: 0;
   background: none;
-  gap: 8px;
+  gap: var(--space-2);
 }
-@media (max-width: 615px) and (orientation: landscape) {
-  .field .field-title {
-    padding: 0 5px;
-  }
-}
-
 [data-weather],
 [data-breeze] {
   position: absolute;
@@ -420,81 +369,46 @@
   height: 100%;
   pointer-events: none;
 }
-.field .field-lens [data-field="detail"] {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 0;
-  color: #ffe09f;
-  font-size: 11px;
-  line-height: 1;
-  background: #eac67e13;
-  border-right: 1px solid #efcc7e35;
-}
-.field .field-title .field-credit {
-  position: absolute;
-  left: clamp(12px, 2vw, 18px);
-  top: 27px;
-  color: white;
-  font:
-    11px/1.35 system-ui,
-    sans-serif;
-  text-shadow:
-    0 1px 3px #151b18,
-    1px 0 2px #151b18,
-    -1px -1px 2px #151b18;
-  background: #0f252066;
-  border-radius: 3px;
-  padding: 1px 3px;
-  pointer-events: auto;
-}
-@media (max-width: 355px), (orientation: landscape) and (max-width: 640px) {
-  .field .field-title {
-    padding-inline: 4px;
-    gap: 2px;
-  }
-}
-
 .foot-panel {
   display: grid;
-  gap: 7px;
-  margin: 0 0 10px;
+  gap: var(--space-2);
+  margin: 0 0 var(--inset);
 }
 .foot-turn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--inset);
   width: 100%;
   min-height: 51px;
-  border-radius: 4px;
-  padding: 7px 12px;
+  border-radius: var(--corner);
+  padding: var(--space-2) var(--space-3);
   box-shadow:
-    inset 0 0 0 2px #c2e6cf,
-    inset 0 0 0 3px #33625085;
-  background: var(--grain), linear-gradient(110deg, #c8e8ce, #8fcbb6);
-  color: #142725;
+    inset 0 0 0 2px var(--tone-faint),
+    inset 0 0 0 3px color-mix(in srgb, var(--tone-moss) 52%, transparent);
+  background: var(--grain), linear-gradient(110deg, var(--tone-faint), var(--tone-verdigris));
+  color: var(--tone-clothBase);
   line-height: 1.28;
 }
 .foot-turn.outside {
   background: var(--honey);
   box-shadow: var(--gilt-edge);
-  color: #332515;
+  color: var(--tone-soot);
 }
 .foot-turn.urgent {
-  background: var(--grain), #f7b19c;
-  box-shadow: inset 0 0 0 3px #8136225e;
+  background: var(--grain), var(--tone-salmon);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tone-rust) 37%, transparent);
 }
 .foot-turn[data-field="home"]:not(.urgent) {
   box-shadow: none;
-  border: 1px solid #e8d09970;
-  background: #f4dfb70a;
-  color: #ffdfaa;
+  border: 1px solid color-mix(in srgb, var(--tone-butter) 44%, transparent);
+  background: color-mix(in srgb, var(--tone-vellum) 4%, transparent);
+  color: var(--tone-honeyLight);
 }
 .foot-turn:disabled {
   box-shadow: none;
-  background: #efe2ca0b;
-  border: 1px solid #e2cc9554;
-  color: #ebd9bb;
+  background: color-mix(in srgb, var(--tone-vellum) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-butter) 33%, transparent);
+  color: var(--tone-vellum);
 }
 .foot-turn svg {
   width: 23px;
@@ -507,35 +421,35 @@
 }
 .foot-turn b {
   margin-left: auto;
-  font-size: 19px;
+  font-size: var(--type-18);
 }
 .foot-turn strong,
 .foot-here strong,
 .rock-warning {
-  font-size: 15px;
+  font-size: var(--type-15);
   display: block;
 }
 .foot-turn small,
 .foot-here small {
   display: block;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--type-12);
 }
 .foot-here small {
-  color: #b4d7cb;
+  color: var(--tone-aqua);
 }
 .rock-warning {
-  color: #ffd39e;
+  color: var(--tone-apricot);
 }
 .within > .foot-intro {
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   line-height: 1.2;
-  font-size: 13px;
-  color: #b1e0cf;
-  margin: 0 0 3px;
+  font-size: var(--type-13);
+  color: var(--tone-aqua);
+  margin: 0 0 var(--space-1);
 }
 .ground-info .foot-turn {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
 }
 
 .field-scape [data-fine-art] {
@@ -549,16 +463,16 @@
 }
 .field .grid .minor-grid,
 .field .grid .sub-selected {
-  stroke: #fff5cb69;
+  stroke: color-mix(in srgb, var(--tone-focus) 41%, transparent);
   stroke-width: 0.7;
   fill: none;
   vector-effect: non-scaling-stroke;
 }
 .field .grid .sub-selected {
-  stroke: #fff2b7;
+  stroke: var(--tone-focus);
   stroke-width: 2.4;
-  fill: #ffd77425;
-  filter: drop-shadow(0 0 0.1px #192a28);
+  fill: color-mix(in srgb, var(--tone-amber) 15%, transparent);
+  filter: drop-shadow(0 0 0.1px var(--tone-clothBase));
 }
 .field .grid.fine .field-chosen {
   stroke-width: 2.6px;
@@ -586,7 +500,7 @@
 }
 
 .within > .foot-panel {
-  padding: 0 12px;
+  padding: 0 var(--space-3);
 }
 /* On the shortest phones keep the ready story action above Play.
    Expanding the sheet always brings the tip back. */
@@ -595,45 +509,13 @@
     display: none;
   }
   .here:not(.raised) .within > .foot-intro {
-    padding: 0 10px;
+    padding: 0 var(--inset);
   }
 }
 .foot-info {
-  font-size: 13px;
-  color: #cce9dc;
+  font-size: var(--type-13);
+  color: var(--tone-faint);
 }
-@media (max-width: 555px), (max-height: 500px) {
-  .field .field-lens .scale-control {
-    display: none;
-  }
-}
-
-.field .field-lens .map-mode {
-  width: auto;
-  min-width: 67px;
-  gap: 5px;
-  font-size: 13px;
-  padding: 0 9px;
-  border-right: 1px solid #eac57d40;
-}
-.field .field-lens .map-mode[aria-pressed="true"] {
-  background: var(--honey);
-  box-shadow: var(--gilt-edge);
-  color: #162c27;
-}
-@media (max-width: 365px), (orientation: landscape) and (max-width: 670px) {
-  .field .field-lens .map-mode {
-    min-width: 44px;
-    padding: 0 4px;
-    gap: 1px;
-    font-size: 11px;
-    flex-direction: column;
-  }
-  .field .field-title .field-credit {
-    left: 5px;
-  }
-}
-/* The lens stays in its own row below the header at all widths. */
 .field .map-walk {
   position: absolute;
   z-index: 2;
@@ -642,35 +524,35 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--target);
   min-width: 106px;
-  gap: 1px;
-  padding: 4px 12px;
-  color: #292211;
+  gap: var(--hair);
+  padding: var(--space-1) var(--space-3);
+  color: var(--tone-coal);
   background: var(--honey);
-  border: 1px solid #fff3cc;
-  border-radius: 4px;
+  border: 1px solid var(--tone-ivory);
+  border-radius: var(--corner);
   box-shadow:
     var(--gilt-edge),
-    0 5px 13px #12231fa1;
+    0 5px 13px color-mix(in srgb, var(--tone-deep) 63%, transparent);
   white-space: nowrap;
-  font: 14px/1.2 system-ui;
+  font: var(--type-14) / 1.2 system-ui;
   cursor: pointer;
 }
 .field .map-walk:hover {
   filter: brightness(1.09);
 }
 .field .map-walk small {
-  font-size: 12px;
-  color: #742510;
+  font-size: var(--type-12);
+  color: var(--tone-oxblood);
 }
 .field .field-diary {
-  padding-inline: 12px;
-  color: #ffefd2;
+  padding-inline: var(--space-3);
+  color: var(--tone-ivory);
   font:
-    calc(17px * var(--reading, 1)) / 1.35 Georgia,
+    calc(var(--type-17) * var(--reading, 1)) / 1.35 Georgia,
     serif;
-  margin: 0 0 10px;
+  margin: 0 0 var(--inset);
 }
 .terrain-window,
 .mist {
@@ -689,7 +571,7 @@
 }
 .mist {
   overflow: hidden;
-  background: #475e60;
+  background: var(--tone-slate);
 }
 .mist canvas {
   position: absolute;
@@ -703,29 +585,29 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: #b4c6bf47;
+  background: color-mix(in srgb, var(--tone-mist) 28%, transparent);
 }
 .field .grid [data-sight="hidden"] {
   visibility: hidden;
   pointer-events: none;
 }
 .field .grid [data-sight="near"] > path:first-of-type {
-  stroke: #fff4d35e;
-  fill: #b8cdb21a;
+  stroke: color-mix(in srgb, var(--tone-ivory) 37%, transparent);
+  fill: color-mix(in srgb, var(--tone-mist) 10%, transparent);
 }
 .field .grid [data-sight="memory"] > path:first-of-type {
-  stroke: #f6dfa649;
+  stroke: color-mix(in srgb, var(--tone-honeyLight) 29%, transparent);
   fill: transparent;
   stroke-dasharray: 2 4;
 }
 .field .grid [data-sight="charted"] > path:first-of-type {
   fill: transparent;
-  stroke: #fce5a2;
+  stroke: var(--tone-honeyLight);
   stroke-dasharray: 3 2;
 }
 .field p.clue {
   color: var(--gold);
-  font: italic 16px/1.3 var(--serif);
+  font: italic var(--type-16) / 1.3 var(--serif);
 }
 
 .field .grid .field-chosen,
@@ -744,7 +626,7 @@
 }
 .field .grid [data-sight="memory"]:not(.way) > path:first-of-type {
   fill: transparent;
-  stroke: #e5e3bd24;
+  stroke: color-mix(in srgb, var(--tone-vellum) 14%, transparent);
 }
 .chart-updates small {
   color: var(--gold);
@@ -754,39 +636,37 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: rgba(222, 224, 208, 0.19);
+  background: color-mix(in srgb, var(--tone-faint) 19%, transparent);
 }
 .field .grid .road-label {
-  fill: #fff6d8;
+  fill: var(--tone-ivory);
   font:
-    600 14px Georgia,
+    600 var(--type-14) Georgia,
     serif;
   paint-order: stroke;
   stroke-width: 4px;
-  stroke: #142825dd;
+  stroke: color-mix(in srgb, var(--tone-clothBase) 87%, transparent);
   stroke-linejoin: round;
   text-anchor: middle;
   dominant-baseline: middle;
 }
 .field .grid [data-exit] > path:first-of-type {
-  stroke: #ffe09ab0;
+  stroke: color-mix(in srgb, var(--tone-honeyLight) 69%, transparent);
   stroke-width: 1.75;
   cursor: pointer;
 }
-.field-lens button[hidden] {
-  display: none;
-}
-
 /* The first view is the inside of the actual cave hex. The exterior
    shares its coordinates, selection and camera throughout the exit. */
-.field-scape.in-grotto .field-title {
-  visibility: hidden;
-}
 .field-scape.in-grotto::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 42% 40%, #563f23a1, #142224eb 60%, #061215fa);
+  background: radial-gradient(
+    ellipse at 42% 40%,
+    color-mix(in srgb, var(--tone-umber) 63%, transparent),
+    color-mix(in srgb, var(--tone-deep) 92%, transparent) 60%,
+    color-mix(in srgb, var(--tone-night) 98%, transparent)
+  );
   opacity: var(--cave-shade);
   pointer-events: none;
 }
@@ -794,14 +674,14 @@
   opacity: 0;
 }
 .field .grid [data-road-target] > path:first-of-type {
-  fill: #f9d6902e;
-  stroke: #ffdc91;
+  fill: color-mix(in srgb, var(--tone-butter) 18%, transparent);
+  stroke: var(--tone-butter);
   stroke-width: 2.4px;
 }
 .field .grid .first-light {
   opacity: 0;
-  fill: #fff0c1;
-  stroke: #ffedc7;
+  fill: var(--tone-focus);
+  stroke: var(--tone-focus);
   vector-effect: non-scaling-stroke;
   stroke-width: 1.7px;
 }
@@ -844,4 +724,19 @@
   100% {
     opacity: 0;
   }
+}
+
+.field .shadow-lines {
+  fill: url(#shadow-lines);
+  stroke: none;
+}
+.stride-forward,
+.stride-back {
+  transform-origin: 0 2px;
+}
+.stride-forward {
+  transform: rotate(var(--stride, 0deg));
+}
+.stride-back {
+  transform: rotate(calc(-1 * var(--stride, 0deg)));
 }

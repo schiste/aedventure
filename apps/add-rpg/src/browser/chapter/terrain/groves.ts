@@ -1,3 +1,4 @@
+import { paintSurface } from "../design/geometry"
 import { center, directions } from "../world-hex"
 import { grain, type PaintedCell } from "./variants"
 
@@ -18,7 +19,7 @@ export function paintGrove(
     top = Math.min(...ys) - 0.9
   const width = Math.max(...xs) + 0.9 - left,
     height = Math.max(...ys) + 0.9 - top
-  const mask = document.createElement("canvas")
+  const mask = paintSurface()
   mask.width = Math.ceil(width * 132)
   mask.height = Math.ceil(height * 132)
   const g = mask.getContext("2d")!
@@ -105,7 +106,7 @@ function ledge(image: HTMLImageElement, index: number) {
   const profile = shelves[index]
   const left = profile[0][0]
   const top = Math.max(890, Math.min(...profile.map((p) => p[1])) - 24)
-  const canvas = document.createElement("canvas")
+  const canvas = paintSurface()
   canvas.width = profile[profile.length - 1][0] - left
   canvas.height = Math.min(image.naturalHeight, Math.max(...profile.map((p) => p[2])) + 24) - top
   const g = canvas.getContext("2d")!

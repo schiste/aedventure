@@ -59,7 +59,7 @@ export const BRESME_ROAD: Readonly<Record<number, Stop>> = {
     title: ["A river without sound", "Une rivière muette"],
     scene: [
       "Last time, Julien stood waist-deep here and gave the sacred family greeting. “Coldenuff?” I’ve just answered “Yabetja” to a trout.",
-      "La dernière fois, de l’eau jusqu’à la taille, Julien m’a lancé le salut sacré des Lindquist. « Coldenuff ? » Je viens de répondre « Yabetja » à une truite.",
+      "La dernière fois, de l’eau jusqu’à la taille, Julien m’a lancé le salut sacré des Lindquist. « Coldenuff ? » Je viens de répondre « Yabetja » à une truite.",
     ],
     hint: ["Cross the ford", "Passer le gué"],
   },
@@ -104,7 +104,7 @@ export const BRESME_ROAD: Readonly<Record<number, Stop>> = {
     title: ["Room for a drum", "La place d’un tambour"],
     scene: [
       "The mist lifts. Studio Echo. The Crystal, the records, all here. “Coldenuff?” I ask. Two knocks under the floorboards. That’s exactly how Julien used to say yes.",
-      "La brume se lève. Studio Echo. Le Cristal, les disques, tout y est. « Coldenuff ? » Deux coups sous le plancher. C’est comme ça que Julien disait oui.",
+      "La brume se lève. Studio Echo. Le Cristal, les disques, tout y est. « Coldenuff ? » Deux coups sous le plancher. C’est comme ça que Julien disait oui.",
     ],
     hint: ["Reach Studio Echo", "Rejoindre le Studio Echo"],
   },
