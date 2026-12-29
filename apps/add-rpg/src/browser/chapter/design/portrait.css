@@ -1,0 +1,23 @@
+.tw-portrait {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: 50% 50% 6% 6%;
+  background: var(--tone-pine);
+  outline: 1px solid var(--brass);
+  outline-offset: 2px;
+}
+.tw-portrait img,
+.tw-portrait .tw-sketch {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 400%;
+  max-width: none;
+  height: auto;
+}
+.tw-portrait .tw-sketch {
+  width: 100%;
+}

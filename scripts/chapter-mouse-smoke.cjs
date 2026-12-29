@@ -3,7 +3,7 @@ const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
-const { road, atStudio, trackMap } = require("./chapter-open.cjs")
+const { road, atStudio, trackMap, restAtStudio } = require("./chapter-open.cjs")
 
 const slot = "aedventure.chapter1.grotto"
 const course = [
@@ -200,7 +200,9 @@ async function check(browser, url, width, height, locale) {
   await shot("shiver")
   const north = Number(await hex([0, 2]).getAttribute("data-hex"))
   const walk = page.locator("[data-map-walk]:visible")
+  let rest = 0
   for (let i = 1; i < course.length; i++) {
+    if (i === 7) rest = (await restAtStudio(page)).clockSeconds - 360
     const [q, r] = course[i],
       target = polygon(course[i])
     const before = await saved()
@@ -223,12 +225,12 @@ async function check(browser, url, width, height, locale) {
     await page.locator(".world[data-walking=true]").waitFor()
     await page.waitForFunction(
       ({ slot, clock }) => JSON.parse(JSON.parse(localStorage.getItem(slot)).payload).clockSeconds >= clock,
-      { slot, clock: i * 60 },
+      { slot, clock: i * 60 + rest },
     )
     await page.locator(".world[data-walking=true]").waitFor({ state: "detached" })
     await sameMap()
     const state = await saved()
-    assert.equal(state.clockSeconds, i * 60)
+    assert.equal(state.clockSeconds, i * 60 + rest)
     assert.deepEqual(state.heroMap, { q, r })
     assert.deepEqual(state.chapter.crossing.trail, road.slice(0, i + 1))
     if (i >= 6) assert.deepEqual(state.chapter.diary, i === 6 ? [] : [north])

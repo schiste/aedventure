@@ -1,3 +1,4 @@
+import type { MapBrush as Brush } from "../design/geometry"
 import { grain } from "./variants"
 
 type Point = [number, number]
@@ -33,7 +34,7 @@ export function bends(stops: Point[]): Point[][] {
   })
 }
 
-export function paintLane(ctx: CanvasRenderingContext2D, arcs: Point[][]) {
+export function paintLane(ctx: Brush, arcs: Point[][]) {
   if (!arcs.length) return
   const road = new Path2D()
   const points = arcs.flat()

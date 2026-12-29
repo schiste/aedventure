@@ -79,7 +79,7 @@ function layout(
   avoid: readonly Point[],
   markers: readonly Point[],
 ) {
-  const shown: { point: Label; dx: number; dy: number }[] = []
+  const shown: { point: Label; dx: number; dy: number; sign: boolean }[] = []
   const k = px / 20
   const frame = {
     left: view.left * k + 5,
@@ -87,21 +87,27 @@ function layout(
     right: view.right * k - 5,
     bottom: view.bottom * k - 5,
   }
-  // Reserve the scale and the map attribution in the top left corner.
-  const occupied: Bounds[] = [
-    { left: frame.left, right: frame.left + 122, top: frame.top, bottom: frame.top + 40 },
-  ]
+  // The caller already excludes the header, story and lens/OSM scale.
+  // The quick slot and inventory occupy the remaining upper-left corner.
+  const occupied: Bounds[] = [{ ...frame, right: frame.left + 95, bottom: frame.top + 48 }]
   for (const [u, v] of avoid) {
     const x = u * k
     const y = v * k
     // Settlement roofs, flags and Hero, plus the names above or below them.
+    // At 500 m the section signs replace the old names and occupy their
+    // own measured positions below. Leave space for the walker.
+    if (px >= 245) {
+      occupied.push({ left: x - 48, right: x + 44, top: y - 30, bottom: y + 30 })
+      continue
+    }
     occupied.push({ left: x - 58, right: x + 61, top: y - 53, bottom: y + 34 })
     const pitch = Math.min(px, 145)
     for (const baseline of [-pitch * 0.62, pitch * 0.34, pitch * 0.55 + 14]) {
       occupied.push({ left: x - 65, right: x + 65, top: y + baseline - 18, bottom: y + baseline + 5 })
     }
   }
-  const radius = Math.min(0.076 * px, 28)
+  const radius = Math.min(0.06 * px, 26)
+  const signs: Point[] = []
   for (const [u, v] of markers) {
     const x = u * k,
       y = v * k
@@ -112,6 +118,7 @@ function layout(
       y - radius > frame.bottom
     )
       continue
+    signs.push([x, y])
     occupied.push({ left: x - radius, top: y - radius, right: x + radius, bottom: y + radius })
   }
   const names = new Set<string>()
@@ -123,18 +130,40 @@ function layout(
     if (x < frame.left || y < frame.top || x > frame.right || y > frame.bottom || names.has(point.name))
       continue
     const half = point.width / 2
-    for (const [dx, dy] of [
-      [half + 6, 0],
-      [-half - 6, 0],
-      [0, -16],
-      [0, 16],
-    ]) {
-      const box = {
-        left: x + Math.min(-5, dx - half),
-        right: x + Math.max(5, dx + half),
-        top: y + Math.min(-5, dy - 10),
-        bottom: y + Math.max(5, dy + 10),
-      }
+    // At survey scale a mill or castle may coincide with the discovery
+    // illustration. Label that actual building directly. A second dot and
+    // collision box at its centre would hide every caption on a phone.
+    const sign = signs.some(([u, v]) => Math.abs(x - u) < 1 && Math.abs(y - v) < 1)
+    const inset = Math.min(
+      half * 0.6,
+      Math.max(-half * 0.6, Math.max(frame.left + half, Math.min(frame.right - half, x)) - x),
+    )
+    for (const [dx, dy] of sign
+      ? [
+          [inset, radius + 12],
+          [inset, -radius - 12],
+          [half + radius + 2, 0],
+          [-half - radius - 2, 0],
+        ]
+      : [
+          [half + 6, 0],
+          [-half - 6, 0],
+          [0, -16],
+          [0, 16],
+        ]) {
+      const box = sign
+        ? {
+            left: x + dx - half,
+            right: x + dx + half,
+            top: y + dy - 10,
+            bottom: y + dy + 10,
+          }
+        : {
+            left: x + Math.min(-5, dx - half),
+            right: x + Math.max(5, dx + half),
+            top: y + Math.min(-5, dy - 10),
+            bottom: y + Math.max(5, dy + 10),
+          }
       if (
         box.left < frame.left ||
         box.right > frame.right ||
@@ -143,7 +172,7 @@ function layout(
         occupied.some((other) => overlaps(box, other))
       )
         continue
-      shown.push({ point, dx, dy })
+      shown.push({ point, dx, dy, sign })
       names.add(point.name)
       const gap = 11 + 42 * spacing
       occupied.push({
@@ -195,7 +224,12 @@ export function PlaceNames(p: {
               data-kind={point().kind}
               transform={"translate(" + (point().x * p.px) / 20 + " " + (point().y * p.px) / 20 + ")"}
             >
-              <UI.Circle r={face().radius} fill={face().dot} stroke="#3b3637" stroke-width="1.25" />
+              <UI.Circle
+                r={label().sign ? 0 : face().radius}
+                fill={face().dot}
+                stroke="#3b3637"
+                stroke-width="1.25"
+              />
               <UI.Lettering
                 x={label().dx}
                 y={label().dy + 4.3}

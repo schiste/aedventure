@@ -1,0 +1,53 @@
+.field-tape .lip {
+  padding-inline-end: var(--gutter-ui);
+  gap: var(--space-2);
+  color: var(--tone-honeyLight);
+}
+.field-tape .lip h2 {
+  margin: 0;
+  font: var(--type-18) / 1.14 var(--serif);
+}
+.field-tape .lip small {
+  margin-inline-start: auto;
+  color: var(--tone-faint);
+}
+.world .here.field-tape .action {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.world .here.field-tape .action small {
+  white-space: normal;
+  text-align: start;
+}
+.tape-book {
+  border-block-start: var(--hair) solid var(--edge);
+  padding-block: var(--space-2);
+}
+.tape-book strong {
+  color: var(--tone-faint);
+}
+.tape-book details {
+  padding-inline-start: var(--space-2);
+}
+.tape-book .prose {
+  font: var(--type-16) / 1.4 var(--serif);
+  color: var(--tone-vellum);
+}
+
+.world .here.field-tape .within {
+  padding: var(--space-2) var(--gutter-ui) var(--space-2);
+}
+.world .here.field-tape .prose {
+  color: var(--tone-vellum);
+}
+.world .here.field-tape .choices {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.character .tape-book .prose {
+  font-size: var(--type-16);
+}
+.tape-book details summary {
+  font-size: var(--type-14);
+}

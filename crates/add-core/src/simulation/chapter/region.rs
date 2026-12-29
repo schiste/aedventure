@@ -4,6 +4,8 @@ use super::{Action, Chapter, GameState, Orders, field::Routes};
 use crate::state::{BASE_Q, BASE_R, SURVIVOR_CAVE_Q, SURVIVOR_CAVE_R};
 use serde::{Deserialize, Serialize};
 
+mod branches;
+
 const N: usize = 11;
 const TURN: f64 = 60.;
 // IDs are stable across saves. OSM place names are provenance, not a second map.
@@ -71,6 +73,7 @@ pub enum Command {
     Target(Option<u8>),
     Reserve(u8),
     Budget(u16),
+    Branch(branches::Command),
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -118,6 +121,8 @@ struct Site {
     adjacent: bool,
     goods: Goods,
     offers: Vec<Offer>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    branch: Option<branches::Branch>,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,6 +140,9 @@ enum Event {
     Mutiny,
     Breach,
     Patrol,
+    Parcel,
+    Archive,
+    Daughter,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -151,7 +159,10 @@ pub struct Region {
     sites: [Site; N],
     routes: Vec<[u8; 2]>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pending: Vec<bool>,
+    pending: Vec<branches::Founding>,
+    sequence: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delegation: Option<branches::Delegation>,
     founded: bool,
     policy: Policy,
     target: Option<u8>,
@@ -169,6 +180,8 @@ impl Default for Region {
             sites: Default::default(),
             routes: Vec::new(),
             pending: Vec::new(),
+            sequence: 0,
+            delegation: None,
             founded: false,
             policy: Policy::Hold,
             target: None,
@@ -320,20 +333,36 @@ impl Region {
 }
 
 // Council and town petitions create actual branches, not unrelated enemies.
-pub fn fork(c: &mut Chapter, ally: bool) {
-    c.region.pending.push(ally);
+pub(super) fn bell(c: &mut Chapter, ally: bool, signer: super::town::Witness) {
+    c.region
+        .pending
+        .push(branches::Founding::bell(ally, signer));
+}
+pub(super) fn ballot(c: &mut Chapter, ally: bool, signer: super::town::Witness) {
+    c.region
+        .pending
+        .push(branches::Founding::ballot(ally, signer));
 }
 
 fn place_branches(r: &mut Region) {
     // A branch waiting in the village cannot found an unprotected outpost.
-    while let Some(&ally) = r.pending.first() {
+    while let Some(founding) = r.pending.first() {
+        let ally = founding.ally;
         // Prefer a new site on a live border. If the frontier is full a local
         // relay can ask for independence, but the Studio cannot change hands.
         let site = (1..N)
             .filter(|&i| r.sites[i].adjacent && matches!(r.sites[i].holder, Free | Relay))
-            .min_by_key(|&i| (r.sites[i].holder == Relay, r.sites[i].charted, i));
+            .min_by_key(|&i| {
+                (
+                    r.sites[i].holder == Relay,
+                    r.sites[i].branch.is_some(),
+                    r.sites[i].charted,
+                    i,
+                )
+            });
         let Some(i) = site else { break };
-        r.pending.remove(0);
+        let founding = r.pending.remove(0);
+        branches::place(r, i, founding);
         let s = &mut r.sites[i];
         s.charted = true;
         s.holder = if ally { Ally } else { Rebel };
@@ -364,12 +393,15 @@ pub fn sync(s: &GameState, c: &mut Chapter) {
         // One wagon at the vote, enough to seed a supply route or send two envoys.
         c.town.supplies = c.town.supplies.saturating_add(4).min(999);
         match decision {
-            Action::Charter => fork(c, true),
-            Action::Seize => fork(c, false),
+            Action::Charter | Action::Seize => c.region.pending.push(branches::Founding::loft(
+                decision == Action::Charter,
+                &c.town,
+            )),
             _ => c.region.project(),
         }
     }
     place_branches(&mut c.region);
+    branches::refresh(c);
 }
 
 pub fn retune(old: &Region) -> Region {
@@ -404,6 +436,7 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
             (i, Event::Guard)
         }
         Charter(i) => {
+            branches::independence(r, &c.town, i as usize, true);
             let site = &mut r.sites[i as usize];
             site.holder = Ally;
             site.rank = site.rank.max(1);
@@ -412,6 +445,7 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
         }
         Envoy(i) | Strike(i) => {
             let peace = matches!(offer.command, Envoy(_));
+            branches::visit(r, i as usize, peace);
             let site = &mut r.sites[i as usize];
             site.rank = site.rank.saturating_sub(1);
             if site.rank > 0 {
@@ -428,6 +462,7 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
             }
         }
         Exchange(i) => {
+            branches::dealt(r, i as usize);
             let site = &mut r.sites[i as usize];
             site.rank = site.rank.saturating_add(1).min(3);
             (i, Event::Deal)
@@ -445,6 +480,16 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
 
 pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
     sync(s, c);
+    if let Command::Branch(order) = command {
+        return branches::issue(c, order);
+    }
+    if c.region.delegation.as_ref().is_some_and(|job| job.active()) {
+        match command {
+            Command::Policy(Policy::Hold) => branches::cancel(&mut c.region),
+            Command::Policy(_) | Command::Target(_) | Command::Reserve(_) => return false,
+            _ => {}
+        }
+    }
     if let Command::Policy(p) = command {
         if !authorized(c, p) {
             return false;
@@ -507,6 +552,7 @@ fn campaign(c: &mut Chapter) {
         } else {
             site.holder = Rebel;
             site.rank = 2;
+            branches::independence(r, &c.town, i, false);
             c.rebellions = c.rebellions.saturating_add(1);
             r.report(i, Event::Mutiny);
         }
@@ -528,6 +574,12 @@ fn advance(s: &mut GameState, c: &mut Chapter, offline: bool) {
             Goods::Chorus => res.chorus = (res.chorus + f64::from(n) * 2.).min(res.chorus_cap),
             Goods::None => {}
         }
+    }
+    // A named delegation replaces the usual Trade action for this turn.
+    // Even when paused it can never fall through into an unrelated exchange.
+    if r.delegation.as_ref().is_some_and(|job| job.active()) {
+        branches::step(c, offline);
+        return;
     }
     let policy = r.policy;
     if !c.automation || policy == Policy::Hold || (offline && c.orders == Orders::Watch) {
@@ -605,6 +657,7 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, seconds: f64, offline: bool) {
     while c.region.progress >= TURN {
         c.region.progress -= TURN;
         advance(s, c, offline);
+        branches::refresh(c);
     }
 }
 

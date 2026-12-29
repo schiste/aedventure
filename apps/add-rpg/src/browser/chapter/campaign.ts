@@ -207,7 +207,10 @@ export function useCampaign() {
     }
   }
   function choose(action: ChapterAction, acknowledged?: () => void) {
-    if (!ready || !active || menu()) return acknowledged?.()
+    // A profile purchase is a paused management action. No movement,
+    // timers, sound actions or encounters can advance behind the sheet.
+    const profile=typeof action==="object"&&("recorder" in action||"career" in action||"scar" in action||"kit" in action||("horizon" in action&&("train" in action.horizon||"inquiry" in action.horizon)))
+    if (!ready || !active || menu()==="title" || (menu()&&!profile)) return acknowledged?.()
     actions.push(acknowledged)
     client.chapterAction(action)
     save()

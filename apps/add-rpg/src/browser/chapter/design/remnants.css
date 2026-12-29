@@ -1,0 +1,66 @@
+.found-property {
+  border-block-start: var(--hair) solid var(--rule);
+}
+.found-property summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  color: var(--gold);
+  font-size: var(--type-14);
+  cursor: pointer;
+}
+.found-property summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.found-property[open] summary::after {
+  content: "−";
+}
+.found-page {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  padding-block: var(--space-1) var(--space-3);
+}
+.missing-property {
+  padding-inline: var(--space-3);
+  min-width: 0;
+}
+.remnant-art {
+  width: min(100%, 11rem);
+  margin-inline: auto;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--corner-panel);
+  border: var(--hair) solid var(--rule);
+}
+.remnant-art img {
+  display: block;
+  width: 400%;
+  height: 200%;
+  max-width: none;
+}
+.found-page p {
+  margin: 0;
+  line-height: 1.4;
+  font: var(--type-17) / 1.4 var(--serif);
+}
+
+.atlas-card .found-page .remnant-art {
+  width: min(30%, 6rem);
+  margin-inline: 0;
+}
+.atlas-card .found-page:has(.remnant-art) {
+  display: block;
+}
+.atlas-card .found-page .remnant-art {
+  float: left;
+  margin-right: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.atlas-card .found-page .remnant-art ~ strong {
+  display: block;
+  clear: both;
+  padding-block: var(--space-2) var(--space-1);
+}

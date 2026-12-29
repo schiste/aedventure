@@ -291,7 +291,7 @@ dialog.campaign-menu.front[open] {
       color-mix(in srgb, var(--tone-deep) 97%, transparent) 67%,
       transparent 95%
     ),
-    url("../hero.webp") left 31% / 68% auto no-repeat,
+    url("../hero.avif") left 31% / 68% auto no-repeat,
     var(--cloth, var(--tone-deep));
 }
 .campaign-menu.front::before,
@@ -400,7 +400,7 @@ dialog.campaign-menu.front[open] {
         var(--tone-deep) 83%,
         var(--tone-deep)
       ),
-      url("../hero.webp") 46% top / auto max(100dvh, 150vw) no-repeat,
+      url("../hero.avif") 46% top / auto max(100dvh, 150vw) no-repeat,
       var(--cloth, var(--tone-deep));
   }
   .campaign-menu.front .menu-sheet {
@@ -624,3 +624,79 @@ dialog.campaign-menu.front[open] {
 .menu-status dd {
   overflow-wrap: anywhere;
 }
+
+.campaign-menu .hero-tab {
+  width:100%;
+  border-bottom:var(--hair) solid var(--edge);
+  color:var(--tone-wheat);
+  gap:var(--space-2);
+  padding-block:var(--space-2);
+}
+.hero-tab svg:last-child {margin-inline-start:auto}
+
+/* Keep the exit within thumb reach through a long inventory or character
+   sheet. Reserve the same space for focus, links and browser scrolling. */
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) {
+  scroll-padding-block-start:calc(var(--target) + var(--space-4));
+}
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) .menu-sheet > header:has(.menu-back) {
+  position:sticky;
+  inset-block-start:0;
+  z-index:3;
+  display:flex;
+  align-items:center;
+  gap:var(--space-2);
+  margin:calc(-1 * var(--space-3)) 0 var(--space-3);
+  padding-block:var(--space-1);
+  background:var(--cloth,var(--tone-pine));
+  border-bottom:var(--hair) solid var(--edge);
+}
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) header .menu-back {
+  margin:0;
+  padding-inline:var(--space-1) var(--space-2);
+  flex:none;
+}
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) header:has(.menu-back) h1 {
+  margin:0;
+  border:0;
+  padding:0;
+  line-height:1.12;
+  font-size:var(--type-20);
+}
+.campaign-menu[data-menu-page="hero"] [role="status"] {
+  position:static;
+}
+.campaign-menu[data-menu-page="hero"] [data-alpha] .prose {
+  font:var(--type-16)/1.35 var(--serif);
+  color:var(--tone-vellum);
+}
+.campaign-menu[data-menu-page="hero"] [data-alpha] button {
+  white-space:normal;
+  text-align:left;
+}
+
+.save-copies summary {
+ display:flex;align-items:center;
+ min-height:var(--target);
+ cursor:pointer;
+ font-size:var(--type-13);
+ color:var(--tone-honeyLight);
+ list-style:none;
+}
+.save-copies summary::-webkit-details-marker {display:none}
+.save-copies summary::after {content:"+";margin-inline-start:auto}
+.save-copies[open] summary::after {content:"−"}
+.campaign-menu .save-copies button {
+ width:100%;
+ justify-content:flex-start;
+ margin-block:var(--space-1);
+ gap:var(--space-2);
+ white-space:normal;
+ text-align:left;
+}
+.save-copies button span{
+ display:grid;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.save-copies .note,.save-copies button small{font-size:var(--type-13);color:var(--tone-faint)}

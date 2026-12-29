@@ -1,8 +1,8 @@
-import { center, directions } from "../world-hex"
+import type { MapBrush as Brush, MapImage } from "../design/geometry"
+import { center, directions } from "./projection"
 import type { PaintedCell } from "./variants"
 
 type Point = [number, number]
-type Brush = CanvasRenderingContext2D
 
 // The first two values are the offset and sweep of the bend, in hex
 // pitches and radians. None of the decoration represents a new crossing.
@@ -344,7 +344,7 @@ function decorate(ctx: Brush, reach: ReturnType<typeof course>, variant: number)
   ctx.restore()
 }
 
-export function paintWater(ctx: Brush, cells: readonly PaintedCell[], surface?: HTMLImageElement): void {
+export function paintWater(ctx: Brush, cells: readonly PaintedCell[], surface?: MapImage): void {
   const tiles = new Map(cells.map((h) => [h.q + "," + h.r, h.tileId]))
   const streams = cells
     .filter((h) => h.tileId === river)

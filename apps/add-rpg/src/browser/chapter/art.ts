@@ -1,6 +1,6 @@
-import studio from "./studio.webp"
-import caves from "./bresme.webp"
-import loft from "./loft.webp"
+import studio from "./studio.avif"
+import caves from "./bresme.avif"
+import loft from "./loft.avif"
 
 // Original AI-assisted paintings for Chapter I, 2:1 full bleed. The text,
 // map, interaction targets and field effects are separate live layers.

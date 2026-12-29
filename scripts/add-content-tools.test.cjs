@@ -1,4 +1,5 @@
 const assert = require("node:assert")
+const { inspectLoreRefs } = require("./lore-refs.cjs")
 const {
   loadContent,
   printExplainGeneric,
@@ -66,5 +67,71 @@ assert.ok(stone.consumers.some((flow) => flow.relatedIds.includes("project.resto
 const reverseStone = JSON.parse(printReverseLookup(registry, "resource.stone", "json"))
 assert.deepEqual(reverseStone.dependants, reverseStone.usedBy)
 assert.ok(reverseStone.dependants.length > 0)
+
+// Source JSON is shared with Rust. Compare every ID against the built
+// inspection view so dropping a site or changing a clip key cannot hide it.
+const sites = require("../packages/add-content/src/content/horizon-sites.json")
+const clips = require("../packages/add-content/src/content/recorder.json")
+const cases = require("../packages/add-content/src/content/horizon-investigations.json")
+const links = inspectLoreRefs(content)
+assert.equal(links.ok, true, links.errors.join("\n"))
+assert.equal(sites.length, content.horizonItems.length)
+assert.equal(clips.length, content.recorderEpisodes.length)
+
+function linkedDefinition(id, family) {
+  const view = JSON.parse(printExplainGeneric(content, id, "json"))
+  assert.equal(view.family, family)
+  assert.equal(view.generated, false)
+  assert.ok(view.loreRef?.startsWith("lore/"), id)
+  assert.ok(view.loreNote, id)
+  assert.ok(printExplainGeneric(content, id).includes(view.loreRef))
+  assert.equal(registry.nodesById.get(id).length, 1)
+  assert.equal(links.unlinkedContent.some((row) => row.id === id), false)
+  assert.equal(view.definition.loreRef, undefined) // citations stay in the sidecar
+  return view
+}
+
+for (const [cell, id, effect, danger] of sites) {
+  const view = linkedDefinition(id, "item")
+  const group = cases.find((file) => file.cells.includes(cell))
+  assert.equal(view.definition.cell, cell)
+  assert.equal(view.definition.investigation, group.name)
+  assert.equal(view.definition.fragmentIndex, group.cells.indexOf(cell))
+  assert.equal(view.definition.effectLabel.length, 2)
+  assert.equal(view.definition.effect, effect)
+  assert.equal(view.definition.danger, danger)
+}
+
+for (const [episode, clip] of clips.entries()) {
+  const view = linkedDefinition("recorder." + clip.key, "recorder")
+  assert.equal(view.definition.episode, episode)
+  for (const [key, value] of Object.entries(clip)) assert.equal(view.definition[key], value)
+  const [month, year] = view.definition.date.split(".")
+  assert.ok(view.loreRef.includes("/" + year + "/" + month + "_"), view.id)
+}
+
+// The same historical prompts feed independent story paths. Distinguish
+// February's cave advice from the later clearance measurements.
+const page = (id) => JSON.parse(printExplainGeneric(content, id, "json")).loreRef
+assert.equal(page("item.manifest"), page("recorder.picnic"))
+assert.equal(page("item.plumb"), page("recorder.reed"))
+assert.match(page("item.pinion"), /2032\/08_august\.md/)
+assert.match(page("item.fossil"), /#the-jean-claude-saga$/)
+assert.match(page("item.platform_a"), /2034\/09_september\.md/)
+assert.match(page("item.bel_air_stamp"), /2032\/01_january\.md/)
+
+const first = sites[0][1]
+const revised = (loreRef) =>
+  inspectLoreRefs({
+    ...content,
+    loreRefs: content.loreRefs.map((entry) => (entry.contentId === first ? { ...entry, loreRef } : entry)),
+  })
+assert.match(revised("lore/../README.md").errors.join(" "), /outside lore/)
+assert.match(revised("lore/README.md#nonexistent-chapter-heading").errors.join(" "), /no heading/)
+const missing = inspectLoreRefs({
+  ...content,
+  loreRefs: content.loreRefs.filter((entry) => entry.contentId !== first),
+})
+assert.ok(missing.unlinkedContent.some(({ id }) => id === first))
 
 console.log("ADD content registry/tooling tests passed.")

@@ -1,0 +1,45 @@
+.echo-monitor {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--type-14);
+  color: var(--tone-mint);
+}
+.echo-monitor svg {
+  width: 100%;
+  max-height: 48px;
+}
+.scar-journal .scar-choice,
+.scar-apothecary {
+  margin-block: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.scar-choice button[aria-expanded="true"] {
+  border-color: var(--tone-wheat);
+  background: color-mix(in srgb, var(--tone-moss) 38%, transparent);
+}
+.campaign-menu .scar-journal button {
+  line-height: 1.36;
+  white-space: normal;
+}
+.campaign-menu .scar-journal button .scar-benefit,
+.campaign-menu .scar-journal button .scar-loss {
+  margin-block-start: var(--space-1);
+  font-size: var(--type-13);
+}
+.campaign-menu .scar-journal button .scar-benefit {
+  color: var(--tone-mint);
+}
+.campaign-menu .scar-journal button .scar-loss {
+  color: var(--tone-salmon);
+}
+.campaign-menu .scar-journal .scar-apply {
+  color: var(--tone-coal);
+  background: var(--tone-butter);
+}
+.campaign-menu .scar-journal button:disabled {
+  opacity: 0.62;
+}
+.scar-apothecary {
+  border-block-start: var(--hair) solid var(--tone-sand);
+  padding-block-start: var(--space-2);
+}

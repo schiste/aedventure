@@ -1386,7 +1386,9 @@ mod tests {
         let mut simulation = Simulation::new();
         let cave = HexCoordState::survivor_cave();
         let base = HexCoordState::base();
-        let distance = crate::topology::axial_distance(cave.q, cave.r, base.q, base.r);
+        let (a,b) = cave.local().unwrap();
+        let (x,y) = base.local().unwrap();
+        let distance = crate::topology::axial_distance(a, b, x, y);
         assert_eq!(distance, 6, "the Studio is six crossings from the cave");
 
         let start_clock = simulation.state().clock_seconds;
@@ -1617,8 +1619,8 @@ mod tests {
 
         // Standing still is not a walk.
         simulation.apply(GameCommand::MoveHeroTo {
-            q: start_cell.q,
-            r: start_cell.r,
+            q: start_cell.q.try_into().unwrap(),
+            r: start_cell.r.try_into().unwrap(),
         });
         assert_eq!(
             simulation.state().clock_seconds,
@@ -2071,8 +2073,8 @@ mod tests {
         let mut simulation = Simulation::new();
         let base = HexCoordState::base();
         simulation.apply(GameCommand::MoveHeroTo {
-            q: base.q,
-            r: base.r,
+            q: base.q.try_into().unwrap(),
+            r: base.r.try_into().unwrap(),
         });
         assert!(simulation.state().discovered_cells.len() > 2);
 
@@ -3784,7 +3786,7 @@ mod tests {
         let mut exposed_state = GameState::new();
         let hero = exposed_state.hero_map;
         for hex in &mut exposed_state.hexes {
-            if hex.q == hero.q && hex.r == hero.r {
+            if Some((hex.q, hex.r)) == hero.local() {
                 hex.tile_id = "tile.plains_open".to_string();
             }
         }
@@ -3806,7 +3808,7 @@ mod tests {
         let mut state = GameState::new();
         let hero = state.hero_map;
         for hex in &mut state.hexes {
-            if hex.q == hero.q && hex.r == hero.r {
+            if Some((hex.q, hex.r)) == hero.local() {
                 hex.tile_id = "tile.removed_by_a_later_build".to_string();
             }
         }
@@ -3816,7 +3818,7 @@ mod tests {
         let mut open = GameState::new();
         let hero = open.hero_map;
         for hex in &mut open.hexes {
-            if hex.q == hero.q && hex.r == hero.r {
+            if Some((hex.q, hex.r)) == hero.local() {
                 open_tile(hex);
             }
         }
@@ -3844,7 +3846,7 @@ mod tests {
         let mut state = GameState::new();
         let hero = state.hero_map;
         for hex in &mut state.hexes {
-            if hex.q == hero.q && hex.r == hero.r {
+            if Some((hex.q, hex.r)) == hero.local() {
                 open_tile(hex);
             }
         }

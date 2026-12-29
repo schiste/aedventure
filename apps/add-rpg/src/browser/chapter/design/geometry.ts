@@ -50,3 +50,29 @@ export function saveFile(url: string, filename: string) {
 }
 
 export const paintSurface = () => document.createElement("canvas")
+
+// Detached map layers share the same 2D painter in a browser and in a
+// dedicated worker. Visible canvases are always owned by shared elements.
+export type MapBrush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+export type MapImage = HTMLImageElement | ImageBitmap
+export function paintingLayer(width: number, height: number): MapBrush {
+  const layer = typeof document === "undefined" ? new OffscreenCanvas(width, height) : paintSurface()
+  if (layer.width !== width) layer.width = width
+  if (layer.height !== height) layer.height = height
+  const ctx = layer.getContext("2d")
+  if (!ctx || !("drawImage" in ctx)) throw new Error("Missing terrain canvas")
+  return ctx
+}
+
+export const district=(x:number,y:number,d:number)=>({transform:"translate("+x+"px,"+y+"px)",width:d+"px",height:d+"px"})
+
+// Four columns of two rows, in reading order. Crop a single lazy image.
+export const folio=(series:number)=>({
+  transform:"translate("+(-25*(series%4))+"%, "+(-50*Math.floor(series/4))+"%)"
+})
+
+// All portrait and object plates have four columns. The final set of
+// eight households has just two rows.
+export const plateCell = (cell: number, rows: 2 | 4 = 4) => ({
+  transform: "translate(" + (-25 * (cell % 4)) + "%, " + (-100 / rows * Math.floor((cell % (rows * 4)) / 4)) + "%)",
+})

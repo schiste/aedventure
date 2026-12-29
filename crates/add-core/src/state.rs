@@ -334,13 +334,19 @@ impl GameState {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub struct HexCoordState {
-    pub q: i8,
-    pub r: i8,
+    pub q: i16,
+    pub r: i16,
 }
 
 impl HexCoordState {
     pub fn new(q: i8, r: i8) -> Self {
-        Self { q, r }
+        Self { q: i16::from(q), r: i16::from(r) }
+    }
+
+    /// The original Studio cell catalogue uses signed byte coordinates.
+    /// Never wrap a far-west location into the home disk.
+    pub fn local(self) -> Option<(i8, i8)> {
+        Some((self.q.try_into().ok()?, self.r.try_into().ok()?))
     }
 
     pub fn base() -> Self {
@@ -1263,13 +1269,12 @@ fn initial_station_states() -> BTreeMap<String, StationState> {
 }
 
 pub fn initial_discovered_cells() -> BTreeSet<HexCoordState> {
-    let cave = HexCoordState::survivor_cave();
     crate::game_data::OVERWORLD_MAP
         .generated_cells()
         .into_iter()
         .filter(|generated| {
             !generated.cell.is_blocker
-                && cube_distance(cave.q, cave.r, generated.q, generated.r) <= 1
+                && cube_distance(SURVIVOR_CAVE_Q, SURVIVOR_CAVE_R, generated.q, generated.r) <= 1
         })
         .map(|generated| HexCoordState::new(generated.q, generated.r))
         .collect()

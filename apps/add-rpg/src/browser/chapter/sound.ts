@@ -18,7 +18,7 @@ function voices({ game, panel }: Frame, step: number): Voice[] {
   if (!crystalAwake(game)) return []
   const scene = CHAPTER_SCENES[c.scene]
   const danger =
-    scene.voice === "danger" || !!c.depths.run?.fight || (panel === "region" && c.region.policy === "march")
+    scene.voice === "danger" || !!c.equipment?.bout || !!c.depths.run?.fight || (panel === "region" && c.region.policy === "march")
   const root = scene.place === "bresme" || panel === "depths" ? 97.999 : 110
   const result: Voice[] = []
   if (step % (danger ? 2 : 4) === 0)
@@ -79,6 +79,23 @@ function voices({ game, panel }: Frame, step: number): Voice[] {
     result.push({ hz: pitch, duration: 2.25, level: 0.05 }, { hz: pitch * 2.013, duration: 1.7, level: 0.02 })
   }
   if (panel === "map" || panel === "orders") {
+    // The last room sounded for each part changes its timbre and beat.
+    // Listen through the existing music gain and low-pass, never through
+    // a separate audio player. Original synthesis, no sampled repertoire.
+    const desk=c.recorder
+    if(desk?.playback&&desk.rooms){
+      for(const part of ["bass","voice","keys"] as const){
+        let cell: number|undefined
+        for(let i=desk.rooms.length-1;i>=0;i--){
+          if(desk.rooms[i].part===part){cell=desk.rooms[i].at;break}
+        }
+        if(cell==null)continue
+        const n=cell%3
+        if(part==="bass"&&step===1+4*n)result.push({hz:root*1.5,end:root*.52,duration:.36,level:.044})
+        if(part==="voice"&&step===4+4*n)result.push({hz:root*3,end:root*(3.02+n*.01),duration:1.55,level:.018})
+        if(part==="keys"&&(step===2+4*n||step===15))result.push({hz:root*(4+n*.5),duration:.27,level:.021,shape:"triangle"})
+      }
+    }
     c.field.powered.forEach((i, n) => {
       if (step === 2 + n * 4) result.push({ hz: root * (2 + (i % 4)), duration: 0.84, level: 0.042 })
     })
@@ -105,7 +122,17 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
     gain.gain.setValueAtTime(0, at)
     gain.gain.linearRampToValueAtTime(v.level * volume, at + Math.min(v.duration * 0.12, 0.18))
     gain.gain.exponentialRampToValueAtTime(0.0001, at + v.duration)
-    tone.connect(gain).connect(ctx.destination)
+    tone.connect(gain)
+    if (frame().game?.chapter?.scars?.muffled) {
+      // Keep the low pulse and visual beat legible without touching the
+      // player's volume settings. No effect remains after treatment.
+      const filter = ctx.createBiquadFilter()
+      filter.type = "lowpass"
+      filter.frequency.value = 270
+      filter.Q.value = 0.6
+      gain.connect(filter).connect(ctx.destination)
+      tone.onended = () => filter.disconnect()
+    } else gain.connect(ctx.destination)
     tone.start(at)
     tone.stop(at + v.duration)
   }
@@ -144,6 +171,18 @@ export function score(frame: () => Frame, pulse: (step: number) => void) {
       if (typeof action === "object" && "crossing" in action && typeof action.crossing === "object") {
         sound({ hz: 156, end: 63, duration: 0.13, level: 0.085 }, time)
         sound({ hz: 112, end: 44, duration: 0.16, level: 0.072 }, time + 0.26)
+        return
+      }
+      if (typeof action==="object" && "recorder" in action) {
+        sound({hz:700,end:125,duration:.042,level:.044,shape:"triangle"},time)
+        sound({hz:340,end:105,duration:.086,level:.035},time+.075)
+        return
+      }
+      if (typeof action==="object" && "horizon" in action&&"soundcheck" in action.horizon){
+        const {part,at}=action.horizon.soundcheck
+        const hz=(part==="bass"?106:part==="voice"?212:424)*(1+(at%3)/8)
+        sound({hz,end:part==="bass"?hz/2:hz*1.007,duration:.8,level:.065},time)
+        sound({hz:hz*1.5,duration:.67,level:.025},time+.15)
         return
       }
       if (action === "play") {

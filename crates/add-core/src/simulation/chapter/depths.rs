@@ -1,15 +1,39 @@
-//! Optional Bresme crawl. The chapter retains its Studio scene while the
-//! Hero is out. Both manual and delegated runs use the same turns.
+//! Optional Bresme and expedition crawls. The chapter retains its scene
+//! and previous map position. Both manual and delegated runs use the same turns.
 use super::{Chapter, GameState, Scene};
 use serde::{Deserialize, Serialize};
 
+mod aiguille;
+pub use aiguille::Choice as AiguilleChoice;
+mod duties;
+pub use duties::Stop;
+mod galleries;
 mod maze;
+mod outposts;
+mod traces;
+mod wild;
 use maze::CELLS;
+pub use traces::{Action as TraceAction, Subject};
+pub use wild::Wilderness;
+pub(super) use wild::wilderness_offer;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Command {
     Enter(Route),
+    Help(Stop),
+    Aiguille(AiguilleChoice),
+    Scout {
+        at: u16,
+        quiet: bool,
+    },
+    Hide,
+    Trace(TraceAction),
+    Annotate(Subject),
+    /// Seek the optional alcove, then stop for a decision.
+    Seek,
+    Pack,
+    Use,
     Equip(Gear),
     Move(usize),
     Strike,
@@ -24,12 +48,20 @@ pub enum Command {
     Deeper,
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Route {
     Drift,
     Bells,
     Well,
+    Cellar,
+    Garden,
+    Piaf,
+    Refuge,
+    Echo,
+    Faluns,
+    Beauval,
+    Quay,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +70,14 @@ pub enum Gear {
     Mallet,
     Cloak,
     Flask,
+    Cork,
+    Spore,
+    Needle,
+    Chalk,
+    Muffler,
+    Shell,
+    Whistle,
+    Ticket,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,12 +93,23 @@ enum Tile {
     Rat,
     Bat,
     Open,
+    Niche,
+    Ratroach,
+    Reverb,
+    Glass,
+    Spores,
+    Rubble,
+    Lemur,
+    Panda,
+    Audit,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Note {
     Arrive,
+    Hide,
+    Skirt,
     Sound,
     Fork,
     Cache,
@@ -72,6 +123,24 @@ enum Note {
     Kill,
     Clear,
     Locked,
+    Niche,
+    Packed,
+    Spent,
+    Glass,
+    Spores,
+    Rubble,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+enum Find {
+    /// The original three plans award their relic on any successful return.
+    #[default]
+    Ordinary,
+    Hidden,
+    Decide,
+    Packed,
+    Spent,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -91,6 +160,14 @@ struct Relics {
     mallet: u8,
     cloak: u8,
     flask: u8,
+    cork: u8,
+    spore: u8,
+    needle: u8,
+    chalk: u8,
+    muffler: u8,
+    shell: u8,
+    whistle: u8,
+    ticket: u8,
 }
 
 impl Relics {
@@ -99,6 +176,14 @@ impl Relics {
             Gear::Mallet => &mut self.mallet,
             Gear::Cloak => &mut self.cloak,
             Gear::Flask => &mut self.flask,
+            Gear::Cork => &mut self.cork,
+            Gear::Spore => &mut self.spore,
+            Gear::Needle => &mut self.needle,
+            Gear::Chalk => &mut self.chalk,
+            Gear::Muffler => &mut self.muffler,
+            Gear::Shell => &mut self.shell,
+            Gear::Whistle => &mut self.whistle,
+            Gear::Ticket => &mut self.ticket,
         }
     }
 }
@@ -118,6 +203,11 @@ impl Fight {
         let base = match kind {
             Tile::Rat => 11,
             Tile::Bat => 15,
+            Tile::Ratroach => 18,
+            Tile::Reverb => 14,
+            Tile::Lemur => 16,
+            Tile::Panda => 21,
+            Tile::Audit => 17,
             _ => 26,
         };
         let hp = base + (depth - 1) * (base / 4);
@@ -136,6 +226,11 @@ impl Fight {
         let pattern = match self.kind {
             Tile::Rat => [3, 6, 2],
             Tile::Bat => [3, 3, 7],
+            Tile::Ratroach => [7, 2, 5],
+            Tile::Reverb => [1, 11, 4],
+            Tile::Lemur => [5, 6, 3],
+            Tile::Panda => [8, 4, 8],
+            Tile::Audit => [4, 10, 2],
             _ => [4, 9, 6],
         };
         self.incoming = pattern[(self.round % 3) as usize] + 2 * (depth - 1);
@@ -166,6 +261,34 @@ struct Run {
     dealt: u32,
     taken: u32,
     prize: Gear,
+    #[serde(default)]
+    find: Find,
+    #[serde(default)]
+    seeking: bool,
+    #[serde(default)]
+    burst_bonus: u32,
+    #[serde(default)]
+    guard_bonus: u32,
+    #[serde(default)]
+    light_bonus: u32,
+    #[serde(default)]
+    focus_bonus: u8,
+    #[serde(default)]
+    riposte_bonus: u32,
+    #[serde(default)]
+    recovery_bonus: u32,
+    #[serde(default)]
+    gate_bonus: u32,
+    #[serde(default)]
+    decoy: bool,
+    #[serde(default)]
+    trace: Option<traces::Trace>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    wild: Option<wild::WildRun>,
+    #[serde(default)]
+    in_place: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    duty: Option<Stop>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -179,7 +302,20 @@ pub struct Depths {
     run: Option<Run>,
     result: Outcome,
     last_haul: u32,
+    last_notes: u16,
     last_prize: Option<Gear>,
+    last_supplies: u32,
+    last_route: Option<Route>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_duty: Option<Stop>,
+    archive: traces::Archive,
+    last_subject: Option<Subject>,
+    #[serde(skip_serializing_if = "wild::Log::empty")]
+    wild: wild::Log,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    replies: duties::Replies,
+    #[serde(skip_serializing_if = "aiguille::Case::hidden")]
+    aiguille: aiguille::Case,
 }
 
 impl Depths {
@@ -191,13 +327,31 @@ impl Depths {
         if self.equipped != Some(gear) {
             return 0;
         }
+        u32::from(self.rank(gear))
+    }
+
+    fn rank(&self, gear: Gear) -> u8 {
         let rank = match gear {
             Gear::Mallet => self.relics.mallet,
             Gear::Cloak => self.relics.cloak,
             Gear::Flask => self.relics.flask,
+            Gear::Cork => self.relics.cork,
+            Gear::Spore => self.relics.spore,
+            Gear::Needle => self.relics.needle,
+            Gear::Chalk => self.relics.chalk,
+            Gear::Muffler => self.relics.muffler,
+            Gear::Shell => self.relics.shell,
+            Gear::Whistle => self.relics.whistle,
+            Gear::Ticket => self.relics.ticket,
         };
-        rank.min(3).into()
+        rank.min(3)
     }
+}
+
+// Called after the horizon has validated the hero’s path on load.
+pub(super) fn restore(s: &mut GameState) {
+    aiguille::restore(s);
+    outposts::restore(s)
 }
 
 pub fn retune(old: &Depths) -> Depths {
@@ -206,6 +360,10 @@ pub fn retune(old: &Depths) -> Depths {
         clears: old.clears,
         best: old.best,
         relics: old.relics.clone(),
+        archive: old.archive.clone(),
+        wild: old.wild.clone(),
+        replies: old.replies.clone(),
+        aiguille: old.aiguille,
         equipped: old.equipped,
         ..Depths::default()
     }
@@ -215,15 +373,11 @@ impl Run {
     fn new(route: Route, seed: u32, s: &GameState, d: &Depths) -> Self {
         let max_hp = 34
             + u32::from(s.hero_progress.drummer_level.min(10))
-            + u32::from(s.crystal_circle.field_polish_level);
+            + u32::from(s.crystal_circle.field_polish_level)
+            + 5 * d.bonus(Gear::Cork);
         let attack =
             5 + d.bonus(Gear::Mallet) + u32::from(s.hero_progress.vocalist_level.min(6)) / 2;
         let (board, position) = maze::layout(route, seed);
-        let prize = match route {
-            Route::Drift => Gear::Mallet,
-            Route::Bells => Gear::Cloak,
-            Route::Well => Gear::Flask,
-        };
         let mut run = Self {
             route,
             seed,
@@ -243,7 +397,25 @@ impl Run {
             note: Note::Arrive,
             dealt: 0,
             taken: 0,
-            prize,
+            prize: route.gear(),
+            find: if route.gallery() {
+                Find::Hidden
+            } else {
+                Find::Ordinary
+            },
+            seeking: false,
+            burst_bonus: 4 * d.bonus(Gear::Needle),
+            guard_bonus: 2 * d.bonus(Gear::Muffler) + d.aiguille.protection(route),
+            light_bonus: d.bonus(Gear::Chalk),
+            focus_bonus: d.bonus(Gear::Spore) as u8,
+            riposte_bonus: d.bonus(Gear::Shell),
+            recovery_bonus: 3 * d.bonus(Gear::Whistle),
+            gate_bonus: d.bonus(Gear::Ticket) + d.aiguille.memory(route),
+            decoy: false,
+            trace: None,
+            wild: None,
+            in_place: false,
+            duty: None,
             seen: vec![false; CELLS],
             trail: vec![false; CELLS],
         };
@@ -254,9 +426,12 @@ impl Run {
     fn deeper(&mut self) {
         self.depth += 1;
         self.seed = maze::next(self.seed);
-        self.route = Route::Drift;
+        if !self.route.gallery() {
+            self.route = Route::Drift;
+        }
         self.attack += 1;
-        (self.board, self.position) = maze::layout(self.route, self.seed);
+        (self.board, self.position) = maze::continuation(self.route, self.seed, self.find);
+        self.wild_floor();
         self.hp = (self.hp + 10).min(self.max_hp);
         self.fork = false;
         self.note = Note::Arrive;
@@ -282,6 +457,16 @@ impl Run {
         }
         self.position = next;
         self.reveal();
+        if self
+            .wild
+            .as_mut()
+            .is_some_and(|w| w.enter(tile, self.depth))
+        {
+            self.board[next] = Tile::Floor;
+            self.haul = self.haul.saturating_add(1);
+            self.note = Note::Skirt;
+            return;
+        }
         self.note = match tile {
             Tile::Fork => {
                 self.fork = true;
@@ -293,16 +478,42 @@ impl Run {
                 Note::Cache
             }
             Tile::Spring => {
-                self.hp = (self.hp + 10).min(self.max_hp);
+                self.hp = (self.hp + self.spring()).min(self.max_hp);
                 Note::Spring
             }
-            Tile::Trap => {
-                self.taken = self.depth + 2;
-                self.hp = self.hp.saturating_sub(self.taken);
-                Note::Trap
+            Tile::Glass | Tile::Spores | Tile::Rubble | Tile::Trap => self.hazard(tile),
+            Tile::Niche => {
+                self.find = Find::Decide;
+                self.auto = false;
+                self.seeking = false;
+                self.elapsed = 0.;
+                Note::Niche
             }
-            Tile::Rat | Tile::Bat | Tile::Gate => {
-                self.fight = Some(Fight::new(tile, self.depth));
+            Tile::Gate if self.decoy && self.route == Route::Faluns => {
+                self.decoy = false;
+                self.clear_gate();
+                return;
+            }
+            tile if tile.enemy() || tile == Tile::Gate => {
+                self.focus = (self.focus + self.focus_bonus).min(3);
+                let mut fight = Fight::new(tile, self.depth);
+                if tile == Tile::Gate {
+                    let extra = match self.route {
+                        Route::Faluns => 3,
+                        Route::Beauval => 6,
+                        Route::Quay => 9,
+                        _ => 0,
+                    };
+                    let extra =
+                        extra + self.wild.as_ref().map_or(0, |w| u32::from(w.site.risk) * 2);
+                    fight.hp += extra;
+                    fight.max_hp += extra;
+                }
+                fight.guardian(self.route, self.depth, self.find);
+                if let Some(w) = &self.wild {
+                    w.intent(&mut fight, self.depth)
+                }
+                self.fight = Some(fight);
                 self.note = Note::Ambush;
                 return;
             }
@@ -315,8 +526,15 @@ impl Run {
     fn technique(&self, action: Command) -> Option<(u32, u32, u8, Note)> {
         match action {
             Command::Strike => Some((self.attack, 0, (self.focus + 1).min(3), Note::Strike)),
-            Command::Guard if self.focus < 3 => Some((1, 8, (self.focus + 2).min(3), Note::Guard)),
-            Command::Burst if self.focus == 3 => Some((3 * self.attack + 2, 0, 0, Note::Burst)),
+            Command::Guard if self.focus < 3 => Some((
+                1 + self.riposte_bonus,
+                8 + self.guard_bonus,
+                (self.focus + 2).min(3),
+                Note::Guard,
+            )),
+            Command::Burst if self.focus == 3 => {
+                Some((3 * self.attack + 2 + self.burst_bonus, 0, 0, Note::Burst))
+            }
             _ => None,
         }
     }
@@ -336,6 +554,13 @@ impl Run {
         action
     }
 
+    fn clear_gate(&mut self) {
+        self.note = Note::Clear;
+        self.board[self.position] = Tile::Open;
+        self.haul = self.haul.saturating_add(3 * self.depth + self.gate_bonus);
+        self.auto = false;
+    }
+
     fn turn(&mut self, action: Command, armor: u32) -> bool {
         let Some((damage, shield, focus, note)) = self.technique(action) else {
             return false;
@@ -347,18 +572,25 @@ impl Run {
         self.note = note;
         self.dealt = damage.min(f.hp);
         self.taken = 0;
+        if action == Command::Burst
+            && let Some(w) = &mut self.wild
+        {
+            w.raise(2);
+        }
         f.hp -= self.dealt;
         if f.hp > 0 {
             self.taken = f.incoming.saturating_sub(armor + shield);
             self.hp = self.hp.saturating_sub(self.taken);
             f.round += 1;
             f.intent(self.depth);
+            f.guardian(self.route, self.depth, self.find);
+            if let Some(w) = &self.wild {
+                w.intent(f, self.depth)
+            }
         } else {
+            self.hp = (self.hp + self.recovery_bonus).min(self.max_hp);
             if f.kind == Tile::Gate {
-                self.note = Note::Clear;
-                self.board[self.position] = Tile::Open;
-                self.haul = self.haul.saturating_add(3 * self.depth);
-                self.auto = false;
+                self.clear_gate();
             } else {
                 self.note = Note::Kill;
                 self.board[self.position] = Tile::Floor;
@@ -370,6 +602,9 @@ impl Run {
     }
 
     fn step(&mut self, action: Command, armor: u32) -> bool {
+        if self.find == Find::Decide {
+            return self.choose_find(action);
+        }
         if self.cleared() {
             if action == Command::Deeper && self.depth < u32::from(u16::MAX) {
                 self.deeper();
@@ -378,7 +613,14 @@ impl Run {
             return false;
         }
         match action {
+            Command::Hide => return self.hush(),
+            Command::Seek if self.find == Find::Hidden && self.fight.is_none() => {
+                self.auto = true;
+                self.seeking = true;
+                self.elapsed = 0.;
+            }
             Command::Auto | Command::Manual => {
+                self.seeking = false;
                 self.auto = action == Command::Auto;
                 self.elapsed = 0.;
             }
@@ -405,6 +647,10 @@ impl Run {
     }
 
     fn automatic(&mut self, armor: u32) {
+        if self.inspecting() {
+            self.auto_trace(armor);
+            return;
+        }
         if self.hp <= self.max_hp / 3 && self.tonics > 0 {
             self.step(Command::Heal, armor);
         } else if let Some(f) = self.fight.as_ref() {
@@ -419,7 +665,13 @@ impl Run {
             };
             self.step(self.protect(action, armor), armor);
         } else {
-            let target = if self.fork { Tile::Gate } else { Tile::Fork };
+            let target = if self.seeking {
+                Tile::Niche
+            } else if self.fork {
+                Tile::Gate
+            } else {
+                Tile::Fork
+            };
             let next = self
                 .board
                 .iter()
@@ -444,8 +696,8 @@ fn resolve(s: &mut GameState, d: &mut Depths) {
         } else {
             Outcome::Defeat
         };
+        s.roster.hero_assigned = run.studio_bound();
         d.run = None;
-        s.roster.hero_assigned = true;
     } else if run.cleared() {
         d.clears = d.clears.saturating_add(1);
         d.best = d.best.max(run.depth);
@@ -453,30 +705,82 @@ fn resolve(s: &mut GameState, d: &mut Depths) {
 }
 
 pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
-    let d = &mut c.depths;
-    if d.run.is_none() {
-        if !matches!(c.scene, Scene::Departure | Scene::Retreat | Scene::Home)
-            || !s.roster.hero_assigned
-            || s.hero_survival.location != crate::state::HeroLocationState::Studio
-            || s.active_combat.is_some()
+    let requested = match command {
+        Command::Enter(route) => Some(route),
+        Command::Help(_) => Some(Route::Drift),
+        _ => None,
+    };
+    if !c.depths.active() && !Route::can_start(s, c, requested) {
+        return false;
+    }
+    if let Command::Aiguille(choice) = command {
+        return aiguille::answer(s, c, choice);
+    }
+    let place = Stop::here(s, c);
+    let duty = if let Command::Help(stop) = command {
+        if place != Some(stop)
+            || c.depths.replies.contains_key(&stop)
+            || !s.objectives.recruitment_enabled
         {
             return false;
         }
+        Some(stop)
+    } else {
+        None
+    };
+    let site = if let Command::Scout { at, .. } = command {
+        let Some(v) = wild::available(s, c).filter(|v| v.at == at) else {
+            return false;
+        };
+        Some(v)
+    } else {
+        None
+    };
+    let d = &mut c.depths;
+    if d.run.is_none() {
         match command {
+            Command::Annotate(subject)
+                if (1..3).contains(&d.study(subject)) && c.horizon.notes >= 2 =>
+            {
+                c.horizon.notes -= 2;
+                *d.archive.entry(subject).or_default() += 1;
+            }
             Command::Equip(gear) if *d.relics.rank(gear) > 0 => {
                 d.equipped = Some(gear);
             }
-            Command::Enter(route) if s.objectives.recruitment_enabled => {
-                if (route == Route::Bells && d.clears < 1) || (route == Route::Well && d.clears < 2)
-                {
+            Command::Enter(_) | Command::Help(_) | Command::Scout { .. } => {
+                let route = if let Command::Enter(r) = command {
+                    if r.destination().is_none() && !s.objectives.recruitment_enabled {
+                        return false;
+                    }
+                    r
+                } else {
+                    Route::Drift
+                };
+                if !route.open(d) {
                     return false;
                 }
                 d.attempts = d.attempts.saturating_add(1);
                 let seed = maze::next(s.rng_seed as u32 ^ d.attempts.wrapping_mul(0x9e3779b9));
-                d.run = Some(Run::new(route, seed, s, d));
+                let seed = site.as_ref().map_or(seed, Wilderness::seed);
+                d.wild.start(site.as_ref());
+                let mut run = Run::new(route, seed, s, d);
+                if let (Some(site), Command::Scout { quiet, .. }) = (site, command) {
+                    run.begin_wild(d, site, quiet)
+                }
+                run.in_place = place.is_some();
+                run.duty = duty;
+                run.help_from_bresme(d);
+                d.sign_up(&mut run, &c.horizon, c.scars.effects());
+                d.last_route = run.wild.is_none().then_some(route);
+                d.run = Some(run);
+                d.last_duty = duty;
+                d.last_subject = None;
                 d.result = Outcome::None;
                 d.last_haul = 0;
                 d.last_prize = None;
+                d.last_supplies = 0;
+                d.last_notes = 0;
                 s.roster.hero_assigned = false;
             }
             _ => return false,
@@ -488,28 +792,64 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
     match command {
         Command::Withdraw if !run.cleared() => {
             d.result = Outcome::Withdraw;
+            s.roster.hero_assigned = run.studio_bound();
             d.run = None;
-            s.roster.hero_assigned = true;
         }
         Command::Bank if run.cleared() => {
             d.last_haul = run.haul;
+            d.last_notes = 0;
+            if let Some((id, pages)) = run.trace.as_ref().and_then(traces::Trace::report) {
+                let rank = d.archive.entry(id).or_default();
+                // Only the first field report earns a transferable note.
+                d.last_notes = u16::from(*rank == 0);
+                *rank = rank.saturating_add(pages).min(3);
+                d.last_subject = Some(id);
+                if let Some(stop) = run.duty.filter(|x| x.subject() == id) {
+                    d.replies.entry(stop).or_insert(pages);
+                }
+            }
+            c.tuning.bank(run.depth);
             c.memory = c.memory.saturating_add(run.haul);
-            let rank = d.relics.rank(run.prize);
-            *rank = rank.saturating_add(run.depth.min(3) as u8).min(3);
-            d.last_prize = Some(run.prize);
-            d.equipped.get_or_insert(run.prize);
+            if let Some(w) = &run.wild {
+                d.wild.bank(w, run.find == Find::Packed);
+            } else if matches!(run.find, Find::Ordinary | Find::Packed) {
+                let rank = d.relics.rank(run.prize);
+                *rank = rank.saturating_add(run.depth.min(3) as u8).min(3);
+                d.last_prize = Some(run.prize);
+                d.equipped.get_or_insert(run.prize);
+            } else if run.find == Find::Spent && run.route == Route::Piaf {
+                // Operation Aiguille. Like the rest of the haul the voucher
+                // has to reach the surface before the Studio can spend it.
+                d.last_supplies = 7.min(999u32.saturating_sub(c.town.supplies));
+                c.town.supplies += d.last_supplies;
+                d.aiguille.sign();
+            } else if run.find == Find::Spent && run.route == Route::Quay {
+                d.last_notes += 3;
+            }
+            d.last_notes = d.last_notes.min(u16::MAX - c.horizon.notes);
+            c.horizon.notes += d.last_notes;
             d.result = Outcome::Bank;
+            s.roster.hero_assigned = run.studio_bound();
             d.run = None;
-            s.roster.hero_assigned = true;
         }
         _ if run.auto && command != Command::Manual => return false,
+        _ if run.inspecting() || matches!(command, Command::Trace(_)) => {
+            if !run.trace_action(command, armor) {
+                return false;
+            }
+            resolve(s, d);
+        }
         Command::Sound
             if !run.cleared()
+                && run.find != Find::Decide
                 && run.fight.is_none()
                 && !run.seen.iter().all(|seen| *seen)
-                && s.resources.chorus >= 3. =>
+                && s.resources.chorus >= run.sounding() =>
         {
-            s.resources.chorus -= 3.;
+            s.resources.chorus -= run.sounding();
+            if let Some(w) = &mut run.wild {
+                w.raise(2);
+            }
             run.seen.fill(true);
             run.note = Note::Sound;
         }
@@ -702,6 +1042,29 @@ mod tests {
             assert_eq!(c.depths.equipped, Some(gear));
             assert_eq!(c.depths.best, 1);
             assert!(s.roster.hero_assigned);
+        }
+    }
+
+    #[test]
+    fn only_a_banked_run_carries_one_fragment_and_records_its_floor() {
+        let (mut s, mut c) = setup();
+        for depth in [2, 1] {
+            assert!(apply(&mut s, &mut c, Enter(Route::Drift)));
+            for floor in 1..=depth {
+                if floor > 1 {
+                    assert!(apply(&mut s, &mut c, Deeper));
+                }
+                assert!(apply(&mut s, &mut c, Auto));
+                tick(&mut s, &mut c, 120., false);
+                assert!(c.depths.run.as_ref().unwrap().cleared());
+            }
+            let before = serde_json::to_value(&c.tuning).unwrap();
+            assert_eq!(before["carried"], 2 - depth);
+            assert!(apply(&mut s, &mut c, Bank));
+            assert!(!apply(&mut s, &mut c, Bank));
+            let after = serde_json::to_value(&c.tuning).unwrap();
+            assert_eq!(after["depth"], 2);
+            assert_eq!(after["carried"], 3 - depth);
         }
     }
 

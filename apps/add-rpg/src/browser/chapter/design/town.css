@@ -501,11 +501,16 @@
 .tw-petition .tw-cards {
   margin-bottom: 0;
 }
-.tw-portrait {
-  border-radius: 50% 50% 6% 6%;
-  background: var(--tone-pine);
-  outline: 1px solid var(--brass);
-  outline-offset: 2px;
+.tw-root .tw-remembrance {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) var(--space-1);
+}
+.tw-remembrance .tw-portrait {
+  width: 42px;
+  height: 42px;
+  filter: saturate(.35);
 }
 .tw-root .tw-quote {
   font: italic var(--type-17) / 1.35 var(--serif);
@@ -996,6 +1001,21 @@
     margin-top: var(--space-1);
   }
 }
+@container (max-width:330px) {
+  /* All six names and counts still fit at 320 px with French text. */
+  .tw-ledger .tw-stocks {
+    grid-template-columns: repeat(3, auto);
+    gap: var(--hair) var(--tight);
+  }
+  .tw-stock > div {
+    display: flex;
+    align-items: baseline;
+    gap: var(--tight);
+  }
+  .tw-stock:nth-child(4) {
+    border-left: none;
+  }
+}
 @container (max-width:320px) {
   .tw-roster > section {
     padding-block: var(--space-1);
@@ -1035,3 +1055,369 @@
     margin-top: var(--space-2);
   }
 }
+
+/* Fire Pit. Each disclosure keeps jobs in sight on small screens. */
+.tw-desk,
+.tw-evening {
+  margin-bottom: var(--inset);
+  border-block: 1px solid var(--rule);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tone-amber) 7%, transparent), transparent 68%);
+}
+.tw-desk > summary,
+.tw-evening > summary,
+.tw-carriers {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+.tw-desk > summary > span,
+.tw-evening > summary > span {
+  flex: 1;
+  min-width: 0;
+}
+.tw-desk > summary > small,
+.tw-evening > summary > small {
+  white-space: nowrap;
+}
+.tw-desk > summary strong,
+.tw-evening > summary strong {
+  font: var(--type-20) / 1.15 var(--serif);
+  color: var(--tw-light);
+}
+.tw-keepsake {
+  width: 52px;
+  height: 44px;
+  flex: none;
+  color: var(--subtle);
+}
+.tw-stamped,
+.tw-projects [aria-pressed="true"] {
+  color: var(--gold);
+}
+.tw-stamped .tw-brass {
+  fill: color-mix(in srgb, var(--tone-amber) 27%, transparent);
+}
+.tw-fire {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  column-gap: var(--space-6);
+  row-gap: var(--space-3);
+  padding: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+.tw-root .tw-fire small,
+.tw-root .tw-desk summary small,
+.tw-root .tw-evening summary small {
+  display: block;
+}
+.tw-fire small + small,
+.tw-fire button + small {
+  margin-top: var(--space-1);
+}
+.tw-projects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tight);
+  margin-bottom: var(--space-3);
+}
+.tw-projects button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--subtle);
+  font-size: var(--type-13);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+}
+.tw-projects button[aria-pressed="true"],
+.tw-box button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--tone-amber) 8%, transparent);
+}
+.tw-projects button:hover {
+  color: var(--tw-light);
+}
+.tw-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-2);
+}
+.tw-seats label {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+.tw-seats .tw-portrait {
+  width: 38px;
+  height: 38px;
+}
+.tw-seats select {
+  min-height: var(--target);
+  width: 100%;
+  color: var(--tw-light);
+  font: var(--type-16) / 1.2 var(--serif);
+  border-radius: var(--corner);
+  border: 1px solid var(--rule);
+  padding: var(--space-2);
+  background: var(--tone-clothBase);
+}
+.tw-seats small {
+  margin-top: var(--space-1);
+}
+.tw-last {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--rule);
+}
+.tw-last > summary strong {
+  color: var(--gold);
+}
+.tw-profile {
+  display: grid;
+  gap: var(--tight);
+  margin: var(--space-2) 0;
+}
+.tw-profile strong {
+  color: var(--tw-light);
+}
+.tw-box {
+  border-block: 1px solid var(--rule);
+  padding: var(--space-2) 0;
+  margin-bottom: var(--space-4);
+}
+.tw-box .tw-alert .tw-tools {
+  justify-content: space-between;
+  margin-top: var(--space-1);
+}
+.tw-carriers {
+  padding: 0;
+}
+.tw-box .tw-cards {
+  margin: var(--space-2) 0;
+  gap: var(--space-2);
+}
+@container (max-width:670px) {
+  .tw-fire {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3) var(--space-1);
+  }
+}
+@container (max-width:380px) {
+  .tw-evening > summary {
+    gap: var(--space-2);
+    padding-inline: var(--space-1);
+  }
+  .tw-evening > summary .tw-keepsake {
+    width: 40px;
+  }
+  .tw-desk > summary strong,
+  .tw-evening > summary strong {
+    font-size: var(--type-18);
+  }
+  .tw-fire .tw-tools {
+    gap: var(--space-2);
+  }
+}
+
+.tw-breakdown[open] {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Two short entries share the family sheet. Only the chosen one unfolds. */
+.tw-opportunities {
+  display: grid;
+  column-gap: var(--space-4);
+  margin-bottom: var(--inset);
+}
+.tw-opportunities > details {
+  margin-bottom: 0;
+}
+.tw-opportunities > details + details {
+  border-top: 0;
+}
+@container (min-width:671px) {
+  .tw-opportunities:not(:has(> details[open])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tw-opportunities:not(:has(> details[open])) > details + details {
+    border-top: 1px solid var(--rule);
+  }
+}
+.tw-desk .tw-signal {
+  width: 44px;
+  height: 40px;
+  color: var(--gold);
+}
+.tw-desk .tw-signal.tw-good {
+  color: var(--frost);
+}
+.tw-band .tw-route,
+.tw-desk .tw-route {
+  display: block;
+  margin: var(--space-3) 0 var(--space-1);
+}
+.tw-route select {
+  color: var(--tw-light);
+  min-height: var(--target);
+  width: 100%;
+  min-width: 0;
+  background: var(--tone-clothBase);
+  border: 1px solid var(--brass);
+  border-radius: var(--corner);
+  padding: var(--space-2);
+  font: var(--type-16) / 1.15 var(--serif);
+}
+.tw-desk .tw-fire > div {
+  min-width: 0;
+}
+.tw-bill {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(103px, 100%), 1fr));
+  gap: var(--space-2);
+  padding: var(--inset) 0;
+}
+.tw-bill strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: var(--tw-light);
+}
+.tw-bill .tw-warn strong {
+  color: inherit;
+}
+.tw-desk .tw-bill small {
+  margin-top: 0;
+}
+.tw-desk .tw-alert .tw-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+@container (max-width:380px) {
+  .tw-desk .tw-signal {
+    width: 40px;
+  }
+  .tw-opportunities > details > summary {
+    padding-block: var(--space-1);
+  }
+}
+
+/* After council, the Work sheet keeps a single line for the touring crew.
+   The same seats are named in the expedition desk. */
+.tw-root.tw-band {
+  background: none;
+  padding: 0;
+  margin: var(--space-2) 0;
+  border-block: var(--hair) solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.tw-band > details > summary {
+  color: var(--tone-wheat);
+  font-size: var(--type-14);
+}
+.tw-band > details > summary > small {
+  margin-left: auto;
+}
+.tw-band .tw-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-2) var(--space-1);
+}
+.tw-band .tw-identity .tw-pick {
+  margin: 0;
+}
+.tw-band .tw-identity .tw-pick select {
+  width: 100%;
+}
+.tw-band .tw-sheet {
+  border-top: var(--hair) solid var(--rule);
+}
+.tw-band .tw-sheet[open],
+.tw-band .tw-duty {
+  padding-bottom: var(--space-3);
+}
+.tw-band .tw-sheet[open] > summary {
+  color: var(--tone-wheat);
+}
+.tw-band .tw-entry,
+.tw-band .tw-oath,
+.tw-band .tw-line {
+  margin-top: var(--space-2);
+}
+.tw-band .tw-oath + .tw-oath {
+  border-top: var(--hair) dashed var(--rule);
+  padding-top: var(--space-2);
+}
+.tw-band .tw-entry strong {
+  color: var(--tone-wheat);
+}
+.tw-band small,
+.tw-band .tw-link {
+  display: block;
+}
+.tw-band .tw-link:disabled {
+  color: var(--tone-lichen);
+}
+.tw-band .tw-positions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+}
+.tw-band .tw-positions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  min-height: var(--target);
+  min-width: 0;
+  gap: var(--hair);
+  padding: var(--space-1);
+  border: var(--hair) solid var(--rule);
+  border-radius: var(--corner);
+  color: var(--tw-light);
+  font-size: var(--type-13);
+}
+.tw-band .tw-positions button:disabled {
+  opacity: 1;
+  color: var(--tone-lichen);
+  border-style: dashed;
+}
+.tw-band .tw-positions button[aria-pressed="true"],
+.tw-band .tw-positions button:enabled:hover {
+  border: var(--hair) solid var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 9%, transparent);
+}
+.tw-band .tw-positions small,
+.tw-band .tw-positions span {
+  max-width: 100%;
+  line-height: 1.3;
+}
+.tw-band .tw-action strong,
+.tw-band .tw-action small {
+  white-space: normal;
+}
+.tw-band .tw-shift div {
+  flex: 1;
+}
+.tw-band .tw-line progress {
+  max-width: 70%;
+}
+
+.tw-root .tw-visitors {
+  border-block-end:var(--hair) solid var(--rule);
+}
+.tw-root .tw-visitors > summary {
+  justify-content:flex-start;
+  font-size:var(--type-14);
+  gap:var(--space-1);
+}
+.tw-root .tw-visitors > summary strong { color:var(--tone-honeyLight) }
+.tw-root .tw-visitors > summary::after { margin-inline-start:auto }

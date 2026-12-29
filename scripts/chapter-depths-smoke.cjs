@@ -1,7 +1,7 @@
 const { quickStart, walkToStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
-const { chromium } = require("playwright")
+const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 
 // Only the wall clock changes. The worker performs every turn and writes
@@ -13,14 +13,16 @@ async function main() {
   })
   let browser
   try {
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
+    browser = process.argv.includes("--webkit")
+      ? await webkit.launch()
+      : await chromium.launch({ executablePath: process.env.CHROMIUM })
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, locale: "en-US" })
     const errors = []
     page.on("pageerror", (e) => {
       errors.push(e.message)
       console.error(e.message)
     })
-    page.setDefaultTimeout(10000)
+    page.setDefaultTimeout(20000)
     await page.addInitScript(() => {
       sessionStorage.depthsNow ||= String(Date.now())
       Date.now = () => Number(sessionStorage.depthsNow)
@@ -114,16 +116,17 @@ async function main() {
     await page.locator("[data-tool=language]").click()
     await page.getByText("Manuel", { exact: true }).waitFor()
     await layout("combat-fr")
-    const playToGate = async () => {
-      for (let i = 0; i < 25 && !(await button("bank").isVisible()); i++) {
+    const playTo = async (target) => {
+      for (let i = 0; i < 25 && !(await button(target).isVisible()); i++) {
         await page.evaluate(() => window.advanceTime(4500))
         await page.waitForFunction(
           () => JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).at === Date.now(),
         )
         assert.ok((await save()).depths.run, "Auto lost the first floor")
       }
-      await button("bank").waitFor()
+      await button(target).waitFor()
     }
+    const playToGate = () => playTo("bank")
     await playToGate()
     await layout("gate-fr")
     const won = await save()
@@ -178,13 +181,155 @@ async function main() {
       assert.equal(await item.getAttribute("aria-pressed"), "true")
     }
     await page.locator(".depths-pocket").click()
-    assert.deepEqual((await save()).depths.relics, { mallet: 1, cloak: 1, flask: 1 })
+    assert.deepEqual((await save()).depths.relics, {
+      mallet: 1,
+      cloak: 1,
+      flask: 1,
+      cork: 0,
+      spore: 0,
+      needle: 0,
+      chalk: 0,
+      muffler: 0,
+      shell: 0,
+      whistle: 0,
+      ticket: 0,
+    })
+    await button("galleries").click()
+    await layout("galleries-fr")
+    assert.equal(await button("refuge").isDisabled(), true)
+    assert.equal(await button("echo").isDisabled(), true)
+    // All gallery actions go through the public controller and saved run.
+    const inView = async (id) => {
+      const target = id.startsWith("[") ? page.locator(id) : button(id)
+      const extents = await target.evaluate((node) => {
+        const panel = node.closest(".within").getBoundingClientRect()
+        const control = node.getBoundingClientRect()
+        return [control.top - panel.top, panel.bottom - control.bottom]
+      })
+      assert.ok(
+        extents.every((n) => n >= -1),
+        id + " out of view " + extents,
+      )
+    }
+    const seek = async (route) => {
+      await button(route).click()
+      await page.waitForFunction((id) => window.chapterSave().depths.run?.route === id, route)
+      assert.equal((await save()).depths.run.find, "hidden")
+      assert.equal(await page.locator(".depths-cell.is-find").count(), 1)
+      await layout(route + "-fr")
+      await inView("seek")
+      if (route === "cellar") {
+        for (const [width, height] of [
+          [320, 568],
+          [390, 844],
+          [812, 375],
+          [350, 812],
+        ]) {
+          await page.setViewportSize({ width, height })
+          await layout(route + "-" + width + "-fr")
+          if (height > width) await inView("seek")
+        }
+      }
+      await button("seek").click()
+      await page.waitForFunction(() => window.chapterSave().depths.run.seeking)
+      await playTo("pack")
+      const run = (await save()).depths.run
+      assert.equal(run.auto, false)
+      assert.equal(run.find, "decide")
+      assert.equal(await page.locator("[data-cell]:enabled").count(), 0)
+      assert.equal(await button("auto").count(), 0)
+      await layout(route + "-choice-fr")
+      await inView("pack")
+      await inView("use")
+      return run
+    }
+    const bringHome = async (choice) => {
+      await button(choice).click()
+      await page.waitForFunction(
+        (find) => window.chapterSave().depths.run.find === find,
+        choice === "pack" ? "packed" : "spent",
+      )
+      await button("auto").click()
+      await page.waitForFunction(() => window.chapterSave().depths.run.auto)
+      await playToGate()
+      const before = await save()
+      await layout(before.depths.run.route + "-gate-fr")
+      await button("bank").click()
+      await page.waitForFunction(() => !window.chapterSave().depths.run)
+      const after = await save()
+      assert.equal(after.depths.lastRoute, before.depths.run.route)
+      assert.equal(after.memory, before.memory + before.depths.run.haul)
+      const gear = before.depths.run.prize
+      if (choice === "use") {
+        assert.equal(after.depths.lastPrize, null)
+        assert.deepEqual(after.depths.relics, before.depths.relics)
+      } else {
+        assert.equal(after.depths.lastPrize, gear)
+        assert.equal(before.depths.relics[gear], 0)
+        assert.equal(after.depths.relics[gear], 1)
+        await button("equip").click()
+        await page.waitForFunction((item) => window.chapterSave().depths.equipped === item, gear)
+      }
+      return { before, after }
+    }
+    const choice = await seek("cellar")
+    await page.evaluate(() => window.advanceTime(3600000))
+    await page.reload()
+    await page.locator(".report button").click()
+    await show()
+    await button("use").waitFor()
+    assert.deepEqual((await save()).depths.run, choice)
+    await bringHome("pack")
+    assert.equal((await seek("garden")).maxHp, start.maxHp + 5)
+    await bringHome("pack")
+    assert.equal(await button("echo").isDisabled(), true, "Five clears alone cannot open Echo")
+    assert.equal((await seek("piaf")).focusBonus, 1)
+    const paid = await bringHome("use")
+    assert.equal(paid.after.depths.lastSupplies, 7)
+    assert.equal(paid.after.town.supplies, paid.before.town.supplies + 7)
+    assert.equal(paid.after.depths.relics.needle, 0)
+    await layout("voucher-fr")
+    await seek("refuge")
+    await bringHome("pack")
+    assert.equal((await seek("echo")).lightBonus, 1)
+    await bringHome("pack")
+    await page.locator(".depths-pocket").click()
+    await layout("loadout-fr")
+    assert.equal(await page.locator("[data-gear=needle]").count(), 0)
+    assert.equal(await page.locator("[data-gear=muffler]").getAttribute("aria-pressed"), "true")
     await page.locator("[data-close]").click()
     await action("travel")
     await page.locator('[data-action="cross"]').waitFor()
+    await page.setViewportSize({ width: 320, height: 568 })
+    await show()
+    const duty = page.locator("[data-duty-start=threshold]")
+    await duty.waitFor()
+    await inView("[data-duty-start]")
+    await inView("[data-duty-back]")
+    await layout("threshold-fr")
+    await page.locator("[data-duty-maps]").click()
+    await button("works").click()
+    assert.ok(await button("drift").isEnabled())
+    await page.locator("[data-duty-contact=threshold]").click()
+    await duty.click()
+    await page.locator("[data-trace=watch]").click()
+    await page.locator("[data-trace=close]").click()
+    await button("auto").click()
+    await playToGate()
+    await button("bank").click()
+    await page.waitForFunction(() => window.chapterSave().depths.replies?.threshold === 1)
+    await layout("perrine-fr")
+    await page.locator("[data-duty-back]").click()
+    await action("cross")
+    await page.waitForFunction(() => window.chapterSave().scene === "cistern")
+    await show()
+    await page.locator("[data-duty-start=cistern]").waitFor()
+    await layout("gabin-fr")
+    await page.locator("[data-duty-back]").click()
+    await page.locator("[data-action=listen]").waitFor()
     assert.deepEqual(errors, [])
     console.log(
-      "Depths passed at desktop and mobile widths, including offline combat resume and all three relics.",
+      "Depths passed at desktop and mobile widths, including offline combat and choice resume, three classic relics, five Marchand galleries and the 320px local story passage.",
     )
   } finally {
     await browser?.close()

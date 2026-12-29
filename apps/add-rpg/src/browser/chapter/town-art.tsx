@@ -1,6 +1,15 @@
+import "./design/portrait.css"
 import * as UI from "./design/elements"
 import * as geometry from "./design/geometry"
-import { Index, Show } from "solid-js"
+import { Index, Show, createSignal } from "solid-js"
+import foundersA from "./voices-1.avif"
+import foundersB from "./voices-2.avif"
+import homesA from "./voices-3.avif"
+import homesB from "./voices-4.avif"
+import childrenA from "./voices-5.avif"
+import childrenB from "./voices-6.avif"
+import heirsA from "./voices-7.avif"
+import heirsB from "./voices-8.avif"
 import type { Town, TownBuilding } from "@aedventure/add-runtime-client"
 
 // In the painting's native 2:1 frame. Leave the Crystal visible in the gap.
@@ -60,32 +69,131 @@ export function Engraving(props: { kind: keyof typeof engravings; size?: number 
 const coats = ["#96c09b", "#c17f54", "#657889", "#e9ab4e", "#82abaf", "#a25b47", "#cdb289", "#638579"]
 const paints = ["#f0bb84", "#c58a60", "#aa6755", "#e9ae70", "#915744", "#bf8069", "#f6c491", "#ad7851"]
 const streaks = ["#cf7548", "#222531", "#5b4034", "#281b1a", "#c8b787", "#842922", "#dbab6e", "#392c26"]
-export function Portrait(props: { i: number }) {
+// Paint at stamp scale. The silhouettes and hair colours follow the figures
+// crossing the yard. Headgear and tools belong to the family, so an heir can
+// inherit the portrait without looking like a renamed stranger.
+const silhouettes = [
+  "M11 18C7 6 30 1 36 11L35 17 26 15 28 20 20 16Q17 26 9 30L3 25Z M11 28Q20 24 16 32L11 37Q16 35 15 41L9 46 7 39 9 37 6 33Z",
+  "M9 26Q3 15 13 10L11 5 18 7Q28 -2 38 8L44 8 41 13Q44 19 39 22L37 15Q30 19 21 14L18 23 14 21 13 27Z M18 29L25 33 31 32 37 29Q39 37 29 41L20 37Z",
+  "M7 25Q4 19 9 13Q9 5 20 6Q24 1 30 6Q39 4 41 15L38 23 36 16 30 14Q27 19 20 17L18 24 13 23 11 31Z",
+  "M10 26Q2 14 19 7Q37 1 40 14L38 21 35 15Q33 18 26 14L20 21 18 26 13 22Q14 31 7 35Z M36 32Q39 18 42 21L44 35 47 40 36 37Z",
+  "M9 28Q2 24 8 16Q5 11 16 10Q18 3 26 4Q38 3 40 15L38 23 35 17 32 18 27 14 24 17 20 16 18 22 14 23 11 30 7 35Z",
+  "M10 28L5 19 8 9 16 10 18 4 24 7 32 3 43 12 40 22 38 16 32 16 21 14 18 23 13 23 12 31Z M20 32L27 36 36 33 31 41 27 39 23 40Z",
+  "M12 30Q4 17 9 11Q16 3 32 8L37 16 29 15Q28 21 21 17L17 23 12 22Z M7 24Q4 27 5 34L14 38 15 31Z",
+  "M8 30Q2 21 11 13L15 8Q18 3 31 5Q44 7 39 20L34 16 33 11Q26 20 18 19L16 25 12 23 14 35 7 35Z",
+]
+const tools = [
+  "M6 17L14 6 26 4Q36 4 38 14L47 18 30 15 15 16Z",
+  "M19 38L27 43 35 37 33 45 27 47Z",
+  "M8 17L31 7 39 10 41 17 30 14 11 23Z",
+  "M9 15Q11 4 25 2L36 8 38 15 41 17 28 15 18 14Z",
+  "M10 39L22 38 29 48 33 39 44 41 38 50 12 51Z",
+  "M8 19Q8 10 18 9L34 11 M6 21L13 19 16 29 10 34 6 31Z",
+  "M6 16L11 6 27 2 38 12 46 16 35 17 14 14Z",
+  "M9 19L15 8 25 5 37 9 39 12 29 10 17 16 13 25Z",
+]
+const marks = [
+  "M11 38L16 40 M30 12L37 6 29 7 M16 12L24 9",
+  "M23 41L30 47 M28 39L35 43 M13 16L20 12 17 13",
+  "M14 15L16 21 22 17 21 11Z M28 11L30 16 36 14 34 9Z",
+  "M17 7L27 6 M25 4L24 11 M11 34L14 36 17 32",
+  "M13 21L20 22 22 27 27 26 28 21 20 21 M29 22L32 21 38 20 38 25 34 27 31 24Z",
+  "M9 22L11 29 M10 15L13 10 M32 9L38 12",
+  "M14 12L15 7 20 10 M18 9L21 5 23 12 M32 41L36 45",
+  "M7 34L10 38 M19 15L24 12 M12 14L17 8 M12 27L16 30 12 33Z",
+]
+// The four cohorts keep their own mended coats and pins. Yard portraits
+// stay aligned with the household instead of the musician's list number.
+const ribbons = [
+  "M9 15Q19 3 35 10L37 12Q18 7 11 19Z",
+  "M15 14L21 5 37 9 44 14Q27 8 15 18Z M11 17L4 13 9 20Z",
+  "M11 18Q10 1 32 5L38 8Q20 5 13 19L6 21Z",
+  "M12 12L15 7Q28 2 37 10L41 17Q35 11 27 12L14 17Z",
+]
+// Shared with the register, the two sides of the fire and the current
+// roster. Match archive::name in Rust, including generations after three.
+const crewPlates = [
+  [foundersA, foundersB], [childrenA, childrenB], [heirsA, heirsB]
+] as const
+const yardPlates = [homesA, homesB] as const
+type Identity = { i: number; generation: number; musician?: number }
+export function Portrait(props: Identity) {
+  const [unavailable, fallback] = createSignal("")
+  const line = () => Math.max(0, props.generation - 1)
+  const relative = () => props.musician == null ? line() % 3 : line() === 0 ? 0 : 1 + (line()-1)%2
+  const grid = () => props.musician == null ? yardPlates : crewPlates[relative()]
+  const address = () => props.musician ?? props.i + 8 * relative()
+  const art = () => grid()[Math.floor(address()/16)]
+  const slot = () => address()%16
   return (
-    <UI.Drawing aria-hidden="true" viewBox="0 0 52 52" width="48" height="48" class="tw-portrait">
-      <UI.Circle cx="26" cy="26" r="26" fill="#2f4142" />
-      <UI.Path d="M4 53Q4 39 22 36h9q15 4 19 17" fill={coats[props.i]} />
-      <UI.Path d="M17 37 29 51l6-13-6-3z" fill="#34404b" />
-      <UI.Path d="M15 15Q17 5 27 6q14 1 11 19l-2 6-8 9-9-5-3-7q-8-6-1-6" fill={paints[props.i]} />
+    <UI.Inline aria-hidden="true" class="tw-portrait" data-face={address()} data-line={relative()}>
+      <Show when={art() && unavailable()!==art()} fallback={<Sketch {...props} />}>
+        <UI.Image
+          loading="lazy"
+          decoding="async"
+          alt=""
+          src={art()}
+          style={geometry.plateCell(slot(), art() === homesB ? 2 : 4)}
+          onError={e => fallback(e.currentTarget.getAttribute("src")??"")}
+        />
+      </Show>
+    </UI.Inline>
+  )
+}
+
+function Sketch(props: Identity) {
+  const i = () => props.i
+  const set = () => (props.musician === undefined ? 0 : 1 + Math.floor(props.musician / 8))
+  const coat = () => coats[(i() + set()) % 8]
+  return (
+    <UI.Drawing
+      aria-hidden="true"
+      viewBox="0 0 52 52"
+      width="48"
+      height="48"
+      class="tw-sketch"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+    >
+      <UI.Circle cx="26" cy="26" r="26" fill="#435754" />
+      <UI.Path d="M2 32L7 13 20 9 33 2 47 19 51 35 31 25Z" fill="#b3aa7755" />
+      <UI.Path d="M0 52Q5 42 17 36L29 37Q43 37 52 52Z" fill={coat()} />
+      <UI.Path d="M5 51L14 43 17 43 14 50 M16 38L29 52 39 42 35 51 31 52 38 38 30 37 18 34Z" fill="#263e44" />
+      <UI.Path d="M19 29L18 38 29 44 33 35Z" fill="#895341" />
       <UI.Path
-        d="M20 20q4-3 6-1m5 0 5-1m-8 12h5m-4-9 2 6h-2"
-        stroke="#432e29"
+        d="M15 15Q17 5 27 6Q41 7 38 25L36 32 29 39 20 35 16 28Q8 27 10 21L15 22Z"
+        fill={paints[(i() + set() * 3) % 8]}
+      />
+      <UI.Path
+        d="M15 14L35 13 32 19 27 20 25 25 20 25 21 31 29 38 20 35 16 28Q10 26 12 23L16 25Z"
+        fill="#6c342966"
+      />
+      <UI.Path
+        d="M30 20L33 27 29 29 31 26 M23 29L27 32 24 32 M31 33L36 31 31 36Z"
+        fill="#703534"
+        opacity=".65"
+      />
+      <UI.Path d="M21 25L25 26 24 28 21 27 M34 25L37 23 37 25 35 27Z" fill="#ffd49d88" />
+      <UI.Path
+        d="M19 20Q22 18 26 20 M32 19L36 18 M23 23L25 23 M34 22L35 22"
+        stroke="#382825"
         fill="none"
         stroke-width="1.6"
       />
-      <UI.Path d="M31 36q-9-1-13-14l-2 5 3 8 9 5z" fill="#55251e66" />
       <UI.Path
-        d={
-          props.i % 2
-            ? "M10 24Q4 6 25 4q16-2 17 10l-5 2-16-3-5 10z"
-            : "M20 13Q18 32 9 36L5 23q2-4 5-5Q9 4 26 5q14 0 15 14L30 15l4 4z"
-        }
-        fill={streaks[props.i]}
+        d={i() % 2 ? "M26 31L31 32 34 30" : "M27 32L33 31"}
+        stroke="#603632"
+        fill="none"
+        stroke-width="1.4"
       />
-      <UI.Path d="M20 39 16 43l9 10M32 40l3 4-4 8" stroke="#ddc478" fill="none" />
-      <Show when={props.i % 3 === 0}>
-        <UI.Path d="M5 15 13 4l15-3q10 1 11 11l7 6-15-3z" fill={coats[props.i]} stroke="#f8d987" />
+      <UI.Path d={silhouettes[i()]} fill={streaks[(i() + set() * 3) % 8]} />
+      <Show when={set()}>
+        <UI.Path d={ribbons[set() - 1]} fill={coat()} stroke="#f9d5a659" stroke-width="1" />
+        <UI.Circle cx="14" cy="24" r="1.25" fill="#ecbb6a" />
       </Show>
+      <UI.Path d="M18 37L15 41 25 51 M34 40L38 42 32 50" stroke="#eee0ac" stroke-width="1.4" fill="none" />
+      <UI.Path d={tools[(i() + set()) % 8]} fill={coat()} stroke="#422b2cb0" stroke-width="1.4" />
+      <UI.Path d={marks[(i() + set()) % 8]} stroke="#ffe0a6" stroke-width="1.9" fill="none" />
     </UI.Drawing>
   )
 }

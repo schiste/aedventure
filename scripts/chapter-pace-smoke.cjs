@@ -1,4 +1,4 @@
-const { quickStart, walkToStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio, restAtStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -41,7 +41,8 @@ async function check(browser, url) {
   await walkToStudio(page)
   await painted.waitFor()
   // Closing a tab before arrival must neither teleport nor charge a turn.
-  const original = await saved()
+  // Reserve two round-trip returns and the final two-hex outing.
+  const original = await restAtStudio(page, 5)
   await page.keyboard.press("ArrowUp")
   await page.locator(".journey").waitFor()
   await page.reload()

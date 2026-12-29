@@ -18,6 +18,30 @@ type Camera = { x: number; y: number; px: number }
 type Brush = CanvasRenderingContext2D
 type Scene = { marks: Mark[]; hearths: () => Point[]; view: (w: number, h: number) => Camera }
 
+// Keep the original indices. The low-zoom thinning pattern must not jump
+// as a gust crosses the edge of a moving viewport.
+function markWindow(marks: Mark[]) {
+  const visible: number[] = []
+  let left = Infinity,
+    top = Infinity,
+    right = -Infinity,
+    bottom = -Infinity
+  return (x: number, y: number, u: number, v: number) => {
+    if (x >= left && y >= top && u <= right && v <= bottom) return visible
+    const pad = 0.45
+    left = x - pad
+    top = y - pad
+    right = u + pad
+    bottom = v + pad
+    visible.length = 0
+    for (let i = 0; i < marks.length; i++) {
+      const m = marks[i]
+      if (m.x >= left && m.x <= right && m.y >= top && m.y <= bottom) visible.push(i)
+    }
+    return visible
+  }
+}
+
 // Each glint follows a short section of the recorded downstream polyline.
 // It fades into the next stroke without jumping back up the river.
 function current(marks: Mark[], a: Point, b: Point, spacing: number) {
@@ -123,6 +147,7 @@ function draw(
   ctx: Brush,
   shade: HTMLCanvasElement,
   scene: Scene,
+  visibleMarks: ReturnType<typeof markWindow>,
   view: Camera,
   t: number,
   w: number,
@@ -138,7 +163,8 @@ function draw(
     maxY = (h + 10 - oy) / px
   // Both the grasses and leaves respond to one
   // travelling gust. Only a few short brush marks catch the light at once.
-  for (let i = 0; i < scene.marks.length; i++) {
+  const indices = visibleMarks(minX - 0.12, minY - 0.12, maxX + 0.12, maxY + 0.12)
+  for (const i of indices) {
     const m = scene.marks[i]
     if (m.x < minX - 0.12 || m.x > maxX + 0.12 || m.y < minY - 0.12 || m.y > maxY + 0.12) continue
     const x = ox + m.x * px,
@@ -193,6 +219,7 @@ function draw(
 export function animate(canvas: HTMLCanvasElement, scene: Scene) {
   const ctx = canvas.getContext("2d")!
   const shade = cloud()
+  const visibleMarks = markWindow(scene.marks)
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
   let elapsed = 0,
     last = 0,
@@ -202,19 +229,33 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene) {
     w = 0,
     h = 0
   let interval = 1000 / 24
+  let pendingPaint = false
+  let composite = 0
   function frame(now: number) {
     request = requestAnimationFrame(frame)
-    if (last && now - last < interval - 1) return
+    // Rasterization and composition may run after draw() has returned.
+    // If even the first browser frame following a weather change takes
+    // over 70 ms, leave a small quiet window for input before painting
+    // again. Ordinary 60/120 Hz devices keep the same 24 Hz ceiling.
+    if (pendingPaint) {
+      composite = 0.6 * composite + 0.4 * Math.min(now - last, 300)
+      pendingPaint = false
+    }
+    const budget = composite > 70 ? Math.min(350, composite + 80) : interval
+    if (last && now - last < budget - 1) return
     if (last) elapsed += Math.min(0.1, (now - last) / 1000)
     last = now
+    pendingPaint = true
     const start = performance.now()
-    draw(ctx, shade, scene, scene.view(w, h), elapsed, w, h)
+    draw(ctx, shade, scene, visibleMarks, scene.view(w, h), elapsed, w, h)
     const cost = performance.now() - start
     interval = cost > 8 ? 1000 / 15 : Math.max(1000 / 24, interval - 1)
   }
   function update() {
     cancelAnimationFrame(request)
     last = 0
+    pendingPaint = false
+    composite = 0
     const state =
       reduced.matches || preferences().reducedMotion
         ? "reduced"

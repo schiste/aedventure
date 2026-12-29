@@ -1,6 +1,8 @@
 import type { DiscoveryVerb } from "@aedventure/add-protocol"
 import raw from "./discovery-sites.json"
 type Line = readonly [string, string]
+// Keep the diary out of the opening journey until the Hero charts a site.
+export const loadSurveyNotes = () => import("./expedition-notes").then((m) => m.SURVEY_NOTES)
 // Contemporary names are resolved separately from the map's OSM source IDs.
 // Everything that happens at these places is Chapter I fiction.
 export const FIELD_SCENES = {
@@ -260,6 +262,11 @@ export const HEX_CLUES: readonly Clue[] = [
     at: [-1, 1],
     when: { skill: "ear" },
     text: ["Trained ear · A buried vault", "Oreille exercée · Une salle enfouie"],
+  },
+  {
+    at: [2, 4],
+    when: { story: "crew" },
+    text: ["Marie drew a postmark at Fondettes. One more step south-east to Bel-Air.", "Marie a dessiné un cachet à Fondettes. Encore un pas au sud-est pour Bel-Air."],
   },
   {
     at: [2, 4],

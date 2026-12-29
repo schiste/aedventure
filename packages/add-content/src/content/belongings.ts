@@ -1,3 +1,8 @@
+import { LOST_ITEMS } from "./remnants"
+import { ROAD_ITEMS } from "./horizon-treasures"
+import { CAVE_ITEMS } from "./depths-relics"
+import { TOWN_KEEPSAKES } from "./town-keepsakes"
+
 // The studio printed in French. Only the annotations and the reader's descriptions are translated.
 export const LEAFLET = {
   band: "Voltage Cathedral",
@@ -36,6 +41,30 @@ export const BELONGINGS = {
       "Je l’ai trouvée en suivant le fil. J’ai un don.",
     ],
   },
+  ...CAVE_ITEMS,
+  ...ROAD_ITEMS,
+  "item.fair_book":{
+    name:["The Sunday register","Le registre du dimanche"],
+    detail:["Our answers to the neighbours’ requests. New ones arrive in Residents & workshops.","Nos réponses aux demandes du quartier. Les prochaines t’attendent dans Habitants et ateliers."],
+  },
+  "item.field_recorder": {
+    name: ["Pocket recorder","Magnétophone de poche"],
+    detail: ["Wind the dynamo and replay each find in Bag → Hero → Field recordings.","Remonte la dynamo et relis tes trouvailles dans Sac → Héros → Prises de son."],
+  },
+  ...LOST_ITEMS,
+  "item.brass_spring": {
+    name: ["Brass spring", "Ressort de laiton"],
+    detail: ["Taken from a snare below Beauval’s north gate.", "Récupéré sur un piège sous la porte nord de Beauval."],
+    inscription: ["WILDLIFE SAFETY", "SÉCURITÉ ANIMALE"],
+    note: ["The animal left without thanking me. Wild, as advertised.", "La bête est partie sans me remercier. Sauvage, comme promis."],
+  },
+  "item.bane_plate": {
+    name: ["Shed armour", "Plaque de mue"],
+    detail: ["A loose plate from Dweller Bane’s back. It trembles near guarded sites.", "Une plaque perdue par le Fléau des Habitants. Elle frémit près des lieux gardés."],
+    inscription: ["Property of Storage B", "Propriété de la réserve B"],
+    note: ["I gave him a crumb. He gave me part of his back. We appear to be engaged.", "J’ai donné une miette. Il m’a donné un bout de son dos. Nous voilà fiancés, je crois."]
+  },
+  ...TOWN_KEEPSAKES,
   "item.mill_lamp": {
     name: ["Mill lamp", "Lampe du moulin"],
     detail: [

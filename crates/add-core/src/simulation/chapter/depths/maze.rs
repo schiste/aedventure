@@ -1,4 +1,4 @@
-use super::{Route, Run, Tile};
+use super::{Find, Route, Run, Tile};
 use std::collections::VecDeque;
 
 pub(super) const WIDTH: usize = 9;
@@ -43,7 +43,7 @@ pub(super) fn light(run: &mut Run) {
             }
             scanned[j] = true;
             run.seen[j] = true;
-            if steps < 3 && !matches!(run.board[j], Tile::Wall | Tile::Gate) {
+            if steps < 3 + run.light_bonus && !matches!(run.board[j], Tile::Wall | Tile::Gate) {
                 todo.push_back((j, steps + 1));
             }
         }
@@ -71,7 +71,7 @@ fn choose(seed: &mut u32, length: usize) -> usize {
 }
 
 fn dangerous(tile: Tile) -> bool {
-    matches!(tile, Tile::Rat | Tile::Bat | Tile::Trap | Tile::Gate)
+    tile.enemy() || tile.hazard() || tile == Tile::Gate
 }
 
 fn generated(mut seed: u32) -> (Vec<Tile>, usize) {
@@ -203,11 +203,50 @@ fn carve(mut seed: u32) -> (Vec<Tile>, usize, bool) {
     (board, start, !bypass.is_empty())
 }
 
+/// Keep the geography of later floors procedural. An object missed on the
+/// authored plan can appear in the next cache. Once claimed or used it can
+/// never be generated again in this descent.
+pub(super) fn continuation(route: Route, seed: u32, find: Find) -> (Vec<Tile>, usize) {
+    let (mut board, start) = generated(seed);
+    if !route.gallery() {
+        return (board, start);
+    }
+    if find == Find::Hidden
+        && let Some(cache) = board.iter_mut().find(|t| **t == Tile::Cache)
+    {
+        *cache = Tile::Niche;
+    }
+    for tile in &mut board {
+        *tile = match (route, *tile) {
+            (Route::Faluns, Tile::Rat | Tile::Bat) => Tile::Lemur,
+            (Route::Faluns, Tile::Trap) => Tile::Rubble,
+            (Route::Beauval, Tile::Rat | Tile::Bat) => Tile::Panda,
+            (Route::Quay, Tile::Rat | Tile::Bat) => Tile::Audit,
+            (Route::Quay, Tile::Trap) => Tile::Cache,
+            (Route::Cellar, Tile::Trap) => Tile::Glass,
+            (Route::Garden, Tile::Rat) => Tile::Ratroach,
+            (Route::Garden, Tile::Trap) => Tile::Spores,
+            (Route::Refuge, Tile::Trap) => Tile::Rubble,
+            (Route::Piaf | Route::Echo, Tile::Bat) => Tile::Reverb,
+            _ => continue,
+        };
+    }
+    (board, start)
+}
+
 pub(super) fn layout(route: Route, seed: u32) -> (Vec<Tile>, usize) {
     let key = match route {
         Route::Drift => return generated(seed),
         Route::Bells => "bells",
         Route::Well => "well",
+        Route::Cellar => "cellar",
+        Route::Garden => "garden",
+        Route::Piaf => "piaf",
+        Route::Refuge => "refuge",
+        Route::Echo => "echo",
+        Route::Faluns => "faluns",
+        Route::Beauval => "beauval",
+        Route::Quay => "quay",
     };
     let rooms: serde_json::Value = serde_json::from_str(ROOMS).expect("Bresme room definitions");
     let mut start = 0;
@@ -215,6 +254,9 @@ pub(super) fn layout(route: Route, seed: u32) -> (Vec<Tile>, usize) {
     for row in rooms[key].as_array().expect("Bresme room") {
         for ch in row.as_str().unwrap().chars() {
             board.push(match ch {
+                'M' => Tile::Lemur,
+                'V' => Tile::Panda,
+                'Q' => Tile::Audit,
                 'S' => {
                     start = board.len();
                     Tile::Floor
@@ -228,6 +270,12 @@ pub(super) fn layout(route: Route, seed: u32) -> (Vec<Tile>, usize) {
                 'W' => Tile::Rat,
                 'K' => Tile::Fork,
                 'G' => Tile::Gate,
+                'N' => Tile::Niche,
+                'R' => Tile::Ratroach,
+                'E' => Tile::Reverb,
+                'L' => Tile::Glass,
+                'P' => Tile::Spores,
+                'D' => Tile::Rubble,
                 _ => panic!("Unknown Bresme tile {ch}"),
             });
         }
@@ -248,17 +296,13 @@ pub(super) fn path(run: &Run, goal: usize) -> Option<Vec<usize>> {
     )?;
     // A selected snare is an explicit choice. For a distant destination,
     // use a known short bypass if it adds no new fight. No hidden knowledge.
-    if !run.auto
-        && run.board[goal] != Tile::Trap
-        && direct.iter().any(|&i| run.board[i] == Tile::Trap)
-    {
+    if !run.auto && !run.board[goal].hazard() && direct.iter().any(|&i| run.board[i].hazard()) {
         let safe: Vec<_> = run
             .seen
             .iter()
             .enumerate()
             .map(|(i, &seen)| {
-                seen && run.board[i] != Tile::Trap
-                    && (!matches!(run.board[i], Tile::Rat | Tile::Bat) || direct.contains(&i))
+                seen && !run.board[i].hazard() && (!run.board[i].enemy() || direct.contains(&i))
             })
             .collect();
         if let Some(other) = shortest(&run.board, run.position, goal, Some(&safe))
@@ -352,9 +396,20 @@ mod tests {
     #[test]
     fn seeded_and_authored_routes_have_no_soft_locks() {
         let mut layouts = std::collections::HashSet::new();
-        for (route, seed) in [(Route::Bells, 1), (Route::Well, 1)]
-            .into_iter()
-            .chain((0..1000).map(|s| (Route::Drift, s)))
+        for (route, seed) in [
+            (Route::Bells, 1),
+            (Route::Well, 1),
+            (Route::Cellar, 1),
+            (Route::Garden, 1),
+            (Route::Piaf, 1),
+            (Route::Refuge, 1),
+            (Route::Echo, 1),
+            (Route::Faluns, 1),
+            (Route::Beauval, 1),
+            (Route::Quay, 1),
+        ]
+        .into_iter()
+        .chain((0..1000).map(|s| (Route::Drift, s)))
         {
             let (mut board, start) = layout(route, seed);
             assert_eq!(layout(route, seed), (board.clone(), start));
@@ -372,7 +427,8 @@ mod tests {
                 board
                     .iter()
                     .enumerate()
-                    .all(|(i, t)| *t == Tile::Wall || dist[i] < usize::MAX)
+                    .all(|(i, t)| *t == Tile::Wall || dist[i] < usize::MAX),
+                "Unreachable stone in {route:?}, seed {seed}"
             );
             board[gate] = Tile::Wall;
             assert_ne!(distances(&board, start)[fork], usize::MAX);

@@ -61,7 +61,7 @@ pub struct Journal {
     pub(super) run: Option<Run>,
     wire: u32,
     timber: u32,
-    charts: u32,
+    pub(super) charts: u32,
     ear: bool,
     lamp: bool,
     key: bool,

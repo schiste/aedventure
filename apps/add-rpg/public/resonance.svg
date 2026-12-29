@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <title>Aedventure</title>
+  <defs>
+    <linearGradient id="slate" x2="0.35" y2="1">
+      <stop stop-color="#204846"/>
+      <stop offset="1" stop-color="#071619"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".28" y2="1">
+      <stop stop-color="#fff3da"/>
+      <stop offset=".6" stop-color="#f7d17f"/>
+      <stop offset="1" stop-color="#e88658"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#slate)" d="M0 0H180V180H0Z"/>
+  <path fill="#071619" stroke="url(#brass)" stroke-width="6" stroke-linejoin="round" d="M90 14 156 52V128L90 166 24 128V52Z"/>
+  <g fill="none" stroke="#62aa96" stroke-width="3">
+    <circle cx="90" cy="90" r="52"/>
+    <circle cx="90" cy="90" r="43" opacity=".7"/>
+    <circle cx="90" cy="90" r="34" opacity=".5"/>
+  </g>
+  <path fill="url(#brass)" d="M90 26 111 74 144 90 111 106 90 154 69 106 36 90 69 74Z"/>
+  <path fill="#bb5932" d="M90 26V90L69 74ZM144 90H90L111 74ZM90 154V90L111 106ZM36 90H90L69 106Z"/>
+  <circle cx="90" cy="90" r="21" fill="#0c2024" stroke="#ffe4ab" stroke-width="4"/>
+  <circle cx="90" cy="90" r="8" fill="#f7d17f"/>
+</svg>

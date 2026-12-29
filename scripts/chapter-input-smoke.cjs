@@ -1,4 +1,4 @@
-const { quickStart, walkToStudio } = require("./chapter-open.cjs")
+const { quickStart, walkToStudio, restAtStudio } = require("./chapter-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -55,7 +55,7 @@ async function check(browser, url, width, height, locale) {
       [q, r, local],
     )
   await at(0, 3)
-  const start = await saved()
+  const arrival = await hero(0, 3)
   await capture("arrival")
   // The new menu must dismiss without walking through it. Inspect mode
   // should preserve both the actual position and the visible Bubble meter.
@@ -74,12 +74,28 @@ async function check(browser, url, width, height, locale) {
   await selected(0, 2)
   await page.locator("[data-field=move]").waitFor()
   await capture("inspect")
-  assert.equal((await hero(0, 3)).clockSeconds, start.clockSeconds)
+  assert.equal((await hero(0, 3)).clockSeconds, arrival.clockSeconds)
   await tap(page.locator("[data-field=inspect]"))
   assert.equal(await grid.getAttribute("data-inspect"), "false")
 
-  console.log("Arrived", start.clockSeconds)
-  await page.keyboard.press("ArrowUp")
+  // The return from the first neighbour would spend the proving
+  // reprieve. Walking arrows must show the quote and leave it unspent.
+  await grid.press("Home")
+  await selected(0, 3)
+  await grid.press("ArrowUp")
+  await selected(0, 2)
+  const warning = page.locator("[data-field=move].urgent")
+  await warning.waitFor()
+  assert.match(await warning.innerText(), /Beyond your known limit|Au-delà de ta limite connue/)
+  assert(await warning.isEnabled())
+  assert.equal(await page.locator(".journey, [data-map-walk]:visible").count(), 0)
+  assert.deepEqual(await saved(), arrival)
+  await capture("risk")
+  const start = await restAtStudio(page, 2)
+  await warning.waitFor({ state: "detached" })
+  await page.locator("[data-field=move]:not(.urgent)").waitFor()
+  console.log("Arrived", arrival.clockSeconds, "safe after", start.clockSeconds - arrival.clockSeconds)
+  await grid.press("ArrowUp")
   await at(0, 2)
   assert.equal((await saved()).clockSeconds, start.clockSeconds + 60)
   // With keyboard inspection off, both the first tap and a repeat on

@@ -2,7 +2,7 @@ const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
-const { quickStart, atStudio, trackMap } = require("./chapter-open.cjs")
+const { quickStart, atStudio, trackMap, restAtStudio } = require("./chapter-open.cjs")
 
 const slot = "aedventure.chapter1.grotto"
 const light = "canvas.arrival-light"
@@ -99,8 +99,8 @@ async function check(browser, url) {
   await page.addInitScript(() => {
     // Freeze idle production only. User-selected pacing, RAF, the worker
     // and the journey's timer all use the real browser clock.
-    const now = Date.now()
-    Date.now = () => now
+    sessionStorage.now ||= String(Date.now())
+    Date.now = () => Number(sessionStorage.now)
     localStorage.setItem("aedventure.chapter.pace", "4")
   })
   const click = (selector) => page.locator(selector).click()
@@ -168,6 +168,7 @@ async function check(browser, url) {
   await atStudio(page)
   assert.equal((await saved()).clockSeconds, 360)
   assert.equal(await page.locator(light).count(), 0)
+  await restAtStudio(page, 3)
   // Studio sight already covers the first neighbor. The next one is mist.
   assert.equal(await cell(1, 3).getAttribute("data-sight"), "clear")
   await walk(1, 3, () => page.keyboard.press("ArrowRight"))

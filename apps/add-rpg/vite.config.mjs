@@ -5,6 +5,7 @@ import { defineConfig } from "vite"
 import solid from "vite-plugin-solid"
 import { createRequire } from "node:module"
 
+import { compactTouraine } from "./dev/compact-touraine.mjs"
 import { traceSink } from "./dev/trace-sink.mjs"
 
 const design = createRequire(import.meta.url)("../../scripts/chapter-design-check.cjs")
@@ -25,7 +26,7 @@ export default defineConfig({
   // `solid()` compiles JSX to Solid's direct-DOM output. It only touches .jsx
   // and .tsx, so the existing `solid-js/html` templates are unaffected and the
   // two can coexist while components move across one at a time.
-  plugins: [design.designSystem(), solid({ include: /\.[jt]sx$/ }), traceSink()],
+  plugins: [design.designSystem(), compactTouraine(), solid({ include: /\.[jt]sx$/ }), traceSink()],
   define: {
     __ADD_GIT_SHA__: JSON.stringify(gitSha),
   },
@@ -46,16 +47,18 @@ export default defineConfig({
       "@aedventure/game-world": packageSource("game-world"),
     },
   },
+  worker: {plugins: () => [compactTouraine()]},
   build: {
     outDir: "dist-app",
     emptyOutDir: true,
     // WebKit can reuse a failed modulepreload through a reload. Let import()
     // fetch a chapter destination once its styles are ready, so a save and
-    // reload actually retries the failed request. Keep shared dependencies.
+    // reload actually retries the failed request. Keep CSS. Even a failed
+    // nested dependency (such as town-art) can poison the next document.
     modulePreload: {
       resolveDependencies(filename, deps) {
         if (!/^assets\/(town|region|depths|reels)-[\w-]+\.js$/.test(filename)) return deps
-        return deps.filter((file) => file !== filename)
+        return deps.filter((file) => !file.endsWith(".js"))
       },
     },
     rollupOptions: {

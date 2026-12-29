@@ -55,7 +55,12 @@ pub fn export_save(state: &GameState) -> Result<String, serde_json::Error> {
     // Saving happens on a boundary; loading happens while someone waits.
     let now = state.clock_seconds;
     state.narrative.log.warm_for_save(now);
-    serde_json::to_string_pretty(&state)
+    if state.chapter.is_some() {
+        crate::simulation::chapter::horizon::ledger::fold(&mut state);
+        serde_json::to_string(&state)
+    } else {
+        serde_json::to_string_pretty(&state)
+    }
 }
 
 /// Load a save string: parse to a raw `Value`, migrate it forward to the
@@ -66,6 +71,7 @@ pub fn import_save(raw: &str) -> Result<GameState, SaveError> {
     let mut value: Value = serde_json::from_str(raw)?;
     migrate_value(&mut value)?;
     let mut state: GameState = serde_json::from_value(value)?;
+    crate::simulation::chapter::horizon::ledger::unfold(&mut state)?;
     // Turn what the save carried into cache entries and drop it, so a loaded
     // state is indistinguishable from one that was never saved.
     state.narrative.log.hydrate_from_save();

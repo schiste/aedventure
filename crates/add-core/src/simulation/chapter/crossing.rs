@@ -198,7 +198,7 @@ impl Simulation {
                 let seconds = self.balance().travel.hex_crossing_game_minutes
                     * crate::exposure::GAME_HOUR_SECONDS
                     / 60.;
-                self.progress_hero_survival(seconds, false);
+                self.progress_chapter_journey(seconds);
                 self.state.clock_seconds += seconds;
                 let trip = self
                     .state

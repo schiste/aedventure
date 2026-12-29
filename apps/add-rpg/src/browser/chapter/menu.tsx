@@ -1,6 +1,7 @@
+import { revisions, rotate } from "./save-history"
 import * as UI from "./design/elements"
 import { preferences, changePreference, pace, changePace } from "./preferences"
-import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js"
+import { createSignal, lazy, For, Match, onCleanup, onMount, Show, Switch } from "solid-js"
 import { FALLBACK, SLOT, type useCampaign } from "./campaign"
 import { inspect, PortableSave, type Preview } from "./portable"
 import { Bag } from "./kit"
@@ -16,16 +17,18 @@ type Props = {
   onMap: () => void
 }
 
-type Page = "root" | "slots" | "settings" | "admin" | "inventory" | "dev" | "controls"
-type Slot = { key: string; raw: string | null; name: string; at?: number }
+const Investigations = lazy(async () => ({default:(await import("./investigations")).Investigations}))
+const HeroSheet=lazy(async()=>({default:(await import("./hero-sheet")).HeroSheet}))
+
+type Page = "hero" | "root" | "slots" | "settings" | "admin" | "inventory" | "dev" | "controls"
+type Slot = { key: string; raw: string | null; name: string; at?: number; current?:string|null }
 type Pending =
   | { kind: "new" }
   | { kind: "save"; slot: Slot; name: string }
   | { kind: "load"; slot: Slot; preview: Preview }
 
 const manual = (i: number) => SLOT + ".manual." + i
-function read(key: string): Slot {
-  const raw = localStorage.getItem(key)
+function read(key: string, raw = localStorage.getItem(key)): Slot {
   // Treat slot headers only as labels. Loading always checks the underlying
   // chapter in an isolated worker, even for our own previous-save backup.
   if (raw) {
@@ -124,7 +127,7 @@ function Menu(p: Props) {
       ask(undefined)
       say("")
       focus(opener)
-    } else if (directBag) c.resume()
+    } else if (directBag&&page()==="inventory") c.resume()
     else if (page() !== "root") visit(history.pop() ?? "root", false)
     else if (!title()) c.resume()
   }
@@ -149,7 +152,7 @@ function Menu(p: Props) {
   // Compare before writing to catch an edit made by another tab while the
   // confirmation was open. A failed operation leaves the active game mounted.
   const unchanged = (slot: Slot) => {
-    if (localStorage.getItem(slot.key) === slot.raw) return true
+    if (localStorage.getItem(slot.key) === (slot.current === undefined ? slot.raw : slot.current)) return true
     ask(undefined)
     refresh()
     say(text("That slot changed. Pick it again.", "Cette sauvegarde a changé. Sélectionne-la à nouveau."))
@@ -169,6 +172,36 @@ function Menu(p: Props) {
       working(false)
     }
   }
+  function Copies(props:{slot:Slot; index:number}) {
+    const [data, setData] = createSignal<Awaited<ReturnType<typeof revisions>>>()
+    const [failed, setFailed] = createSignal(false)
+    function load(){
+      setFailed(false)
+      revisions(props.slot.key).then(setData,()=>setFailed(true))
+    }
+    return <UI.Disclosure class="save-copies" data-history={props.index}
+      onToggle={e=>{ if(e.currentTarget.open)load() }}>
+      <UI.Summary>{text("Earlier saves & recovery","Historique et récupération")}</UI.Summary>
+      <Show when={!failed()} fallback={<UI.Note>{text("History unavailable on this device.","Historique indisponible sur cet appareil.")}</UI.Note>}>
+        <Show when={data()}>{rows=>
+          <Show when={rows().length} fallback={<UI.Note>{text("No copies yet.","Aucune copie pour le moment.")}</UI.Note>}>
+            <UI.Note>{text("Three earlier versions and two checked copies at most. Each opens a preview.","Trois versions précédentes et deux copies vérifiées au maximum. Chaque copie ouvre un aperçu.")}</UI.Note>
+            <For each={rows()}>{row=>{
+              const copy = {...read(props.slot.key,row.raw),current:props.slot.raw}
+              return <UI.Button data-copy={props.index} data-checked={row.verified} data-revision={row.backup}
+                disabled={busy()} onClick={()=>check(copy)}>
+                <Icon name={row.verified?"save":"back"} size={16}/>
+                <UI.Inline>
+                 <UI.Strong>{copy.name || text("Saved game","Partie")}</UI.Strong>
+                 <UI.Hint>{row.verified?text("Verified","Vérifiée"):text("Earlier version","Version précédente")} · {copy.at==null?text("Unreadable","Illisible"):date(copy.at)}</UI.Hint>
+                </UI.Inline>
+              </UI.Button>
+            }}</For>
+          </Show>
+        }</Show>
+      </Show>
+    </UI.Disclosure>
+  }
   async function commit(action: Pending) {
     if (busy()) return
     say("")
@@ -184,10 +217,16 @@ function Menu(p: Props) {
       if (action.kind === "save") {
         const raw = localStorage.getItem(SLOT)
         if (!raw) throw new Error("missing save")
-        localStorage.setItem(action.slot.key, JSON.stringify({ ...JSON.parse(raw), name: action.name }))
+        const current = JSON.stringify({ ...JSON.parse(raw), name: action.name })
+        // A copy earns its verified label only after an isolated import.
+        // An unavailable or full history store cannot disable the named slot.
+        const checked = await inspect(current).then(() => current, () => null)
+        if (!unchanged(action.slot)) return
+        localStorage.setItem(action.slot.key, current)
+        const archived = await rotate(action.slot.key, action.slot.raw, checked).then(() => !!checked, () => false)
         refresh()
         ask(undefined)
-        say(text("Saved", "Sauvegarde créée") + " · " + action.name)
+        say((archived ? text("Saved", "Sauvegarde créée") : text("Saved on this device. Verified history unavailable.", "Partie sauvegardée. Historique vérifié indisponible.")) + " · " + action.name)
         focus()
       } else {
         // A named checkpoint restores that moment. It does not award idle
@@ -209,6 +248,7 @@ function Menu(p: Props) {
     if (pending()?.kind === "load") return text("Load this save?", "Charger cette partie ?")
     if (pending()?.kind === "save") return text("Save this game?", "Sauvegarder cette partie ?")
     if (page() === "slots") return text("Saved games", "Sauvegardes")
+    if (page() === "hero") return text("Hero","Héros")
     if (page() === "inventory") return text("Belongings", "Sac du héros")
     if (page() === "dev") return text("Developer", "Développement")
     if (page() === "controls") return text("Controls", "Commandes")
@@ -223,6 +263,7 @@ function Menu(p: Props) {
       ref={dialog}
       class="campaign-menu"
       data-game-menu={c.menu()}
+      data-menu-page={page()}
       classList={{ front: title() && home() }}
       aria-labelledby="menu-heading"
       aria-busy={busy()}
@@ -239,7 +280,7 @@ function Menu(p: Props) {
           <Show when={!home() && !pending()}>
             <UI.Button type="button" class="menu-back" data-menu="back" onClick={back} disabled={busy()}>
               <Icon name="back" />
-              {directBag ? text("Close", "Fermer") : text("Back", "Retour")}
+              {directBag && page()==="inventory" ? text("Close", "Fermer") : text("Back", "Retour")}
             </UI.Button>
           </Show>
           <Show when={home()}>
@@ -351,8 +392,20 @@ function Menu(p: Props) {
                   </UI.Paragraph>
                 </Show>
               </Match>
+              <Match when={page()==="hero"&&c.snapshot()?.career}>
+                <HeroSheet game={c.snapshot()!} fr={p.fr} send={c.choose}/>
+              </Match>
               <Match when={page() === "inventory"}>
                 <Show when={c.snapshot()?.chapter}>
+                  <Show when={c.snapshot()?.career}>
+                    <UI.Button data-menu="hero" class="hero-tab" onClick={()=>visit("hero")}>
+                      <Icon name="hero" size={18}/>{text("Hero · Skills & roles","Héros · Talents et rôles")}
+                      <Icon name="arrow" size={17}/>
+                    </UI.Button>
+                  </Show>
+                  <Show when={c.snapshot()?.chapter?.horizon?.records.some(r => r.solved)}>
+                    <Investigations game={c.snapshot()!} fr={p.fr} send={(horizon)=>c.choose({horizon})}/>
+                  </Show>
                   <Bag
                     game={c.snapshot()!}
                     fr={p.fr}
@@ -633,6 +686,7 @@ function Menu(p: Props) {
                               {text("Load", "Charger")}
                             </UI.Button>
                           </UI.Group>
+                          <Copies slot={slot} index={n}/>
                         </UI.Group>
                       )
                     }}

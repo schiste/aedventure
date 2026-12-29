@@ -32,7 +32,7 @@ pub(super) fn sheltered(path: &[usize], state: &GameState) -> u8 {
 }
 
 pub(crate) fn at_caves(c: &Chapter) -> bool {
-    c.depths.active()
+    (c.depths.active() && c.field.position.is_none() && !c.horizon.outside())
         || matches!(
             c.scene,
             Scene::Threshold | Scene::Cistern | Scene::Gallery | Scene::Fight | Scene::Archive
@@ -98,7 +98,7 @@ impl Simulation {
         for leg in path.windows(2) {
             let from = &self.state.hexes[leg[0]];
             self.state.hero_map = HexCoordState::new(from.q, from.r);
-            self.progress_hero_survival(step, false);
+            self.progress_chapter_journey(step);
             self.state.clock_seconds += step;
             let to = &self.state.hexes[leg[1]];
             let (q, r) = (to.q, to.r);

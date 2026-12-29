@@ -62,7 +62,16 @@ async function run() {
         })
         await tap(".report button")
       }
-      await quickStart(page, open, true)
+      const usedArt = new Set()
+      await quickStart(page, async()=>{
+        await open()
+        await page.locator("[data-menu=new]").waitFor()
+        const background=await page.locator("[data-game-menu=title]").evaluate(el=>getComputedStyle(el).backgroundImage)
+        for(const entry of background.matchAll(/url\("([^"]+)"\)/g))usedArt.add(new URL(entry[1],page.url()).pathname.replace(/^\/app\//,""))
+      }, true)
+      const displayed=await page.locator("[data-grotto] image").getAttribute("href")
+      assert(displayed,"Grotto needs a painting")
+      usedArt.add(new URL(displayed,page.url()).pathname.replace(/^\/app\//,""))
       await walkToStudio(page, tap)
       await page.locator('[data-action="restore"]').waitFor()
       const read = () =>
@@ -117,7 +126,8 @@ async function run() {
         if (!measure)
           assert(
             !files.some((file) =>
-              /phaser|\.mp3|\/(town|hero|bresme(?!-road-)|depths|loft|region-touraine)-.*\.(webp|svg)/.test(
+              !usedArt.has(file) &&
+              /phaser|\.mp3|\/(town|hero|bresme(?!-road-)|depths|loft|region-touraine|remnants|field-guides|voices|fair)-.*\.(webp|svg|avif)/.test(
                 file,
               ),
             ),
@@ -139,6 +149,16 @@ async function run() {
             () =>
               new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
           )
+          // A full-size SVG grid can conceal a stale portrait canvas
+          // stretched beneath it. Compare pixel density on both axes.
+          const atlas = await page.evaluate(() => {
+            const sheet = document.querySelector(".expedition-plate[data-atlas=ready]")
+            if (!sheet?.getClientRects().length) return null
+            const box = sheet.getBoundingClientRect()
+            return [sheet.width / box.width, sheet.height / box.height]
+          })
+          if (atlas)
+            assert(Math.abs(atlas[0] - atlas[1]) < 0.01, "Outer atlas distorted after rotation " + width)
         }
         await rotate(height, width)
         const turned = await read()

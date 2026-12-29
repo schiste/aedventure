@@ -1,3 +1,5 @@
+import { AtTheMic } from "./field-recorder"
+import { Tenant } from "./tenant"
 import * as UI from "./design/elements"
 import * as geometry from "./design/geometry"
 import { crystalAwake } from "./resonance"
@@ -53,6 +55,8 @@ import "./design/world.css"
 const ReelsPanel = lazy(async () => ({
   default: (await import("./reels")).ReelsPanel,
 }))
+const Workshop = lazy(() => import("./workshop"))
+const CrewBook = lazy(() => import("./town-crew"))
 const TownPanel = lazy(async () => ({
   default: (await import("./town")).TownPanel,
 }))
@@ -130,6 +134,10 @@ function Chapter() {
   const [fr, language] = createSignal(
     (localStorage.getItem("aedventure.chapter.language") ?? navigator.language).startsWith("fr"),
   )
+  createEffect(() => {
+    document.documentElement.lang = fr() ? "fr" : "en"
+    document.title = fr() ? "Aedventure · La Première Résonance" : "Aedventure · The First Resonance"
+  })
   const toggleLanguage = () => {
     language(!fr())
     localStorage.setItem("aedventure.chapter.language", fr() ? "fr" : "en")
@@ -151,6 +159,7 @@ function Chapter() {
     const walk = c().field.walk
     if (walk) return walk.path[walk.cursor]
     const at = game().heroMap
+    if(c().horizon?.trail.length)return c().field.position??studio()
     return game().hexes.findIndex((h) => h.q === at.q && h.r === at.r)
   }
   const cellIndex = () => selected() ?? c().field.walk?.path.at(-1) ?? heroCell()
@@ -170,6 +179,7 @@ function Chapter() {
     history.replaceState(rest, "")
     if (Number.isInteger(chapterHex)) pick(chapterHex)
   }
+  const [openCrew, inspectCrew] = createSignal(false)
   const [activity, setActivity] = createSignal<Activity | undefined>(destinations.find((id) => id === reopen))
   const place = () => destinations.find((id) => id === activity())
   const [step, pulseStep] = createSignal(-1)
@@ -194,7 +204,8 @@ function Chapter() {
   }
 
   const resetScroll = () => sheetBody?.scrollTo(0, 0)
-  const enter = (to?: Activity) => {
+  const enter = (to?: Activity, crew = false) => {
+    inspectCrew(crew)
     arm(false)
     reviewOrders(false)
     setActivity(to)
@@ -203,7 +214,7 @@ function Chapter() {
     resetScroll()
   }
   const inspect = (index: number) => {
-    if (!game().hexes[index]) return
+    if (c().recorder?.pending || !game().hexes[index]) return
     pick(index)
     if (site() < 0 || c().field.walk?.path.at(-1) === index) enter("survey")
     else if (site() > 1) enter(awake() ? "region" : "survey")
@@ -230,6 +241,7 @@ function Chapter() {
     document.querySelector<SVGElement>(".field .grid")?.focus({ preventScroll: true })
   }
   const back = () => {
+    if(c().horizon?.trail.length && activity()!=="survey"){enter("survey");return}
     if (activity() === "survey" && site() > 1 && awake()) enter("region")
     else if (activity() && (base() || caves()) && !c().field.walk) enter()
     else if (activity() && (activity() === "orders" || activity() === "stocks" || activity() === "reels"))
@@ -338,12 +350,14 @@ function Chapter() {
   const cave = () => scene().place === "bresme"
   const offer = (id: ChapterKey) => game().chapterActions?.find((o) => o.action === id)
 
-  const findUpgrade = () => {
+  const findUpgrade = (upgrade: "flywheel" | "storage") => {
     const crew = game().roster.totalCrew
     inspect(studio())
     if (crew) enter("work")
-    const next = crew ? "flywheel" : game().base.studioRestored ? "recruit" : "restore"
-    const goal = document.querySelector<HTMLButtonElement>(`[data-action=${next}]`)
+    const next = crew ? upgrade : game().base.studioRestored ? "recruit" : "restore"
+    const goal =
+      sheetBody?.querySelector<HTMLButtonElement>(`[data-action=${next}]:not(:disabled)`) ??
+      (!crew ? sheetBody?.querySelector<HTMLButtonElement>(".encounter [data-action]:not(:disabled)") : undefined)
     goal?.scrollIntoView({ block: "nearest" })
     goal?.focus({ preventScroll: true })
   }
@@ -409,12 +423,19 @@ function Chapter() {
     const risk = () => id() === "descend" || id() === "seize" || id() === "tune"
     const disabled = () => !offer(id())?.enabled
     const funding = () => !!openingWait(id())
-    // Orders can link to an upgrade before it is affordable. Keep that
+    // Orders and Stocks can link to an upgrade before it is affordable. Keep that
     // target focusable, with eligibility still enforced by choose().
-    const linkable = () => id() === "flywheel" || funding()
+    const linkable = () => id() === "flywheel" || id() === "storage" || funding()
     const details = () => {
       const current = offer(id())
       if (!current) return ""
+      if (id() === "storage" && current.chorus > game().resources.chorus) {
+        const wait = chorusRate() > 0
+          ? text("Chorus in ", "Chœur dans ") +
+            Math.ceil((current.chorus - game().resources.chorus) / chorusRate()) + " s"
+          : text("Assign a singer to the Crystal", "Affecte une voix au Cristal")
+        return [price(current), chapterHints(c(), text).storage, wait].join(" · ")
+      }
       if (id() === "recruit" && funding()) {
         const threshold = Math.ceil(targetStock("recruit") * 10) / 10
         return (
@@ -441,6 +462,11 @@ function Chapter() {
           access().exposedSteps +
           text(" hexes outside", " cases à découvert")
         )
+      }
+      if (id() === "tune" && game().tuning) {
+        const tuning = game().tuning!
+        if (tuning.wait > 0) return text("Ready in ", "Disponible dans ") + Math.ceil(tuning.wait) + " s"
+        return text("Next cycle", "Prochain cycle") + " · ×" + tuning.current.toFixed(2) + " → ×" + tuning.next.toFixed(2)
       }
       const paid = funding() ? (Math.floor(game().resources.bassline * 10) / 10).toFixed(1) + " / " : ""
       return [paid + price(current), chapterHints(c(), text)[id()]].filter(Boolean).join(" · ")
@@ -601,13 +627,15 @@ function Chapter() {
           </UI.Note>
         }
       >
-        <UI.Paragraph>
-          {text("Crew", "Équipe")} ·{" "}
-          {c().overtone
-            ? text("Synth and voice", "Synthé et voix")
-            : text("Drum and voice", "Tambour et voix")}
-          {game().roster.totalCrew === 4 ? text(" + loft duo", " + duo du grenier") : ""}
-        </UI.Paragraph>
+        <Show when={!c().town.band}>
+          <UI.Paragraph>
+            {text("Crew", "Équipe")} ·{" "}
+            {c().overtone
+              ? text("Synth and voice", "Synthé et voix")
+              : text("Drum and voice", "Tambour et voix")}
+            {game().roster.totalCrew === 4 ? text(" + loft duo", " + duo du grenier") : ""}
+          </UI.Paragraph>
+        </Show>
         <UI.Paragraph>
           {text("Drive", "Production")} {game().crystalCircle.outputLevel} · {text("Storage", "Stockage")}{" "}
           {game().crystalCircle.storageLevel} · {text("Polish", "Poli")}{" "}
@@ -634,6 +662,38 @@ function Chapter() {
   const schedule = (order: keyof ReturnType<typeof schedules>) => {
     const { percent, limit } = schedules()[order]
     return percent + text("% for up to ", " % pendant au plus ") + limit
+  }
+  const awayBeforeInvitation = () =>
+    !game().roster.totalCrew && (c().field.position != null || !!c().field.walk)
+  const canFindUpgrade = (id: "flywheel" | "storage") =>
+    game().roster.totalCrew
+      ? !!offer(id)
+      : !c().crewArrival && !awayBeforeInvitation() && !c().tenant?.rounds && !c().discovery?.run
+  const UpgradeLock = (props: { storage?: boolean }) => {
+    const reason = () => {
+      if (c().crewArrival > 0) {
+        const seconds = Math.ceil(c().crewArrival)
+        return text(
+          `The two survivors arrive in ${seconds} s. Then you can upgrade the Studio.`,
+          `Les deux survivants arrivent dans ${seconds} s. Tu pourras alors améliorer le Studio.`,
+        )
+      }
+      if (awayBeforeInvitation())
+        return text(
+          "Return to Studio Echo to welcome the crew and unlock upgrades.",
+          "Rentre au Studio Echo pour accueillir l’équipe et débloquer les améliorations.",
+        )
+      if (props.storage && game().crystalCircle.storageLevel >= 4)
+        return text(
+          "Storage at maximum. Raise Harmonics to extend the Bubble.",
+          "Stockage maximal. Augmente les Harmoniques pour étendre la Bulle.",
+        )
+      return text(
+        "Finish the encounter to upgrade the Studio.",
+        "Termine la rencontre pour améliorer le Studio.",
+      )
+    }
+    return <UI.Note data-storage-wait="">{reason()}</UI.Note>
   }
   const Orders = () => {
     const policies = ["watch", "gather", "patrol"] as const
@@ -702,12 +762,14 @@ function Chapter() {
               "Installe le volant pour une heure de collecte. Les patrouilles demandent aussi un souvenir.",
             )}
           </UI.Note>
-          <UI.TextButton data-unlock="gather" onClick={findUpgrade}>
-            {game().roster.totalCrew
-              ? text("Find the flywheel", "Trouver le volant")
-              : text("Welcome the survivors first", "Accueillir les survivants d’abord")}{" "}
-            <Icon name="arrow" />
-          </UI.TextButton>
+          <Show when={canFindUpgrade("flywheel")} fallback={<UpgradeLock />}>
+            <UI.TextButton data-unlock="gather" onClick={() => findUpgrade("flywheel")}>
+              {game().roster.totalCrew
+                ? text("Find the flywheel", "Trouver le volant")
+                : text("Welcome the survivors first", "Accueillir les survivants d’abord")}{" "}
+              <Icon name="arrow" />
+            </UI.TextButton>
+          </Show>
         </Show>
         <Show when={c().automation && !c().memory}>
           <UI.Note>
@@ -767,6 +829,35 @@ function Chapter() {
     })
   }
 
+  // Field conversion changes with the crew and equipment. Use the same
+  // next-ring cost as the map, never a hard-coded ring or storage level.
+  const nextBass = () => Math.ceil(access().nextBass * 10) / 10
+  const cappedReach = () =>
+    bubble().stabilizedRing < WORLD_RADIUS && nextBass() > game().resources.basslineCap
+  const Capacity = () => (
+    <Show when={cappedReach() || c().crewArrival > 0}>
+      <Show when={canFindUpgrade("storage")} fallback={<UpgradeLock storage />}>
+        <UI.Action data-unlock="storage" onClick={() => findUpgrade("storage")}>
+          <UI.Inline>
+            <UI.Strong>
+              {game().roster.totalCrew
+                ? text("Find the storage upgrade", "Voir l’agrandissement")
+                : offer("recruit")
+                  ? text("Welcome the crew first", "Accueillir d’abord l’équipe")
+                  : text("Unlock storage at the Studio", "Débloquer les réserves au Studio")}
+            </UI.Strong>
+            <UI.Hint data-field="capacity">
+              {text("Ring ", "Anneau ")}
+              {bubble().stabilizedRing + 1} · {nextBass().toLocaleString(fr() ? "fr" : "en")}
+              {text(" Bassline · max ", " Basses · max. ")}
+              {game().resources.basslineCap}
+            </UI.Hint>
+          </UI.Inline>
+          <Icon name="arrow" />
+        </UI.Action>
+      </Show>
+    </Show>
+  )
   const Stocks = () => (
     <UI.Group class="inventory">
       <Band
@@ -776,6 +867,7 @@ function Chapter() {
         cap={game().resources.basslineCap}
         rate={bassRate()}
       />
+      <Capacity />
       <Band
         icon="chorus"
         name={text("Chorus", "Chœur")}
@@ -817,10 +909,14 @@ function Chapter() {
   const bubble = () => game().bubble
   const threshold = () =>
     bubble().targetRing < bubble().stabilizedRing
-      ? text("Shrinks in ", "Repli dans ") + Math.ceil(bubble().holdSecondsRemaining) + " s"
+      ? bubble().holdSecondsRemaining > 0
+        ? text("Shrinks in ", "Repli dans ") + Math.ceil(bubble().holdSecondsRemaining) + " s"
+        : text("Shrinking to ", "Repli vers ") + bubble().targetRing
       : bubble().stabilizedRing >= WORLD_RADIUS
         ? text("Full reach", "Portée maximale")
-        : text("Next ", "À ") + Math.ceil(access().nextBass * 10) / 10 + text(" Bassline", " Basses")
+        : cappedReach() && game().resources.bassline >= game().resources.basslineCap
+          ? text("Storage limit", "Limite de stock")
+          : text("Next ", "À ") + nextBass() + text(" Bassline", " Basses")
   const Header = (p: { busy: boolean }) => (
     <UI.Header class="skyline" classList={{ quiet: !awake() }} inert={p.busy}>
       <Show when={awake()}>
@@ -944,7 +1040,10 @@ function Chapter() {
   const Local = () => (
     <UI.Group class="local">
       <Show when={meeting()}>
-        <Encounter />
+        <Show when={!c().tenant?.rounds}><Encounter /></Show>
+        <Show when={base()}>
+          <Tenant game={game()} send={send} fr={fr()}/>
+        </Show>
       </Show>
       <Show when={caves() && c().depths.run}>
         <UI.Primary data-local="resume" onClick={() => enter("depths")}>
@@ -984,10 +1083,12 @@ function Chapter() {
         </UI.PlaceLink>
       </Show>
       <Show when={caves()}>
-        <Show when={!c().depths.run}>
+        <Show when={!c().depths.run && c().scene !== "fight"}>
           <UI.PlaceLink data-local="depths" onClick={() => enter("depths")}>
             <Icon name="depths" />
-            {names().depths}
+            {heroCell() === bresme() && !c().field.walk
+              ? text("Ask about the side passage", "Demander le passage annexe")
+              : names().depths}
             <Icon name="arrow" />
           </UI.PlaceLink>
         </Show>
@@ -1059,7 +1160,7 @@ function Chapter() {
           <UI.Inline>
             <Show when={expanded() || activity() || !meeting() || p.findTitle}>
               <UI.Hint>
-                {mapContent() && p.findTitle
+                {mapContent() && p.findLevel==="atlas" ? text("Protection ","Protection ")+Math.round(100*(1-game().heroSurvival.viralLoadRatio))+" %" : mapContent() && p.findTitle
                   ? (p.findLevel === "vault"
                       ? text("Vault", "Souterrain")
                       : p.findLevel === "world"
@@ -1104,7 +1205,7 @@ function Chapter() {
         ref={sheetBody}
         hidden={compact()}
         onClick={(event) => {
-          if ((event.target as Element).closest("summary") && !expanded()) expand(true)
+          if ((event.target as Element).closest("summary") && !expanded() && p.findLevel!=="atlas") expand(true)
         }}
       >
         <Show when={mapContent()}>{p.walking}</Show>
@@ -1120,6 +1221,21 @@ function Chapter() {
             <UI.Group class="toolshed">
               <UI.Image src={art().src} alt={art().alt[fr() ? 1 : 0]} />
               <Choices group="studio" />
+              <Show when={c().town.band}>
+                <Suspense>
+                  <CrewBook
+                    game={game()}
+                    fr={fr()}
+                    expanded={openCrew()}
+                    send={(crew) => send({ town: { crew } })}
+                  />
+                </Suspense>
+              </Show>
+              <Show when={game().workshop}>
+                <Suspense>
+                  <Workshop game={game()} fr={fr()} kit={(kit)=>send({kit})} send={(workshop) => send({ workshop })} master={(mastering) => send({ mastering })} />
+                </Suspense>
+              </Show>
               <Settlement />
             </UI.Group>
           </Show>
@@ -1144,7 +1260,13 @@ function Chapter() {
                     }
                   >
                     <Show when={place() === "town"}>
-                      <TownPanel game={game()} fr={fr()} send={(town) => send({ town })} />
+                      <TownPanel
+                        game={game()}
+                        fr={fr()}
+                        send={(town) => send({ town })}
+                        fair={(fair) => send({fair})}
+                        onCrew={() => enter("work", true)}
+                      />
                     </Show>
                     <Show when={place() === "region"}>
                       <RegionPanel
@@ -1158,7 +1280,12 @@ function Chapter() {
                       />
                     </Show>
                     <Show when={place() === "depths"}>
-                      <DepthsPanel game={game()} fr={fr()} send={(depths) => send({ depths })} />
+                      <DepthsPanel
+                        game={game()}
+                        fr={fr()}
+                        send={(depths) => send({ depths })}
+                        toStory={() => enter()}
+                      />
                     </Show>
                     <Show when={place() === "reels"}>
                       <ReelsPanel
@@ -1267,6 +1394,7 @@ function Chapter() {
         data-walking={travel.busy() ? "true" : undefined}
       >
         <FieldMap
+          playing={!campaign.menu()&&!campaign.report()}
           road={road}
           narrative={mapContent()}
           reveal={campaign.reveal()}
@@ -1289,14 +1417,16 @@ function Chapter() {
             <Show
               when={road.active()}
               fallback={
-                <Sheet
+                <Show when={c().recorder?.pending} fallback={<Sheet
                   busy={travel.busy()}
                   survey={survey}
                   walking={walking}
                   findTitle={findTitle()}
                   findLevel={findLevel()}
                   clear={clear}
-                />
+                />}>
+                  {(clip) => <AtTheMic game={game()} fr={fr()} clip={clip()} send={send} />}
+                </Show>
               }
             >
               <RoadStory
@@ -1308,6 +1438,9 @@ function Chapter() {
               />
             </Show>
           )}
+          onKit={(kit)=>send({kit})}
+          onHorizon={(horizon,ack)=>send({horizon},ack)}
+          depths={()=>enter("depths")}
           onFoot={(foot, ack) => send({ foot }, ack)}
           send={(field) => send({ field })}
         />
@@ -1331,13 +1464,18 @@ function Chapter() {
             >
               <Icon name="route" />
               <UI.Inline>
-                {text("Walking", "En marche")} ·{" "}
-                {((trip().path.length - 1) * (trip().local ? 0.5 : 3)).toLocaleString(fr() ? "fr-FR" : "en")}{" "}
+                {c().horizon?.walk?null:text("Walking · ", "En marche · ")}
+                {(trip().external?trip().seconds/20:(trip().path.length - 1) * (trip().local ? 0.5 : 3)).toLocaleString(fr() ? "fr-FR" : "en")}{" "}
                 km
               </UI.Inline>
               <UI.Strong>
                 {trip().seconds % 60 === 0 ? trip().seconds / 60 + " h" : trip().seconds + " min"}
               </UI.Strong>
+              <Show when={c().horizon?.walk?.active}>
+                <UI.TextButton data-stop-walk="" disabled={c().horizon?.walk?.halt} onClick={()=>send({horizon:{itinerary:"halt"}})}>
+                  {c().horizon?.walk?.halt?text("Stopping", "Arrêt prévu"):text("Stop", "Arrêt")}
+                </UI.TextButton>
+              </Show>
             </UI.Group>
           )}
         </Show>
@@ -1345,10 +1483,19 @@ function Chapter() {
           <Prompt close={() => arm(false)}>
             <UI.Heading>{label("tune")}?</UI.Heading>
             <UI.Paragraph class="warn">
-              {text(
-                "Resets crew, supplies, buildings, territories, orders and local relays. Keep your Hero’s XP and scars, memories, relics, research, surveys and recordings. Every 2 memories add an output level (max 10).",
-                "Perte de l’équipe, des stocks, bâtiments, territoires, ordres et relais. Garde l’XP, les cicatrices, souvenirs, reliques, recherches, relevés et bandes. +1 niveau par paire de souvenirs (max. 10).",
-              )}
+              {text("The Crystal falls silent. Everyone still on duty dies, including expedition crews. Supplies, territories, orders, relays and unfinished work are lost.",
+              "Le Cristal se tait. Toute l’équipe meurt, y compris les groupes en expédition. Les stocks, territoires, ordres, relais et travaux en cours sont perdus.")}
+            </UI.Paragraph>
+            <Show when={game().tuning}>
+              {q=><UI.Paragraph data-tune-preview="">
+                {text("Crew","Équipe")} · {game().roster.totalCrew} · {q().teams} {text("expeditions","expéditions")}{" · "}
+                {text("Resonance","Résonance")} ×{q().current.toFixed(2)} → ×{q().next.toFixed(2)}
+                {" · "}{q().shellsAfter} {text("stations to reconnect","postes à réaccorder")}
+              </UI.Paragraph>}
+            </Show>
+            <UI.Paragraph>
+              {text("Keep the Hero’s XP, perks and scars, memories, fragments, relics, research, surveys and recordings. Every 2 memories add an output level (max 10).",
+              "Le héros garde XP, talents, cicatrices, souvenirs, fragments, reliques, recherches, relevés et bandes. +1 niveau par paire de souvenirs (max. 10).")}
             </UI.Paragraph>
             <UI.Risk data-action="confirm-tune" onClick={() => choose("tune")}>
               {text("Confirm retuning", "Confirmer l’accord")}
@@ -1452,6 +1599,5 @@ function Chapter() {
 }
 
 export function mountChapter() {
-  document.title = "Aedventure · The First Resonance"
   render(Chapter, document.getElementById("app")!)
 }

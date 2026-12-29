@@ -1,10 +1,18 @@
 //! Chapter I. Reuse the live Crystal, roster, terrain, combat and save systems.
 //! The menu is a projection of the same offers the command handler accepts.
+pub mod career;
+pub mod escape;
+pub mod equipment;
 pub mod chronicle;
 pub mod crossing;
 pub mod depths;
 pub mod discovery;
 pub mod field;
+pub mod horizon;
+pub mod recorder;
+pub mod fair;
+pub mod tenant;
+pub mod scars;
 pub mod opening;
 pub mod region;
 pub mod road;
@@ -12,6 +20,8 @@ pub mod roam;
 mod shore;
 pub mod town;
 pub mod vision;
+pub mod workshop;
+pub mod tuning;
 use super::*;
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +33,15 @@ pub enum Action {
     Record { reel: u8, side: u8 },
     Field(field::Command),
     Foot(roam::Command),
+    Horizon(horizon::Command),
+    Recorder(recorder::Command),
+    Fair(fair::Choice),
+    Tenant(tenant::Command),
+    Scar(scars::Command),
+    Kit(equipment::Command),
+    Career(career::Command),
+    Workshop(workshop::Command),
+    Mastering(tuning::Command),
     Town(town::Command),
     Depths(depths::Command),
     Region(region::Command),
@@ -144,6 +163,22 @@ pub struct Chapter {
     pub ledger: Ledger,
     pub chronicle: chronicle::Chronicle,
     pub field: field::Field,
+    #[serde(skip_serializing_if="horizon::Horizon::empty")]
+    pub horizon: horizon::Horizon,
+    #[serde(skip_serializing_if="recorder::Recorder::hidden")]
+    pub recorder: recorder::Recorder,
+    #[serde(skip_serializing_if="fair::Hall::empty")]
+    pub fair: fair::Hall,
+    #[serde(skip_serializing_if="tenant::Tenant::hidden")]
+    pub tenant: tenant::Tenant,
+    #[serde(skip_serializing_if="scars::Scars::hidden")]
+    pub scars:scars::Scars,
+    #[serde(skip_serializing_if="equipment::Equipment::hidden")]
+    pub equipment:equipment::Equipment,
+    #[serde(skip_serializing_if="career::Career::hidden")]
+    pub career:career::Career,
+    #[serde(skip_serializing_if="tuning::Tuning::hidden")]
+    pub tuning:tuning::Tuning,
     #[serde(skip_serializing_if = "discovery::Journal::empty")]
     pub discovery: discovery::Journal,
     pub town: town::Town,
@@ -187,11 +222,30 @@ pub struct Offer {
 }
 
 impl Simulation {
+    // Movement prices an hour in 60 ledger units. The rest clock runs at
+    // one second per game hour, so a covered crossing heals 1/240, never
+    // 60/240. Exposed travel and automatic rescue keep their own budgets.
+    fn progress_chapter_journey(&mut self, units: f64) {
+        let survival = &self.state.hero_survival;
+        let exposed = self.hero_beyond_the_field()
+            || survival.forced_return.is_some()
+            || survival.return_journey_seconds > 0.;
+        let seconds = if exposed { units } else { units / crate::exposure::GAME_HOUR_SECONDS };
+        self.progress_hero_survival(seconds, false);
+    }
+
+    fn covered_recovery_per_unit(&self, at: HexCoordState) -> f64 {
+        self.hero_recovery_rate_at(at)
+            / self.hero_recovery_time_at(at)
+            / crate::exposure::GAME_HOUR_SECONDS
+    }
+
     pub fn chapter_offers(&self) -> Option<Vec<Offer>> {
         use Action::*;
         let s = &self.state;
         let c = s.chapter.as_ref()?;
-        if self.crossing_active() || c.discovery.run.is_some() {
+        if self.crossing_active() || c.recorder.busy() || c.discovery.run.is_some() || c.horizon.busy() || c.tenant.busy()
+            || c.depths.active() && matches!(c.scene, Scene::Threshold | Scene::Cistern | Scene::Gallery | Scene::Archive) {
             return Some(vec![]);
         }
         let road = self.bresme_access()?;
@@ -219,6 +273,7 @@ impl Simulation {
                             && c.opening.as_ref().is_none_or(|o| o.ready(s))
                     }
                     Travel | Repeat => road.travel_ready,
+                    Tune => c.tuning.cooldown(c.cycle)<=0.,
                     _ => true,
                 }
                 && (action != Play
@@ -280,7 +335,9 @@ impl Simulation {
             add(Play, 0, 0, 0);
         }
         if s.roster.total_crew > 0 {
-            add(if c.overtone { Choir } else { Overtone }, 0, 0, 0);
+            if c.town.departed_crew() == 0 && !c.town.manual_crew() {
+                add(if c.overtone { Choir } else { Overtone }, 0, 0, 0);
+            }
             if !c.automation {
                 add(Flywheel, 14, 4, 0);
             }
@@ -335,6 +392,16 @@ impl Simulation {
             c.diary = old.diary;
             s.discovered_cells = self.state.discovered_cells.clone();
             c.discovery = old.discovery.retune();
+            c.horizon = old.horizon.retune();
+            c.recorder = old.recorder.retune();
+            c.fair=old.fair.retune(old.town.shifts);
+            c.career = old.career;
+            c.tuning = old.tuning.reset(&self.state);
+            c.equipment = old.equipment.retune();
+            c.scars = old.scars;
+            c.tenant = old.tenant;
+            c.tenant.bite=false;
+            s.hero_survival.sustain = c.horizon.stamina;
             c.chronicle = old.chronicle;
             c.town = town::retune(&old.town);
             c.depths = depths::retune(&old.depths);
@@ -351,6 +418,7 @@ impl Simulation {
         s.roster.total_crew = 0;
         s.roster.hero_assigned = true;
         s.hero_progress = self.state.hero_progress.clone();
+        s.acquired_perks=self.state.acquired_perks.clone();
         s.hero_survival.echo_scars = self.state.hero_survival.echo_scars;
         s.rng_seed = self.state.rng_seed;
         s.crystal_circle.storage_level = c.allies.min(4) as u8;
@@ -364,6 +432,84 @@ impl Simulation {
 
     pub(super) fn chapter_action(&mut self, action: Action) {
         use Action::*;
+        if self.state.chapter.as_ref().is_some_and(|c|c.horizon.walk.is_some())
+            && !matches!(action, Horizon(horizon::Command::Itinerary(_))) {
+            self.reject(BlockerKind::Busy);
+            return;
+        }
+        if let Recorder(cmd)=action {
+            if self.recorder_action(cmd) {
+                self.refresh_hero_survival_state();
+                self.chapter_sync();
+            } else {self.reject(BlockerKind::MissingRequirement)}
+            return;
+        }
+        if self.state.chapter.as_ref().is_some_and(|c|c.recorder.busy()) {
+            self.reject(BlockerKind::Busy);return;
+        }
+        if let Kit(command) = action {
+            if self.equipment_action(command) {
+                self.refresh_hero_survival_state();
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if self.state.chapter.as_ref().is_some_and(|c| c.equipment.active()) {
+            self.reject(BlockerKind::Busy);
+            return;
+        }
+        if let Scar(command) = action {
+            if self.scar_action(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Mastering(command) = action {
+            if self.mastering_action(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Workshop(command) = action {
+            if self.workshop_action(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Career(command)=action {
+            if self.career_action(command) { self.chapter_sync(); }
+            else { self.reject(BlockerKind::MissingRequirement); }
+            return;
+        }
+        if let Tenant(command)=action {
+            if self.meet_tenant(command) {self.chapter_sync();}
+            else {self.reject(BlockerKind::MissingRequirement);}
+            return;
+        }
+        if self.state.chapter.as_ref().is_some_and(|c|c.tenant.busy()) {
+            self.reject(BlockerKind::MissingRequirement);return;
+        }
+        if let Horizon(command) = action {
+            if !self.horizon_action(command) {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if self.state.chapter.as_ref().is_some_and(|c| {
+            c.horizon.busy() || c.horizon.outside() &&
+                matches!(action, Foot(_) | Field(_) | Opening(_) | Crossing(_) | Travel | Repeat | Tune)
+        }) {
+            self.reject(BlockerKind::MissingRequirement);
+            return;
+        }
         if let Opening(command) = action {
             if !self.opening_action(command) {
                 self.reject(BlockerKind::MissingRequirement);
@@ -393,7 +539,8 @@ impl Simulation {
             self.crossing_action(crossing::Command::Start);
             return;
         }
-        if matches!(action, Depths(depths::Command::Enter(_)))
+        if matches!(action, Depths(depths::Command::Enter(_) | depths::Command::Help(_)))
+            && !self.state.chapter.as_ref().is_some_and(|c|c.horizon.outside())
             && !self.bresme_access().is_some_and(|a| a.travel_ready)
         {
             self.reject(BlockerKind::ReachLocked);
@@ -401,7 +548,7 @@ impl Simulation {
         }
         if matches!(
             action,
-            Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_)
+            Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_) | Fair(_)
         ) {
             let Some(mut c) = self.state.chapter.take() else {
                 self.reject(BlockerKind::MissingRequirement);
@@ -410,7 +557,9 @@ impl Simulation {
             let was_away = road::at_caves(&c);
             let accepted = match action {
                 Record { reel, side } => chronicle::apply(&mut self.state, &mut c, reel, side),
+                Fair(command) => fair::answer(&mut self.state,&mut c,command),
                 Field(command) => field::apply(&mut self.state, &mut c, command),
+                Town(town::Command::Crew(command)) => self.crew_order(&mut c, command),
                 Town(command) => town::apply(&mut self.state, &mut c, command),
                 Depths(command) => depths::apply(&mut self.state, &mut c, command),
                 Region(command) => region::apply(&mut self.state, &mut c, command),
@@ -448,6 +597,15 @@ impl Simulation {
             Begin
             | Crossing(_)
             | Opening(_)
+            | Horizon(_)
+            | Tenant(_)
+            | Scar(_)
+            | Kit(_)
+            | Fair(_)
+            | Recorder(_)
+            | Career(_)
+            | Workshop(_)
+            | Mastering(_)
             | Foot(_)
             | Record { .. }
             | Field(_)
@@ -465,6 +623,9 @@ impl Simulation {
             Restore => {
                 s.base.studio_restored = true;
                 s.base.bunks_capacity = 3;
+                // In the abbreviated crossing and subsequent cycles, restoration
+                // stands in for the fully played cistern discovery.
+                s.base.water_collection_unlocked = true;
                 s.crystal_circle.removing_moss_completed = true;
                 c.scene = Scene::Reply;
             }
@@ -608,18 +769,28 @@ impl Simulation {
         if self.state.chapter.is_none() {
             return;
         }
-        vision::observe(&mut self.state);
+        self.sync_crew();
         opening::sync(&mut self.state);
+        career::resume(&mut self.state);
         self.refresh_base_pressure_state();
         self.refresh_power_state();
         self.refresh_bubble_state();
         self.refresh_objectives();
+        vision::observe(&mut self.state);
+        self.sync_recorder();
+        scars::sync(&mut self.state);
+        let endurance = self.hero_outside_time_seconds_0_to_1();
         let Some(mut c) = self.state.chapter.take() else {
             return;
         };
+        c.equipment.reconcile(&c.scars.effects());
+        c.tuning.powered(&self.state,0.);
+        if career::on_site(&self.state,&c){c.tuning.deliver();}
         town::tick(&mut self.state, &mut c, 0., false);
+        fair::sync(&self.state,&mut c);
+        tenant::tick(&mut self.state,&mut c,0.,false);
         region::sync(&self.state, &mut c);
-        c.field.endurance = self.hero_outside_time_seconds_0_to_1();
+        c.field.endurance = endurance;
         chronicle::sync(&self.state, &mut c);
         self.state.chapter = Some(c);
     }
@@ -669,6 +840,7 @@ impl Simulation {
             return;
         }
         let was_away = road::at_caves(self.state.chapter.as_ref().unwrap());
+        self.state.chapter.as_mut().unwrap().tuning.clock(dt,offline);
         let orders = self.state.chapter.as_ref().unwrap().orders;
         // Credit a bounded amount of actual production time. Defensive returns
         // never spend resources, advance a fight or commit a story choice.
@@ -715,6 +887,8 @@ impl Simulation {
             let built = self.opening_build_boundary();
             let step =
                 left.min(arrival)
+                    .min(self.state.recruitment.pending_recruits.first()
+                        .map_or(left, |p| p.remaining_seconds.max(0.001)))
                     .min(built)
                     .min(boundary)
                     .min(if orders == Orders::Patrol {
@@ -729,7 +903,15 @@ impl Simulation {
             let r = &mut self.state.resources;
             if offline {
                 let net = income - self.state.power.active_upkeep_per_second;
-                r.chorus = (before + step * net.max(0.)).min(r.chorus_cap);
+                // Only an explicit field deployment may draw down reserves
+                // while away. Watch suspends the posts and their upkeep.
+                let upkeep = self.state.chapter.as_ref().unwrap().town.outpost_upkeep();
+                let net = if orders == Orders::Watch {
+                    (net + upkeep).max(0.)
+                } else {
+                    net.max(-upkeep)
+                };
+                r.chorus = (before + step * net).clamp(0., r.chorus_cap);
             }
             if orders == Orders::Patrol {
                 let c = self.state.chapter.as_mut().unwrap();
@@ -750,7 +932,15 @@ impl Simulation {
             let mut c = self.state.chapter.take().unwrap();
             discovery::tick(&self.state, &mut c, step);
             town::tick(&mut self.state, &mut c, step, offline);
+            let dispatch_changed = self.tick_dispatch(&mut c, step, offline);
+            let band_changed = self.crew_tick(&mut c, step, offline);
             field::tick(&mut self.state, &mut c, step, offline);
+            horizon::tick(&mut self.state, &mut c, step, offline);
+            c.recorder.wait=(c.recorder.wait-step).max(0.);
+            tenant::tick(&mut self.state,&mut c,step,offline);
+            c.career.tick(step);
+            equipment::tick(&mut self.state, &mut c, step, offline);
+            c.tuning.powered(&self.state, step);
             depths::tick(&mut self.state, &mut c, step, offline);
             region::tick(&mut self.state, &mut c, step, offline);
             let arrived = c.crew_arrival > 0. && step >= c.crew_arrival;
@@ -772,10 +962,14 @@ impl Simulation {
                 c.scene = Scene::Departure;
             }
             self.state.chapter = Some(c);
-            if arrived || step >= built {
+            if arrived || band_changed || dispatch_changed || step >= built {
                 self.chapter_sync();
             }
             left -= step;
+        }
+        if offline && self.state.chapter.as_ref().is_some_and(|c|c.horizon.walk.is_some()) {
+            self.away_walk(dt);
+            self.refresh_hero_survival_state();
         }
         let mut c = self.state.chapter.take().unwrap();
         c.cooldown = (c.cooldown - dt).max(0.);

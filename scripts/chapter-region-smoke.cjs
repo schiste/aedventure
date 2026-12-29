@@ -51,6 +51,14 @@ async function main() {
       page.evaluate(
         () => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter,
       )
+    // The exported save is a separate worker reply after the visible snapshot.
+    const committed = (policy) =>
+      page.waitForFunction(
+        (current) =>
+          JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload).chapter.region
+            .policy === current,
+        policy,
+      )
     const capture = async (name) => {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       assert(await page.locator(".rg").evaluate((e) => e.scrollWidth <= e.clientWidth))
@@ -221,6 +229,7 @@ async function main() {
     await click(".rg-orders > summary")
     await page.locator(".rg-recall").press("Enter")
     await page.locator(".rg-recall").waitFor({ state: "hidden" })
+    await committed("hold")
     assert.equal((await saved()).region.policy, "hold")
     await orders()
     await click(".rg-plans button:last-child")

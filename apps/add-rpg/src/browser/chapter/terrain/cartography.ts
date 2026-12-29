@@ -1,14 +1,19 @@
-import { paintSurface } from "../design/geometry"
-import type { Atlas } from "./geography"
-import { center } from "../world-hex"
+import { paintingLayer, type MapBrush as Brush, type MapImage } from "../design/geometry"
+import type { PaintingAtlas as Atlas } from "./geography"
+import { center } from "./projection"
 import { grain, type PaintedCell } from "./variants"
 
-type Brush = CanvasRenderingContext2D
+const patterns = new WeakMap<MapImage | Brush["canvas"], Map<number, CanvasPattern>>()
 // The same patterns are fixed in metres at both scales. Insets and the
 // overview see the same clearing, bend and island at the same position.
-function texture(ctx: Brush, image: HTMLImageElement | HTMLCanvasElement, span: number) {
+function texture(ctx: Brush, image: MapImage | Brush["canvas"], span: number) {
+  let scales = patterns.get(image)
+  if (!scales) patterns.set(image, (scales = new Map()))
+  const cached = scales.get(span)
+  if (cached) return cached
   const pattern = ctx.createPattern(image, "repeat")!
   pattern.setTransform(new DOMMatrix().scale(span / image.width))
+  scales.set(span, pattern)
   return pattern
 }
 function line(ctx: Brush, path: Path2D, width: number, color: string) {
@@ -19,14 +24,8 @@ function line(ctx: Brush, path: Path2D, width: number, color: string) {
 
 // Crop once per source. Re-creating this large pattern during inspection
 // forces a synchronous canvas readback in WebKit.
-const canopies = new WeakMap<HTMLImageElement, CanvasPattern>()
-export function paintLandUse(
-  ctx: Brush,
-  atlas: Atlas,
-  trees: HTMLImageElement,
-  field: HTMLImageElement,
-  local: boolean,
-) {
+const canopies = new WeakMap<MapImage, CanvasPattern>()
+export function paintLandUse(ctx: Brush, atlas: Atlas, trees: MapImage, field: MapImage, local: boolean) {
   ctx.save()
   ctx.scale(1 / atlas.pitch, 1 / atlas.pitch)
   ctx.lineJoin = "round"
@@ -50,11 +49,9 @@ export function paintLandUse(
   ctx.fill(farms, "evenodd")
   let canopy = canopies.get(trees)
   if (!canopy) {
-    const leaves = paintSurface()
-    leaves.width = trees.width
-    leaves.height = 886
-    leaves.getContext("2d")!.drawImage(trees, 0, 0)
-    canopy = texture(ctx, leaves, 8300)
+    const leaves = paintingLayer(trees.width, 886)
+    leaves.drawImage(trees, 0, 0)
+    canopy = texture(ctx, leaves.canvas, 8300)
     canopies.set(trees, canopy)
   }
   canopy.setTransform(new DOMMatrix().scale(8300 / trees.width))
@@ -80,6 +77,8 @@ export function paintLandUse(
   ctx.restore()
 }
 
+let village: CanvasPattern | undefined
+
 // Keep real villages visible on the wooded slopes and at the foot of ledges.
 export function paintSettlements(ctx: Brush, atlas: Atlas) {
   const { residential } = atlas.ink
@@ -94,9 +93,13 @@ export function paintSettlements(ctx: Brush, atlas: Atlas) {
   ctx.clip(residential, "evenodd")
   ctx.fillStyle = "#89594993"
   ctx.fillRect(-21000, -21000, 42000, 42000)
-  const roofs = paintSurface()
-  roofs.width = roofs.height = 256
-  const g = roofs.getContext("2d")!
+  ctx.fillStyle = village ??= roofPattern(ctx)
+  ctx.fillRect(-21000, -21000, 42000, 42000)
+  ctx.restore()
+}
+
+function roofPattern(ctx: Brush) {
+  const g = paintingLayer(256, 256)
   for (let i = 0; i < 190; i++) {
     g.save()
     g.translate(256 * grain(i, 1, 7), 256 * grain(i, 1, 23))
@@ -109,12 +112,10 @@ export function paintSettlements(ctx: Brush, atlas: Atlas) {
     g.fillRect(-5, -2, 10, 3)
     g.restore()
   }
-  ctx.fillStyle = texture(ctx, roofs, 1090)
-  ctx.fillRect(-21000, -21000, 42000, 42000)
-  ctx.restore()
+  return texture(ctx, g.canvas, 1090)
 }
 
-export function paintChannels(ctx: Brush, atlas: Atlas, surface: HTMLImageElement, local: boolean) {
+export function paintChannels(ctx: Brush, atlas: Atlas, surface: MapImage, local: boolean) {
   ctx.save()
   ctx.scale(1 / atlas.pitch, 1 / atlas.pitch)
   ctx.lineCap = ctx.lineJoin = "round"

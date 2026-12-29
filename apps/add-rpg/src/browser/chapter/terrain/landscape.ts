@@ -1,6 +1,6 @@
-import { paintSurface } from "../design/geometry"
-import { center, corners, WORLD_RADIUS } from "../world-hex"
-import type { Atlas } from "./geography"
+import { paintingLayer, type MapBrush as Brush, type MapImage } from "../design/geometry"
+import { center, corners, WORLD_RADIUS } from "./projection"
+import { focusSurvey, type PaintingAtlas, type SurveyBounds, type Atlas } from "./geography"
 import { paintLandUse, paintSettlements, paintChannels, paintFords } from "./cartography"
 import { paintWater } from "./water"
 import { grain, type PaintedCell } from "./variants"
@@ -9,7 +9,6 @@ import fields from "./fields.webp"
 import escarpment from "./escarpment.webp"
 import { paintGrove, paintLedges } from "./groves"
 import { paintLane } from "./road"
-import { roadArcs } from "./roads"
 import limestone from "./limestone.webp"
 import meadows from "./meadows.webp"
 import sanctuaries from "./sanctuaries.webp"
@@ -28,9 +27,7 @@ const catalog: Record<string, [string, number]> = {
 const breadth = [0.43, 0.39, 0.66, 0.55, 0.44, 0.28, 0.5, 0.38, 0.48, 0.62, 0.44, 0.33]
 
 function brush(size: number) {
-  const page = paintSurface()
-  page.width = page.height = size
-  return page.getContext("2d")!
+  return paintingLayer(size, size)
 }
 
 // The meadow is continuous beneath *all* the tiles. Leave its texture
@@ -53,8 +50,8 @@ function feather(size: number) {
   mask.putImageData(paint, 0, 0)
   return mask.canvas
 }
+let feathered: Brush["canvas"] | undefined
 
-type Brush = CanvasRenderingContext2D
 const side = corners()
 
 function disk(cells: readonly PaintedCell[]) {
@@ -103,11 +100,11 @@ export async function plates(cells: readonly PaintedCell[]) {
 export function paintLandscape(
   ctx: Brush,
   cells: readonly PaintedCell[],
-  sheets: Map<string, HTMLImageElement>,
-  road: readonly number[] = [],
-  atlas?: Atlas,
+  sheets: ReadonlyMap<string, MapImage>,
+  road: [number, number][][] = [],
+  atlas?: PaintingAtlas,
   local?: PaintedCell,
-  area?: { left: number; top: number; right: number; bottom: number },
+  area?: SurveyBounds,
   beforeSites?: () => void,
 ) {
   ctx.save()
@@ -130,6 +127,13 @@ export function paintLandscape(
     : local
       ? cells.filter((h) => Math.abs(h.r - local.r) <= 1 && Math.abs(h.q - local.q) <= 1)
       : cells
+  if (atlas && (local || area)) {
+    const [x, y] = local ? center(local.q, local.r) : [0, 0]
+    atlas = focusSurvey(
+      atlas,
+      area ?? { left: x - 0.5, right: x + 0.5, top: y - 1 / Math.sqrt(3), bottom: y + 1 / Math.sqrt(3) },
+    )
+  }
   const relief = sheets.get(escarpment)
   if (relief) {
     if (atlas) paintLandUse(ctx, atlas, relief, field, !!local || !!area)
@@ -139,14 +143,14 @@ export function paintLandscape(
   }
   const size = 192
   const dab = brush(size)
-  const mask = feather(size)
+  const mask = (feathered ??= feather(size))
   const inOrder = [...nearby].sort((a, b) => a.r - b.r || a.q - b.q)
   function stamp(tileId: string, variant: number, x: number, y: number, width: number, height = width) {
     if (!catalog[tileId]) return
     const [sheet, offset] = catalog[tileId]
     const img = sheets.get(sheet)!
-    const w = img.naturalWidth / 6
-    const h = img.naturalHeight / 4
+    const w = img.width / 6
+    const h = img.height / 4
     dab.globalCompositeOperation = "copy"
     dab.drawImage(
       img,
@@ -189,14 +193,7 @@ export function paintLandscape(
   } else paintWater(ctx, inOrder, sheets.get(water))
   // Access and order come from the worker. A protected scouting detour
   // does not change the lane the survivors actually follow.
-  if (!local)
-    paintLane(
-      ctx,
-      roadArcs(
-        road.map((i) => points[i]),
-        1,
-      ),
-    )
+  if (!local) paintLane(ctx, road)
   beforeSites?.()
   for (const { q, r, tileId, variant } of inOrder) {
     if (tileId === "tile.base_core" || tileId === "tile.survivor_cave") {
@@ -221,25 +218,6 @@ export const fieldSpan = (2 * WORLD_RADIUS + 2 * margin) * bleed
 export const pixelsPerStep = 176
 export const worldWidth = 2 * (WORLD_RADIUS + 1)
 export const worldHeight = Math.ceil(WORLD_RADIUS * Math.sqrt(3) + 2 / Math.sqrt(3))
-
-export async function compose(
-  canvas: HTMLCanvasElement,
-  cells: readonly PaintedCell[],
-  road: readonly number[],
-  source?: Promise<Atlas | undefined>,
-  beforeSites?: () => void,
-) {
-  const [images, atlas] = await Promise.all([plates(cells), source])
-  if (!canvas.isConnected) return
-  canvas.width = worldWidth * pixelsPerStep
-  canvas.height = worldHeight * pixelsPerStep
-  const ctx = canvas.getContext("2d")
-  if (!ctx) throw new Error("Missing terrain canvas")
-  ctx.setTransform(pixelsPerStep, 0, 0, pixelsPerStep, canvas.width / 2, canvas.height / 2)
-  paintLandscape(ctx, cells, images, road, atlas, undefined, undefined, beforeSites)
-  canvas.dataset.ready = "true"
-  return atlas
-}
 
 // A local survey omits oversized route and site symbols. Repaint the same
 // field at native resolution in one clipped canvas, with fine line weights.

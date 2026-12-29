@@ -303,3 +303,81 @@
 .rg-act + .rg-notes {
   margin-top: var(--inset);
 }
+
+/* A branch letter stays inside the map sheet. More than one site can be
+   visited without carrying a selected seal over to the next village. */
+.rg-letter,
+.rg-courier {
+  margin-block: var(--space-2);
+}
+.rg-letter > summary,
+.rg-courier > summary {
+  color: var(--tone-wheat);
+}
+.rg-letter .rg-family {
+  display: block;
+  color: var(--tone-wheat);
+  font-size: var(--type-14);
+  line-height: 1.35;
+}
+.rg-witness {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--tone-vellum);
+  font: var(--type-18) / 1.2 var(--serif);
+}
+.rg-witness .tw-portrait {
+  width: 48px;
+  height: 48px;
+}
+.rg-witness > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rg-witness small {
+  color: var(--subtle);
+  display: block;
+  font:
+    var(--type-13) / 1.4 system-ui,
+    sans-serif;
+}
+.rg .rg-voice {
+  margin-block: var(--space-2);
+  color: var(--tone-ivory);
+  font: italic var(--type-17) / 1.35 var(--serif);
+}
+.rg-letter .rg-act,
+.rg-courier .rg-act {
+  flex-wrap: wrap;
+  text-align: left;
+  min-width: 0;
+}
+.rg-letter .rg-act[aria-pressed="true"] {
+  border-color: var(--tone-salmon);
+  color: var(--tone-salmon);
+}
+.rg-letter .rg-hint,
+.rg-courier .rg-hint {
+  display: block;
+  margin-block: var(--space-2);
+}
+.rg-contract {
+  padding: var(--space-3);
+  margin-top: var(--space-2);
+  border-radius: var(--corner-panel);
+  border: var(--hair) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 5%, transparent);
+}
+.rg-contract p {
+  margin-top: 0;
+}
+.rg-neighbours button[data-partner] {
+  flex-wrap: wrap;
+  text-align: left;
+}
+.rg-neighbours button[data-partner] small {
+  color: var(--tone-wheat);
+  font-size: var(--type-12);
+}

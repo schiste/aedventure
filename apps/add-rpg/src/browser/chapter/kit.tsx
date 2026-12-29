@@ -1,12 +1,76 @@
-import { createMemo, createSignal, For, Show } from "solid-js"
-import { BELONGINGS, MAP_ID, type Belonging, type SimulationSnapshot } from "@aedventure/add-runtime-client"
+import { lazy,ErrorBoundary,createMemo, createSignal, For, Show } from "solid-js"
+import { BELONGINGS, CAVE_GEAR, MAP_ID, type Belonging, type SimulationSnapshot } from "@aedventure/add-runtime-client"
 import * as UI from "./design/elements"
 import { Icon, type Glyph } from "./glyph"
 import "./design/kit.css"
 
+const FairBook=lazy(async()=>({default:(await import("./fair")).Register}))
+const PropertyBook=lazy(async()=>({default:(await import("./remnants")).Book}))
+
 const icons: Record<Belonging, Glyph> = {
   [MAP_ID]: "map",
+  "item.fair_book":"ticket",
+  "item.field_recorder":"reels",
+  "item.missing_property":"story",
+  "item.paper_boat":"map",
+  "item.rooster_clock":"whistle",
+  "item.woods_compass":"route",
+  "item.red_deck":"reels",
+  "item.georges_pick":"gauge",
+  "item.stray_boots":"route",
+  "item.bell_buoy":"bass",
+  "item.wedding_cups":"memory",
+  "item.brass_spring": "wire",
+  "item.postal_roll":"map",
+  "item.bel_air_stamp": "tag",
+  "item.ferry_token": "wire",
+  "item.tours_fork": "bass",
+  "item.punch_pliers": "gauge",
+  "item.pigeon_ring": "wire",
+  "item.champagne_cage": "cork",
+  "item.pinion": "wire",
+  "item.span_rule": "gauge",
+  "item.seed_bag": "bag",
+  "item.mirror": "crystal",
+  "item.bell_clapper": "whistle",
+  "item.horseshoe": "route",
+  "item.fossil": "shell",
+  "item.keeper_key": "key",
+  "item.tapestry_thread": "wire",
+  "item.ship_bell": "whistle",
+  "item.rivet": "pin",
+  "item.tide_table": "story",
+  "item.plumb": "gauge",
+  "item.beacon_prism": "crystal",
+  "item.signal_box": "orders",
+  "item.biscuit": "cork",
+  "item.tidal_book": "story",
+  "item.lap_watch": "gauge",
+  "item.rose": "memory",
+  "item.double_key": "key",
+  "item.spiral": "wire",
+  "item.marshal": "orders",
+  "item.wax_seal": "tag",
+  "item.platform_a": "ticket",
+  "item.bells_ledger": "story",
+  "item.twin_bowl": "chorus",
+  "item.tile": "chalk",
+  "item.train_ticket": "ticket",
+  "item.manifest": "story",
+  "item.needle_book": "needle",
   "item.wire_tag": "tag",
+  "item.bane_plate":"shell",
+  "item.depths_shell": "shell",
+  "item.depths_whistle": "whistle",
+  "item.depths_ticket": "ticket",
+  "item.depths_cork": "cork",
+  "item.depths_spore": "cap",
+  "item.depths_needle": "needle",
+  "item.depths_chalk": "chalk",
+  "item.depths_muffler": "ears",
+  "item.bouche_whistle": "whistle",
+  "item.needle_gauge": "gauge",
+  "item.johnny_box": "ballot",
   "item.mill_lamp": "lamp",
   "item.spare_key": "key",
   "item.wire": "wire",
@@ -18,14 +82,17 @@ const icons: Record<Belonging, Glyph> = {
 function contents(game: SimulationSnapshot) {
   const c = game.chapter!
   const field = c.discovery
-  const amounts: Record<Belonging, number> = {
-    [MAP_ID]: Number(c.inventory.includes(MAP_ID)),
-    "item.wire_tag": Number(c.inventory.includes("item.wire_tag")),
-    "item.mill_lamp": Number(!!field?.lamp),
-    "item.spare_key": Number(!!field?.key),
-    "item.wire": field?.wire ?? 0,
-    "item.timber": field?.timber ?? 0,
+  const amounts = {} as Record<Belonging, number>
+  for (const id of ids) {
+    // Successful descents persist ranks instead of duplicating loot.
+    if (Object.hasOwn(CAVE_GEAR,id))
+      amounts[id] = c.depths.relics[CAVE_GEAR[id as keyof typeof CAVE_GEAR]] ?? 0
+    else amounts[id] = Number(c.inventory.includes(id))
   }
+  amounts["item.mill_lamp"] = Number(!!field?.lamp)
+  amounts["item.spare_key"] = Number(!!field?.key)
+  amounts["item.wire"] = field?.wire ?? 0
+  amounts["item.timber"] = field?.timber ?? 0
   return amounts
 }
 const ids = Object.keys(BELONGINGS) as Belonging[]
@@ -154,7 +221,7 @@ export function Bag(p: KitProps & { inspect?: Belonging }) {
                   </Show>
                   <UI.Bold>
                     {t(item.name)}
-                    {held()[id] > 1 && " × " + held()[id]}
+                    {held()[id] > 1 && (Object.hasOwn(CAVE_GEAR,id) ? t([" · Rank ", " · Rang "]) : " × ") + held()[id]}
                   </UI.Bold>
                   <Show when={paper || active()}>
                     <UI.Inline>{t(item.detail)}</UI.Inline>
@@ -162,6 +229,14 @@ export function Bag(p: KitProps & { inspect?: Belonging }) {
                 </UI.Inline>
                 <Icon name={paper ? "arrow" : active() ? "up" : "down"} size={18} />
               </UI.Button>
+              <Show when={active()&&id==="item.fair_book"}>
+                <ErrorBoundary fallback={<UI.Note>{p.fr?"Rouvre le jeu pour charger le registre.":"Reopen the game to load the register."}</UI.Note>}>
+                  <FairBook game={p.game} fr={p.fr} />
+                </ErrorBoundary>
+              </Show>
+              <Show when={active()&&(id==="item.missing_property"||"art" in item)}>
+                <PropertyBook game={p.game} fr={p.fr} series={"art" in item?item.art:undefined} />
+              </Show>
               {"inscription" in item && (
                 <Show when={active()}>
                   <UI.Group class="tag-note">

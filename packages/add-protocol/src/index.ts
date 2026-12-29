@@ -513,6 +513,12 @@ export type ChapterScene = "arrival" | "reply" | "departure" | "threshold" | "ci
 export * from "./town"
 export * from "./depths"
 export * from "./region"
+export * from "./horizon"
+export * from "./scars"
+export * from "./equipment"
+import type { Equipment, EquipmentOffer, KitCommand } from "./equipment"
+import type { ScarCommand, Scars } from "./scars"
+import type { Horizon, HorizonOffer, HorizonCommand } from "./horizon"
 import type { Town, TownCommand } from "./town"
 import type { Depths, DepthsCommand } from "./depths"
 import type { Region, RegionCommand } from "./region"
@@ -588,7 +594,39 @@ export interface Crossing {
 }
 export type OpeningCommand = "investigate" | "explore" | "clean" | "gatherStone" | "restore" |
   "bass" | "chorus" | "firePit" | "vibes"
+export interface FairChoice {ticket:number;second:boolean;packed:boolean}
+export interface Hall {
+ receipts:(FairChoice & {host:number;generation:number})[]
+ offered:number
+ pastShifts:number
+ packed:[boolean,boolean]
+ ready:boolean
+ host:number
+ generation:number
+}
+export type RecorderCommand={listen:boolean}|{compare:{leaf:number;answer:number}}|{premiere:boolean}|{playback:boolean}|{keep:{at:number;episode:number;linger:boolean}}|"wind"
+export type StagePart="bass"|"voice"|"keys"
+export interface RoomTake {at:number;part:StagePart}
+export interface FieldClip {at:number;venue?:number;episode:number;covered:boolean;linger:boolean}
+export interface FieldRecorder {
+  listening:boolean
+  pending:FieldClip|null
+  records:FieldClip[]
+  rooms?:RoomTake[]
+  premiere?:boolean
+  playback:boolean
+  alpha:number
+  correction:boolean
+  wait:number
+  counts:number[]
+  quiet:number
+  windings:number
+  safe:boolean
+  ready:boolean
+}
 export type ChapterAction = ChapterKey
+  | {recorder:RecorderCommand}
+  | {fair:FairChoice}
   | { opening: OpeningCommand }
   | { crossing: CrossingCommand }
   | { field: FieldCommand }
@@ -596,6 +634,13 @@ export type ChapterAction = ChapterKey
   | { record: {reel: number; side: number} }
   | { town: TownCommand }
   | { depths: DepthsCommand }
+  | { horizon: HorizonCommand }
+  | { workshop: WorkshopCommand }
+  | { mastering: MasteringCommand }
+  | { career: { focus: HeroBand } | { perk: HeroPerk } }
+  | { scar: ScarCommand }
+  | { kit: KitCommand }
+  | { tenant: "attack" | "observe" | "offer" | "challenge" | "parry" | "yield" | "dress" }
   | { region: RegionCommand }
 export type ChapterKey = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
   "flywheel" | "storage" | "polish" | "watch" | "gather" | "patrol" | "reserveMore" |
@@ -607,6 +652,83 @@ export interface ChapterOffer {
   bass: number
   chorus: number
   rings: number
+}
+export type HeroBand="drummer"|"vocalist"|"synth"
+export type HeroPerk="scavenger"|"steadyHands"|"crystalAttuned"|"fieldMedic"
+export type WorkshopRoom = "bench" | "chamber" | "console" | "booth" | "circle"
+export type WorkshopDuty = "band" | "stone" | "water"
+export type WorkshopPlan =
+  | "buildBench" | "buildConsole" | "buildBooth" | "bunks" | "plumbing" | "staging" | "relay"
+  | "calibrate" | "balance" | "tools" | "condenser" | "routing" | "study"
+  | "overtone" | "carrier" | "lattice" | "attune"
+export type WorkshopCommand =
+  | { duty: WorkshopDuty }
+  | { make: WorkshopPlan }
+  | { power: { room: WorkshopRoom; on: boolean } }
+  | { path: { room: WorkshopRoom; path: StationSpecializationPath } }
+export interface WorkshopQuote {
+  plan: WorkshopPlan
+  room: WorkshopRoom | null
+  price: [string,number][]
+  level: number | null
+  time: number
+  remaining: number | null
+  limit: "away" | "busy" | "dark" | "stock" | "done" | null
+}
+export interface WorkshopMachine {
+  room: WorkshopRoom
+  switch: boolean
+  cost: number
+  on: boolean
+  powered: boolean
+  path: StationSpecializationPath
+  paths: StationSpecializationPath[]
+}
+export type MasteringCommand = "master" | "refine" | { restore: WorkshopRoom }
+export interface TuningOffer {
+  current:number
+  next:number
+  weights:number[]
+  attendance:number
+  elapsed:number
+  wait:number
+  peak:number
+  depth:number
+  carried:number
+  fragments:number
+  refinement:number
+  investment:number
+  masterPrice:number
+  refinePrice:number
+  shellPrice:number
+  shells:WorkshopRoom[]
+  open:boolean
+  shellsAfter:number
+  teams:number
+}
+
+export interface WorkshopOffer {
+  present: boolean
+  duty: WorkshopDuty
+  canDraw: boolean
+  jobs: WorkshopQuote[]
+  rooms: WorkshopMachine[]
+}
+
+export type EscapeAdvice =
+  | { kind: "sheltered" | "cutOff" }
+  | { kind: "route"; first: { q: number; r: number }; steps: number; seconds: number; spare: number }
+
+export interface CareerOffer{
+  escape?: EscapeAdvice
+  stationed:boolean
+  changeable:HeroBand[]
+  available:HeroPerk[]
+  next:number
+  factor:number
+  points:number
+  endurance:number
+  recovery:number
 }
 export interface ChapterSnapshot {
   /** Permanent items carried by the Hero, independent of consumable loot. */
@@ -633,8 +755,30 @@ export interface ChapterSnapshot {
   }
   field: AcousticField
   discovery?: DiscoveryBook
+  scars?: Scars
+  equipment?: Equipment
   town: Town
   depths: Depths
+  horizon?: Horizon
+  recorder?:FieldRecorder
+  fair?:Hall
+  career?:{ focus:HeroBand;changes:number;rest:number;grace:number }
+  tenant?: {
+    fate: "neighbours" | "kitchen" | "peace" | null
+    watched:boolean
+    rounds:number
+    countdown:number
+    defended:boolean
+    attack:number
+    taps:number
+    strikes:number
+    bites:number
+    cycles:number
+    landed:boolean|null
+    bite:boolean
+    tolerated:boolean
+    tradition:boolean
+  }
   region: Region
   scene: ChapterScene
   cycle: number
@@ -680,6 +824,11 @@ export interface SimulationSnapshot {
     nextBass: number
     recruitmentBass: number
   }
+  tuning?: TuningOffer | null
+  equipment?: EquipmentOffer | null
+  workshop?: WorkshopOffer | null
+  career?: CareerOffer
+  horizon?: HorizonOffer
   footRoutes?:FootRoutes
   fieldPlans?: ({ path: number[]; exposed: boolean; seconds: number; cargo: number } | null)[]
   schemaVersion: number

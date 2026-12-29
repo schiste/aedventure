@@ -28,7 +28,7 @@ const away = async (page, times, seconds = 3600) => {
 // Measure the rendered scale, hit targets and each end of the actual route in
 // screen pixels. Camera zoom, sheet height and artwork resolution are independent.
 async function checkRoad(page, covered) {
-  const { pitch, points, legs } = await page.locator(".grid").evaluate((grid, route) => {
+  const { bar, room, points, legs } = await page.locator(".grid").evaluate((grid, route) => {
     const points = route.map(([q, r]) => {
       const el = grid.querySelector(`[data-q="${q}"][data-r="${r}"] path`)
       const b = el.getBoundingClientRect()
@@ -42,9 +42,18 @@ async function checkRoad(page, covered) {
       })
       return { points, protected: leg.classList.contains("protected") }
     })
-    return { pitch: grid.querySelector(".field-scale line").getBoundingClientRect().width, points, legs }
+    return {
+      bar:grid.querySelector(".field-scale line").getBoundingClientRect().width,
+      room:grid.querySelector(".field-scale rect").getBoundingClientRect().width, points, legs
+    }
   }, road)
-  assert.equal((await page.locator(".field-scale").textContent()).trim(), "3 km")
+  // At close range the small ruler shows a kilometre and spans one
+  // third of a cell. Check the physical measurement in either layout.
+  const scale=(await page.locator(".field-scale").textContent()).trim()
+  assert.match(scale,/^(1|3) km$/)
+  const pitch=bar*3/Number.parseInt(scale,10)
+  assert(bar<=room-10,"ruler overflows its frame")
+  assert.equal(scale,pitch>room-11.99?"1 km":"3 km")
   assert(pitch > 0)
   assert.equal(legs.length, 6)
   const near = ([x, y], [a, b]) => assert(Math.hypot(x - a, y - b) < 1, "Projected road missed its hex")

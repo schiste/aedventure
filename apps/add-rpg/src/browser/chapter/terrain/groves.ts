@@ -1,14 +1,10 @@
-import { paintSurface } from "../design/geometry"
-import { center, directions } from "../world-hex"
+import { paintingLayer, type MapBrush as Brush, type MapImage } from "../design/geometry"
+import { center, directions } from "./projection"
 import { grain, type PaintedCell } from "./variants"
 
 // Without a land-use atlas, extend the canopy through shared edges.
 // The source rectangle never resets per hex.
-export function paintGrove(
-  ctx: CanvasRenderingContext2D,
-  cells: readonly PaintedCell[],
-  image: HTMLImageElement,
-) {
+export function paintGrove(ctx: Brush, cells: readonly PaintedCell[], image: MapImage) {
   const group = cells.filter((h) => h.tileId === "tile.scrub_patch")
   if (!group.length) return
   const members = new Set(group.map((h) => h.q + "," + h.r))
@@ -19,10 +15,8 @@ export function paintGrove(
     top = Math.min(...ys) - 0.9
   const width = Math.max(...xs) + 0.9 - left,
     height = Math.max(...ys) + 0.9 - top
-  const mask = paintSurface()
-  mask.width = Math.ceil(width * 132)
-  mask.height = Math.ceil(height * 132)
-  const g = mask.getContext("2d")!
+  const g = paintingLayer(Math.ceil(width * 132), Math.ceil(height * 132))
+  const mask = g.canvas
   g.scale(mask.width / width, mask.height / height)
   g.translate(-left, -top)
   function mass(x: number, y: number, r: number, solid: number) {
@@ -94,8 +88,8 @@ const shelves: Section[][] = [
   [[749, 1248, 1350], [836, 1206, 1412], [919, 1194, 1402], [956, 1191, 1356], [1020, 1177, 1258]],
 ]
 
-const ledges = new WeakMap<HTMLImageElement, HTMLCanvasElement[]>()
-function ledge(image: HTMLImageElement, index: number) {
+const ledges = new WeakMap<MapImage, Brush["canvas"][]>()
+function ledge(image: MapImage, index: number) {
   let cache = ledges.get(image)
   if (!cache) {
     cache = []
@@ -106,10 +100,11 @@ function ledge(image: HTMLImageElement, index: number) {
   const profile = shelves[index]
   const left = profile[0][0]
   const top = Math.max(890, Math.min(...profile.map((p) => p[1])) - 24)
-  const canvas = paintSurface()
-  canvas.width = profile[profile.length - 1][0] - left
-  canvas.height = Math.min(image.naturalHeight, Math.max(...profile.map((p) => p[2])) + 24) - top
-  const g = canvas.getContext("2d")!
+  const g = paintingLayer(
+    profile[profile.length - 1][0] - left,
+    Math.min(image.height, Math.max(...profile.map((p) => p[2])) + 24) - top,
+  )
+  const canvas = g.canvas
   const mask = g.createImageData(canvas.width, canvas.height)
   let segment = 0
   for (let x = 0; x < canvas.width; x++) {
@@ -156,11 +151,7 @@ const slopes: Bank[][] = [
   [[-.1, -.12, .75, .34, -.38], [.08, .15, .58, .24, -.24]],
 ]
 
-export function paintLedges(
-  ctx: CanvasRenderingContext2D,
-  cells: readonly PaintedCell[],
-  image: HTMLImageElement,
-) {
+export function paintLedges(ctx: Brush, cells: readonly PaintedCell[], image: MapImage) {
   const scale = ctx.getTransform().a
   ctx.save()
   ctx.shadowColor = "#1c333695"

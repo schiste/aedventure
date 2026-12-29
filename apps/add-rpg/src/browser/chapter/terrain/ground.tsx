@@ -14,6 +14,7 @@ import {
   key,
   osmCredit,
   percent,
+  surveyPoints,
   type Atlas,
   type Section,
 } from "./geography"
@@ -51,22 +52,7 @@ export function GroundMap(p: {
   const { sections } = survey
   const commune = atlas.places[survey.nearest]
   const reference = atlas.places[site]
-  const points = survey.marks.map((i) => {
-    const [u, v, label, kind, source] = atlas.landmarks[i]
-    // Give boundary points a single owner even if the metre rounding
-    // puts them exactly on a shared edge.
-    let index = -1,
-      nearest = Infinity
-    sections.forEach((s, j) => {
-      const [a, b] = offset(s, local)
-      const d = (u - x - a) ** 2 + (v - y - b) ** 2
-      if (d < nearest) {
-        nearest = d
-        index = j
-      }
-    })
-    return { x: u - x, y: v - y, label, kind, index, source }
-  })
+  const points = surveyPoints(atlas, cell.q, cell.r)
   const [choice, choose] = createSignal(p.startIndex ?? -1)
   const picked = () => sections[choice()]
   const total = () => picked()?.[2] ?? areaOf(pitch)
@@ -233,18 +219,6 @@ export function GroundMap(p: {
               <Show when={picked()}>
                 {(s) => <UI.Path class="ground-selection" transform={target(s())} d={outline(local)} />}
               </Show>
-              <For each={points}>
-                {(m) => (
-                  <UI.Layer pointer-events="none" transform={"translate(" + m.x + " " + m.y + ")"}>
-                    <UI.Circle
-                      r={m.index === choice() ? 35 : 24}
-                      stroke="#3b2b1f"
-                      stroke-width="12"
-                      fill={m.index === choice() ? "#ffbb58" : "#fff7de"}
-                    />
-                  </UI.Layer>
-                )}
-              </For>
               <UI.Layer
                 pointer-events="none"
                 class="field-leg local-trail"
@@ -260,6 +234,8 @@ export function GroundMap(p: {
                 sites={stopsAt(cell.q, cell.r)}
                 book={p.game.chapter?.discovery}
                 offset={at}
+                step={local}
+                selected={choice()}
                 atlas={atlas}
                 size={local * 0.86}
               />

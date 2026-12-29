@@ -1,0 +1,58 @@
+.tour-mix {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: var(--space-2);
+}
+.field .room-take {
+  margin-block: var(--space-2);
+  border-block: var(--hair) solid var(--edge);
+}
+.room-take summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tone-honeyLight);
+  min-height: var(--target);
+  cursor: pointer;
+}
+.room-take summary::after {
+  content: "+";
+  margin-inline-start: auto;
+}
+.room-take[open] summary::after {
+  content: "−";
+}
+.room-take summary::-webkit-details-marker {
+  display: none;
+}
+.field .room-take .action {
+  justify-content: start;
+  width: 100%;
+  margin-block-end: var(--space-1);
+}
+.field .room-take .action > small {
+  margin-inline-start: auto;
+}
+.field .room-take .prose,
+.character [data-tour-book] .prose {
+  font: var(--type-16) / 1.35 var(--serif);
+  color: var(--tone-vellum);
+  margin: var(--space-1) 0;
+}
+[data-venue-pin] small {
+  display: block;
+  font-size: var(--type-13);
+  color: var(--tone-faint);
+}
+.field .atlas-card [data-venue-pin] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.field .atlas-card .atlas-venues .local-link {
+  min-height: var(--target);
+  display: flex;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}

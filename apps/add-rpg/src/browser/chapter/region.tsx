@@ -14,6 +14,7 @@ import {
 } from "@aedventure/add-runtime-client"
 import { HEX_KM } from "./world-hex"
 import { Icon } from "./glyph"
+import { BranchPanel, DeliveryReport } from "./region-branches"
 import "./design/region.css"
 
 const policies: RegionPolicy[] = ["hold", "trade", "expand", "march"]
@@ -48,6 +49,12 @@ export function RegionPanel(p: {
   const loc = (pair: readonly [string, string]) => pair[p.fr ? 1 : 0]
   const picked = createMemo(() => p.site)
   const [plan, preview] = createSignal(region().policy)
+  // A fresh worker snapshot must not dismiss a convoy preview. Only an
+  // actual transition into or out of a named delegation changes the plan.
+  const delegated = createMemo(() => region().delegation?.stop === null)
+  const label = () =>
+    delegated() ? t("Deliveries", "Livraisons") : loc(REGION_POLICIES[region().policy].title)
+  createEffect(on(delegated, () => preview(region().policy)))
   // Target and reserve are live commands shared by every plan. A preview
   // must never redirect a convoy or lift the cap on a running campaign.
   const settingsLocked = () =>
@@ -246,7 +253,7 @@ export function RegionPanel(p: {
             classList={{ "rg-recall": region().policy === "march" }}
             onClick={standDown}
           >
-            <UI.Inline>{loc(REGION_POLICIES[region().policy].title)}</UI.Inline>
+            <UI.Inline>{label()}</UI.Inline>
             <Show when={region().policy === "march"}>
               <UI.Inline>
                 {t("Attack in ", "Attaque dans ")}
@@ -257,13 +264,28 @@ export function RegionPanel(p: {
           </UI.Button>
         </Show>
       </Show>
+      <Show when={region().delegation}>
+        <DeliveryReport game={p.game} fr={p.fr} site={picked()} send={p.send} select={select} />
+      </Show>
+      <Show when={region().pending?.length}>
+        <UI.Paragraph class="rg-warning">
+          {t("A new settlement needs a protected border.", "Une colonie attend une frontière sous la Bulle.")}
+        </UI.Paragraph>
+      </Show>
       <Show when={site().charted}>
         <UI.Paragraph class="rg-note" role="status">
           {loc(place().discovery)}
         </UI.Paragraph>
       </Show>
-      <Show when={site().holder === "ally" || site().holder === "rebel"}>
-        <UI.Strong>{loc(place().faction)}</UI.Strong>
+      <Show
+        when={site().branch?.letter}
+        fallback={
+          <Show when={site().holder === "ally" || site().holder === "rebel"}>
+            <UI.Strong>{loc(place().faction)}</UI.Strong>
+          </Show>
+        }
+      >
+        <BranchPanel game={p.game} fr={p.fr} site={picked()} send={p.send} select={select} />
       </Show>
       <Show when={access()}>
         {(reason) => (
@@ -401,19 +423,37 @@ export function RegionPanel(p: {
           )}
         </UI.Paragraph>
       </Show>
-      <UI.Disclosure class="rg-notes" ref={notesPanel} onToggle={() => reveal(notesPanel)}>
+      <UI.Disclosure
+        class="rg-notes"
+        data-courier="partners"
+        ref={notesPanel}
+        onToggle={() => reveal(notesPanel)}
+      >
         <UI.Summary>
           {t("Trading partners & field notes", "Partenaires et carnet")} · {place().name}
+          <Show when={region().founded && neighbours().some((i) => !!region().sites[i].branch)}>
+            <UI.Hint class="rg-hint">
+              {t("Letters from nearby settlements", "Lettres des colonies voisines")}
+            </UI.Hint>
+          </Show>
         </UI.Summary>
         <UI.Group class="rg-neighbours">
           <Index each={neighbours()}>
             {(id) => (
               <UI.Button
                 type="button"
+                data-partner={id()}
                 disabled={region().sites[id()].cell == null}
                 onClick={() => select(id())}
               >
                 <Arrow /> {REGION_PLACES[id()].name}
+                <Show when={region().sites[id()].branch}>
+                  {(b) => (
+                    <UI.Hint>
+                      {loc(REGION_PLACES[id()].faction)} · {b().credit}/3
+                    </UI.Hint>
+                  )}
+                </Show>
               </UI.Button>
             )}
           </Index>
@@ -468,166 +508,178 @@ export function RegionPanel(p: {
         }}
       >
         <UI.Summary>
-          {t("Convoy orders", "Ordres des convois")} · {loc(REGION_POLICIES[region().policy].title)}
+          {t("Convoy orders", "Ordres des convois")} · {label()}
         </UI.Summary>
-        <UI.Group class="rg-plans">
-          {policies.map((id) => (
-            <UI.Button type="button" aria-pressed={plan() === id} onClick={() => preview(id)}>
-              {loc(REGION_POLICIES[id].title)}
-            </UI.Button>
-          ))}
-        </UI.Group>
-        <Show when={region().policy === "march" && plan() !== "march"}>
-          <UI.Paragraph class="rg-warning">
-            {t("March is live. Attack in ", "Marche active. Attaque dans ")}
-            {attackIn()} s.{" "}
-            {t("Stand down to stop attacks.", "Suspends la Marche pour arrêter les attaques.")}
-          </UI.Paragraph>
-        </Show>
-        <UI.Paragraph>
-          {plan() === "march" && region().target !== null
-            ? t(
-                "Siege costs 4 packs. A fixed target stops patrols.",
-                "Cible fixe · siège à 4 colis, sans ronde.",
-              )
-            : loc(REGION_POLICIES[plan()].detail)}
-        </UI.Paragraph>
-        <Show when={plan() === "hold" && region().pressure > 0}>
-          <UI.Hint class="rg-hint">
-            {t("Pressure stays at ", "Pression maintenue à ")}
-            {region().pressure}/3. {t("March resumes from here.", "La Marche reprendra ici.")}
-          </UI.Hint>
-        </Show>
-        <Show when={plan() === "trade" || plan() === "expand"}>
-          <UI.Hint class="rg-hint" data-away={c().orders}>
-            {absence()} ·{" "}
-            {c().orders === "watch"
-              ? t("Paused while away. Resumes on return.", "En pause hors ligne. Reprise au retour.")
-              : t("Spends above reserve while away.", "Dépenses hors ligne au-delà de la réserve.")}
-          </UI.Hint>
-        </Show>
-        <UI.Paragraph class="rg-distance">
-          {t(
-            "Convoys require a continuous path inside the Bubble. A chart alone cannot supply a relay.",
-            "Chaque convoi exige un chemin continu dans la Bulle. Un relevé seul ne ravitaille pas un relais.",
-          )}
-        </UI.Paragraph>
-        <Show when={plan() === "march"}>
-          <UI.Paragraph class="rg-warning" data-away={c().orders}>
-            <UI.Bold>
-              {t("Online attack in ", "En ligne, attaque dans ")}
-              {attackIn()} s · {region().pressure}/3.
-            </UI.Bold>{" "}
-            {t(
-              "Every 3 turns the weakest supplied relay loses a wall or rebels if unguarded, even at 0 packs.",
-              "Tous les 3 tours, le relais ravitaillé le plus faible perd un mur ou se révolte sans mur, même à 0 colis.",
-            )}{" "}
-            {absence()} ·{" "}
-            {c().orders === "patrol"
-              ? t("War continues offline.", "Guerre maintenue hors ligne.")
-              : t("War pauses offline and resumes on return.", "Trêve hors ligne, reprise au retour.")}
-          </UI.Paragraph>
-        </Show>
-        <Show when={plan() === "march" && region().founded}>
-          <UI.Label class="rg-budget">
-            <UI.Inline>
-              {t("Offline attack limit", "Limite par absence")}
-              <Show when={region().budget > 0}>
-                <UI.Hint>{t("Then stand down", "Puis arrêt de la Marche")}</UI.Hint>
-              </Show>
-            </UI.Inline>
-            <UI.Select
-              aria-label={t("Offline attack limit", "Limite d’attaques hors ligne")}
-              disabled={settingsLocked()}
-              value={region().budget}
-              onChange={(e) => p.send({ budget: Number(e.currentTarget.value) })}
-            >
-              {[1, 3, 10, 0].map((n) => (
-                <UI.Option value={n}>{n || t("Unlimited", "Sans limite")}</UI.Option>
-              ))}
-            </UI.Select>
-          </UI.Label>
-          <Show when={region().budget === 0}>
-            <UI.Hint class="rg-hint">
+        <Show
+          when={!delegated()}
+          fallback={
+            <UI.Paragraph>
               {t(
-                "All relays can defect. The Studio stays safe.",
-                "Tous les relais peuvent se révolter. Le Studio reste protégé.",
+                "Stand down to redirect the caravan. Unsent parcels stay at the Studio.",
+                "Suspends les livraisons pour rediriger le convoi. Les colis en attente restent au Studio.",
               )}
+            </UI.Paragraph>
+          }
+        >
+          <UI.Group class="rg-plans">
+            {policies.map((id) => (
+              <UI.Button type="button" aria-pressed={plan() === id} onClick={() => preview(id)}>
+                {loc(REGION_POLICIES[id].title)}
+              </UI.Button>
+            ))}
+          </UI.Group>
+          <Show when={region().policy === "march" && plan() !== "march"}>
+            <UI.Paragraph class="rg-warning">
+              {t("March is live. Attack in ", "Marche active. Attaque dans ")}
+              {attackIn()} s.{" "}
+              {t("Stand down to stop attacks.", "Suspends la Marche pour arrêter les attaques.")}
+            </UI.Paragraph>
+          </Show>
+          <UI.Paragraph>
+            {plan() === "march" && region().target !== null
+              ? t(
+                  "Siege costs 4 packs. A fixed target stops patrols.",
+                  "Cible fixe · siège à 4 colis, sans ronde.",
+                )
+              : loc(REGION_POLICIES[plan()].detail)}
+          </UI.Paragraph>
+          <Show when={plan() === "hold" && region().pressure > 0}>
+            <UI.Hint class="rg-hint">
+              {t("Pressure stays at ", "Pression maintenue à ")}
+              {region().pressure}/3. {t("March resumes from here.", "La Marche reprendra ici.")}
             </UI.Hint>
           </Show>
-        </Show>
-        <Show when={!region().founded}>
-          <UI.Paragraph>{vote()}</UI.Paragraph>
-        </Show>
-        <Show when={region().founded}>
-          <Show when={plan() !== "hold"}>
-            <UI.Group class="rg-settings">
-              <UI.Label>
-                {t("Live target", "Cible active")}
-                <UI.Select
-                  disabled={settingsLocked()}
-                  value={region().target ?? ""}
-                  onChange={(e) =>
-                    p.send({
-                      target: e.currentTarget.value === "" ? null : Number(e.currentTarget.value),
-                    })
-                  }
-                >
-                  <UI.Option value="">{t("All routes", "Toutes les routes")}</UI.Option>
-                  {REGION_PLACES.slice(1).map((v, i) => (
-                    <UI.Option value={i + 1} disabled={region().sites[i + 1].cell == null}>
-                      {v.name}
-                    </UI.Option>
-                  ))}
-                </UI.Select>
-              </UI.Label>
-              <UI.Label>
-                {t("Reserve", "Réserve")}
-                <UI.Select
-                  disabled={settingsLocked()}
-                  value={region().reserve}
-                  onChange={(e) => p.send({ reserve: Number(e.currentTarget.value) })}
-                >
-                  {[0, 4, 12, 24].map((n) => (
-                    <UI.Option value={n}>{pack(n)}</UI.Option>
-                  ))}
-                </UI.Select>
-              </UI.Label>
-            </UI.Group>
-            <Show when={settingsLocked()}>
-              <UI.Hint class="rg-hint rg-locked">
+          <Show when={plan() === "trade" || plan() === "expand"}>
+            <UI.Hint class="rg-hint" data-away={c().orders}>
+              {absence()} ·{" "}
+              {c().orders === "watch"
+                ? t("Paused while away. Resumes on return.", "En pause hors ligne. Reprise au retour.")
+                : t("Spends above reserve while away.", "Dépenses hors ligne au-delà de la réserve.")}
+            </UI.Hint>
+          </Show>
+          <UI.Paragraph class="rg-distance">
+            {t(
+              "Convoys require a continuous path inside the Bubble. A chart alone cannot supply a relay.",
+              "Chaque convoi exige un chemin continu dans la Bulle. Un relevé seul ne ravitaille pas un relais.",
+            )}
+          </UI.Paragraph>
+          <Show when={plan() === "march"}>
+            <UI.Paragraph class="rg-warning" data-away={c().orders}>
+              <UI.Bold>
+                {t("Online attack in ", "En ligne, attaque dans ")}
+                {attackIn()} s · {region().pressure}/3.
+              </UI.Bold>{" "}
+              {t(
+                "Every 3 turns the weakest supplied relay loses a wall or rebels if unguarded, even at 0 packs.",
+                "Tous les 3 tours, le relais ravitaillé le plus faible perd un mur ou se révolte sans mur, même à 0 colis.",
+              )}{" "}
+              {absence()} ·{" "}
+              {c().orders === "patrol"
+                ? t("War continues offline.", "Guerre maintenue hors ligne.")
+                : t("War pauses offline and resumes on return.", "Trêve hors ligne, reprise au retour.")}
+            </UI.Paragraph>
+          </Show>
+          <Show when={plan() === "march" && region().founded}>
+            <UI.Label class="rg-budget">
+              <UI.Inline>
+                {t("Offline attack limit", "Limite par absence")}
+                <Show when={region().budget > 0}>
+                  <UI.Hint>{t("Then stand down", "Puis arrêt de la Marche")}</UI.Hint>
+                </Show>
+              </UI.Inline>
+              <UI.Select
+                aria-label={t("Offline attack limit", "Limite d’attaques hors ligne")}
+                disabled={settingsLocked()}
+                value={region().budget}
+                onChange={(e) => p.send({ budget: Number(e.currentTarget.value) })}
+              >
+                {[1, 3, 10, 0].map((n) => (
+                  <UI.Option value={n}>{n || t("Unlimited", "Sans limite")}</UI.Option>
+                ))}
+              </UI.Select>
+            </UI.Label>
+            <Show when={region().budget === 0}>
+              <UI.Hint class="rg-hint">
                 {t(
-                  "Stand down before changing these settings.",
-                  "Suspends les ordres avant de modifier ces réglages.",
+                  "All relays can defect. The Studio stays safe.",
+                  "Tous les relais peuvent se révolter. Le Studio reste protégé.",
                 )}
               </UI.Hint>
             </Show>
-            <Show when={unsuitableTarget()}>{(issue) => <UI.Hint class="rg-hint">{issue()}</UI.Hint>}</Show>
           </Show>
-          <Show when={!c().automation}>
-            <UI.Paragraph>
-              {t(
-                "Build a flywheel to automate the routes.",
-                "Construis un volant d’inertie pour automatiser les routes.",
-              )}
-            </UI.Paragraph>
+          <Show when={!region().founded}>
+            <UI.Paragraph>{vote()}</UI.Paragraph>
           </Show>
-          <Show when={plan() === "march" && c().memory < 1}>
-            <UI.Paragraph>{t("Recover one memory first.", "Rapporte d’abord un souvenir.")}</UI.Paragraph>
-          </Show>
-          <Show when={plan() !== region().policy}>
-            <UI.Button
-              type="button"
-              class="rg-act"
-              classList={{ danger: plan() === "march" }}
-              disabled={disabled()}
-              onClick={() => p.send({ policy: plan() })}
-            >
-              {plan() === "march"
-                ? t("Accept the risk and march", "Accepter le risque et marcher")
-                : t("Issue orders", "Donner les ordres")}{" "}
-              <UI.Inline>→</UI.Inline>
-            </UI.Button>
+          <Show when={region().founded}>
+            <Show when={plan() !== "hold"}>
+              <UI.Group class="rg-settings">
+                <UI.Label>
+                  {t("Live target", "Cible active")}
+                  <UI.Select
+                    disabled={settingsLocked()}
+                    value={region().target ?? ""}
+                    onChange={(e) =>
+                      p.send({
+                        target: e.currentTarget.value === "" ? null : Number(e.currentTarget.value),
+                      })
+                    }
+                  >
+                    <UI.Option value="">{t("All routes", "Toutes les routes")}</UI.Option>
+                    {REGION_PLACES.slice(1).map((v, i) => (
+                      <UI.Option value={i + 1} disabled={region().sites[i + 1].cell == null}>
+                        {v.name}
+                      </UI.Option>
+                    ))}
+                  </UI.Select>
+                </UI.Label>
+                <UI.Label>
+                  {t("Reserve", "Réserve")}
+                  <UI.Select
+                    disabled={settingsLocked()}
+                    value={region().reserve}
+                    onChange={(e) => p.send({ reserve: Number(e.currentTarget.value) })}
+                  >
+                    {[0, 4, 12, 24].map((n) => (
+                      <UI.Option value={n}>{pack(n)}</UI.Option>
+                    ))}
+                  </UI.Select>
+                </UI.Label>
+              </UI.Group>
+              <Show when={settingsLocked()}>
+                <UI.Hint class="rg-hint rg-locked">
+                  {t(
+                    "Stand down before changing these settings.",
+                    "Suspends les ordres avant de modifier ces réglages.",
+                  )}
+                </UI.Hint>
+              </Show>
+              <Show when={unsuitableTarget()}>{(issue) => <UI.Hint class="rg-hint">{issue()}</UI.Hint>}</Show>
+            </Show>
+            <Show when={!c().automation}>
+              <UI.Paragraph>
+                {t(
+                  "Build a flywheel to automate the routes.",
+                  "Construis un volant d’inertie pour automatiser les routes.",
+                )}
+              </UI.Paragraph>
+            </Show>
+            <Show when={plan() === "march" && c().memory < 1}>
+              <UI.Paragraph>{t("Recover one memory first.", "Rapporte d’abord un souvenir.")}</UI.Paragraph>
+            </Show>
+            <Show when={plan() !== region().policy}>
+              <UI.Button
+                type="button"
+                class="rg-act"
+                classList={{ danger: plan() === "march" }}
+                disabled={disabled()}
+                onClick={() => p.send({ policy: plan() })}
+              >
+                {plan() === "march"
+                  ? t("Accept the risk and march", "Accepter le risque et marcher")
+                  : t("Issue orders", "Donner les ordres")}{" "}
+                <UI.Inline>→</UI.Inline>
+              </UI.Button>
+            </Show>
           </Show>
         </Show>
         <UI.Disclosure class="rg-notes">

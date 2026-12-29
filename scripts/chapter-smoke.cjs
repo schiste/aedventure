@@ -157,6 +157,8 @@ async function main() {
     await page.getByText("Chapitre terminé", { exact: false }).waitFor()
     await capture("end")
     await click("tune")
+    await page.locator("[data-tune-preview]").waitFor()
+    await capture("silence")
     const safe = page.locator("dialog[open] [autofocus]")
     assert(await safe.evaluate((el) => el === document.activeElement), "Reset dialog must start on Cancel")
     await page.keyboard.press("Escape")
@@ -169,6 +171,9 @@ async function main() {
         2,
     )
     await page.locator('[data-action="restore"]').waitFor()
+    const phase=await page.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
+    assert(phase.chapter.tuning.gain>=1)
+    assert.equal(phase.roster.totalCrew,0)
     await fits()
     assert.deepEqual(errors, [])
     await page.locator("[data-tool=journal]").click()

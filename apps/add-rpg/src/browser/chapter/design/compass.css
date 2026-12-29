@@ -87,7 +87,7 @@
   color: var(--tone-clothBase);
 }
 .field .field-ruler {
-  width: clamp(112px, calc(100vw / 6 + 10px), 152px);
+  width: clamp(120px, calc(100vw / 6 + 10px), 152px);
   height: calc(var(--target) + 2px);
 }
 .field .field-title .field-credit {

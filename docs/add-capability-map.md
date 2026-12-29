@@ -26,6 +26,9 @@ Run `npm run docs:check` after changing this map or the routing documents.
 | Player movement timing, arrow chords and map controls | Existing Rust path quote and Chapter I browser | [A walk you can follow](journey-timing.md), `apps/add-rpg/src/browser/chapter/travel.ts` | `npm run smoke:pace:built`, `npm run smoke:input:built` |
 | Walking, 500 m discoveries and sound vaults | add-core chapter, add-content and browser field | [Following the bells](discoveries.md), `crates/add-core/src/simulation/chapter/discovery.rs`, `packages/add-content/src/content/discovery.ts` | `node scripts/compile-discoveries.cjs --check`, `npm run smoke:input:built`, `npm run smoke:discovery:built` |
 | Chapter I actions, offline orders, expedition turns and council | Rust simulation + chapter content and browser | [Chapter I](first-resonance.md), `crates/add-core/src/simulation/chapter.rs`, `packages/add-content/src/content/chapter.ts`, `apps/add-rpg/src/browser/chapter/` | `cargo test -p add-core --lib chapter` and `npm run smoke:chapter:built` |
+| Beyond the Studio disk, 3 km cells, real districts, movement and time | Rust chapter horizon, offline atlas and terrain | [Expedition](expedition.md), [geography](expedition-geography.md), [renderer](expedition-rendering.md), [walking orders](expedition-relics.md) | `node scripts/chapter-expedition-smoke.cjs` |
+| Named households, crew, crisis, campaigns and regional plans | Town and region commands, protocol and shared sheets | [Crew](expedition-town.md), [branches](expedition-region.md), [recordings](expedition-recorder.md) | `node scripts/chapter-town-smoke.cjs --full-party --another-council` |
+| Location evidence, dungeons, scars and survivable recovery | Rust chapter, sourced authoring tables and map inspector | [Cases](expedition-investigations.md), [depths](expedition-depths.md), [scars](expedition-scars.md), [audit](expedition-audit.md) | `node scripts/chapter-lore-audit.cjs` |
 | Local field, recordings, village, dungeon runs and regional orders | Rust chapter submodules, protocol, authored content and browser | [Campaign](chapter-campaign.md), [Village](chapter-town.md), [Depths](chapter-depths.md), [Touraine](chapter-region.md) | `cargo test -p add-core --lib chapter` and `npm run smoke:campaign:built` |
 | A gameplay rule, resource transition, timer, combat result, or save field | Rust simulation | `crates/add-core/src/` | `cargo test -p add-core` |
 | A new story beat, objective, role, recipe, station, item, creature, perk, or balance value | Authored ADD content (`@aedventure/add-content`) | `packages/add-content/src/content/` and [content authoring map](add-content-authoring.md) | `npm run content:check` |
@@ -215,6 +218,6 @@ These are gaps, not reasons to create a second ADD app:
   recorded tool gaps, `narr graph` and `narr reach`. See the
   [narrative plan](add-narrative-system-plan.md) for milestone status.
 
-The factual implemented-versus-not-yet inventory remains
-[ADD Systems Parity Audit](add-systems-parity-audit.md). This map tells an
-agent where to start; the parity audit tells it what is actually implemented.
+Use the [Chapter I expedition audit](expedition-audit.md) to check playable
+features against the imported designs. The [earlier engine comparison](add-systems-parity-audit.md)
+covers the classic engine. Access there does not establish access from the map.

@@ -1,6 +1,6 @@
 import * as UI from "./design/elements"
 import * as geometry from "./design/geometry"
-import { createMemo, createSignal, Index, onCleanup, onMount, Show } from "solid-js"
+import { createMemo, createSignal, lazy, ErrorBoundary, Index, onCleanup, onMount, Show } from "solid-js"
 import {
   REGION_PLACES,
   REGION_HOLDERS,
@@ -14,16 +14,20 @@ import {
   type SimulationSnapshot,
   type TownBuilding,
   type TownCommand,
+  type FairChoice,
   type TownCost,
   type TownSite,
   type TownTech,
 } from "@aedventure/add-runtime-client"
 import { Engraving, YardLife, LOTS, Portrait } from "./town-art"
-import painting from "./town.webp"
+import { CrewDesk } from "./town-dispatch"
+import { Evening, Profile, BallotFork, type BranchChoice } from "./town-evening"
+import painting from "./town.avif"
 import "./design/town.css"
 
 type Page = "yard" | "people" | "study" | "votes"
 const pages: Page[] = ["yard", "people", "study", "votes"]
+const Fair=lazy(async()=>({default:(await import("./fair")).Fair}))
 const provisions = ["food", "scrap", "gears", "supplies", "notes", "trust"] as const
 const techs = Object.keys(TOWN_TECH) as TownTech[]
 const lotName = (i: number) => "ABC"[Math.floor(i / 4)] + (1 + (i % 4))
@@ -36,8 +40,12 @@ export function TownPanel(props: {
   game: SimulationSnapshot
   fr: boolean
   send: (cmd: TownCommand) => void
+  fair?: (choice:FairChoice)=>void
+  onCrew: () => void
 }) {
   const t = () => props.game.chapter!.town
+  const hall=()=> props.game.chapter!.fair
+  const [fairOpen,unfold]=createSignal(false)
   const txt = (en: string, fr: string) => (props.fr ? fr : en)
   const copy = (pair: readonly [string, string]) => txt(...pair)
   // Keep the 44 px hit areas separate on a narrow painting. The rows
@@ -54,7 +62,7 @@ export function TownPanel(props: {
   const [destination, aim] = createSignal<number | null>(null)
   let root!: HTMLDivElement
   const [blueprint, plan] = createSignal<TownBuilding>("forge")
-  const [danger, confirm] = createSignal<"remove" | "rebel" | null>(null)
+  const [danger, confirm] = createSignal<"remove" | "rebel" | "recall" | BranchChoice | null>(null)
   const site = () => t().sites[selected()]
   const name = (i: number) => nameOf(i, t().residents[i].generation)
   const worker = (lot: number) => t().residents.findIndex((p) => p.post === lot)
@@ -111,7 +119,17 @@ export function TownPanel(props: {
     const pending = danger()
     reset()
     if (pending)
-      root.querySelector<HTMLButtonElement>(pending === "rebel" ? ".tw-risk" : ".tw-manage .tw-warn")?.focus()
+      root
+        .querySelector<HTMLButtonElement>(
+          pending === "rebel"
+            ? ".tw-risk"
+            : pending === "remove"
+              ? ".tw-manage .tw-warn"
+              : pending === "recall"
+                ? "[data-crew=recall]"
+                : "[data-branch=" + pending + "]",
+        )
+        ?.focus()
     else focusLot(selected())
   }
   const escape = (e: KeyboardEvent) => {
@@ -196,7 +214,7 @@ export function TownPanel(props: {
     <UI.Disclosure class="tw-ledger">
       <UI.Summary
         aria-label={[
-          txt("View stores and prepare packs", "Voir les réserves et préparer les sacs"),
+          txt("View stores and prepare packs", "Voir les réserves et préparer les colis"),
           ...provisions.map((k) => copy(TOWN_GOODS[k]) + " " + t()[k] + (k === "trust" ? "%" : "")),
         ].join(" · ")}
       >
@@ -229,7 +247,7 @@ export function TownPanel(props: {
           )}
         </Index>
       </UI.Group>
-      <Buy cmd="pack" title={txt("Pack by hand · +2 packs", "Préparer à la main · +2 sacs")} />
+      <Buy cmd="pack" title={txt("Pack by hand · +2 packs", "Préparer à la main · +2 colis")} />
     </UI.Disclosure>
   )
   const receding = () => props.game.bubble.targetRing < props.game.bubble.stabilizedRing
@@ -723,11 +741,30 @@ export function TownPanel(props: {
       </UI.Group>
     </UI.Group>
   )
+  const openDesk = () => {
+    change("people")
+    queueMicrotask(() => {
+      const door = root?.querySelector<HTMLElement>("[data-crew=open]")
+      const file = door?.closest("details")
+      if (!file) return
+      file.open = true
+      door?.focus({ preventScroll: true })
+      door?.scrollIntoView({ block: "start" })
+    })
+  }
   const Yard = () => (
     <UI.Group class="tw-layout">
       <UI.Group>
         <YardMap />
         <Clock />
+        <Show when={t().dispatch}>
+          {(desk) => (
+            <UI.Button class="tw-link" data-crew="from-yard" onClick={openDesk}>
+              {txt("Crew expeditions", "Expéditions")}
+              {desk().away ? " · " + desk().away + txt(" away", " en mission") : ""} →
+            </UI.Button>
+          )}
+        </Show>
         <UI.Disclosure class="tw-offline">
           <UI.Summary>
             {props.game.chapter!.orders === "watch"
@@ -737,12 +774,12 @@ export function TownPanel(props: {
           <UI.Paragraph>
             {props.game.chapter!.orders === "watch"
               ? txt(
-                  "Watch protects stocks and wellbeing while away. Free production continues. Recipes, meals and petition timers pause.",
-                  "En garde, les stocks et la santé sont protégés hors ligne. Les productions gratuites continuent. Les recettes, repas et délais des requêtes sont suspendus.",
+                  "Watch protects stocks and wellbeing while away. Free production continues. Recipes, gatherings, meals and petition timers pause.",
+                  "En Veille, les stocks et la santé sont protégés hors ligne. Les productions gratuites continuent. Les recettes, veillées, repas et délais des requêtes sont suspendus.",
                 )
               : txt(
                   "Away orders keep shifts, meals and recipes running. Watch pauses spending.",
-                  "Ces ordres maintiennent les quarts, repas et recettes hors ligne. La garde suspend les dépenses.",
+                  "Ces ordres maintiennent les quarts, repas et recettes hors ligne. La Veille suspend les dépenses.",
                 )}
           </UI.Paragraph>
         </UI.Disclosure>
@@ -782,11 +819,33 @@ export function TownPanel(props: {
   )
   const People = () => (
     <UI.Group class="tw-families">
-      <UI.Group class="tw-line">
-        <UI.Subheading>{txt("Households", "Familles du Studio")}</UI.Subheading>
-        <UI.Inline>
-          {t().residents.length} / {t().beds} {txt("beds", "lits")}
-        </UI.Inline>
+      <UI.Group class="tw-opportunities">
+        <Show when={t().evening}>
+          <Evening
+            game={props.game}
+            fr={props.fr}
+            send={send}
+            name={name}
+            nameOf={nameOf}
+            price={price}
+            votes={() => change("votes")}
+          />
+        </Show>
+        <Show when={t().band}>
+          <UI.Button class="tw-link" data-band="go" onClick={props.onCrew}>
+            {txt("Meet the Crystal crew", "Équipe du Cristal")} · {t().band!.members.length} →
+          </UI.Button>
+        </Show>
+        <Show when={t().dispatch}>
+          <CrewDesk
+            game={props.game}
+            fr={props.fr}
+            send={send}
+            recalling={danger() === "recall"}
+            ask={(active) => confirm(active ? "recall" : null)}
+            cancel={cancel}
+          />
+        </Show>
       </UI.Group>
       <Show
         when={offer("invite")}
@@ -814,7 +873,7 @@ export function TownPanel(props: {
             <UI.Section>
               <UI.Disclosure>
                 <UI.Summary>
-                  <Portrait i={i} />
+                  <Portrait i={i} generation={person().generation} />
                   <UI.Inline>
                     <UI.Strong>{name(i)}</UI.Strong>
                     <UI.Hint classList={{ "tw-warn": person().hunger > 0 }}>
@@ -827,6 +886,9 @@ export function TownPanel(props: {
                   </UI.Inline>
                 </UI.Summary>
                 <UI.Paragraph class="tw-quote">{copy(TOWN_FAMILIES[i].line)}</UI.Paragraph>
+                <Show when={t().evening?.voices[i]}>
+                  {(voice) => <Profile person={person()} voice={voice()} fr={props.fr} />}
+                </Show>
                 <UI.Group class="tw-line">
                   <UI.Inline>
                     {txt("Generation", "Génération")} {person().generation}
@@ -884,7 +946,13 @@ export function TownPanel(props: {
       <Buy
         cmd="festival"
         title={txt("Village feast", "Banquet")}
-        description={txt("Feed and rest everyone · +12 trust", "Repas et repos pour tous · +12 de confiance")}
+        description={
+          txt("Feed and rest everyone · +12 trust", "Repas et repos pour tous · +12 de confiance") +
+          (props.game.base.firePitBuilt && !props.game.base.missingBunks && props.game.resources.vibes < 0
+            ? txt(" · Vibes restored ", " · Ondes récupérées ") +
+              Math.floor(Math.min(-props.game.resources.vibes, t().band?.reunion ?? 0))
+            : "")
+        }
       />
       <UI.Disclosure>
         <UI.Summary>{txt("Meals & training", "Repas et formation")}</UI.Summary>
@@ -946,6 +1014,10 @@ export function TownPanel(props: {
     </UI.Group>
   )
   const Council = () => {
+    const choice = () => {
+      const current = danger()
+      return current === "ally" || current === "mutiny" ? current : null
+    }
     const petition = () => TOWN_PETITIONS[t().votes.length]
     // Show effective changes from current bins. The simulation owns the vote
     // and may tick between this preview and commitment.
@@ -1003,9 +1075,20 @@ export function TownPanel(props: {
           when={petition()}
           keyed
           fallback={
-            <UI.Group role="status">
+            <UI.Group>
+              <Show when={t().evening}>
+                <BallotFork
+                  game={props.game}
+                  fr={props.fr}
+                  send={send}
+                  ask={confirm}
+                  choice={choice()}
+                  cancel={cancel}
+                  families={() => change("people")}
+                />
+              </Show>
               <UI.MinorHeading>{txt("Touraine now", "La Touraine aujourd’hui")}</UI.MinorHeading>
-              <UI.Paragraph>
+              <UI.Paragraph role="status">
                 {neighbours().join(" / ") ||
                   txt("No allies or rebels on the map.", "Aucun allié ni rebelle sur la carte.")}
               </UI.Paragraph>
@@ -1142,7 +1225,13 @@ export function TownPanel(props: {
             {(key, i) => (
               <UI.Button aria-pressed={page() === key()} data-town-tab={key()} onClick={() => change(key())}>
                 {pageNames()[i]}
-                <Show when={key() === "votes" && ready()}>
+                <Show
+                  when={
+                    key() === "votes" &&
+                    (ready() ||
+                      (t().votes.length === 3 && t().evening?.found[2] && t().evening?.branch == null))
+                  }
+                >
                   <UI.Accent aria-label={txt("New vote", "Nouveau vote")} />
                 </Show>
               </UI.Button>
@@ -1151,6 +1240,21 @@ export function TownPanel(props: {
         </UI.Group>
         <UI.Heading class="quiet-status">{pageNames()[pages.indexOf(page())]}</UI.Heading>
         <Show when={page() === "yard"}>
+          <Show when={props.fair && hall()}>
+            {d=><UI.Disclosure class="tw-visitors" data-visitors="" onToggle={e=>unfold(e.currentTarget.open)}>
+              <UI.Summary>
+                {txt("Neighbours’ requests","Demandes du quartier")}
+                <Show when={d().offered>d().receipts.length}>
+                  <UI.Strong> · {d().offered-d().receipts.length}</UI.Strong>
+                </Show>
+              </UI.Summary>
+              <Show when={fairOpen()}>
+                <ErrorBoundary fallback={<UI.Note>{txt("Reopen the game to fetch the register. Your visitors will wait.","Rouvre le jeu pour charger le registre. Tes visiteurs attendront.")}</UI.Note>}>
+                  <Fair game={props.game} fr={props.fr} send={props.fair!}/>
+                </ErrorBoundary>
+              </Show>
+            </UI.Disclosure>}
+          </Show>
           <Yard />
         </Show>
         <Show when={page() === "people"}>

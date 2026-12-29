@@ -20,8 +20,8 @@ export const FIRST_SESSION: Record<OpeningCommand | "recruit" | "returning", Pas
   returning: {
     title: ["Back to the Studio", "Retour au Studio"],
     line: [
-      "You follow the wire back with a waterskin and a handful of green moss.",
-      "Tu remontes le fil, une outre à la ceinture et une poignée de mousse verte à la main.",
+      "I found a waterskin. The old amplifier in Storage B just sneezed.",
+      "J’ai trouvé une outre. Le vieil ampli de la réserve B vient d’éternuer.",
     ],
   },
   clean: {

@@ -1,0 +1,108 @@
+.toolshed .shop {
+  color: var(--tone-vellum);
+  margin-block: var(--space-2);
+  border-block: var(--hair) solid var(--edge);
+}
+.shop-body,
+.shop-list,
+.shop-path {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+.shop-room {
+  border-top: var(--hair) solid var(--edge);
+}
+.shop summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding-block: var(--space-2);
+  line-height: 1.3;
+  color: var(--tone-wheat);
+  font-size: var(--type-14);
+  cursor: pointer;
+}
+.shop summary::after {
+  content: "+";
+  font: var(--type-20) / 1 var(--serif);
+}
+.shop[open] > summary::after,
+.shop-room[open] > summary::after {
+  content: "−";
+}
+.shop summary::-webkit-details-marker {
+  display: none;
+}
+.shop summary strong {
+  flex: 1;
+}
+.shop summary span,
+.shop-body small {
+  color: var(--tone-faint);
+  font-size: var(--type-13);
+  line-height: 1.35;
+}
+.shop summary span {
+  max-width: 45%;
+  text-align: end;
+}
+.shop .shop-body p {
+  margin: 0;
+}
+.shop-list button {
+  padding: var(--space-2) var(--space-3);
+}
+.shop-list .action:disabled {
+  color: var(--tone-vellum);
+}
+.shop-list .action small {
+  display: block;
+}
+.shop .action small.shop-limit {
+  color: var(--tone-apricot);
+}
+.shop-duty {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.shop-duty button:last-child:nth-child(3) {
+  grid-column: 1/-1;
+}
+.shop-path strong {
+  font-size: var(--type-14);
+}
+.shop button:not(.action) {
+  font-size: var(--type-14);
+  min-height: var(--target);
+  border: var(--hair) solid var(--edge);
+  color: var(--tone-wheat);
+  border-radius: var(--corner);
+}
+.shop button[aria-pressed="true"]:disabled {
+  color: var(--tone-vellum);
+  opacity: 1;
+  background: color-mix(in srgb, var(--tone-wheat) 12%, transparent);
+  border-color: var(--tone-wheat);
+}
+.shop button[aria-pressed="true"]::before {
+  content: "✓";
+}
+
+.shop-weights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+  gap: var(--space-2);
+  font-size: var(--type-13);
+}
+.shop .shop-duty button:disabled:not([aria-pressed="true"]) {
+  color: var(--tone-mist);
+  border-style: dashed;
+}
+.shop summary {
+  user-select: none;
+  -webkit-user-select: none;
+}

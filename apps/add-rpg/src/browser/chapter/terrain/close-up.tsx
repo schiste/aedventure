@@ -88,6 +88,8 @@ export function FineGround(p: {
     )
       return
     let stale = false
+    // Let a continuous wheel or pinch finish before scheduling the native
+    // resolution pass. Keep the aligned previous frame during the gesture.
     const pending = setTimeout(async () => {
       const images = await plates(p.cells)
       if (stale || !canvas.isConnected) return
@@ -111,7 +113,7 @@ export function FineGround(p: {
       cache = { x: u, y: v, resolution, px }
       canvas.dataset.fineReady = "true"
       align()
-    }, 110)
+    }, 180)
     onCleanup(() => {
       stale = true
       clearTimeout(pending)

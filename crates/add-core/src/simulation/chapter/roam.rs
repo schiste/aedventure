@@ -35,19 +35,19 @@ pub enum Command {
 pub struct Journey {
     pub path: Vec<usize>,
     seconds: f64,
-    exposed: bool,
+    pub(super) exposed: bool,
     /// Would the journey spend the Hero's remaining known protection?
-    limit: bool,
+    pub(super) limit: bool,
     allowed: bool,
-    rescue: bool,
+    pub(super) rescue: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RoutesNow {
     discovery: discovery::Offer,
-    from: usize,
-    routes: Vec<Option<Journey>>,
+    pub(super) from: usize,
+    pub(super) routes: Vec<Option<Journey>>,
     trailhead: usize,
     sections: Vec<Option<Journey>>,
 }
@@ -71,7 +71,7 @@ fn step_cost(s: &GameState, i: usize) -> f64 {
 
 // Six across places the parent centre between two local centres. Use the
 // nearest dry section on the west side as the conventional entry point.
-fn local_routes(mask: u64, start: Option<usize>) -> (usize, Vec<Option<Vec<usize>>>) {
+pub(super) fn local_routes(mask: u64, start: Option<usize>) -> (usize, Vec<Option<Vec<usize>>>) {
     let parts = shore::SECTIONS;
     let wet = |i: usize| mask & (1u64 << i) != 0;
     let origin = start
@@ -110,7 +110,7 @@ impl Simulation {
     pub fn foot_routes(&self) -> Option<RoutesNow> {
         let s = &self.state;
         let c = s.chapter.as_ref()?;
-        if self.crossing_active()
+        if c.tenant.busy() || c.recorder.busy() || c.horizon.outside() || c.horizon.busy() || self.crossing_active()
             || s.active_construction.is_some()
             || s.active_world_action.is_some()
             || s.hero_survival.return_journey_seconds > 0.
@@ -141,9 +141,7 @@ impl Simulation {
         let hour = self.balance().travel.hex_crossing_game_minutes
             * crate::exposure::GAME_HOUR_SECONDS
             / 60.;
-        let profile = self.hero_exposure_profile();
-        let recovery =
-            self.hero_recovery_rate_multiplier() / self.hero_recovery_time_seconds_1_to_0();
+        let endurance = |health:&crate::exposure::ExposureState| self.hero_endurance_with(health);
         // Forecast the same order as progress_hero_survival: a departure
         // inside the Bubble can recover protection before the first wild
         // step. In particular a Hero just off the crossing is still tired.
@@ -153,10 +151,12 @@ impl Simulation {
             let mut beyond = false;
             let mut charge = |i: usize, seconds: f64| {
                 if s.hexes[i].state == HexVisualState::Stabilized {
-                    spent = (spent - seconds * recovery).max(0.);
+                    let h = &s.hexes[i];
+                    let rate = self.covered_recovery_per_unit(HexCoordState::new(h.q, h.r));
+                    spent = (spent - seconds * rate).max(0.);
                 } else {
                     spent += step_cost(s, i) * seconds
-                        / crate::exposure::endurance_seconds(profile, &health);
+                        / endurance(&health);
                     if crate::exposure::is_spent(spent) {
                         beyond = true;
                         crate::exposure::exhaust(&mut health);
@@ -309,15 +309,17 @@ impl Simulation {
         let step = trip.seconds / (trip.path.len() - 1) as f64;
         for &i in trip.path.iter().skip(1) {
             if !trip.rescue {
-                self.progress_hero_survival(step, false);
+                self.progress_chapter_journey(step);
             }
             self.state.clock_seconds += step;
             if !local {
                 let (q, r) = (self.state.hexes[i].q, self.state.hexes[i].r);
                 self.state.hero_map = HexCoordState::new(q, r);
                 let c = self.state.chapter.as_mut().unwrap();
-                super::vision::visit(&mut c.diary, c.crossing.as_ref(), &self.state.hexes, i);
-                self.reveal_hero_vision_at(q, r);
+                if !trip.rescue {
+                    super::vision::visit(&mut c.diary, c.crossing.as_ref(), &self.state.hexes, i);
+                    self.reveal_hero_vision_at(q, r);
+                }
             }
         }
         let dest = *trip.path.last().unwrap();
@@ -329,6 +331,9 @@ impl Simulation {
             let home = self.state.hexes[dest].distance == 0;
             f.position = (!home).then_some(dest);
             self.state.roster.hero_assigned = home;
+            if !home && !trip.rescue && trip.path.len()>1 {
+                super::recorder::arrival(&mut self.state,dest);
+            }
             if trip.rescue {
                 let survival = &mut self.state.hero_survival;
                 survival.viral_load_ratio = 0.999;
@@ -378,6 +383,32 @@ mod tests {
         assert_eq!(s.state.hero_map, HexCoordState::new(q, r));
         assert!(s.state.discovered_cells.contains(&s.state.hero_map));
     }
+    #[test]
+    fn ten_days_of_rest_or_covered_walking_clear_a_full_load() {
+        let mut s = arrive();
+        assert!(!s.hero_beyond_the_field());
+        assert_eq!(s.hero_recovery_time_seconds_1_to_0(), 240.);
+        assert_eq!(s.hero_recovery_rate_multiplier(), 1.);
+        let load = |s: &Simulation| s.state.hero_survival.viral_load_ratio;
+        s.state.hero_survival.viral_load_ratio = 0.8;
+        let mut waiting = Simulation::from_state(s.state.clone());
+        waiting.progress_hero_survival(1., false);
+        go(&mut s, 1, 3);
+        assert!((load(&s) - load(&waiting)).abs() < 1e-10);
+        assert!((load(&s) - (0.8 - 1. / 240.)).abs() < 1e-10);
+        let mut small = Simulation::from_state(waiting.state.clone());
+        for _ in 0..6 {
+            small.progress_chapter_journey(10.);
+        }
+        waiting.progress_hero_survival(1., true);
+        assert!((load(&small) - load(&waiting)).abs() < 1e-10);
+        waiting.state.hero_survival.viral_load_ratio = 1.;
+        waiting.progress_hero_survival(239., true);
+        assert!((load(&waiting) - 1. / 240.).abs() < 1e-10);
+        waiting.progress_hero_survival(1., false);
+        assert!(load(&waiting) < 1e-10);
+    }
+
     #[test]
     fn a_quiet_studio_can_be_left_and_returned_to_without_waking_it() {
         use crate::simulation::chapter::opening::Command::Investigate;

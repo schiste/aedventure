@@ -2,7 +2,7 @@
   width: 100%;
   min-height: 100%;
   container: depths / inline-size;
-  background: var(--tone-deep) url("../depths.webp") 62% top / cover no-repeat;
+  background: var(--tone-deep) url("../depths.avif") 62% top / cover no-repeat;
   color: var(--tone-ivory);
   display: grid;
   --copper: var(--tone-wheat);
@@ -233,7 +233,12 @@
       color-mix(in srgb, var(--tone-vellum) 13%, transparent),
       transparent 53%
     ),
-    linear-gradient(108deg, var(--tone-moss), var(--tone-pine) 70%, var(--tone-moss));
+    linear-gradient(
+      108deg,
+      var(--slate, var(--tone-moss)),
+      var(--tone-pine) 70%,
+      var(--slate, var(--tone-moss))
+    );
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--tone-aqua) 25%, transparent),
     inset 0 -3px 0 color-mix(in srgb, var(--tone-night) 53%, transparent),
@@ -342,7 +347,7 @@
 .depths-key svg {
   color: var(--frost);
 }
-.depths-key span:nth-child(even) svg {
+.depths-key .is-danger svg {
   color: var(--rust);
 }
 .depths-journal {
@@ -839,4 +844,957 @@
 }
 .depths-equip:enabled:hover {
   color: var(--gold);
+}
+
+/* Survey plates. One changing mineral wash, one consistent set of hazard,
+   objective and touch cues across all the passages. */
+.depths-run[data-gallery="cellar"] {
+  --slate: var(--tone-copper);
+}
+.depths-run[data-gallery="garden"] {
+  --slate: var(--tone-sea);
+}
+.depths-run[data-gallery="piaf"] {
+  --slate: color-mix(in srgb, var(--tone-carmine) 57%, var(--tone-moss));
+}
+.depths-run[data-gallery="refuge"] {
+  --slate: var(--tone-clay);
+}
+.depths-run[data-gallery="echo"] {
+  --slate: color-mix(in srgb, var(--tone-lichen) 58%, var(--tone-night));
+}
+.depths-pages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tight);
+  margin-bottom: var(--tight);
+}
+.depths-pages [aria-pressed="true"] {
+  background: var(--cloth);
+  border-color: var(--frost);
+  box-shadow: inset 0 -2px var(--frost);
+  color: var(--frost);
+}
+.depths-entrance:has(.depths-pages) header {
+  min-height: auto;
+  margin-bottom: var(--space-2);
+}
+.depths-cell.is-find {
+  color: var(--tone-honeyLight);
+  background: radial-gradient(ellipse, var(--tone-copper), var(--tone-umber) 62%, transparent);
+}
+.depths-cell.is-find::before {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.depths-cell.is-find.is-ping::before {
+  border-radius: 0;
+  border-style: dotted;
+}
+.depths-controls > .depths-withdraw:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.depths-controls > [data-depths="seek"] {
+  border-color: var(--tone-wheat);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-copper) 44%, transparent), transparent);
+}
+.depths-find h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.depths-find h2 span {
+  display: grid;
+  place-items: center;
+  width: calc(var(--target) + var(--space-2));
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border: 1px solid var(--tone-wheat);
+  border-radius: var(--corner-round);
+  color: var(--tone-honeyLight);
+  background:
+    var(--grain), radial-gradient(ellipse, var(--tone-copper), var(--tone-umber) 60%, var(--tone-night));
+  box-shadow:
+    inset 0 0 0 3px var(--tone-umber),
+    inset 0 0 0 4px var(--tone-clay);
+}
+.depths-find p {
+  font: var(--type-17) / 1.35 var(--serif);
+  color: var(--tone-vellum);
+}
+.depths-find .depths-btn {
+  flex-direction: column;
+  gap: var(--half);
+  text-align: center;
+  margin-top: var(--space-2);
+  padding-inline: var(--space-2);
+}
+.depths-find .depths-btn small {
+  font-size: var(--type-13);
+  color: inherit;
+}
+.depths-journal .depths-status span {
+  min-width: 0;
+}
+.depths-enemy .depths-status span:last-child {
+  flex-shrink: 0;
+}
+@container depths (max-width:730px) {
+  .depths-run:not(.is-cleared, .is-fighting) .depths-chart {
+    max-width: min(100%, 38dvh);
+  }
+  .depths-run .depths-heading h2 {
+    font-size: var(--type-20);
+  }
+  .depths-entrance .depths-row small,
+  .depths-entrance .depths-row strong {
+    display: block;
+  }
+}
+
+.depths-guide {
+  grid-column: 1;
+  background: var(--cloth);
+  border-top: 1px solid var(--rule);
+  padding: var(--space-2) var(--space-3);
+}
+.depths-guide p {
+  margin: 0;
+  color: var(--tone-mist);
+  font-size: var(--type-13);
+}
+.depths-guide .depths-key {
+  padding-top: var(--space-2);
+}
+@container depths (max-width:730px) {
+  .depths-run {
+    gap: var(--space-3);
+  }
+  .depths-guide {
+    width: min(100%, 450px);
+  }
+  .depths-guide .depths-key span {
+    display: flex;
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-chart {
+    max-width: min(100%, clamp(216px, 37dvh, 375px));
+  }
+  .depths-controls:has(> [data-depths="seek"]) .depths-btn {
+    font-size: var(--type-13);
+  }
+}
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 680px) {
+  .depths-run:not(.is-fighting, .is-cleared) .depths-heading .depths-caption {
+    display: none;
+  }
+  .depths-run .depths-heading h2 {
+    font-size: var(--type-17);
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-heading {
+    justify-content: center;
+  }
+  .here.raised:has(.depths-run) {
+    max-height: calc(100dvh - 170px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .here.raised:has(.depths-entrance) {
+    max-height: min(72dvh, calc(100dvh - 174px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+}
+
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 600px) {
+  .depths-run:not(.is-fighting, .is-cleared) .depths-heading {
+    display: none;
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-board {
+    max-width: 216px;
+  }
+  .depths-controls > [data-depths="seek"] svg {
+    display: none;
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-journal .depths-note {
+    font-size: var(--type-14);
+    line-height: 1.2;
+  }
+}
+/* Folding field notes. Gold is the fossil terrace, green is the post above
+   the Cher. The double rail belongs to the Tribunal's receipt. */
+.depths [data-gallery="faluns"] {
+  --slate: var(--tone-clay);
+}
+.depths [data-gallery="beauval"] {
+  --slate: var(--tone-sage);
+}
+.depths [data-gallery="quay"] {
+  --slate: color-mix(in srgb, var(--tone-sea) 50%, var(--tone-sand));
+}
+.depths-entrance[data-gallery] {
+  background:
+    var(--grain),
+    linear-gradient(110deg, color-mix(in srgb, var(--slate) 30%, var(--tone-night)), var(--tone-night) 72%);
+  gap: var(--space-3);
+}
+.depths-run:is([data-gallery="beauval"], [data-gallery="quay"], [data-gallery="faluns"]) {
+  background:
+    var(--grain),
+    radial-gradient(
+      ellipse at 30% 0,
+      color-mix(in srgb, var(--slate) 40%, var(--tone-night)),
+      var(--tone-night) 67%
+    );
+}
+.depths-run[data-gallery="quay"] .depths-cell.is-wall {
+  background: repeating-linear-gradient(90deg, var(--tone-night) 0 15%, var(--tone-moss) 15% 23%);
+}
+.depths-run[data-gallery="beauval"] .depths-cell.is-wall {
+  background:
+    var(--grain),
+    repeating-radial-gradient(ellipse at 100% 0, var(--tone-pine) 0 10%, var(--tone-moss) 11% 22%);
+}
+.depths-run[data-gallery="faluns"] .depths-cell.is-wall {
+  background:
+    var(--grain), repeating-linear-gradient(165deg, var(--tone-umber) 0 23%, var(--tone-clay) 24% 31%);
+}
+.depths-print {
+  display: block;
+  width: 100%;
+  max-height: min(16dvh, 142px);
+  border-block: 1px solid var(--tone-sand);
+}
+.depths-entrance[data-gallery] header {
+  width: min(100%, 500px);
+  min-height: 0;
+}
+.depths-stakes {
+  padding: var(--space-2) var(--space-3);
+  background: var(--cloth);
+  border-inline-start: var(--hair) solid var(--rust);
+  margin-bottom: var(--space-3);
+}
+.depths-stakes .depths-caption {
+  color: var(--rust);
+}
+.depths-stakes p {
+  margin: var(--tight) 0;
+  font-size: var(--type-14);
+  line-height: 1.34;
+}
+.depths-entrance[data-gallery] .depths-lists > section:first-child .depths-row:enabled {
+  background: var(--honey);
+  color: var(--pen);
+  box-shadow: var(--gilt-edge);
+}
+.depths-entrance[data-gallery] .depths-lists > section:first-child .depths-row:enabled :is(small, strong) {
+  color: inherit;
+}
+
+@container depths (min-width:731px) {
+  .depths-entrance[data-gallery] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-4) var(--space-6);
+    align-content: center;
+  }
+  .depths-entrance[data-gallery] .depths-print {
+    align-self: end;
+  }
+  .depths-entrance[data-gallery] header {
+    grid-column: 1;
+  }
+  .depths-entrance[data-gallery] .depths-lists {
+    grid-area: 1 / 2 / span 2;
+    grid-template-columns: 1fr;
+    align-content: center;
+  }
+}
+@media (max-width: 899px) and (max-height: 680px) {
+  .depths-entrance[data-gallery] {
+    gap: var(--space-1);
+  }
+  .depths-entrance[data-gallery] header h2 {
+    font-size: var(--type-21);
+    margin-block: 0 var(--space-1);
+  }
+  .depths-entrance[data-gallery] header p {
+    font-size: var(--type-15);
+    line-height: 1.22;
+    margin: 0;
+  }
+  .depths-stakes {
+    padding: var(--space-1) var(--space-2);
+    margin-bottom: var(--tight);
+  }
+  .depths-stakes p {
+    font-size: var(--type-13);
+    line-height: 1.24;
+    margin-block: var(--space-1);
+  }
+  .depths-print {
+    max-height: 10dvh;
+  }
+}
+/* A field investigation shares the board's journal and controls. The
+   ordinary descent stays available without accepting the encounter. */
+.depths-tracks {
+  float: right;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--target);
+  color: var(--gold);
+  padding-inline: var(--space-2);
+  background: var(--cloth);
+  border: 1px solid var(--rule);
+  border-radius: var(--corner-small);
+  font-size: var(--type-13);
+}
+.depths-tracks:hover {
+  border-color: var(--gold);
+}
+.depths-archive {
+  grid-column: 1/-1;
+  border-block: 1px solid var(--rule);
+  background: var(--cloth);
+  padding-inline: var(--space-3);
+}
+.depths-archive summary,
+.depths-field summary {
+  font-size: var(--type-14);
+  color: var(--gold);
+  min-height: var(--target);
+  line-height: 1.3;
+  padding-block: var(--space-3);
+  cursor: pointer;
+}
+.depths-archive summary svg {
+  vertical-align: middle;
+  margin-right: var(--tight);
+}
+.depths-archive p,
+.depths-field .depths-folio p {
+  margin: 0 0 var(--space-2);
+  color: var(--tone-mist);
+  font-size: var(--type-14);
+}
+.depths-folio {
+  border-top: 1px solid var(--rule);
+}
+.depths-folio[open] {
+  margin-bottom: var(--space-2);
+}
+.depths-field {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tone-night) 94%, transparent),
+      color-mix(in srgb, var(--tone-night) 64%, transparent)
+    ),
+    var(--grain);
+  padding: var(--gutter-ui);
+}
+.depths-field .depths-journal {
+  display: block;
+  width: min(100%, 470px);
+}
+.depths-field header {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+.depths-field header > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: calc(var(--target) + var(--space-3));
+  aspect-ratio: 1;
+  border: 1px solid var(--tone-clay);
+  border-radius: var(--corner-round);
+  color: var(--tone-honeyLight);
+  background: var(--grain), radial-gradient(circle, var(--tone-copper), var(--tone-umber));
+  box-shadow:
+    inset 0 0 0 3px var(--tone-umber),
+    inset 0 0 0 4px var(--tone-clay);
+}
+.depths-field .depths-journal h2 {
+  margin: 0;
+  line-height: 1.1;
+}
+.depths-field .depths-btn {
+  flex-direction: column;
+  gap: var(--half);
+  text-align: center;
+}
+.depths-field .depths-btn small {
+  color: inherit;
+  font-size: var(--type-13);
+}
+.depths-field .depths-btn + .depths-btn[data-trace="commit"] {
+  margin-top: var(--space-2);
+}
+.depths-field .depths-risk {
+  margin: var(--space-2) 0;
+  color: var(--tone-salmon);
+}
+.depths-field .depths-risk svg {
+  vertical-align: middle;
+}
+.depths-field .depths-withdraw {
+  width: 100%;
+}
+.depths-archive p.depths-field-effect,
+.depths-field p.depths-field-effect {
+  color: var(--frost);
+}
+.depths-field .depths-status {
+  color: var(--gold);
+}
+.depths-field .depths-meter i {
+  background: linear-gradient(90deg, var(--tone-clay), var(--tone-honeyLight));
+}
+.depths-intent {
+  padding: var(--tight) var(--space-2);
+  background: color-mix(in srgb, var(--tone-sage) 15%, transparent);
+  color: var(--frost);
+}
+.depths-intent strong {
+  font-size: var(--type-14);
+}
+.depths-intent small {
+  display: block;
+  font-size: var(--type-13);
+  color: var(--tone-mist);
+}
+.depths-intent.is-alert {
+  color: var(--tone-salmon);
+  background: color-mix(in srgb, var(--tone-carmine) 16%, transparent);
+}
+.depths-field-vitals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: var(--tight);
+  gap: var(--space-1);
+  font-size: var(--type-13);
+  color: var(--tone-mist);
+  text-align: center;
+  border-bottom: 1px solid var(--rule);
+}
+.depths-field-vitals strong {
+  display: block;
+  color: var(--tone-ivory);
+  font-size: var(--type-16);
+}
+.depths-field .depths-field-log {
+  font-size: var(--type-13);
+  color: var(--gold);
+  line-height: 1.25;
+}
+@container depths (max-width:730px) {
+  .depths-heading:has(.depths-tracks) {
+    margin-bottom: var(--space-2);
+  }
+  .depths-heading:has(.depths-tracks) > .depths-caption {
+    display: none;
+  }
+  .depths-heading .depths-tracks {
+    flex-shrink: 0;
+  }
+  .depths-run:has(.depths-tracks) .depths-chart {
+    max-width: min(100%, clamp(216px, 37dvh, 375px));
+  }
+  .depths-field {
+    padding: var(--space-2);
+  }
+  .depths-field header > span {
+    width: var(--target);
+  }
+  .depths-field .depths-journal .depths-risk {
+    margin: var(--space-2) 0;
+  }
+  .depths-field .depths-journal p {
+    line-height: 1.32;
+  }
+  .depths-field .depths-journal .depths-btn {
+    padding-block: var(--tight);
+  }
+  .depths-field[data-phase="contest"] .depths-controls .depths-btn:not([data-trace="auto"]) {
+    font-size: var(--type-14);
+  }
+}
+@media (max-width: 730px) and (min-height: 601px) and (max-height: 680px) {
+  .depths-run:not(.is-fighting, .is-cleared) .depths-heading:has(.depths-tracks) {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-heading:has(.depths-tracks) .depths-aim {
+    font-size: var(--type-15);
+    gap: var(--space-1);
+  }
+}
+
+.depths-run > .depths-tracks {
+  display: none;
+}
+@media (max-width: 730px) and (max-height: 600px) {
+  .depths-run > .depths-tracks {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+  .depths-run:not(.is-fighting, .is-cleared) .depths-heading:has(.depths-tracks) {
+    display: none;
+  }
+}
+
+/* The chamber keeps the ink of the land directly overhead. */
+[data-country="burrow"] {
+  --country: var(--tone-wheat);
+}
+[data-country="roots"] {
+  --country: var(--tone-sage);
+}
+[data-country="quarry"] {
+  --country: var(--tone-lichen);
+}
+[data-country="press"] {
+  --country: var(--tone-coral);
+}
+[data-country="relay"] {
+  --country: var(--tone-clay);
+}
+[data-country="span"] {
+  --country: var(--tone-aqua);
+}
+[data-country="pipes"] {
+  --country: var(--tone-copper);
+}
+[data-country="ferry"] {
+  --country: var(--tone-verdigris);
+}
+[data-country="cove"] {
+  --country: var(--tone-sky);
+}
+[data-country="reed"] {
+  --country: var(--tone-lagoon);
+}
+.depths .wild-entrance {
+  gap: var(--space-3);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--tone-night) 62%, transparent),
+    var(--tone-night) 74%
+  );
+}
+.wild-entrance .wild-plate {
+  color: var(--country);
+  max-height: 23dvh;
+  width: 100%;
+}
+.wild-entrance header {
+  min-height: 0;
+  width: 100%;
+}
+.wild-entrance header h2 {
+  color: var(--tone-ivory);
+  font-size: clamp(var(--type-28), 4cqw, var(--type-48));
+}
+.wild-entrance .wild-cost {
+  color: var(--tone-salmon);
+  font-size: var(--type-14);
+  line-height: 1.35;
+}
+.wild-case,
+.wild-act {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.wild-act .depths-btn {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: var(--space-3);
+}
+.wild-act .depths-btn small {
+  display: block;
+  color: inherit;
+  font-weight: 400;
+}
+.wild-case {
+  border-inline-start: var(--hair) solid var(--country);
+  padding-inline-start: var(--space-3);
+  font-size: var(--type-14);
+  line-height: 1.38;
+  color: var(--tone-faint);
+}
+.wild-case strong {
+  color: var(--tone-wheat);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wild-entrance [data-gear] {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+.wild-entrance [data-gear][aria-pressed="true"] {
+  border-color: var(--tone-wheat);
+  color: var(--tone-wheat);
+}
+.depths-run[data-country] .depths-cell.is-wall {
+  background-color: color-mix(in srgb, var(--country) 16%, var(--tone-night));
+  box-shadow: inset 0 0 0 var(--hair) color-mix(in srgb, var(--country) 18%, transparent);
+}
+.depths-run[data-country] .depths-board {
+  outline-color: var(--country);
+}
+.wild-meter {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--type-13);
+  color: var(--tone-mint);
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+.wild-meter[data-noise="4"] {
+  color: var(--tone-salmon);
+}
+@container depths (max-width:730px) {
+  .wild-entrance .wild-plate {
+    max-height: 14dvh;
+  }
+  .wild-entrance header p {
+    font-size: var(--type-15);
+  }
+  .wild-entrance .wild-act {
+    gap: var(--space-1);
+  }
+  .wild-entrance .depths-lists {
+    row-gap: var(--space-3);
+  }
+  .wild-meter {
+    font-size: var(--type-12);
+    padding-block: var(--space-1);
+  }
+}
+@container depths (min-width:731px) {
+  .wild-entrance {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+  }
+  .wild-entrance header {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: center;
+  }
+  .wild-entrance .wild-plate {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+  }
+  .wild-entrance .depths-lists {
+    grid-column: 1/-1;
+  }
+}
+
+/* A hover can start before a fresh action's first paint. Keep the ink
+   paired with the right background throughout the frame. */
+.depths-btn {
+  transition: box-shadow 0.18s;
+}
+.wild-entrance .wild-cost,
+.wild-entrance .wild-case p {
+  margin: 0;
+}
+.wild-entrance header p {
+  margin-block: var(--space-2) 0;
+}
+.wild-entrance .wild-plate {
+  border: 0;
+}
+.wild-entrance .depths-caption {
+  display: flex;
+}
+.wild-entrance .wild-act {
+  align-content: start;
+}
+.depths:has([data-country]) {
+  background: radial-gradient(
+    ellipse at 70% 20%,
+    color-mix(in srgb, var(--tone-sea) 25%, var(--tone-night)),
+    var(--tone-night)
+  );
+}
+.wild-entrance,
+.depths-run[data-country] {
+  background:
+    var(--grain),
+    radial-gradient(ellipse at 80% -20%, color-mix(in srgb, var(--country) 25%, transparent), transparent 80%);
+}
+@media (max-width: 730px) and (max-height: 680px) {
+  .depths .wild-entrance {
+    gap: var(--space-1);
+  }
+  .wild-entrance .wild-plate {
+    max-height: 9dvh;
+    width: auto;
+    align-self: center;
+  }
+  .depths .wild-entrance header .depths-caption {
+    display: flex;
+  }
+  .wild-entrance header h2 {
+    font-size: var(--type-21);
+    margin-block: var(--space-1);
+  }
+  .wild-entrance header p {
+    font-size: var(--type-14);
+    line-height: 1.28;
+    margin-block: 0 var(--space-1);
+  }
+  .wild-entrance .wild-cost {
+    font-size: var(--type-13);
+    line-height: 1.25;
+  }
+  .wild-entrance .wild-act .depths-btn {
+    padding-block: var(--space-1);
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .depths .wild-entrance {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-3);
+  }
+  .wild-entrance .wild-plate {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    max-height: none;
+  }
+  .wild-entrance header {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+  .wild-entrance header h2 {
+    font-size: var(--type-18);
+    margin-block: var(--space-1);
+  }
+  .wild-entrance header p,
+  .wild-entrance .wild-cost {
+    font-size: var(--type-13);
+    line-height: 1.28;
+  }
+  .wild-entrance .depths-lists {
+    display: contents;
+  }
+  .wild-entrance .wild-act {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  .wild-entrance .wild-case {
+    grid-column: 1/-1;
+  }
+  .wild-entrance .wild-act .depths-btn {
+    padding-block: var(--space-1);
+    font-size: var(--type-13);
+  }
+}
+
+/* Residents of the old Bresme passage. Replies use the same print and face
+   as the corresponding request in the field journal. */
+.depths-duty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: clamp(var(--space-3), 5cqw, var(--space-9)) var(--depths-inset);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tone-night) 85%, transparent),
+    color-mix(in srgb, var(--tone-night) 48%, transparent)
+  );
+}
+.depths-duty > section {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 452px);
+  padding: var(--space-6);
+  border-block: 1px solid var(--rule);
+  background: var(--grain), color-mix(in srgb, var(--tone-night) 87%, transparent);
+}
+.depths-duty header,
+.depths-archive .depths-duty-name {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.depths-duty header h2 {
+  font: var(--type-32) / 1.04 var(--serif);
+  color: var(--tone-focus);
+  margin: 0 0 var(--space-1);
+}
+.depths-duty header svg path:last-child,
+.depths-duty-name svg path:last-child {
+  mix-blend-mode: difference;
+}
+.depths-duty-name {
+  color: var(--gold);
+  border-top: 1px solid var(--rule);
+  padding-block: var(--space-2);
+}
+.depths-duty-name span {
+  display: grid;
+  gap: var(--space-1);
+}
+.depths-duty small,
+.depths-duty-name small {
+  color: var(--frost);
+  font-size: var(--type-13);
+  line-height: 1.28;
+}
+.depths-duty p {
+  text-wrap: pretty;
+  margin: 0;
+  font: var(--type-20) / 1.3 var(--serif);
+  color: var(--tone-ivory);
+}
+.depths-duty .depths-rule {
+  color: var(--tone-mist);
+  font: inherit;
+  font-size: var(--type-13);
+  line-height: 1.24;
+  margin: 0;
+}
+.depths-duty .depths-pages {
+  margin: 0;
+}
+.depths-duty .depths-pages button {
+  text-align: center;
+  text-wrap: balance;
+}
+.depths-duty svg,
+.depths-duty-name svg {
+  flex-shrink: 0;
+}
+.depths-lists [data-duty-contact] {
+  margin-bottom: var(--space-2);
+  background: var(--cloth);
+}
+@container depths (max-width: 560px) {
+  .depths-duty {
+    padding: var(--space-2) var(--space-3);
+    background-color: color-mix(in srgb, var(--tone-night) 48%, transparent);
+  }
+  .depths-duty > section {
+    background: none;
+    padding: 0;
+    border: 0;
+    gap: var(--space-2);
+  }
+  .depths-duty header h2 {
+    font-size: var(--type-24);
+  }
+  .depths-duty p {
+    font-size: var(--type-17);
+  }
+}
+@media (max-height: 460px) {
+  @container depths (min-width: 561px) {
+    .depths-duty {
+      padding: var(--space-3) var(--depths-inset);
+      background-color: color-mix(in srgb, var(--tone-night) 48%, transparent);
+    }
+    .depths-duty > section {
+      width: 100%;
+      background: none;
+      border: 0;
+      padding: 0;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-2) var(--space-6);
+    }
+    .depths-duty > section > :is(header, p:not(.depths-rule)) {
+      grid-column: 1;
+    }
+    .depths-duty > section > :not(header, p:not(.depths-rule)) {
+      grid-column: 2;
+    }
+    .depths-duty > section > small:first-of-type {
+      grid-row: 1;
+      align-self: center;
+    }
+    .depths-duty > section > p:not(.depths-rule) {
+      grid-row: 2 / span 4;
+      font-size: var(--type-17);
+    }
+  }
+}
+
+.depths-needle {
+  margin-bottom: var(--space-3);
+}
+.depths-needle > div {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2) var(--space-4);
+}
+.depths-needle > div > svg {
+  max-width: 100%;
+  justify-self: center;
+}
+.depths-needle p,
+.depths-needle strong {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.depths-needle strong {
+  font-size: var(--type-14);
+  color: var(--tone-ivory);
+}
+.depths-needle p:first-of-type {
+  font: var(--type-16) / 1.4 var(--serif);
+  color: var(--tone-ivory);
+}
+.depths-needle button {
+  align-items: center;
+}
+.depths-needle button + p {
+  margin-top: var(--space-2);
+}
+@media (max-height: 680px) {
+  @container depths (max-width:730px) {
+    .depths-run:has([data-needle-choice]) > .depths-chart,
+    .depths-journal:has([data-needle-choice]) > :is(.depths-status, .depths-stats, .depths-meter) {
+      display: none;
+    }
+    .depths-run:has([data-needle-choice]) {
+      padding-block: var(--space-2);
+      align-content: center;
+    }
+    .depths-find:has([data-needle-choice]) p {
+      font-size: var(--type-16);
+    }
+  }
+}
+.depths-pages [data-needle-lead] {
+  display: block;
+  line-height: 1.15;
+}
+
+@media (max-height: 680px) {
+  .depths-needle > div {
+    padding-block: var(--space-1);
+  }
+  .depths-needle button + p {
+    margin-top: 0;
+  }
 }

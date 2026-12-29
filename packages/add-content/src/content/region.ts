@@ -198,6 +198,9 @@ export const REGION_EVENTS: Record<RegionDispatch["event"], Text> = {
   mutiny: ["A Studio branch rebels", "Une branche du Studio se révolte"],
   breach: ["The outer wall falls", "L’enceinte extérieure cède"],
   patrol: ["Patrol returns with a memory", "Un souvenir de patrouille"],
+  parcel: ["A Studio parcel delivered", "Un colis du Studio livré"],
+  archive: ["A local story recorded", "Un récit local enregistré"],
+  daughter: ["A daughter settlement signs its charter", "Une colonie fille signe sa charte"],
 }
 
 // French Wikipedia commune infoboxes, consulted 2026-12-26. These are
@@ -215,3 +218,5 @@ export const REGION_SOURCES = [
   { article: "Saint-Roch", wikidata: "Q961984", height: "78–113" },
   { article: "Notre-Dame-d'Oé", wikidata: "Q737461", height: "85–109" },
 ] as const
+
+export * from "./region-branches"

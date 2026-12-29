@@ -15,6 +15,8 @@ The [grotto opening](../../../docs/grotto.md) has one forward road. The Hero ste
 
 Write the denied case first. Keep stock and apparent reach equal, break just one protected step and verify the resulting lost action. Try it from its shortcut, automated order and after loading a save. Navigation tests come after the geography and cost assertions. Preserve earlier audits as history. They cannot overrule the current mechanic.
 
+For the wider map, crew, recovery, regional play and portable saves, use [the expedition walkthrough](references/expedition.md). Check a live worker quote against its committed receipt, and trace every historical place and fictional inference separately. Run the independent journey both ways before deciding it is safe.
+
 ## Keep the map in play
 
 Read the [continuous world contract](../../../docs/continuous-world.md). The map fills the viewport from the opening onward. One location owns the people, event, costs, choices and consequences there. Treat every place name proposed for a global navigation control as a prompt to locate its hex. A separate story screen, village menu or regional atlas fails this check. Earlier interface audits are historical evidence.

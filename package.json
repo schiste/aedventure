@@ -109,6 +109,7 @@
     "smoke:studio:built": "node scripts/chapter-studio-smoke.cjs",
     "smoke:bag:built": "node scripts/chapter-bag-smoke.cjs",
     "smoke:menu:built": "node scripts/chapter-menu-smoke.cjs",
+    "qa:expedition": "node scripts/chapter-expedition-qa.cjs",
     "smoke:pace:built": "node scripts/chapter-pace-smoke.cjs",
     "smoke:input:built": "node scripts/chapter-input-smoke.cjs",
     "smoke:zoom:built": "node scripts/chapter-zoom-smoke.cjs",

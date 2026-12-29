@@ -32,6 +32,9 @@ const CATALOG_SPECS = [
   spec("lootTables", "loot_table", "content/loot-tables.js", "LOOT_TABLES", "packages/add-content/src/content/loot-tables.ts", null, { generated: false }),
   spec("dungeons", "dungeon", "dungeons/registry.js", "ADD_DUNGEON_REGISTRY", "packages/add-content/src/dungeons/registry.ts", null, { generated: false }),
   spec("areas", "area", "areas/registry.js", "ADD_AREA_REGISTRY", "packages/add-content/src/areas/registry.ts", null, { generated: false }),
+  // JSON consumed directly by Chapter. Keep these out of the generated Rust item definitions.
+  spec("horizonItems", "item", "content/chapter-sources.js", "HORIZON_ITEMS", "packages/add-content/src/content/horizon-sites.json", "crates/add-core/src/simulation/chapter/horizon.rs", { generated: false }),
+  spec("recorderEpisodes", "recorder", "content/chapter-sources.js", "RECORDER_EPISODES", "packages/add-content/src/content/recorder.json", "crates/add-core/src/simulation/chapter/recorder.rs", { generated: false }),
 ]
 
 function spec(key, family, distPath, exportName, sourcePath, rustPath, options = {}) {
@@ -65,6 +68,9 @@ function loadContent(root = ROOT) {
   for (const entry of CATALOG_SPECS) {
     content[entry.key] = requireDist(entry.distPath)[entry.exportName]
   }
+  const { LORE_REFS, LORE_LINKED_FAMILIES } = requireDist("content/lore-refs.js")
+  content.loreRefs = LORE_REFS
+  content.loreLinkedFamilies = LORE_LINKED_FAMILIES
   content.version = requireDist("content/content-version.js").ADD_CONTENT_VERSION
   return content
 }

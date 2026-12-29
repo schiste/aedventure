@@ -333,7 +333,7 @@ body:has(.campaign) {
   font-size: var(--type-14);
 }
 .site-painting,
-.toolshed img {
+.toolshed > img {
   width: 100%;
   max-height: 160px;
   object-fit: cover;
@@ -617,4 +617,45 @@ body:has(.campaign) {
 }
 .world .here:not(.raised).chapter-page .within > .foot-panel:has(.discovery-guide) {
   display: none;
+}
+/* A short landscape viewport fits two horizontal pairs. The pinned drum
+   moves onto the same line as the title, leaving both choices tappable. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 520px) {
+  .world .here.narrative:not(.raised):not(.folded):has([data-action="restore"]):has(.rhythm) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "title beat" "story story";
+    max-height: min(50dvh, 185px);
+  }
+  .here.narrative .lip {
+    grid-area: title;
+  }
+  .here.narrative .rhythm {
+    grid-area: beat;
+    padding: var(--hair) var(--space-1);
+  }
+  .here.narrative .within {
+    grid-area: story;
+  }
+  .here.narrative:not(.raised) .encounter[data-scene="arrival"]:has([data-action="restore"]) {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    column-gap: var(--space-3);
+    align-items: start;
+  }
+  .here.narrative:not(.raised) .encounter[data-scene="arrival"] .choices:not(:empty) {
+    margin-top: 0;
+  }
+  .here.narrative:not(.raised) .encounter[data-scene="arrival"] .note {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On portrait phones the Bag drops below the top rail. Leave room for
+   that second row and the 44px map strip above a raised sheet. */
+@media (max-width:535px) and (orientation:portrait) {
+  .world:has(.skyline .pockets [data-bag]) .here.raised {
+    max-height:min(72dvh,calc(100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
 }

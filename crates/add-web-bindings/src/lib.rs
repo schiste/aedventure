@@ -44,7 +44,11 @@ struct WebSnapshot<'a> {
     chapter_actions: Option<Vec<add_core::simulation::chapter::Offer>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     bresme_access: Option<add_core::simulation::chapter::road::Access>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    tuning: Option<add_core::simulation::chapter::tuning::Offer>,
+    equipment: Option<add_core::simulation::chapter::equipment::Offer>,
+    workshop: Option<add_core::simulation::chapter::workshop::Offer>,
+    career: Option<add_core::simulation::chapter::career::Offer>,
+    horizon: Option<add_core::simulation::chapter::horizon::Offer>,
     foot_routes: Option<add_core::simulation::chapter::roam::RoutesNow>,
     #[serde(skip_serializing_if = "Option::is_none")]
     field_plans: Option<Vec<Option<add_core::simulation::chapter::field::Plan>>>,
@@ -77,6 +81,11 @@ impl WebRuntime {
             chapter_actions: self.simulation.chapter_offers(),
             bresme_access: self.simulation.bresme_access(),
             foot_routes: self.simulation.foot_routes(),
+            horizon: self.simulation.horizon_offer(),
+            tuning: self.simulation.tuning_offer(),
+            equipment: self.simulation.equipment_offer(),
+            workshop: self.simulation.workshop_offer(),
+            career:self.simulation.career_offer(),
             field_plans: add_core::simulation::chapter::field::plans(self.simulation.state()),
             command_availability: self.simulation.command_availability(),
             construction: self.simulation.construction_estimate(),

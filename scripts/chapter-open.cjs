@@ -44,6 +44,40 @@ async function atStudio(page) {
   })
 }
 
+// A fresh Hero has six hours of protection. The crossing leaves less
+// than one exposed hour available. Tests that need ordinary movement
+// can let the Studio recover the actual reserve through online ticks.
+// sessionStorage.now drives only the test clock, never the saved state.
+async function restAtStudio(page, exposedHours = 1) {
+  const saved = () =>
+    page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.chapter1.grotto")).payload))
+  const start = await saved()
+  assert.deepEqual(start.heroMap, { q: 0, r: 3 })
+  assert(exposedHours >= 1 && exposedHours <= 5)
+  const limit = 1 - exposedHours / 6
+  let current = start
+  // Five seconds is one normal online interval in campaign.ts. The
+  // worker checkpoints at four, so every step can be checked on disk.
+  while (current.heroSurvival.viralLoadRatio >= limit) {
+    const clock = current.clockSeconds
+    await page.evaluate(() => {
+      sessionStorage.now = String(Date.now() + 5000)
+    })
+    await page.waitForFunction((previous) => {
+      const row = JSON.parse(localStorage.getItem("aedventure.chapter1.grotto"))
+      return JSON.parse(row.payload).clockSeconds > previous
+    }, clock)
+    const after = await saved()
+    assert.equal(after.clockSeconds, clock + 5)
+    assert(after.heroSurvival.viralLoadRatio < current.heroSurvival.viralLoadRatio, "Studio rest stalled")
+    current = after
+  }
+  assert.deepEqual(current.heroMap, start.heroMap)
+  assert.deepEqual(current.chapter.diary, start.chapter.diary)
+  assert.deepEqual(current.heroSurvival.exposure, start.heroSurvival.exposure)
+  return current
+}
+
 // In the full Prologue even the walk home and time spent cleaning should
 // leave the Crystal dormant. Check the exported worker state separately
 // from the map, including the labels read aloud for individual hexes.
@@ -83,4 +117,4 @@ async function trackMap(page) {
   }
 }
 
-module.exports = { quickStart, road, walkToStudio, atStudio, beforeMossCleared, trackMap }
+module.exports = { quickStart, road, walkToStudio, atStudio, restAtStudio, beforeMossCleared, trackMap }

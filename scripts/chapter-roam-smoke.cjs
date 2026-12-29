@@ -115,6 +115,14 @@ async function check(browser, url, width, height, locale) {
   await ground.waitFor({ state: "hidden" })
   await selected(0, 3)
 
+  // Admin sight is intentionally transient. Re-enable the test overlay
+  // after the reload so this verifies the actual cliff, not a fogged hit.
+  if ((await cell(-3, 4).getAttribute("data-sight")) === "hidden") {
+    await button("[data-game-menu=open]")
+    for(const action of ["settings","admin","reveal","back","back","resume"])
+      await button("[data-menu="+action+"]")
+    await cell(-3,4).and(grid.locator('[data-sight="clear"]')).waitFor()
+  }
   if (phone) await button("[data-field=zoom]")
   await inspect(-3, 4, "ArrowDown", "ArrowLeft", "ArrowLeft")
   const cliff = cell(-3, 4)

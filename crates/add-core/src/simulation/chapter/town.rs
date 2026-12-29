@@ -3,10 +3,16 @@
 use super::{Action, Chapter, GameState, Orders};
 use serde::{Deserialize, Serialize};
 
+mod crew;
+mod dispatch;
+mod evening;
+pub(super) use evening::Witness;
+
 const SITES: usize = 12;
 const HOUSEHOLDS: usize = 8;
 const SHIFT: f64 = 24.;
-const BIN: u32 = 240;
+pub(super) const BIN: u32 = 240;
+const FEAST_RECOVERY: f64 = 100.;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,6 +57,9 @@ pub enum Command {
     Festival,
     Record,
     Vote { question: u8, first: bool },
+    Evening(evening::Order),
+    Dispatch(dispatch::Command),
+    Crew(crew::Command),
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -140,6 +149,8 @@ struct Person {
     skill: u8,
     hunger: u8,
     fatigue: u8,
+    shifts_worked: u8,
+    disclosed: bool,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -148,17 +159,25 @@ pub struct Town {
     sites: [Site; SITES],
     residents: Vec<Person>,
     pub supplies: u32,
-    food: u32,
-    scrap: u32,
+    pub(super) food: u32,
+    pub(super) scrap: u32,
     gears: u32,
-    notes: u32,
+    pub(super) notes: u32,
     pub trust: u8,
     pub(super) shifts: u32,
     progress: f64,
     cooldown: f64,
     tech: Vec<Tech>,
     votes: Vec<bool>,
+    #[serde(skip_serializing_if = "evening::Evening::hidden")]
+    evening: evening::Evening,
+    #[serde(skip_serializing_if = "dispatch::Desk::hidden")]
+    dispatch: dispatch::Desk,
+    #[serde(skip_serializing_if = "crew::Band::hidden")]
+    band: crew::Band,
     lineages: [u32; HOUSEHOLDS],
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    chair_lines: Vec<crew::archive::Line>,
     // Derived fields for the UI.
     quotes: Vec<Quote>,
     plans: Vec<Plan>,
@@ -170,6 +189,7 @@ pub fn retune(old: &Town) -> Town {
     let mut next = Town {
         tech: old.tech.clone(),
         lineages: old.lineages,
+        chair_lines: crew::archive::collect(old),
         ..Town::default()
     };
     for (generation, p) in next.lineages.iter_mut().zip(&old.residents) {
@@ -230,7 +250,13 @@ fn inputs(kind: Building) -> Cost {
 }
 impl Town {
     pub(super) fn until_shift(&self) -> f64 {
-        (SHIFT - self.progress).clamp(0.001, SHIFT)
+        (SHIFT - self.progress)
+            .clamp(0.001, SHIFT)
+            .min(self.dispatch.boundary())
+            .min(self.band.boundary())
+    }
+    pub(super) fn fair_generation(&self, host: usize) -> u32 {
+        self.residents[host].generation
     }
     pub fn population(&self) -> usize {
         self.residents.len()
@@ -382,7 +408,7 @@ impl Town {
         }
         true
     }
-    fn shift(&mut self, s: &mut GameState, safe: bool) {
+    fn shift(&mut self, s: &mut GameState, safe: bool) -> [bool; HOUSEHOLDS] {
         // Farmers and scavengers move before processors regardless of layout.
         // Defensive offline orders permit only production with no inputs.
         let mut worked = [false; HOUSEHOLDS];
@@ -405,7 +431,7 @@ impl Town {
             for p in &mut self.residents {
                 p.fatigue = p.fatigue.saturating_sub(3);
             }
-            return;
+            return [false; HOUSEHOLDS];
         }
         self.shifts = self.shifts.saturating_add(1);
         let meal = self.shifts % 3 == 0;
@@ -445,6 +471,7 @@ impl Town {
                 self.trust.saturating_add(1).min(100)
             }
         }
+        worked
     }
     fn quote(&mut self, s: &GameState, command: Command, cost: Cost) {
         self.quotes.push(Quote {
@@ -455,6 +482,7 @@ impl Town {
     }
     fn refresh(&mut self, s: &GameState) {
         use Command::*;
+        self.band.route(s);
         self.quotes.clear();
         self.plans.clear();
         self.shift_seconds = SHIFT;
@@ -509,7 +537,11 @@ impl Town {
                         },
                     );
                 }
-                if site.status == Status::Running && self.cooldown <= 0. && s.roster.hero_assigned {
+                if site.status == Status::Running
+                    && self.cooldown <= 0.
+                    && s.roster.hero_assigned
+                    && s.hero_map == crate::state::HexCoordState::base()
+                {
                     self.quote(s, Help(lot), Cost::default())
                 }
             }
@@ -676,6 +708,17 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
             }
             t.residents[person as usize].post = lot;
         }
+        Crew(_) => return false,
+        Dispatch(order) => {
+            if !dispatch::issue(s, c, &mut t, order) {
+                return false;
+            }
+        }
+        Evening(order) => {
+            if !evening::issue(s, c, &mut t, order) {
+                return false;
+            }
+        }
         Vote { question, first } => {
             if t.next_vote == 0 || t.shifts < t.next_vote || question as usize != t.votes.len() {
                 return false;
@@ -703,7 +746,13 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
                 _ => return false,
             }
             if question == 2 {
-                super::region::fork(c, first)
+                let i = t
+                    .residents
+                    .iter()
+                    .enumerate()
+                    .max_by_key(|(_, p)| (p.shifts_worked, p.skill))
+                    .map_or(0, |(i, _)| i);
+                super::region::bell(c, first, t.witness(i))
             }
             t.votes.push(first)
         }
@@ -740,6 +789,8 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
                 Succeed(i) => {
                     let p = &mut t.residents[i as usize];
                     p.generation += 1;
+                    p.shifts_worked = 0;
+                    p.disclosed = false;
                     p.skill = 25;
                     p.hunger = 0;
                     p.fatigue = 0;
@@ -755,6 +806,10 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
                     t.cooldown = 12.;
                 }
                 Festival => {
+                    if s.base.fire_pit_built && s.base.missing_bunks == 0 && s.resources.vibes < 0.
+                    {
+                        s.resources.vibes = (s.resources.vibes + FEAST_RECOVERY).min(0.);
+                    }
                     t.trust = t.trust.saturating_add(12).min(100);
                     for p in &mut t.residents {
                         p.fatigue = 0;
@@ -763,12 +818,22 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
                 }
                 Record => c.memory = c.memory.saturating_add(1),
                 Pack => t.supplies += 2,
-                Build { .. } | Move { .. } | Assign { .. } | Vote { .. } => unreachable!(),
+                Build { .. }
+                | Move { .. }
+                | Assign { .. }
+                | Vote { .. }
+                | Evening(_)
+                | Dispatch(_)
+                | Crew(_) => {
+                    unreachable!()
+                }
             }
         }
     }
     t.refresh(s);
     c.town = t;
+    evening::update(s, c);
+    dispatch::sync(s, c);
     true
 }
 
@@ -785,9 +850,26 @@ pub fn tick(s: &mut GameState, c: &mut Chapter, seconds: f64, offline: bool) {
     t.progress = t.progress.clamp(0., SHIFT) + seconds.min(28800.);
     while t.progress >= SHIFT {
         t.progress -= SHIFT;
-        t.shift(s, offline && c.orders == Orders::Watch);
+        let safe = offline && c.orders == Orders::Watch;
+        let worked = t.shift(s, safe);
+        if !safe {
+            evening::advance(s, t, &mut c.inventory, &mut c.memory);
+            t.settle_shortage(s);
+            t.band.rehearse(None);
+            // Discover a habit only after settling the rate that was shown
+            // for this shift. Its first modifier belongs to the next one.
+            for (p, did_work) in t.residents.iter_mut().zip(worked) {
+                if did_work {
+                    p.shifts_worked = p.shifts_worked.saturating_add(1).min(3);
+                }
+            }
+        }
     }
-    t.refresh(s)
+    t.refresh(s);
+    evening::update(s, c);
+    if seconds == 0. {
+        dispatch::sync(s, c);
+    }
 }
 
 #[cfg(test)]
@@ -800,6 +882,7 @@ mod tests {
         s.resources.bassline = 90.;
         s.resources.chorus = 60.;
         s.roster.hero_assigned = true;
+        s.hero_map = crate::state::HexCoordState::base();
         let mut c = Chapter {
             decision: Some(Action::Stay),
             ..Chapter::default()
