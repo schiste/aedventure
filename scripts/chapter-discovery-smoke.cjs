@@ -71,16 +71,11 @@ async function check(browser, url, width, height, locale) {
       await grid.locator(".local-trail .trail-tip").first().waitFor()
       if (n === 8) await captureAt("trail")
     }
-    const b = await studio.boundingBox()
-    const pos = await grid
-      .locator('[data-sites-for="0"] [data-section="' + n + '"]')
-      .first()
-      .boundingBox()
-    const x = pos.x + pos.width / 2,
-      y = pos.y + pos.height / 2
-    assert(x > 0 && x < width && y > 0 && y < height, JSON.stringify({ n, b, x, y }))
-    if (phone) await page.touchscreen.tap(x, y)
-    else await page.mouse.click(x, y)
+    // A lead changes both the panel height and the camera. Tap the
+    // rendered hit surface after it settles. A screen coordinate sampled
+    // during the resize can belong to a different 500 m hex by touch-up.
+    const pin = grid.locator('[data-sites-for="0"] [data-section="' + n + '"] .site-hit').first()
+    await tap(pin)
     await page.locator("[data-local-move]").waitFor()
     assert.equal(await page.locator(".journey").count(), 0)
     await button("[data-local-move]")

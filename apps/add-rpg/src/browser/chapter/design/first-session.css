@@ -226,6 +226,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
+    /* The shared lip and body use named rows even before Restore.
+       Without these names CSS creates an implicit third column. */
+    grid-template-areas: "title beat" "story story";
     max-height: 52dvh;
   }
   .here.chapter-page:not(.raised) .lip:only-of-type,
