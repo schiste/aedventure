@@ -222,15 +222,96 @@ function ocean(c: Brush, art: Artwork, pitch: number, post = false) {
 // to the sight or discovery sets. At a walking scale all unknown land
 // recedes back into the painting.
 const plateScale = 7,
+  plateWidth = 241,
   left = -144.5,
   top = -96.7 * rowStep
+// The long-distance waybill is a single printed sheet. Everything in
+// this pass is baked once, outside the zoom/pan loop. Work in sheet
+// pixels so the registration of all geography stays exact.
+function finishWaybill(c: Brush) {
+  const { width: w, height: h } = c.canvas
+  c.save()
+  c.resetTransform()
+  // Broad accordion folds, with a much narrower line of bare paper at
+  // the crease. Keep the wash faint so it never looks like a grid.
+  for (let i = 1; i < 4; i++) {
+    const x = Math.round((w * i) / 4)
+    const k = i % 2 ? 1 : -1
+    const light = c.createLinearGradient(x - k * 65, 0, x + k * 65, 0)
+    light.addColorStop(0, "#61472d00")
+    light.addColorStop(0.47, "#61472d2e")
+    light.addColorStop(0.5, "#fff0ceae")
+    light.addColorStop(0.53, "#fff0ce37")
+    light.addColorStop(1, "#fff0ce00")
+    c.fillStyle = light
+    c.fillRect(x - 65, 0, 130, h)
+  }
+  // Printer's rules and 30 km divisions. The ink runs into the same
+  // paper on all four sides. The fingers of the torn edge stay outside
+  // the playable centre of the plan.
+  c.strokeStyle = "#ebd9aaed"
+  c.lineWidth = 30
+  c.strokeRect(0, 0, w, h)
+  c.strokeStyle = "#704c2d"
+  c.lineWidth = 2.4
+  c.strokeRect(10, 10, w - 20, h - 20)
+  c.lineWidth = 1
+  c.strokeRect(14, 14, w - 28, h - 28)
+  c.fillStyle = "#775338"
+  for (let x = w / 2; x < w - 14; x += 10 * plateScale) {
+    for (const pos of [x, w - x]) {
+      c.fillRect(pos - 2, 4, 4, 7)
+      c.fillRect(pos - 2, h - 11, 4, 7)
+    }
+  }
+  for (let y = h / 2; y < h - 14; y += 10 * plateScale) {
+    for (const pos of [y, h - y]) {
+      c.fillRect(4, pos - 2, 7, 4)
+      c.fillRect(w - 11, pos - 2, 7, 4)
+    }
+  }
+  const deckle = new Path2D()
+  for (let i = 0; i <= w; i += 4) deckle.lineTo(i, 1 + grain(i, 0, 9) * 5)
+  for (let j = 0; j <= h; j += 4) deckle.lineTo(w - 1 - grain(0, j, 6) * 5, j)
+  for (let i = w; i >= 0; i -= 4) deckle.lineTo(i, h - 1 - grain(i, 0, 7) * 5)
+  for (let j = h; j >= 0; j -= 4) deckle.lineTo(1 + grain(0, j, 8) * 5, j)
+  deckle.closePath()
+  c.globalCompositeOperation = "destination-in"
+  c.fill(deckle)
+  c.globalCompositeOperation = "source-over"
+
+  // The compass stays in the Bay of Biscay, clear of the waymarks.
+  c.translate(147, h - 143)
+  c.strokeStyle = "#374c47"
+  c.lineWidth = 2
+  c.beginPath()
+  c.arc(0, 0, 58, 0, Math.PI * 2)
+  c.stroke()
+  c.font = "bold 36px Georgia, serif"
+  c.textAlign = "center"
+  c.fillStyle = "#334743"
+  c.fillText("N", 0, -89)
+  const light = new Path2D("M0 0L-17 -17L0 -82Z")
+  const shade = new Path2D("M0 0L17 -17L0 -82Z")
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = "#f4e3b9"
+    c.fill(light)
+    c.fillStyle = i === 0 ? "#993e29" : "#374c47"
+    c.fill(shade)
+    c.stroke(light)
+    c.stroke(shade)
+    c.rotate(Math.PI / 2)
+  }
+  c.restore()
+}
+
 function postChart(art: Artwork) {
-  const c = surface(241 * plateScale, Math.ceil(160.25 * rowStep * plateScale))
-  const bounds = { left, top, right: 96.5, bottom: top + c.canvas.height / plateScale }
+  const c = surface(plateWidth * plateScale, Math.ceil(160.25 * rowStep * plateScale))
+  const bounds = { left, top, right: left + plateWidth, bottom: top + c.canvas.height / plateScale }
   c.scale(plateScale, plateScale)
   c.translate(-left, -top)
   c.fillStyle = "#e4d096"
-  c.fillRect(left, top, 241, 150)
+  c.fillRect(left, top, plateWidth, 150)
   const colors = wash.map(() => new Path2D())
   for (let i = 0; i < art.grid.length / 4; i++) {
     const kind = art.grid[i * 4]
@@ -243,7 +324,7 @@ function postChart(art: Artwork) {
   })
   c.globalAlpha = 0.24
   c.fillStyle = texture(c, art.fields, 125)
-  c.fillRect(left, top, 241, 150)
+  c.fillRect(left, top, plateWidth, 150)
   c.globalAlpha = 1
   stroke(c, nearby(bounds, art.rivers), "#487b88ad", 0.125)
   stroke(c, nearby(bounds, art.roads), "#935e447b", 0.103)
@@ -254,7 +335,8 @@ function postChart(art: Artwork) {
   age.addColorStop(0.85, "#fff4c921")
   age.addColorStop(1, "#6e563c27")
   c.fillStyle = age
-  c.fillRect(left, top, 241, 150)
+  c.fillRect(left, top, plateWidth, 150)
+  finishWaybill(c)
   return c.canvas
 }
 
@@ -649,6 +731,16 @@ function labels(c: Brush, v: MapPass, art: Artwork, names: Map<number, string[]>
       16,
       Math.min(v.h - 4, cultural ? y + (i === v.at ? 35 : 23) : south ? y + drop : y - rise),
     )
+    if (small) {
+      // The north edge sits very close to Le Havre. Set a name below
+      // its pin when the usual position would print outside the sheet.
+      const west = Math.max(6, v.sx + (left + 2.5) * v.px)
+      const east = Math.min(v.w - 6, v.sx + (left + plateWidth - 2.5) * v.px)
+      const north = v.sy + (top + 2.5) * v.px
+      if (east - west < w) return
+      tx = Math.max(west, Math.min(tx, east - w))
+      if (ty - 15 < north) ty = y + 19
+    }
     if (!small && range(root, i) <= 11) {
       const move = offsets.find(
         ([a, b]) =>

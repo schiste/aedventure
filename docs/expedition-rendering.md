@@ -147,3 +147,9 @@ CHAPTER_SHOTS=/tmp/touraine-live node scripts/expedition-mobile.cjs --webkit --s
 ```
 
 The software WebKit port cannot represent GPU compositing or battery use on an actual iPhone. The Chromium multiplier affects its CPU scheduler. Re-run on the target hardware before setting a shipping frame budget.
+
+## Reading the waybill
+
+The overview uses the same west edge and projection as the walking grid. Printing the four panels, torn paper, north rose and 30 km divisions happens once on the cached plate. The labels stay at screen resolution. At 390 px the normal position of Le Havre would print across the top edge of the paper. It now drops beneath its pin. The English desktop and French phone checks reopened the same 500 m survey and returned to the grid after consulting the waybill. Compare the chart, terrain and actions with `npm run qa:expedition -- --chromium --full --only expedition,orders`.
+
+Packing the Touraine vector paths reduced their transfer from 864,191 to 572,696 bytes. The survey replay compared all 158,624 points and every label. Six illustrated scenes use AVIF in the browser. The terrain plates retain their original WebP files. In two further compression trials a high quality transcode made all five larger. Reducing the quality saved about 75 KB across the five, with the largest visual difference in the fields that repeat across the map. Retaining those textures avoids adding another lossy generation.
