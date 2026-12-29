@@ -99,8 +99,8 @@ async function check(browser, url, width, height) {
     assert(error / first.pixels.length < 0.1, label + " changed the painted ground")
     await shot(label)
   }
-  const bass = await page.locator("[data-tool=stocks] b").textContent()
-  await page.waitForFunction((b) => document.querySelector("[data-tool=stocks] b").textContent !== b, bass)
+  const bass = await page.locator("[data-tool=stocks] .reserve-rate > b").textContent()
+  await page.waitForFunction((b) => document.querySelector("[data-tool=stocks] .reserve-rate > b").textContent !== b, bass)
   await unchanged("studio")
   if ((await grid.getAttribute("data-inspect")) !== "true") await grid.press("i")
   await select(".grid [data-site='1']")

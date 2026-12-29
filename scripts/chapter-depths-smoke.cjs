@@ -211,7 +211,15 @@ async function main() {
         id + " out of view " + extents,
       )
     }
+    const recover = async (target) => {
+      // Repeated descents consume the return margin. The test clock is
+      // frozen, so actually rest between trips using the normal Watch
+      // reports. A missing key or an unearned floor must still fail.
+      for (let i = 0; i < 6 && (await target.isDisabled()); i++) await away()
+      assert(await target.isEnabled(), "Still locked after resting at the Studio")
+    }
     const seek = async (route) => {
+      await recover(button(route))
       await button(route).click()
       await page.waitForFunction((id) => window.chapterSave().depths.run?.route === id, route)
       assert.equal((await save()).depths.run.find, "hidden")
@@ -298,6 +306,7 @@ async function main() {
     assert.equal(await page.locator("[data-gear=needle]").count(), 0)
     assert.equal(await page.locator("[data-gear=muffler]").getAttribute("aria-pressed"), "true")
     await page.locator("[data-close]").click()
+    await recover(page.locator('[data-action="travel"]'))
     await action("travel")
     await page.locator('[data-action="cross"]').waitFor()
     await page.setViewportSize({ width: 320, height: 568 })
