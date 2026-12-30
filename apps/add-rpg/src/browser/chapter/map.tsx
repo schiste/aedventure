@@ -1,6 +1,6 @@
 import {Icon} from "./glyph"
 import { useExpedition, type CrossingLeg } from "./expedition"
-import { axial } from "./terrain/atlas-grid"
+import { axial, xy } from "./terrain/atlas-grid"
 import type { HorizonCommand, KitCommand } from "@aedventure/add-runtime-client"
 import * as UI from "./design/elements"
 import * as geometry from "./design/geometry"
@@ -361,7 +361,6 @@ export function FieldMap(p: {
     width: number
     upper: number
     lower: number
-    reserve: number
     tools: DOMRect
     gap: number
   }>()
@@ -381,7 +380,7 @@ export function FieldMap(p: {
         width += (left - width) * shown
       else lower += (box.tools.top - box.gap - lower) * shown
     }
-    const height = Math.max(32, lower - upper - (box?.reserve ?? 0))
+    const height = Math.max(32, lower - upper)
     return {
       w,
       h,
@@ -503,9 +502,10 @@ export function FieldMap(p: {
   const beyond=useExpedition({
     pitch,game:()=>p.game,fr:()=>p.fr,ready:awake,reveal:()=>reveal()&&!overview(),camera,frame,busy,
     playing:()=>p.playing, fraction:progress,leg:()=>trip()?.external,
+    track,
     pick:(cam)=>{setOverview(false);setPan(cam)},
     surface:()=>{p.onSurvey(hero())},fold:p.onDismiss,
-    release:i=>{if(i!=null){p.onSelect(i);focus(i,Math.max(76,frame().near))}else if(beyond.outside()) p.onDismiss();else p.onSelect(hero())},
+    release:i=>{if(i!=null){p.onSelect(i)}else if(beyond.outside()) p.onDismiss();else p.onSelect(hero())},
     kit:p.onKit,
     commit:(cmd,external,seconds)=>{
       if(!external||!seconds){p.onHorizon(cmd);return}
@@ -616,7 +616,7 @@ export function FieldMap(p: {
         }
         const [x, y] = cells[picked()].xy
         const rect = mapBounds()
-        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) focus(picked(), cam.px)
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) track(x, y)
       },
       { defer: true },
     ),
@@ -710,7 +710,11 @@ export function FieldMap(p: {
       start = position()
       return
     }
-    if (e.type !== "pointerup" || moved || busy()) return
+    if (e.type !== "pointerup") {
+      moved = true
+      return
+    }
+    if (moved || busy()) return
     if (e.pointerType !== "touch" || !e.isPrimary || !e.isTrusted || !beyond.open() || !beyond.outside()) return
     // A browser can omit the click on the next tap after a fast swipe.
     // Preview a stationary touch here. The click handler ignores the
@@ -764,30 +768,30 @@ export function FieldMap(p: {
       // use the lower right corner. A management sheet owns that corner.
       const beside = !side && w - edge.right >= 340
       const width = side ? Math.max(112, edge.left - gap) : w
+      // Each stop has different prose. Fit the route to the space left by
+      // the tallest permitted story, so wrapping lines cannot move the map.
+      // An explicit fold still frees the space for the player.
+      const storyHeight = crossing() && sheet && !p.compact
+        ? parseFloat(getComputedStyle(sheet).maxHeight) : 0
+      const sheetTop = Number.isFinite(storyHeight)
+        ? Math.min(edge.top, edge.bottom - storyHeight) : edge.top
       geometry.dock(
         lens,
         w - width,
-        side || beside ? 0 : h - edge.top + gap,
+        side || beside ? 0 : h - sheetTop + gap,
         beside ? w - edge.right - gap * 3 : 500,
       )
       const tools = lens.getBoundingClientRect()
       placeRuler(scale.getBoundingClientRect())
-      const lower = side ? h : edge.top - gap
-      let reserve = 0
-      if (crossing() && h > 500) {
-        // Reserve a refusal before the player taps. When the line appears,
-        // only the ink should move under their finger.
-        const spoken = sheet?.querySelector(".road-feeling em")?.getBoundingClientRect().height ?? 0
-        reserve = Math.max(0, (w < 640 ? 45 : 24) - spoken)
-      }
+      const lower = side ? h : sheetTop - gap
       if (w !== size().w || h !== size().h) {
         resize({ w, h })
-        setPan(undefined)
+        // Mobile browser chrome changes height during play. Keep manual zoom.
+        if (crossing()) setPan(undefined)
       }
       const old = cutout()
       if (
         !old ||
-        old.reserve !== reserve ||
         old.width !== width ||
         old.upper !== upper ||
         old.lower !== lower ||
@@ -798,10 +802,15 @@ export function FieldMap(p: {
         // established view so the painting stays under the player's finger.
         const prev = frame(),
           cam = pan()
-        measure({ width, upper, lower, reserve, tools, gap })
+        measure({ width, upper, lower, tools, gap })
         const next = frame()
-        if (cam && !overview() && !beyond.showing() && camera().px>=12 && next.width === prev.width && next.y !== prev.y) {
+        if (cam && !overview() && cam.px >= 12 && next.width === prev.width && next.y !== prev.y) {
           const y = cam.y + ((next.y - prev.y) * pitch) / cam.px
+          if (beyond.showing()) {
+            setPan({ ...cam, y })
+            if (beyond.outside() && !busy() && !zoomed()) track(...xy(beyond.at(), pitch))
+            return
+          }
           const a = aim()?.cell === picked() ? picked() : hero()
           const target = a >= 0 ? point(a, a === hero() ? localHero() : undefined)[1] : cam.y
           const margin = (Math.max(0, next.height / 2 - 29) * pitch) / cam.px
@@ -963,15 +972,21 @@ export function FieldMap(p: {
   // correction tracks the animated point, never the clicked destination.
   createEffect(() => {
     if (!busy() || trip()?.external || overview() || detail() || still() || (crossing() && !pan())) return
-    const [x, y] = walker()
-    const cam = camera()
-    const bounds = mapBounds()
-    const mx = world(Math.min(64, frame().width * 0.22))
-    const my = world(Math.min(54, frame().height * 0.25))
-    const dx = Math.min(0, x - bounds.left - mx) + Math.max(0, x - bounds.right + mx)
-    const dy = Math.min(0, y - bounds.top - my) + Math.max(0, y - bounds.bottom + my)
-    if (Math.abs(dx) + Math.abs(dy) > 0.0001) setPan({ ...cam, x: cam.x + dx, y: cam.y + dy })
+    track(...walker())
   })
+  // Both maps use the same screen-space margin. Correct only the excess,
+  // so a turn in the middle of the viewport never moves the landscape.
+  function track(x: number, y: number) {
+    const cam = camera()
+    const { width, height } = frame()
+    const k = pitch / cam.px
+    const rx = (width / 2 - Math.min(64, width * 0.22)) * k
+    const ry = (height / 2 - Math.min(54, height * 0.25)) * k
+    const u = Math.max(x - rx, Math.min(cam.x, x + rx))
+    const v = Math.max(y - ry, Math.min(cam.y, y + ry))
+    if (Math.abs(u - cam.x) + Math.abs(v - cam.y) > 0.0001)
+      setPan({ ...cam, x: u, y: v })
+  }
   const walk = (cmd: FootCommand) => {
     if (crossing()) return
     if (busy() || p.game.chapter?.recorder?.pending) return
@@ -1156,7 +1171,7 @@ export function FieldMap(p: {
         y + v < bounds.top + m ||
         y + v > bounds.bottom - m
       ) {
-        setPan({ x: x + u, y: y + v, px: camera().px })
+        track(x + u, y + v)
       }
     }
   }
