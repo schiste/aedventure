@@ -17,6 +17,8 @@ Use this page for changes to a place, activity, travel price, item or authority 
 
 4. Split a return exactly at arrival, then one second beyond it. Charge travel to the departing crew before settling the return. Only the time after arrival can reduce a new recovery timer. Compare one long tick, split ticks and a restored return leg. Once recall starts, read the committed job’s remaining time because the preview can clear.
 
+5. For a timed benefit, compare the quote with the reward just before expiry and exactly at expiry. Fill the recent event history with unrelated events and reload. The same benefit should survive until its deadline, even when its original receipt has disappeared. Check a different recipient or location for accidental sharing. Verify ordinary travel and rescue both advance the deadline by the quoted travel cost.
+
 ## Break the supporting systems
 
 * Start from the isolated route. For example, reload a letter before opening the town. Each shared component must import its own essential styles. At 320 px in French, test overflow, hit targets, centre point obstruction, long names and the next row in a sprite sheet. Block the art request. A readable choice and exit must remain.
