@@ -341,6 +341,21 @@ export function CrewDesk(props: {
         <UI.Hint>
           {txt("Away from the Crystal", "Loin du Cristal")} · {station(j().team)}
         </UI.Hint>
+        <Show when={!j().resting && j().reason !== "home" && !j().rescued}>
+          <UI.Button disabled={t().supplies<2} onClick={() => send({rescue:{target:route().target,job:j().id}})}>
+            {txt("Send relief · −2 packs · halve return time", "Envoyer une relève · −2 colis · retour deux fois plus rapide")}
+          </UI.Button>
+        </Show>
+        <Show when={j().rescued}><UI.Hint>{txt("Relief sent. Cargo unchanged.", "Relève envoyée. Butin inchangé.")}</UI.Hint></Show>
+        <Show when={j().brief}>
+          {(brief) => (
+            <UI.Hint data-crew="exposure">
+              {txt("Projected field exposure", "Exposition prévue sur le terrain")} · {brief().exposure}%
+              {" · "}
+              {txt("recovery after return", "de repos au retour")} · {duration(brief().recoverySeconds)}
+            </UI.Hint>
+          )}
+        </Show>
         <Show when={j().brief?.carriers}>
           {(c) => (
             <UI.Disclosure data-company="away">
@@ -454,6 +469,9 @@ export function CrewDesk(props: {
         <UI.Hint data-crew="cargo" class="tw-good">
           {txt("Last return", "Dernier retour")} · {cargo() || txt("No cargo", "Aucun butin")}
         </UI.Hint>
+        <Show when={last().investigation !== undefined}>
+          <UI.Hint>{txt("Guide surveyed a visited hex", "Le guide a étudié une case visitée")} · #{last().investigation} · {txt("+1 field note, +1 ration", "+1 note de terrain, +1 ration")}</UI.Hint>
+        </Show>
         <Show when={last().report.wounds}>
           <UI.Hint>
             {txt("Wounds", "Blessures")} · {last().report.wounds} ·{" "}

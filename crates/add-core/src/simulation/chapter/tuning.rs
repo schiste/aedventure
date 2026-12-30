@@ -22,6 +22,11 @@ pub struct Tuning {
     carried: u32,
     fragments: u32,
     refinement: u16,
+    /// Fair choices become remembered household traditions across cycles.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    fair_traditions: Vec<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_fair_ticket: Option<u8>,
     shells: Vec<Room>,
     previous: Option<Notes>,
 }
@@ -70,6 +75,7 @@ pub struct Offer {
     pub carried: u32,
     pub fragments: u32,
     pub refinement: u16,
+    pub fair_traditions: u32,
     pub investment: u32,
     pub master_price: u32,
     pub refine_price: u32,
@@ -188,7 +194,15 @@ impl Tuning {
             (now.active * prior.active).sqrt(),
             1. + 0.18 * f64::from(self.spent).ln_1p(),
             (1. + 0.06 * f64::from(self.fragments).ln_1p())
-                * (1. + 0.09 * f64::from(self.refinement).ln_1p()),
+                * (1. + 0.09 * f64::from(self.refinement).ln_1p())
+                * (1.
+                    + 0.02
+                        * (self
+                            .fair_traditions
+                            .iter()
+                            .filter(|&&upheld| upheld)
+                            .count() as f64)
+                            .ln_1p()),
             1. + 0.04 * self.stable / self.running.max(1.),
         ]
     }
@@ -208,11 +222,21 @@ impl Tuning {
         }
         rooms
     }
+    pub(super) fn review(&mut self, ticket: u8, uphold: bool) -> bool {
+        if self.last_fair_ticket.is_some_and(|last| last >= ticket) {
+            return false;
+        }
+        self.last_fair_ticket = Some(ticket);
+        self.fair_traditions.push(uphold);
+        true
+    }
     pub(super) fn reset(&self, s: &GameState) -> Self {
         Self {
             gain: self.next(),
             fragments: self.fragments,
             refinement: self.refinement,
+            fair_traditions: self.fair_traditions.clone(),
+            last_fair_ticket: self.last_fair_ticket,
             carried: self.carried,
             previous: Some(self.notes()),
             shells: self.remains(s),
@@ -254,6 +278,7 @@ impl Simulation {
             carried: a.carried,
             fragments: a.fragments,
             refinement: a.refinement,
+            fair_traditions: a.fair_traditions.iter().filter(|&&upheld| upheld).count() as u32,
             investment: a.spent,
             master_price: a.cost(c.cycle, 3. + f64::from(a.spent)),
             refine_price: 2 + u32::from(a.refinement) / 2,
@@ -415,5 +440,22 @@ mod tests {
         assert_eq!(s.state.resources.chorus, 0.);
         assert!(!act(&mut s, repair));
         assert_eq!(s.tuning_offer().unwrap().shells.len(), 0);
+    }
+
+    #[test]
+    fn a_reviewed_fair_choice_changes_the_next_gain_once() {
+        let mut tuning = Tuning {
+            elapsed: 3600.,
+            spent: 5,
+            ..Default::default()
+        };
+        let baseline = tuning.next();
+        assert!(tuning.review(0, true));
+        let quote = tuning.next();
+        assert!(quote > baseline);
+        let mut next = tuning.reset(&GameState::new());
+        assert_eq!(next.gain, quote);
+        assert!(!next.review(0, true));
+        assert_eq!(next.fair_traditions, vec![true]);
     }
 }

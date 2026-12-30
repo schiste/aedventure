@@ -87,7 +87,7 @@ export function Register(p: Props) {
   )
 }
 
-export function Fair(p: Props & { send: (a: FairChoice) => void }) {
+export function Fair(p: Props & { send: (a: FairChoice) => void; tradition?: (receipt: number, uphold: boolean) => void }) {
   const t = (en: string, fr: string) => (p.fr ? fr : en)
   const lang = () => Number(p.fr)
   const d = () => p.game.chapter!.fair!
@@ -170,6 +170,24 @@ export function Fair(p: Props & { send: (a: FairChoice) => void }) {
           )}{" "}
           · {count()}/{FAIR.length}
         </UI.Note>
+      </Show>
+      <Show when={d().inherited}>
+        {(receipt) => (
+          <UI.Group class="fair-entry" data-inherited-fair={receipt().ticket}>
+            <UI.Strong>{t("A choice from the previous generation", "Un choix de la génération précédente")}</UI.Strong>
+            <Account game={p.game} fr={p.fr} index={receipt().ticket} />
+            <UI.Story>
+              {t(
+                "Keep this household tradition for a small Resonance gain, or rethink it. The original receipt stays in the register.",
+                "Garde cette tradition familiale pour un léger gain de Résonance, ou remets-la en question. Le reçu original reste au registre.",
+              )}
+            </UI.Story>
+            <Show when={d().upheld === undefined} fallback={<UI.Hint>{d().upheld ? t("Tradition upheld", "Tradition maintenue") : t("Tradition reconsidered", "Tradition repensée")}</UI.Hint>}>
+              <UI.Button onClick={() => p.tradition?.(receipt().ticket, true)}>{t("Uphold", "Maintenir")}</UI.Button>
+              <UI.Button onClick={() => p.tradition?.(receipt().ticket, false)}>{t("Rethink", "Repenser")}</UI.Button>
+            </Show>
+          </UI.Group>
+        )}
       </Show>
     </UI.Group>
   )

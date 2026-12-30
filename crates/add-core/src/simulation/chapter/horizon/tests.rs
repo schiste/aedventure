@@ -5,6 +5,16 @@ use crate::{
 };
 use Command::*;
 use Work::*;
+
+#[test]
+fn specialist_and_regional_conditions_raise_extraction_grade_to_three() {
+    let at = (0..grid::COUNT as u16)
+        .find(|&cell| matches!(grid::data(cell)[0], 2 | 5 | 6))
+        .expect("authored regional terrain exists");
+    assert_eq!(super::extraction_grade(at, 0, false), 2);
+    assert_eq!(super::extraction_grade(at, 1, false), 3);
+    assert_eq!(super::extraction_grade(at, 0, true), 3);
+}
 fn apply(s: &mut Simulation, command: Command) -> bool {
     s.apply(GameCommand::Chapter {
         action: Action::Horizon(command),

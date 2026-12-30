@@ -4,6 +4,28 @@ const path = require("node:path")
 const { readFileSync, readdirSync } = require("node:fs")
 const { loadRuntime } = require("./chapter-depths-outposts.cjs")
 const { FAIR } = require("../packages/add-content/dist/content/fair-stories.js")
+const { HEARINGS } = require("../packages/add-content/dist/content/hearings.js")
+function checkHearings(w) {
+  for (const story of HEARINGS) {
+    for (const pair of [story.title, story.scene, story.lead, ...story.choices, ...story.aftermath]) {
+      assert.equal(pair.length, 2)
+      assert(pair.every(text => text.trim().length > 0), story.id)
+    }
+  }
+  const chapter = () => w.snapshot().chapter
+  const initial = w.exportSave()
+  const before = chapter()
+  assert(before.hearings.ready)
+  const hearing = { case: 0, cycle: before.cycle, second: true }
+  assert(w.chapterAction({ hearing }).accepted)
+  const signed = w.exportSave()
+  w.importSave(signed)
+  assert.deepEqual(chapter().hearings.receipts[0].choice, hearing)
+  assert.equal(chapter().town.notes, Math.min(240, before.town.notes + 1))
+  assert(!w.chapterAction({ hearing: { ...hearing, second: false } }).accepted)
+  assert.equal(chapter().hearings.receipts.length, 1)
+  w.importSave(initial)
+}
 function check(Runtime) {
   const w = new Runtime()
   const save = () => w.exportSave()
@@ -28,6 +50,7 @@ function check(Runtime) {
   send({ fair: { ticket: 0, second: false, packed: false } }, false)
   actions(["travel", "cross", "listen", "share", "loft", "stay"])
   assert(fair().ready)
+  checkHearings(w)
   const initial = save()
   const before = fair().offered
   w.runOfflineCatchup(3600)

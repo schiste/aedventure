@@ -209,6 +209,12 @@ export function BranchPanel(p: Props) {
         </Show>
       </UI.Group>
       <UI.Strong class="rg-family">{line()}</UI.Strong>
+      <UI.Hint class="rg-hint">
+        {branch().records > 0 && branch().deals >= 2
+          ? t("Reading room open · each connected exchange now earns 3 memory.", "Salle de lecture ouverte · chaque échange relié rapporte 3 souvenirs.")
+          : t("The branch wants a reading room. Archive a recording and complete two exchanges to open it.", "La colonie souhaite une salle de lecture. Archive un enregistrement et conclus deux échanges.")}
+        {" · "}{Math.min(1,branch().records)}/1 · {Math.min(2,branch().deals)}/2
+      </UI.Hint>
       <UI.Paragraph class="rg-voice">« {loc(stamp().ally ? root().free : root().rebel)} »</UI.Paragraph>
       <Index each={branch().arrivals}>
         {(arrival) => (
@@ -301,7 +307,20 @@ export function BranchPanel(p: Props) {
     t(remaining() === 1 ? " turn" : " turns", remaining() === 1 ? " tour" : " tours")
   const Aid = () => (
     <>
+      <UI.Hint class="rg-hint">
+        {t(
+          "Settlement objective · answer 3 local requests, then choose its archive, a stronger wall or a daughter branch.",
+          "Objectif local · traiter 3 demandes, puis choisir ses archives, renforcer le rempart ou fonder une colonie fille.",
+        )}{" "}
+        {which()}
+      </UI.Hint>
       <UI.Strong class="rg-family">{loc(REGION_NEEDS[letter().need])}</UI.Strong>
+      <UI.Hint class="rg-hint">
+        {t(
+          "This settlement chose its own request from the founding household and its delivery history.",
+          "Cette colonie a choisi sa demande selon la famille fondatrice et l’historique des livraisons.",
+        )}
+      </UI.Hint>
       <UI.Button
         class="rg-act"
         data-courier="help"

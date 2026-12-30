@@ -1265,6 +1265,8 @@ function Chapter() {
                         fr={fr()}
                         send={(town) => send({ town })}
                         fair={(fair) => send({fair})}
+                        hearing={(hearing) => send({hearing})}
+                        tradition={(receipt,uphold) => send({fairTradition:{receipt,uphold}})}
                         onCrew={() => enter("work", true)}
                       />
                     </Show>

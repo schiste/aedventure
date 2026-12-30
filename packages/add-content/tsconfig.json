@@ -23,5 +23,5 @@
       "path": "../game-world"
     }
   ],
-  "include": ["src", "src/content/recordings.json", "src/content/recorder.json", "src/content/fair.json", "src/content/venue-register.json", "src/content/discovery-sites.json", "src/content/horizon-sites.json", "src/content/horizon-investigations.json"]
+  "include": ["src", "src/content/recordings.json", "src/content/recorder.json", "src/content/fair.json", "src/content/hearings.json", "src/content/venue-register.json", "src/content/discovery-sites.json", "src/content/horizon-sites.json", "src/content/horizon-investigations.json"]
 }

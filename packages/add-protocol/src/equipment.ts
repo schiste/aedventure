@@ -50,6 +50,8 @@ export interface WardrobeEntry {
   wear: number
   canEquip: boolean
   repair: number
+  /** Field hex where earned or found; null for workshop-made equipment. */
+  origin: number | null
 }
 export interface EquipmentOffer {
   gear: WardrobeEntry[]

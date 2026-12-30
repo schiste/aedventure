@@ -28,12 +28,14 @@ export type HorizonCommand =
 export interface FieldEntry {
   cell: number
   visits: number
+  disturbances: number
   surveyed: boolean
   searched: boolean
   settled: boolean
   solved: boolean
   attempts: number
   taken: number
+  grade: number
   last: number
   stores: number
   finds: number[]
@@ -47,7 +49,7 @@ export interface Horizon {
     active: boolean
     night: boolean
     away: number
-    pause: "spokes" | "sack" | "wind" | null
+    pause: "spokes" | "sack" | "wind" | "ferryman" | "hide" | "chorus" | null
     second: boolean
     halt: boolean
     load: number
@@ -94,6 +96,7 @@ export interface HorizonOffer {
   work: { work: FieldWork; seconds: number; cost: number }[]
   record: FieldEntry
   stock: number
+  harvestGrade: number
   puzzle?: number | null
   hazard: number
   rescue?: number | null

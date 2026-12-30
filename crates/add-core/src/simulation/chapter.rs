@@ -9,6 +9,7 @@ pub mod equipment;
 pub mod escape;
 pub mod fair;
 pub mod field;
+pub mod hearings;
 pub mod horizon;
 pub mod opening;
 pub mod recorder;
@@ -36,6 +37,8 @@ pub enum Action {
     Horizon(horizon::Command),
     Recorder(recorder::Command),
     Fair(fair::Choice),
+    Hearing(hearings::Choice),
+    FairTradition { receipt: u8, uphold: bool },
     Tenant(tenant::Command),
     Scar(scars::Command),
     Kit(equipment::Command),
@@ -169,6 +172,8 @@ pub struct Chapter {
     pub recorder: recorder::Recorder,
     #[serde(skip_serializing_if = "fair::Hall::empty")]
     pub fair: fair::Hall,
+    #[serde(skip_serializing_if = "hearings::Register::hidden")]
+    pub hearings: hearings::Register,
     #[serde(skip_serializing_if = "tenant::Tenant::hidden")]
     pub tenant: tenant::Tenant,
     #[serde(skip_serializing_if = "scars::Scars::hidden")]
@@ -407,9 +412,14 @@ impl Simulation {
             c.discovery = old.discovery.retune();
             c.horizon = old.horizon.retune();
             c.recorder = old.recorder.retune();
+            c.tuning = old.tuning.reset(&self.state);
             c.fair = old.fair.retune(old.town.shifts);
             c.career = old.career;
-            c.tuning = old.tuning.reset(&self.state);
+            c.hearings = old.hearings;
+            if !c.hearings.receipts.is_empty() {
+                s.narrative.log = self.state.narrative.log.clone();
+                s.narrative.arcs = self.state.narrative.arcs.clone();
+            }
             c.equipment = old.equipment.retune();
             c.scars = old.scars;
             c.tenant = old.tenant;
@@ -596,7 +606,14 @@ impl Simulation {
         }
         if matches!(
             action,
-            Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_) | Fair(_)
+            Record { .. }
+                | Field(_)
+                | Town(_)
+                | Depths(_)
+                | Region(_)
+                | Fair(_)
+                | Hearing(_)
+                | FairTradition { .. }
         ) {
             let Some(mut c) = self.state.chapter.take() else {
                 self.reject(BlockerKind::MissingRequirement);
@@ -605,6 +622,14 @@ impl Simulation {
             let was_away = road::at_caves(&c);
             let accepted = match action {
                 Record { reel, side } => chronicle::apply(&mut self.state, &mut c, reel, side),
+                FairTradition { receipt, uphold } => {
+                    c.decision.is_some()
+                        && c.town.population() > 0
+                        && !c.recorder.busy()
+                        && career::on_site(&self.state, &c)
+                        && fair::review(&mut c, receipt, uphold)
+                }
+                Hearing(command) => hearings::answer(&mut self.state, &mut c, command),
                 Fair(command) => fair::answer(&mut self.state, &mut c, command),
                 Field(command) => field::apply(&mut self.state, &mut c, command),
                 Town(town::Command::Crew(command)) => self.crew_order(&mut c, command),
@@ -650,6 +675,8 @@ impl Simulation {
             | Scar(_)
             | Kit(_)
             | Fair(_)
+            | Hearing(_)
+            | FairTradition { .. }
             | Recorder(_)
             | Career(_)
             | Workshop(_)
@@ -838,6 +865,7 @@ impl Simulation {
         }
         town::tick(&mut self.state, &mut c, 0., false);
         fair::sync(&self.state, &mut c);
+        hearings::sync(&self.state, &mut c);
         tenant::tick(&mut self.state, &mut c, 0., false);
         region::sync(&self.state, &mut c);
         c.field.endurance = endurance;

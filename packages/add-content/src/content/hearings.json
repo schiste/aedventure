@@ -1,0 +1,20 @@
+[
+  {"id":"bresme","parent":null,"supplies":2,"acts":["act.swear_an_oath","act.defer_to_the_crew"]},
+  {"id":"successor","parent":0,"supplies":1,"acts":["act.keep_a_promise","act.admit_a_fault"]},
+  {"id":"twoVoices","parent":null,"supplies":1,"acts":["act.sit_through_the_night","act.defer_to_the_crew"]},
+  {"id":"founders","parent":2,"supplies":2,"acts":["act.tell_an_unwelcome_truth","act.keep_the_watch"]},
+  {"id":"mandate","parent":3,"supplies":2,"acts":["act.take_the_lead","act.defer_to_the_crew"]},
+  {"id":"water","parent":null,"supplies":3,"acts":["act.swear_an_oath","act.defer_to_the_crew"]},
+  {"id":"cassette","parent":5,"supplies":1,"acts":["act.keep_a_promise","act.tell_an_unwelcome_truth"]},
+  {"id":"charter","parent":6,"supplies":2,"acts":["act.make_amends","act.keep_the_watch"]},
+  {"id":"rehearsal","parent":null,"supplies":1,"acts":["act.take_the_lead","act.defer_to_the_crew"]},
+  {"id":"guardian","parent":8,"supplies":2,"acts":["act.swear_an_oath","act.defer_to_the_crew"]},
+  {"id":"mask","parent":null,"supplies":1,"acts":["act.tell_an_unwelcome_truth","act.keep_the_watch"]},
+  {"id":"album","parent":10,"supplies":2,"acts":["act.take_the_lead","act.defer_to_the_crew"]},
+  {"id":"keepers","parent":null,"supplies":1,"acts":["act.keep_the_watch","act.defer_to_the_crew"]},
+  {"id":"customs","parent":null,"supplies":2,"acts":["act.make_amends","act.defer_to_the_crew"]},
+  {"id":"delegates","parent":13,"supplies":1,"acts":["act.take_the_lead","act.defer_to_the_crew"]},
+  {"id":"network","parent":14,"supplies":2,"acts":["act.swear_an_oath","act.keep_the_watch"]},
+  {"id":"courier","parent":15,"supplies":1,"acts":["act.spare_a_life","act.tell_an_unwelcome_truth"]},
+  {"id":"reckoning","parent":16,"supplies":3,"acts":["act.tell_an_unwelcome_truth","act.defer_to_the_crew"]}
+]

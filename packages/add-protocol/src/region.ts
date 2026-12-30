@@ -55,6 +55,8 @@ export interface Region {
   sites: RegionSite[]
   routes: [number, number][]
   founded: boolean
+  /** Shared-evidence household mandate; this is a small trade benefit. */
+  mandate: boolean
   policy: RegionPolicy
   target: number | null
   reserve: number

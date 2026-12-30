@@ -99,6 +99,9 @@ pub(super) struct Scout {
     pub(super) duty: Option<Track>,
     pub(super) craft: Option<Trade>,
     pub(super) duet: Option<(u8, u8)>,
+    pub(super) exposure: u8,
+    pub(super) resilience: u8,
+    pub(super) trips: u16,
 }
 impl Trade {
     fn specialty(self) -> Track {
@@ -159,7 +162,7 @@ impl Voice {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Person {
+pub(super) struct Person {
     id: u8,
     track: Track,
     post: Post,
@@ -187,6 +190,14 @@ struct Person {
     trade: i16,
     traits: i16,
     factor: f64,
+    /// Persistent field strain; dispatch exposure accumulates until recovered.
+    #[serde(default)]
+    pub(super) exposure: u8,
+    /// Seconds of protected recovery remaining at the Crystal.
+    #[serde(default)]
+    pub(super) recovery: f64,
+    #[serde(default)]
+    rested: f64,
 }
 impl Person {
     fn new(id: u8, track: Track, post: Post, registry: &[archive::Line]) -> Self {
@@ -216,6 +227,9 @@ impl Person {
             trade: 0,
             traits: 0,
             factor: 1.,
+            exposure: 0,
+            recovery: 0.,
+            rested: 0.,
         }
     }
     fn role(&self) -> Option<&'static str> {
@@ -268,6 +282,22 @@ impl Person {
         self.grace = (self.grace - seconds).max(0.);
         if let Some(trial) = &mut self.trial {
             *trial = (*trial - seconds).max(0.);
+        }
+    }
+    fn rest(&mut self, seconds: f64) {
+        if self.trip.is_none() {
+            let wait = self.recovery.min(seconds);
+            self.recovery = (self.recovery - seconds).max(0.);
+            let rest = seconds - wait;
+            if rest > 0. && self.exposure > 0 {
+                self.rested += rest;
+                let decay = (self.rested / 2.).floor().min(f64::from(u8::MAX)) as u8;
+                self.rested -= f64::from(decay) * 2.;
+                self.exposure = self.exposure.saturating_sub(decay);
+            }
+            if self.exposure == 0 {
+                self.rested = 0.;
+            }
         }
     }
     fn cooperation(&self, other: &Self) -> i16 {
@@ -413,21 +443,18 @@ impl Band {
             None
         };
     }
-    pub(super) fn isolated(&self) -> u8 {
-        if self.promise == Some(Leadership::Manipulator) {
-            self.members.iter().filter(|p| p.trial.is_some()).count() as u8
-        } else {
-            0
-        }
-    }
     pub(super) fn hidden(&self) -> bool {
         self.members.is_empty()
     }
     fn index(&self, id: u8) -> Option<usize> {
         self.members.iter().position(|p| p.id == id)
     }
-    fn person(&self, id: u8) -> Option<&Person> {
+    pub(super) fn person(&self, id: u8) -> Option<&Person> {
         self.members.iter().find(|p| p.id == id)
+    }
+    #[cfg(test)]
+    pub(super) fn person_mut(&mut self, id: u8) -> Option<&mut Person> {
+        self.members.iter_mut().find(|p| p.id == id)
     }
     fn size(&self, post: Post) -> usize {
         self.members.iter().filter(|p| p.post == post).count()
@@ -493,8 +520,25 @@ impl Band {
 
     fn deployable(&self, p: &Person) -> bool {
         p.free()
+            && p.recovery <= 0.
             && p.post != Post::Hearth
             && !(self.promise == Some(Leadership::Manipulator) && p.trial.is_some())
+    }
+    pub(super) fn available_staff(&self) -> [u8; 4] {
+        let mut counts = [0u8; 4];
+        for p in self.members.iter().filter(|p| {
+            p.free()
+                && p.recovery <= 0.
+                && !(self.promise == Some(Leadership::Manipulator) && p.trial.is_some())
+        }) {
+            let index = match p.post {
+                Post::Reserve => 3,
+                Post::Hearth => continue,
+                Post::Crystal => p.track as usize,
+            };
+            counts[index] = counts[index].saturating_add(1);
+        }
+        counts
     }
     pub(super) fn candidates(&self) -> Vec<u8> {
         let mut ids = Vec::new();
@@ -521,6 +565,20 @@ impl Band {
             duty: (p.post == Post::Crystal).then_some(p.track),
             craft: (p.lessons > 0).then_some(p.side().trade),
             duet,
+            exposure: p.exposure,
+            trips: p.trips,
+            resilience: p
+                .voice
+                .traits
+                .iter()
+                .flatten()
+                .map(|trait_| match trait_ {
+                    Trait::Steady => 5u8,
+                    Trait::Selection | Trait::Owl => 3,
+                    _ => 0,
+                })
+                .fold(0u8, u8::saturating_add)
+                .min(12),
         })
     }
 
@@ -560,6 +618,20 @@ impl Band {
             }
         }
     }
+    pub(super) fn recover_before_returns(&mut self, step: f64) {
+        for p in &mut self.members {
+            p.rest(step);
+        }
+    }
+    pub(super) fn field_return(&mut self, job: u32, strain: u8, recovery: f64) {
+        for p in self.members.iter_mut().filter(|p| p.trip == Some(job)) {
+            p.exposure = p.exposure.saturating_add(strain).min(100);
+            p.recovery = (p.recovery + recovery).min(1800.);
+            p.rested = 0.;
+            p.trip = None;
+        }
+    }
+    #[cfg(test)]
     pub(super) fn back(&mut self, job: u32) {
         for p in self.members.iter_mut().filter(|p| p.trip == Some(job)) {
             p.trip = None

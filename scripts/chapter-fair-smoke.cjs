@@ -59,6 +59,13 @@ async function review(browser, url, records, width, height, locale) {
       assert(await page.locator(".within").evaluate((el) => el.clientWidth >= el.scrollWidth))
       await photo(tag)
     }
+    await tap("[data-hearings] > summary")
+    const answer = "[data-hearing-answer='1']"
+    await fits(answer)
+    await tap(answer)
+    await page.waitForFunction(() => window.game().chapter.hearings.receipts.length === 1)
+    await page.locator("[data-hearings] [role=status]").waitFor()
+    await tap("[data-hearings] > summary")
     await tap("[data-visitors] > summary")
     await inspect("opening")
     const make = async (n) => {

@@ -400,3 +400,33 @@ fn a_rebellious_branch_with_unspent_favours_needs_an_envoy_before_claiming() {
     assert!(issue(&mut c, Archive(mark)));
     assert_eq!(branch(&c, 1).records, 1);
 }
+
+#[test]
+fn founding_household_affinity_is_derived_from_existing_creed_and_politics() {
+    let (_s, mut c) = world(Charter);
+    let signer = c.town.witness(2);
+    place(&mut c.region, 2, Founding::ballot(true, signer));
+    assert!(diplomatic_affinity(&c.region, &c.town, 2));
+}
+
+#[test]
+fn a_reading_room_needs_both_local_work_and_trade() {
+    let (mut s, mut c) = world(Charter);
+    let site = &mut c.region.sites[1];
+    let b = site.branch.as_mut().unwrap();
+    b.records = 1;
+    b.deals = 1;
+    assert!(!b.reading_room());
+    dealt(&mut c.region, 1);
+    region::sync(&s, &mut c);
+    assert!(branch(&c, 1).reading_room());
+    let quote = c.region.sites[1]
+        .offers
+        .iter()
+        .find(|q| q.command == Regional::Exchange(1))
+        .unwrap();
+    assert_eq!(quote.memory, 3);
+    cover(&mut s, 0);
+    region::sync(&s, &mut c);
+    assert!(!region::apply(&mut s, &mut c, Regional::Exchange(1)));
+}

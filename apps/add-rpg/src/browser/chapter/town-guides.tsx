@@ -3,6 +3,8 @@ import {
   CREW_FIELD,
   CREW_TRACKS,
   CREW_TRADES,
+  TOWN_POLITICS,
+  TOWN_TRAITS,
   TOWN_DISPATCH_HOLDS,
   type TownBrief,
   type TownTeam,
@@ -47,6 +49,21 @@ export function FieldBenefit(p: { brief: TownBrief; fr: boolean }) {
         {local(["Duet", "Duo"])} −{p.brief.duet}
         {local(["% search time", " % de recherche"])}
       </Show>
+      <Show when={p.brief.pathfinder}>
+        {local([" · Pathfinder after 3 trips · −15% search time", " · Éclaireur après 3 sorties · −15 % de recherche"])}
+      </Show>
+      <Show when={p.brief.dangerSense}>
+        {local([" · Danger sense · −6 strain (min 1), −10% stone", " · Instinct du danger · −6 fatigue (min. 1), −10 % de pierre"])}
+      </Show>
+      <Show when={p.brief.craft==="teacher" || p.brief.craft==="cartographer"}>
+        {local([" · At home, survey one unstudied travel sketch on a full return.", " · Au Studio, étudie un croquis de voyage inédit au retour complet."])}
+      </Show>
+      <UI.Inline>
+        {" · "}
+        {local(["Projected exposure", "Exposition prévue"])} {p.brief.exposure}%
+        {" · "}
+        {local(["return recovery", "repos au retour"])} {p.brief.recoverySeconds}s
+      </UI.Inline>
     </UI.Hint>
   )
 }
@@ -64,10 +81,16 @@ export function Guides(p: Props) {
   const qty = () => standard().count + (chosen()?.extra ? 1 : 0)
   const [active, open] = createSignal(false)
   const canStart = () => candidates().length >= standard().count && !p.route.job
+  const recovering = () => band().members.filter((m) => m.recovery > 0)
   const person = (id: number) => band().members.find((m) => m.id === id)
   const label = (id: number) => {
     const m = person(id)
-    return m ? m.voice.name + " " + m.voice.family : ""
+    if (!m) return ""
+    const traits = m.voice.traits.filter((trait): trait is NonNullable<typeof trait> => !!trait)
+    const personality = traits.slice(0, 2).map((trait) => local(TOWN_TRAITS[trait].title)).join(" / ")
+    return [m.voice.name, m.voice.family, local(TOWN_POLITICS[m.voice.politics]), personality]
+      .filter(Boolean)
+      .join(" · ")
   }
   const station = (id: number) => {
     const m = person(id)
@@ -121,6 +144,13 @@ export function Guides(p: Props) {
           ? txt("Close the roster", "Fermer la liste")
           : txt("Choose your own guide and team", "Choisir le guide et son équipe")}
       </UI.Button>
+      <Show when={recovering().length}>
+        <UI.Hint data-crew="recovery">
+          {txt("Resting at the Crystal", "Au repos au Cristal")}: {recovering().map((m) =>
+            `${m.voice.name} (${Math.ceil(m.recovery)} s)`
+          ).join(" · ")}
+        </UI.Hint>
+      </Show>
       <Show when={active()} fallback={p.children}>
         <Show
           when={p.route.draft}

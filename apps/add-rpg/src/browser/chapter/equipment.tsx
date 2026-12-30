@@ -143,6 +143,11 @@ export function Wardrobe(p: KitProps) {
                 </UI.Inline>
               </UI.Summary>
               <UI.Paragraph>{text().detail(entry().slot)}</UI.Paragraph>
+              <Show when={entry().origin !== null}>
+                <UI.Note>
+                  {t("Field provenance", "Origine sur le terrain")} · {entry().origin}
+                </UI.Note>
+              </Show>
               <UI.Button
                 data-wear={i}
                 disabled={!q().mayChange || (!entry().worn && !entry().canEquip)}

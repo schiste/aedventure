@@ -18,6 +18,8 @@ pub(crate) struct Ledger {
     // Only records with a running harvest or numbered 500 m finds pay for it.
     harvest: Vec<(usize, u16, f64)>,
     local: Vec<(usize, Vec<usize>)>,
+    #[serde(default)]
+    history: Vec<(usize, u16, u8)>,
 }
 
 fn encode(r: &Record) -> [u32; 2] {
@@ -76,6 +78,7 @@ pub(crate) fn fold(state: &mut GameState) {
         plots: Vec::with_capacity(h.records.len()),
         harvest: vec![],
         local: vec![],
+        history: vec![],
     };
     for (index, r) in mem::take(&mut h.records).into_iter().enumerate() {
         log.plots.push(encode(&r));
@@ -84,6 +87,9 @@ pub(crate) fn fold(state: &mut GameState) {
         }
         if !r.finds.is_empty() {
             log.local.push((index, r.finds))
+        }
+        if r.grade != 0 || r.disturbances != 0 {
+            log.history.push((index, r.disturbances, r.grade));
         }
     }
     state.discovered_cells.clear();
@@ -104,6 +110,7 @@ pub(crate) fn unfold(state: &mut GameState) -> Result<(), serde_json::Error> {
         || !state.discovered_cells.is_empty()
         || log.harvest.len() > log.plots.len()
         || log.local.len() > log.plots.len()
+        || log.history.len() > log.plots.len()
     {
         return Err(serde_json::Error::custom("inconsistent travel ledger"));
     }
@@ -124,6 +131,13 @@ pub(crate) fn unfold(state: &mut GameState) -> Result<(), serde_json::Error> {
             .get_mut(index)
             .ok_or_else(|| serde_json::Error::custom("missing survey location"))?;
         r.finds = finds
+    }
+    for (index, disturbances, grade) in log.history {
+        let r = plots
+            .get_mut(index)
+            .ok_or_else(|| serde_json::Error::custom("missing field history location"))?;
+        r.disturbances = disturbances;
+        r.grade = grade;
     }
     h.records = plots;
     state.discovered_cells.extend(
@@ -158,6 +172,8 @@ mod tests {
                 taken: if i % 9 == 0 { u16::MAX } else { 0 },
                 last: if i % 9 == 0 { 12800.25 + i as f64 } else { 0. },
                 finds: if i % 37 == 0 { vec![1, 22, 44] } else { vec![] },
+                grade: (i % 4) as u8,
+                disturbances: (i % 31) as u16,
             })
         }
         // Seeing a hex is different from walking on it.

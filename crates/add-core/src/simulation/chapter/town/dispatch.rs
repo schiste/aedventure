@@ -73,6 +73,10 @@ pub enum Command {
     },
     Lead(guides::Brief),
     Recall(Target),
+    Rescue {
+        target: Target,
+        job: u32,
+    },
     Repeat {
         target: Target,
         count: u8,
@@ -140,8 +144,8 @@ impl Team {
 }
 
 fn available(s: &GameState, t: &Town) -> Team {
-    let count = |id: &str| s.roster.crew_by_role.get(id).copied().unwrap_or(0);
-    let all: u16 = s.roster.crew_by_role.values().map(|n| u16::from(*n)).sum();
+    let counts = t.band.available_staff();
+    let all: u16 = counts.iter().map(|n| u16::from(*n)).sum();
     let classic = s
         .expeditions
         .active_jobs
@@ -151,10 +155,10 @@ fn available(s: &GameState, t: &Town) -> Team {
         .saturating_sub(classic)
         .saturating_sub(t.departed_crew());
     let assigned = Team {
-        bass: count(ROLE_CRYSTAL_BASSLINE),
-        chorus: count(ROLE_CRYSTAL_CHORUS),
-        harmonics: count(ROLE_CRYSTAL_HARMONICS),
-        free: (here.saturating_sub(all) as u8).saturating_sub(t.band.isolated()),
+        bass: counts[0],
+        chorus: counts[1],
+        harmonics: counts[2],
+        free: counts[3],
         members: [None; 3],
     };
     if all > here {
@@ -274,6 +278,8 @@ enum Reason {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Last {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    investigation: Option<u16>,
     reason: Reason,
     report: ExpeditionReport,
     revealed: Vec<usize>,
@@ -285,6 +291,8 @@ struct Last {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Job {
+    #[serde(default)]
+    rescued: bool,
     id: u32,
     team: Team,
     extra: bool,
@@ -615,6 +623,7 @@ fn new_job(s: &mut GameState, plan: Offer, extra: bool, repeats: u8) -> Job {
     let id = s.expeditions.next_job_id;
     s.expeditions.next_job_id = id.saturating_add(1);
     Job {
+        rescued: false,
         id,
         team: plan.team,
         extra,
@@ -683,6 +692,23 @@ pub(super) fn issue(s: &mut GameState, c: &Chapter, t: &mut Town, cmd: Command) 
             carriers,
         } => return guides::prepare(s, t, target, true, members, Some(carriers)),
         Lead(seal) => return guides::commit(s, t, seal),
+        Rescue { target, job } => {
+            let Some(j) = &mut t.dispatch.routes[target as usize].job else {
+                return false;
+            };
+            if j.id != job
+                || j.rescued
+                || j.resting
+                || j.reason == Reason::Home
+                || j.remaining <= 0.
+                || t.supplies < 2
+            {
+                return false;
+            }
+            t.supplies -= 2;
+            j.remaining *= 0.5;
+            j.rescued = true;
+        }
         Recall(target) => {
             let Some(j) = &mut t.dispatch.routes[target as usize].job else {
                 return false;

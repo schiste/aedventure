@@ -37,6 +37,7 @@ pub(super) fn check(c: &mut Chapter) {
 // Keep each transfer atomic. Only a paid courier can move the response
 // clock or win a truce. The numbered letter is consumed exactly once.
 fn deliver(c: &mut Chapter, i: usize, p: Parcel) -> bool {
+    let affinity = super::diplomatic_affinity(&c.region, &c.town, i);
     p.pay(&mut c.town);
     let r = &mut c.region;
     let s = &mut r.sites[i];
@@ -45,7 +46,7 @@ fn deliver(c: &mut Chapter, i: usize, p: Parcel) -> bool {
     b.delivered = b.delivered.saturating_add(1);
     let mut event = Event::Parcel;
     if s.holder == Rebel {
-        s.rank = s.rank.saturating_sub(1);
+        s.rank = s.rank.saturating_sub(1 + u8::from(affinity));
         b.talks = b.talks.saturating_add(1);
         if s.rank == 0 {
             s.rank = 1;

@@ -256,6 +256,7 @@ export interface Depths {
   lastHaul: number
   lastPrize: DepthsGear | null
   lastSupplies: number
+  lastWounds: number
   lastNotes: number
   lastRoute: DepthsRoute | null
   lastDuty?: BresmeStop

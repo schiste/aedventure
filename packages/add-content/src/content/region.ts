@@ -166,8 +166,8 @@ export const REGION_POLICIES: Record<RegionPolicy, { title: Text; detail: Text }
   trade: {
     title: ["Trade", "Échange"],
     detail: [
-      "Trade 3 packs with one ally each turn. Gain 1 memory, then 2 at full trust.",
-      "Livre 3 colis par tour à un allié. Gagne 1 souvenir, puis 2 au maximum de confiance.",
+      "Trade 3 packs with one ally each turn (2 with the shared-evidence mandate). Gain 1 memory, then 2 at full trust.",
+      "Livre 3 colis par tour à un allié (2 avec le mandat de partage). Gagne 1 souvenir, puis 2 au maximum de confiance.",
     ],
   },
   expand: {

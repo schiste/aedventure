@@ -164,6 +164,8 @@ pub struct Region {
     #[serde(skip_serializing_if = "Option::is_none")]
     delegation: Option<branches::Delegation>,
     founded: bool,
+    #[serde(default)]
+    mandate: bool,
     policy: Policy,
     target: Option<u8>,
     reserve: u8,
@@ -183,6 +185,7 @@ impl Default for Region {
             sequence: 0,
             delegation: None,
             founded: false,
+            mandate: false,
             policy: Policy::Hold,
             target: None,
             reserve: 4,
@@ -319,9 +322,24 @@ impl Region {
                     }
                     quote(Charter(id), 0, 0, 0);
                 }
-                Ally => quote(Exchange(id), 0, 3, if site.rank >= 3 { 2 } else { 1 }),
+                Ally => quote(
+                    Exchange(id),
+                    0,
+                    if self.mandate { 2 } else { 3 },
+                    if site
+                        .branch
+                        .as_ref()
+                        .is_some_and(branches::Branch::reading_room)
+                    {
+                        3
+                    } else if site.rank >= 3 {
+                        2
+                    } else {
+                        1
+                    },
+                ),
                 Rebel => {
-                    quote(Envoy(id), 0, 2, 0);
+                    quote(Envoy(id), 0, if self.mandate { 1 } else { 2 }, 0);
                     if self.policy == Policy::March {
                         quote(Strike(id), 0, 4, if links >= 2 { 3 } else { 2 })
                     }
@@ -381,6 +399,7 @@ fn authorized(c: &Chapter, policy: Policy) -> bool {
 }
 
 pub fn sync(s: &GameState, c: &mut Chapter) {
+    c.region.mandate = c.hearings.mandate();
     c.region.paths(s);
     // Restore only orders the player could issue now. Losing a requirement
     // revokes command, whereas Watch and Gather merely pause offline attacks.

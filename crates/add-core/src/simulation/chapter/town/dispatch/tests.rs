@@ -526,12 +526,31 @@ fn a_teacher_returns_a_real_clue_and_a_healer_halves_recovery_after_a_wound() {
     use town::crew::Command::Learn;
     let mut sim = stocked();
     crew(&mut sim, Learn(3));
+    let h = &mut sim.state.chapter.as_mut().unwrap().horizon;
+    h.at(9312).visits = 1; // Named Paris site must stay untouched.
+    let sketch = (24390..24600)
+        .find(|&cell| !crate::simulation::chapter::horizon::reserved_for_story(cell))
+        .unwrap();
+    h.at(sketch).visits = 1;
     run(&mut sim, pick(Local, &[3]));
     let order = quote(&sim, Local);
     run(&mut sim, Command::Lead(order));
     tick(&mut sim, 180.);
     assert_eq!(route(&sim, Local).last.as_ref().unwrap().report.clues, 1);
     assert_eq!(sim.state.expeditions.total_clues, 1);
+    assert_eq!(
+        route(&sim, Local).last.as_ref().unwrap().investigation,
+        Some(sketch)
+    );
+    assert!(
+        !state(&sim)
+            .horizon
+            .records
+            .iter()
+            .find(|r| r.cell == 9312)
+            .unwrap()
+            .surveyed
+    );
     crew(&mut sim, Learn(1));
     run(&mut sim, Command::Deploy(Watch));
     run(&mut sim, Command::Refit(Watch));
@@ -560,5 +579,111 @@ fn a_teacher_returns_a_real_clue_and_a_healer_halves_recovery_after_a_wound() {
     reject(&mut sim, pick(Local, &[1]));
     tick(&mut sim, 30. * f64::from(n));
     assert!(route(&sim, Ruins).job.is_none());
+    assert!(!state(&sim).town.dispatch.candidates.contains(&1));
+    let recovery = state(&sim).town.band.person(1).unwrap().recovery;
+    assert_eq!(recovery, f64::from(order.strain));
+    tick(&mut sim, recovery + 1.);
     assert!(state(&sim).town.dispatch.candidates.contains(&1));
+}
+
+#[test]
+fn named_workers_accumulate_strain_recover_before_redeployment_and_restore_from_save() {
+    let mut sim = stocked();
+    run(&mut sim, pick(Local, &[0, 1]));
+    let plan = quote(&sim, Local);
+    run(&mut sim, Command::Lead(plan));
+    let duration = route(&sim, Local).job.as_ref().unwrap().duration;
+    tick(&mut sim, duration + 1.);
+    let p = state(&sim).town.band.person(0).unwrap();
+    assert!(p.exposure > 0);
+    assert!(p.recovery > 0.);
+    assert!(!state(&sim).town.dispatch.candidates.contains(&0));
+
+    let mut sim = reload(&sim);
+    let recovery = state(&sim).town.band.person(0).unwrap().recovery;
+    tick(&mut sim, recovery + 1.);
+    assert_eq!(state(&sim).town.band.person(0).unwrap().recovery, 0.);
+    assert!(state(&sim).town.dispatch.candidates.contains(&0));
+}
+
+#[test]
+fn recalled_party_keeps_partial_exposure_until_a_safe_recovery_window() {
+    let mut sim = stocked();
+    run(&mut sim, pick(Local, &[0, 1]));
+    let plan = quote(&sim, Local);
+    run(&mut sim, Command::Lead(plan));
+    tick(&mut sim, 20.);
+    run(&mut sim, Command::Recall(Local));
+    let wait = route(&sim, Local).job.as_ref().unwrap().remaining;
+    tick(&mut sim, wait);
+    let p = state(&sim).town.band.person(0).unwrap();
+    assert!(p.exposure > 0);
+    assert!(p.recovery > 0.);
+    assert!(!state(&sim).town.dispatch.candidates.contains(&0));
+    let mut sim = reload(&sim);
+    let recovery = state(&sim).town.band.person(0).unwrap().recovery;
+    tick(&mut sim, recovery + 1.);
+    assert!(state(&sim).town.dispatch.candidates.contains(&0));
+}
+
+#[test]
+fn offline_watch_never_consumes_the_named_crews_safe_recovery_window() {
+    let mut sim = stocked();
+    sim.state
+        .chapter
+        .as_mut()
+        .unwrap()
+        .town
+        .band
+        .person_mut(0)
+        .unwrap()
+        .recovery = 90.;
+    away(&mut sim, 120.);
+    assert_eq!(state(&sim).town.band.person(0).unwrap().recovery, 90.);
+}
+
+#[test]
+fn a_named_exposure_change_invalidates_the_previously_quoted_party() {
+    let mut sim = stocked();
+    run(&mut sim, pick(Local, &[0, 1]));
+    let quote = quote(&sim, Local);
+    sim.state
+        .chapter
+        .as_mut()
+        .unwrap()
+        .town
+        .band
+        .person_mut(0)
+        .unwrap()
+        .exposure = 35;
+    reject(&mut sim, Command::Lead(quote));
+    assert!(route(&sim, Local).job.is_none());
+}
+
+#[test]
+fn authored_traits_change_the_named_party_exposure_cost() {
+    let mut sim = stocked();
+    run(&mut sim, pick(Local, &[0, 1]));
+    let selection = quote(&sim, Local);
+    run(&mut sim, pick(Local, &[2, 1]));
+    let steady = quote(&sim, Local);
+    assert!(steady.strain < selection.strain);
+}
+
+#[test]
+fn relief_is_paid_once_and_does_not_inflate_outward_progress() {
+    let mut sim = stocked();
+    send(&mut sim, Local, false);
+    tick(&mut sim, 30.);
+    let job = route(&sim, Local).job.as_ref().unwrap().id;
+    let cmd = Command::Rescue { target: Local, job };
+    reject(&mut sim, cmd);
+    run(&mut sim, Command::Recall(Local));
+    let before = state(&sim).town.supplies;
+    run(&mut sim, cmd);
+    let mut sim = reload(&sim);
+    reject(&mut sim, cmd);
+    assert_eq!(state(&sim).town.supplies, before - 2);
+    let j = route(&sim, Local).job.as_ref().unwrap();
+    assert_eq!((j.remaining, j.fraction), (45., 0.25));
 }
