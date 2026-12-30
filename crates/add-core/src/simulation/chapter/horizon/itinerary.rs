@@ -123,8 +123,8 @@ fn event(seed: u64, h: &Horizon, from: Cell, to: Cell) -> Option<Event> {
         5..=7 => 4, // wet ground and exposed banks
         _ => 0,
     };
-    let rate = (if terrain[2] != 0 { 14 } else { 6 }) + regional + u32::from(h.discoveries.min(4))
-        - u32::from(h.beaten.min(3));
+    let rate =
+        (if terrain[2] != 0 { 14 } else { 6 }) + regional + h.discoveries.min(4) - h.beaten.min(3);
     if x % 100 >= rate {
         return None;
     }
