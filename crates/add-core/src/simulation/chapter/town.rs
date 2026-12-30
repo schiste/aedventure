@@ -435,7 +435,7 @@ impl Town {
             return [false; HOUSEHOLDS];
         }
         self.shifts = self.shifts.saturating_add(1);
-        let meal = self.shifts % rules().meal_interval == 0;
+        let meal = self.shifts.is_multiple_of(rules().meal_interval);
         let mut hungry = false;
         let n = self.population();
         for offset in 0..n {

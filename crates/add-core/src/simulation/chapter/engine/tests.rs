@@ -47,8 +47,10 @@ fn modifiers_replace_stack_and_cap_after_penalties() {
 }
 #[test]
 fn recovery_and_deadlines_are_partition_independent() {
-    let mut c = Chapter::default();
-    c.crew_arrival = 3.;
+    let c = Chapter {
+        crew_arrival: 3.,
+        ..Chapter::default()
+    };
     assert_eq!(next_step(&c, 60., false, 5., Some(2.), Some(1.), None), 1.);
     assert_eq!(next_step(&c, 60., false, 5., None, None, None), 3.);
     let recover = |parts: &[f64]| {
