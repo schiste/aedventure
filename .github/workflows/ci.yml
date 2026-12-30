@@ -30,7 +30,8 @@ jobs:
   # pipeline, the authoritative Rust rules, and the TypeScript boundary.
   gameplay:
     name: Gameplay verification
-    runs-on: ubuntu-latest
+    # Playwright 1.60 supports Ubuntu 24.04. Revisit when upgrading Playwright.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -57,8 +58,6 @@ jobs:
           components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: crates/add-core, crates/add-scenario, crates/add-scenario-runner, crates/add-web-bindings, crates/add-ink-compiler -> target
 
       # wasm-pack builds the ADD runtime that the browser and worker both load.
       - uses: jetli/wasm-pack-action@v0.4.0
@@ -67,7 +66,7 @@ jobs:
 
       - name: Install Playwright and its browser
         run: |
-          npm --workspace @aedventure/add-rpg exec playwright install --with-deps chromium
+          npx playwright install --with-deps chromium
 
       # The gate an ADD developer actually runs. It executes
       # `cargo test --workspace`, which is the step the old single gate got wrong.
@@ -89,7 +88,8 @@ jobs:
   # not an active product lane or a prerequisite for ADD feature work.
   office:
     name: Office lane
-    runs-on: ubuntu-latest
+    # Playwright 1.60 supports Ubuntu 24.04. Revisit when upgrading Playwright.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
