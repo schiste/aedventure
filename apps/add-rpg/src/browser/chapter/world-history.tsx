@@ -1,11 +1,14 @@
+import { Conditions } from "./conditions"
 import type { SimulationSnapshot } from "@aedventure/add-runtime-client"
-import { Index, Show } from "solid-js"
+import { Index, Show, createSignal } from "solid-js"
 import * as UI from "./design/elements"
 
 type Chapter = NonNullable<SimulationSnapshot["chapter"]>
 type Entry = NonNullable<Chapter["world"]>["events"][number]
 
 export function WorldHistory(p: { game: SimulationSnapshot; fr: boolean }) {
+  const archive = () => p.game.chapter?.world?.archive ?? []
+  const [limit, setLimit] = createSignal(12)
   const events = () => p.game.chapter?.world?.events ?? []
   const tr = (en: string, fr: string) => p.fr ? fr : en
   function explain(outcome: Entry["outcome"]) {
@@ -21,6 +24,16 @@ export function WorldHistory(p: { game: SimulationSnapshot; fr: boolean }) {
         patrol: tr("Patrol completed", "Patrouille terminée"),
       }[outcome]
     }
+    if ("retuned" in outcome) return tr("Retuned", "Nouvel accord") + " · Cycle " + outcome.retuned
+    if ("recording" in outcome) {
+      const [reel, side, cycle] = outcome.recording
+      return tr("Recording ", "Bande ") + reel + (side ? " B" : " A") + " · Cycle " + cycle
+    }
+    if ("council" in outcome) {
+      const [choice, cycle] = outcome.council
+      const choices = { stay: tr("Stay", "Rester"), charter: tr("Charter", "Charte"), seize: tr("Seize", "Prendre le contrôle") }
+      return tr("Council", "Conseil") + " · " + choices[choice] + " · Cycle " + cycle
+    }
     if ("harvest" in outcome) {
       const { base, terms, result } = outcome.harvest
       const names = {
@@ -28,6 +41,9 @@ export function WorldHistory(p: { game: SimulationSnapshot; fr: boolean }) {
         terrain: tr("terrain", "terrain"),
         regional: tr("region", "région"),
         report: tr("guide’s report", "rapport du guide"),
+        weather: tr("weather", "météo"),
+        season: tr("season", "saison"),
+        daylight: tr("daylight", "lumière du jour"),
       }
       const parts = terms.map(([source, n]) => `${n > 0 ? "+" : ""}${n} ${names[source]}`)
       return [tr("Harvest", "Récolte"), base, ...parts, "→", result].join(" ")
@@ -54,13 +70,27 @@ export function WorldHistory(p: { game: SimulationSnapshot; fr: boolean }) {
     ].filter(Boolean).join(" · ")
   }
   return (
-    <Show when={events().length}>
-      <UI.Disclosure class="note">
-        <UI.Summary>{tr("Recent events", "Événements récents")}</UI.Summary>
-        <Index each={events().slice().reverse()}>
-          {(event) => <UI.Paragraph>{line(event())}</UI.Paragraph>}
-        </Index>
-      </UI.Disclosure>
-    </Show>
+    <>
+      <Conditions game={p.game} fr={p.fr} />
+      <Show when={events().length}>
+        <UI.Disclosure class="note">
+          <UI.Summary>{tr("Recent events", "Événements récents")}</UI.Summary>
+          <Index each={events().slice().reverse()}>
+            {(event) => <UI.Paragraph>{line(event())}</UI.Paragraph>}
+          </Index>
+        </UI.Disclosure>
+      </Show>
+      <Show when={archive().length}>
+        <UI.Disclosure class="note">
+          <UI.Summary>{tr("Earlier milestones", "Événements marquants passés")} · {archive().length}</UI.Summary>
+          <Index each={archive().slice(-limit()).reverse()}>
+            {(event) => <UI.Paragraph>{line(event())}</UI.Paragraph>}
+          </Index>
+          <Show when={limit() < archive().length}>
+            <UI.TextButton onClick={() => setLimit(n => n + 12)}>{tr("Show older entries", "Voir les entrées précédentes")}</UI.TextButton>
+          </Show>
+        </UI.Disclosure>
+      </Show>
+    </>
   )
 }

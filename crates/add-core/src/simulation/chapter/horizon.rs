@@ -7,9 +7,10 @@ mod investigations;
 pub mod itinerary;
 pub(crate) mod ledger;
 mod neighbourhood;
+use super::engine::tasks;
 use super::engine::{Entity, Outcome, rules};
 use super::{Chapter, GameState, Scene, Simulation, opening, road, vision};
-use crate::exposure::{self, GAME_HOUR_SECONDS};
+use crate::exposure;
 use crate::state::HexCoordState;
 use grid::{Cell, id, xy};
 use serde::{Deserialize, Serialize};
@@ -103,6 +104,14 @@ pub struct Task {
     work: Work,
     total: f64,
     pub(super) left: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reserved: Option<u16>,
+}
+impl tasks::Timed for Task {
+    const EPS: f64 = 1e-8;
+    fn remaining(&mut self) -> &mut f64 {
+        &mut self.left
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -242,7 +251,12 @@ pub(in crate::simulation) fn restore(s: &mut GameState) {
         h.encounter = None;
     }
     if h.task.as_ref().is_some_and(|t| {
-        Some(t.at) != id(s.hero_map) || !t.left.is_finite() || !(0.0..=60.0).contains(&t.left)
+        Some(t.at) != id(s.hero_map)
+            || !t.total.is_finite()
+            || !(0.0..=60.0).contains(&t.total)
+            || !(0.0..=t.total).contains(&t.left)
+            || t.reserved
+                .is_some_and(|cost| cost > h.packs || cost > 1 || cost != 0 && t.work != Work::Rest)
     }) {
         h.task = None;
     }
@@ -288,6 +302,8 @@ pub struct Offer {
     pub record: Record,
     pub stock: u8,
     pub harvest_grade: u8,
+    pub forecast: super::engine::Forecast,
+    pub harvest_cap: u8,
     pub puzzle: Option<u8>,
     pub hazard: u8,
     pub rescue: Option<f64>,
@@ -378,7 +394,7 @@ impl Simulation {
         let outside = h.outside();
         let mut steps = Vec::new();
         let mut work = Vec::new();
-        let hour = self.balance().travel.hex_crossing_game_minutes * GAME_HOUR_SECONDS / 60.;
+        let hour = self.crossing_units();
         let mut rescue = None;
         let current = h.reading(at);
         let kit = collection(c);
@@ -460,7 +476,12 @@ impl Simulation {
                     if stock > 0 {
                         work.push(Job {
                             work: Work::Harvest,
-                            seconds: 7. / fast,
+                            seconds: c.world.harvest_time(
+                                at,
+                                kit[4],
+                                archive::active(c, at, 1),
+                                rich(at),
+                            ) / fast,
                             cost: 0,
                         });
                     }
@@ -510,6 +531,8 @@ impl Simulation {
             district,
             record: current,
             stock,
+            forecast: c.world.forecast(at, 0.),
+            harvest_cap: super::engine::harvest_cap(),
             harvest_grade: if stock > 0 {
                 c.world
                     .harvest(at, kit[4], archive::active(c, at, 1), rich(at), after)
@@ -582,21 +605,25 @@ impl Simulation {
                 let Some(job) = offer.work.iter().find(|w| w.work == work) else {
                     return false;
                 };
-                if at != now || h.packs < job.cost {
+                if !tasks::schedule(
+                    &mut h.task,
+                    at == now && h.packs >= job.cost,
+                    job.seconds,
+                    || Task {
+                        at,
+                        work,
+                        total: job.seconds,
+                        left: job.seconds,
+                        reserved: Some(job.cost),
+                    },
+                ) {
                     return false;
                 }
-                h.task = Some(Task {
-                    at,
-                    work,
-                    total: job.seconds,
-                    left: job.seconds,
-                });
             }
             Command::Abandon { at } => {
-                if at != now || h.task.is_none() {
+                if !tasks::cancel(&mut h.task, at == now) {
                     return false;
                 }
-                h.task = None;
             }
             Command::Resolve { at, face } => {
                 let Some(kind) = h.encounter else {
@@ -801,10 +828,7 @@ impl Simulation {
 // These are active verbs. Bulk catch-up cannot complete one or secretly
 // spend the pack on the closed side of a save boundary.
 pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
-    if offline {
-        return;
-    }
-    if c.horizon.task.is_none() {
+    if !tasks::Permission::Active.allowed(offline, c.orders) || c.horizon.task.is_none() {
         return;
     }
     let kit = collection(c);
@@ -812,16 +836,16 @@ pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
     let bonus = |kind| archive::active(c, at, kind);
     let [boat, rooster, deck, pick, buoy, cups] = [0, 1, 3, 4, 6, 7].map(bonus);
     let h = &mut c.horizon;
-    let Some(ref mut task) = h.task else { return };
-    if id(s.hero_map) != Some(task.at) {
-        h.task = None;
+    if id(s.hero_map) != Some(at) {
+        tasks::cancel(&mut h.task, true);
         return;
     }
-    task.left -= dt;
-    if task.left > 1e-8 {
+    let Some(Task {
+        work, at, reserved, ..
+    }) = tasks::advance(&mut h.task, dt)
+    else {
         return;
-    }
-    let Task { work, at, .. } = h.task.take().unwrap();
+    };
     let now = s.clock_seconds;
     match work {
         Work::Investigate => {
@@ -881,12 +905,10 @@ pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
             c.town.supplies = c.town.supplies.saturating_add(u32::from(value));
         }
         Work::Rest => {
-            if !boat {
-                if h.packs == 0 {
-                    return;
-                }
-                h.packs -= 1;
-            }
+            let Some(packs) = h.packs.checked_sub(reserved.unwrap_or(u16::from(!boat))) else {
+                return;
+            };
+            h.packs = packs;
             let healed = rules().heal(&mut s.hero_survival.wounds.wound_units_taken, cups);
             c.world.record(
                 Outcome::Rest(healed),

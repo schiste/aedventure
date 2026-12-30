@@ -1,3 +1,4 @@
+import { Conditions } from "./conditions"
 import { VenuePins, Soundcheck } from "./venues"
 import { Show, Index, For, createEffect, createSignal } from "solid-js"
 import {
@@ -116,7 +117,7 @@ export function ExpeditionPanel(p: {
       t("Stores left ", "Réserves restantes ") +
       o()?.stock +
       (work === "harvest"
-        ? ` · ${t("grade", "qualité")} ${o()?.harvestGrade}/3`
+        ? ` · ${t("grade", "qualité")} ${o()?.harvestGrade}/${o()?.harvestCap}`
         : "")
     )
   }
@@ -246,6 +247,7 @@ export function ExpeditionPanel(p: {
         </Show>
         <Show when={p.target == null && log() && !log()?.walk}>
           <TravelReceipt game={p.game} fr={p.fr} />
+          <Conditions game={p.game} fr={p.fr} />
           <Show when={duty()}>
             {(task) => (
               <>

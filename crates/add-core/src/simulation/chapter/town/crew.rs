@@ -405,21 +405,39 @@ pub(super) struct Band {
 }
 
 impl Band {
-    pub(super) fn party(
+    pub(super) fn assignments(
         &self,
-        job: u32,
+        world: &mut crate::simulation::chapter::engine::World,
+        cycle: u32,
         lines: &[archive::Line],
-    ) -> Vec<(super::Entity, super::Entity)> {
-        use super::Entity;
+    ) {
+        use crate::simulation::chapter::engine::{Entity, Role};
+        let worker = |id| Entity::Worker(id, archive::year(lines, id));
+        for p in &self.members {
+            let person = worker(p.id);
+            world.assign(
+                person.clone(),
+                Role::Family,
+                Entity::Family(p.voice.family.clone()),
+            );
+            world.assign(person.clone(), Role::Employer, Entity::Studio);
+            if let Some(id) = p.partner
+                && self
+                    .person(id)
+                    .is_some_and(|other| other.partner == Some(p.id))
+            {
+                world.assign(person.clone(), Role::Partner, worker(id));
+            }
+            if let Some(job) = p.trip {
+                world.assign(person, Role::AssignedTo, Entity::Expedition(cycle, job))
+            }
+        }
+    }
+    pub(super) fn party(&self, job: u32, lines: &[archive::Line]) -> Vec<super::Entity> {
         self.members
             .iter()
             .filter(|p| p.trip == Some(job))
-            .map(|p| {
-                (
-                    Entity::Worker(p.id, archive::year(lines, p.id)),
-                    Entity::Family(p.voice.family.clone()),
-                )
-            })
+            .map(|p| super::Entity::Worker(p.id, archive::year(lines, p.id)))
             .collect()
     }
     fn rooms(&self) -> u16 {

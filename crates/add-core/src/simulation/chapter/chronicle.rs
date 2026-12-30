@@ -194,5 +194,12 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, reel: u8, side: u8) -> bool {
         cycle: c.cycle,
     });
     h.total = h.total.saturating_add(1);
+    use super::engine::{Entity, Outcome};
+    c.world.record(
+        Outcome::Recording(reel, side, c.cycle),
+        vec![Entity::Hero, Entity::Studio],
+        vec![Entity::Hero],
+        None,
+    );
     true
 }

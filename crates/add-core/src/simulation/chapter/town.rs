@@ -250,6 +250,20 @@ fn inputs(kind: Building) -> Cost {
     }
 }
 impl Town {
+    pub(super) fn assignments(&self, world: &mut super::engine::World, cycle: u32) {
+        use super::engine::Role;
+        world.refresh_assignments();
+        self.band.assignments(world, cycle, &self.chair_lines);
+        for (i, p) in self.residents.iter().enumerate() {
+            if let Some(site) = p.post {
+                world.assign(
+                    Entity::Resident(i as u8, p.generation),
+                    Role::AssignedTo,
+                    Entity::Workplace(cycle, site),
+                );
+            }
+        }
+    }
     pub(super) fn until_shift(&self) -> f64 {
         (SHIFT - self.progress)
             .clamp(0.001, SHIFT)
@@ -791,7 +805,7 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
                     let p = &mut t.residents[i as usize];
                     let parent = Entity::Resident(i, p.generation);
                     p.generation += 1;
-                    c.world.links.retain(|l| l.subject != parent);
+                    c.world.retire(&parent);
                     c.world.relate(
                         Entity::Resident(i, p.generation),
                         super::engine::Role::Predecessor,

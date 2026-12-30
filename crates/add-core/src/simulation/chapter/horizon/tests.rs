@@ -9,8 +9,14 @@ use Work::*;
 #[test]
 fn specialist_and_regional_conditions_raise_extraction_grade_to_three() {
     let at = (0..grid::COUNT as u16)
-        .find(|&cell| matches!(grid::data(cell)[0], 2 | 5 | 6))
-        .expect("authored regional terrain exists");
+        .find(|&cell| {
+            super::rich(cell)
+                && super::super::engine::World::default()
+                    .forecast(cell, 0.)
+                    .weather
+                    == super::super::engine::Weather::Clear
+        })
+        .expect("a rich cell under clear spring skies");
     assert_eq!(super::extraction_grade(at, 0, false), 2);
     assert_eq!(super::extraction_grade(at, 1, false), 3);
     assert_eq!(super::extraction_grade(at, 0, true), 3);

@@ -90,6 +90,9 @@ impl Slot {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Piece {
+    // Legacy gear is numbered in original append order on first sync.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    serial: Option<usize>,
     slot: Slot,
     wear: u16,
     equipped: bool,
@@ -101,6 +104,7 @@ pub struct Piece {
 impl Default for Piece {
     fn default() -> Self {
         Self {
+            serial: None,
             slot: Body,
             wear: 0,
             equipped: true,
@@ -112,6 +116,7 @@ impl Default for Piece {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Equipment {
+    next_serial: usize,
     pieces: Vec<Piece>,
     bandages: u8,
     glue: u8,
@@ -128,6 +133,17 @@ pub struct Equipment {
     pub released: bool,
 }
 impl Equipment {
+    pub(super) fn sync_ownership(&mut self, world: &mut super::engine::World) {
+        use super::engine::{Entity, Role};
+        for (i, piece) in self.pieces.iter_mut().enumerate() {
+            let id = *piece.serial.get_or_insert(i);
+            self.next_serial = self.next_serial.max(id.saturating_add(1));
+            world.relate(Entity::Gear(id), Role::Owner, Entity::Hero);
+            if let Some(cell) = piece.origin {
+                world.relate(Entity::Gear(id), Role::Origin, Entity::Cell(cell));
+            }
+        }
+    }
     pub(super) fn sight(&self) -> u8 {
         u8::from(self.usable(Head) > 0)
     }
@@ -210,7 +226,10 @@ impl Equipment {
         if self.owns(slot) >= usize::from(self.capacity(slot, e)) {
             return false;
         }
+        let serial = self.next_serial.max(self.pieces.len());
+        self.next_serial = serial.saturating_add(1);
         self.pieces.push(Piece {
+            serial: Some(serial),
             slot,
             origin,
             ..Piece::default()
@@ -464,16 +483,17 @@ impl Simulation {
                 eq.retreat = None;
                 eq.won = None;
                 c.horizon.encounter.get_or_insert(3);
-                c.equipment.bout = Some(Bout::new(at, q.foe.unwrap(), s.rng_seed, c));
+                let mut bout = Bout::new(at, q.foe.unwrap(), s.rng_seed, c);
                 let record = c.horizon.at(at);
                 record.disturbances = record.disturbances.saturating_add(1);
                 use super::engine::{Entity, Outcome};
-                c.world.record(
+                bout.cause = Some(c.world.record(
                     Outcome::Challenge,
                     vec![Entity::Hero, Entity::Colony(at)],
                     vec![Entity::Hero],
                     None,
-                );
+                ));
+                c.equipment.bout = Some(bout);
                 return true;
             }
             Attack | Cycle | Chord | Leave if eq.active() => {

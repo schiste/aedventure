@@ -195,9 +195,7 @@ impl Simulation {
                 self.resume_crossing();
             }
             Command::Go { from, to } if from == trip.at && trip.next(&self.state) == Some(to) => {
-                let seconds = self.balance().travel.hex_crossing_game_minutes
-                    * crate::exposure::GAME_HOUR_SECONDS
-                    / 60.;
+                let seconds = self.crossing_units();
                 self.progress_chapter_journey(seconds);
                 let trip = self
                     .state

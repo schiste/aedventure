@@ -142,9 +142,7 @@ impl Simulation {
         let home = Routes::from_base(&s.hexes, true)?;
         let safe_home = Routes::from_base(&s.hexes, false)?;
         let back = |i| safe_home.path(i).or_else(|| home.path(i));
-        let hour = self.balance().travel.hex_crossing_game_minutes
-            * crate::exposure::GAME_HOUR_SECONDS
-            / 60.;
+        let hour = self.crossing_units();
         let endurance = |health: &crate::exposure::ExposureState| self.hero_endurance_with(health);
         // Forecast the same order as progress_hero_survival: a departure
         // inside the Bubble can recover protection before the first wild

@@ -30,6 +30,8 @@ enum StrikeResult {
 #[serde(rename_all = "camelCase")]
 pub struct Bout {
     pub(super) at: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) cause: Option<u64>,
     foe: Foe,
     state: u32,
     left: [u8; 2],
@@ -75,6 +77,7 @@ impl Bout {
             .clamp(1, 4) as u8;
         let state = seed as u32 ^ (u32::from(at) << 16) ^ u32::from(visits);
         Self {
+            cause: None,
             at,
             foe,
             state,
@@ -346,21 +349,23 @@ fn finish(hero: &mut HeroSurvivalState, c: &mut Chapter, b: &Bout, leave: bool) 
         Outcome::Victory
     };
     let colony = Entity::Colony(b.at);
-    let cause = c
-        .world
-        .events
-        .iter()
-        .rev()
-        .find(|e| e.outcome == Outcome::Challenge && e.participants.contains(&colony))
-        .map(|e| e.id);
+    let cause = b.cause.or_else(|| {
+        c.world
+            .latest(|e| e.outcome == Outcome::Challenge && e.participants.contains(&colony))
+    });
     let mut participants = vec![Entity::Hero, colony];
-    if c.equipment.pieces.len() > before {
+    if let Some(serial) = c
+        .equipment
+        .pieces
+        .get(before)
+        .and_then(|piece| piece.serial)
+    {
         c.world.relate(
-            Entity::Gear(before),
+            Entity::Gear(serial),
             crate::simulation::chapter::engine::Role::Origin,
             Entity::Cell(b.at),
         );
-        participants.push(Entity::Gear(before))
+        participants.push(Entity::Gear(serial))
     }
     c.world
         .record(outcome, participants, vec![Entity::Hero], cause);
