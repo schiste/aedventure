@@ -387,7 +387,7 @@ impl Simulation {
         let exposure = leg * (1. - shelter(xy(from))) + hour;
         let limit = crate::exposure::is_spent(
             self.state.hero_survival.viral_load_ratio
-                + exposure / self.hero_outside_time_seconds_0_to_1(),
+                + crate::exposure::cost(exposure, self.hero_outside_time_seconds_0_to_1()),
         );
         let lost = !legal(&self.state, from, to)
             || self.hero_locked_by_survival()
@@ -411,7 +411,6 @@ impl Simulation {
             hour
         };
         self.progress_chapter_journey(seconds);
-        self.state.clock_seconds += seconds;
         if w.pending.is_some() {
             w.pause = w.pending.take();
             w.second = true;

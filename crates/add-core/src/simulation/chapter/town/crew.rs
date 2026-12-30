@@ -286,18 +286,12 @@ impl Person {
     }
     fn rest(&mut self, seconds: f64) {
         if self.trip.is_none() {
-            let wait = self.recovery.min(seconds);
-            self.recovery = (self.recovery - seconds).max(0.);
-            let rest = seconds - wait;
-            if rest > 0. && self.exposure > 0 {
-                self.rested += rest;
-                let decay = (self.rested / 2.).floor().min(f64::from(u8::MAX)) as u8;
-                self.rested -= f64::from(decay) * 2.;
-                self.exposure = self.exposure.saturating_sub(decay);
-            }
-            if self.exposure == 0 {
-                self.rested = 0.;
-            }
+            super::rules().recover(
+                &mut self.exposure,
+                &mut self.recovery,
+                &mut self.rested,
+                seconds,
+            );
         }
     }
     fn cooperation(&self, other: &Self) -> i16 {
@@ -411,6 +405,23 @@ pub(super) struct Band {
 }
 
 impl Band {
+    pub(super) fn party(
+        &self,
+        job: u32,
+        lines: &[archive::Line],
+    ) -> Vec<(super::Entity, super::Entity)> {
+        use super::Entity;
+        self.members
+            .iter()
+            .filter(|p| p.trip == Some(job))
+            .map(|p| {
+                (
+                    Entity::Worker(p.id, archive::year(lines, p.id)),
+                    Entity::Family(p.voice.family.clone()),
+                )
+            })
+            .collect()
+    }
     fn rooms(&self) -> u16 {
         if self.floors == 0 { 20 } else { 31 }
     }
@@ -625,8 +636,7 @@ impl Band {
     }
     pub(super) fn field_return(&mut self, job: u32, strain: u8, recovery: f64) {
         for p in self.members.iter_mut().filter(|p| p.trip == Some(job)) {
-            p.exposure = p.exposure.saturating_add(strain).min(100);
-            p.recovery = (p.recovery + recovery).min(1800.);
+            super::rules().burden(&mut p.exposure, &mut p.recovery, strain, recovery);
             p.rested = 0.;
             p.trip = None;
         }

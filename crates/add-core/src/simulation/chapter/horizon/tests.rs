@@ -179,9 +179,14 @@ fn bel_air_search_pauses_on_close_and_relic_is_unique() {
     assert_eq!(s.state.hero_survival.viral_load_ratio, 0.);
     let stock = s.horizon_offer().unwrap().stock;
     for _ in 0..stock {
+        let grade = s.horizon_offer().unwrap().harvest_grade;
+        let packs = horizon(&s).packs;
         job(&mut s, Harvest, 7.);
+        assert_eq!(horizon(&s).packs, packs + u16::from(grade));
     }
+    let before = s.state.chapter.as_ref().unwrap().world.clone();
     assert!(!apply(&mut s, Start { at, work: Harvest }));
+    assert_eq!(s.state.chapter.as_ref().unwrap().world, before);
     for _ in 0..8 {
         assert!(
             s.apply(GameCommand::RunOfflineCatchup {
@@ -215,9 +220,11 @@ fn camp_on_the_wrong_shore_or_out_of_breath() {
             limit: true
         }
     ));
-    assert!(s.horizon_offer().unwrap().rescue.is_some());
+    let deadline = s.state.chapter.as_ref().unwrap().world.elapsed
+        + s.horizon_offer().unwrap().rescue.unwrap();
     let before = s.state.hero_survival.echo_scars;
     assert!(apply(&mut s, Rescue { at }));
+    assert_eq!(s.state.chapter.as_ref().unwrap().world.elapsed, deadline);
     assert_eq!(s.state.hero_survival.echo_scars, before + 1);
     assert_eq!(s.state.hero_map, xy(from));
     assert!(!horizon(&s).outside());
@@ -585,5 +592,44 @@ fn lost_property_needs_the_local_answer_and_both_active_jobs() {
             .unwrap()
             .inventory
             .contains("item.missing_property")
+    );
+}
+
+#[test]
+fn a_fresh_report_prices_and_explains_the_same_harvest_across_reload() {
+    let mut s = edge();
+    let at = 24388;
+    let cmd = step(&s, at);
+    assert!(apply(&mut s, cmd));
+    let c = s.state.chapter.as_mut().unwrap();
+    c.horizon.at(at).surveyed = true;
+    let trip = c.world.record(
+        Outcome::Return(0),
+        vec![Entity::Expedition(c.cycle, 1)],
+        vec![Entity::Studio],
+        None,
+    );
+    c.world.report(at, trip);
+    job(&mut s, Explore, 10.);
+    let mut s = reload(&s);
+    let quoted = s.horizon_offer().unwrap().harvest_grade;
+    let before = horizon(&s).packs;
+    job(&mut s, Harvest, 7.);
+    let world = &s.state.chapter.as_ref().unwrap().world;
+    let event = world.events.last().unwrap();
+    let Outcome::Harvest(calc) = &event.outcome else {
+        panic!("missing harvest receipt")
+    };
+    assert!(
+        calc.terms
+            .contains(&(super::super::engine::Source::Report, 1))
+    );
+    assert_eq!(calc.result, i16::from(quoted));
+    assert_eq!(horizon(&s).packs, before + u16::from(quoted));
+    assert!(
+        world
+            .events
+            .iter()
+            .any(|e| Some(e.id) == event.cause && e.outcome == Outcome::Report)
     );
 }

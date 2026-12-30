@@ -127,7 +127,7 @@ struct Site {
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-enum Event {
+pub enum Event {
     Chart,
     Found,
     Guard,
@@ -493,6 +493,18 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
     s.resources.lifetime_spent += f64::from(offer.bass);
     c.memory = c.memory.saturating_add(u32::from(offer.memory));
     r.report(i as usize, event);
+    use super::engine::{Entity, Outcome};
+    let site = Entity::Settlement(c.cycle, i);
+    if matches!(event, Event::Truce | Event::Pact) {
+        c.world
+            .relate(site.clone(), super::engine::Role::Ally, Entity::Studio);
+    }
+    c.world.record(
+        Outcome::Region(event, cost),
+        vec![Entity::Studio, site.clone()],
+        vec![Entity::Studio, site],
+        None,
+    );
     r.project();
     true
 }

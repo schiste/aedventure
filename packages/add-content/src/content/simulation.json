@@ -1,0 +1,19 @@
+{
+  "clock": {
+    "limit": 28800, "step": 90, "patrol": 90,
+    "watch": [180, 0.25], "spring": 60,
+    "gather": [3600, 0.65], "patrolAway": [28800, 0.85]
+  },
+  "history": 48,
+  "reportSeconds": 600,
+  "harvest": { "base": 1, "specialist": 1, "regional": 1, "terrain": 1, "richTerrain": [2, 5, 6], "report": 1, "cap": 3 },
+  "survival": {
+    "strain": 8, "strainCap": 60, "perStep": 5, "ruins": 12,
+    "duetDivisor": 2, "guard": -10, "instinct": -6,
+    "woundSeconds": 60, "healerWoundSeconds": 30,
+    "exposureCap": 100, "recoveryCap": 1800,
+    "secondsPerPoint": 2, "healerAdjustment": -1, "restSeconds": 2,
+    "fatigueLimit": 5, "restPerShift": 3, "hungerLimit": 3, "mealInterval": 3,
+    "woundRest": 1, "cupsBonus": 1
+  }
+}

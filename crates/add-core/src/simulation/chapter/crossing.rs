@@ -199,7 +199,6 @@ impl Simulation {
                     * crate::exposure::GAME_HOUR_SECONDS
                     / 60.;
                 self.progress_chapter_journey(seconds);
-                self.state.clock_seconds += seconds;
                 let trip = self
                     .state
                     .chapter

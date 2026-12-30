@@ -6,6 +6,7 @@ import {
   type ReelMetric,
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
+import { WorldHistory } from "./world-history"
 import { PortableSave } from "./portable"
 import { CrossingLog } from "./crossing-log"
 import { Icon } from "./glyph"
@@ -169,6 +170,7 @@ export function ReelsPanel(p: {
             {tr("Play another reel", "Écouter une autre bande")} <Icon name="arrow" />
           </UI.TextButton>
         </Show>
+        <WorldHistory game={p.game} fr={p.fr} />
       </UI.Group>
     </UI.Group>
   )

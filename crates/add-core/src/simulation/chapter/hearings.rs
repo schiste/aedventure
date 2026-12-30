@@ -147,6 +147,23 @@ pub(super) fn answer(s: &mut GameState, c: &mut Chapter, choice: Choice) -> bool
         event.causes.push(parent.event);
     }
     let id = log.append(event);
+    use super::engine::{Entity, Outcome};
+    let cause = rule
+        .parent
+        .and_then(|key| c.hearings.entry(key))
+        .and_then(|receipt| {
+            c.world
+                .events
+                .iter()
+                .find(|e| e.outcome == Outcome::Hearing(receipt.event))
+        })
+        .map(|e| e.id);
+    c.world.record(
+        Outcome::Hearing(id),
+        vec![Entity::Hero, Entity::Council],
+        vec![Entity::Hero, Entity::Council],
+        cause,
+    );
     crate::narrative::sift_append(&mut s.narrative.arcs, log);
     c.town.supplies = stock;
     if choice.second {

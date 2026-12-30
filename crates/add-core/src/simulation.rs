@@ -1561,7 +1561,7 @@ impl Simulation {
             match current.phase {
                 ForcedReturnPhase::ReturnToBubbleEdge => {
                     self.state.hero_survival.viral_load_ratio +=
-                        consumed / self.hero_outside_time_seconds_0_to_1();
+                        crate::exposure::cost(consumed, self.hero_outside_time_seconds_0_to_1());
                     current.remaining_seconds = (current.remaining_seconds - consumed).max(0.0);
                     seconds -= consumed;
                     if current.remaining_seconds > 0.0 {
@@ -1836,7 +1836,7 @@ impl Simulation {
 
         if exposed > 0.0 {
             self.state.hero_survival.viral_load_ratio +=
-                exposed / self.hero_outside_time_seconds_0_to_1();
+                crate::exposure::cost(exposed, self.hero_outside_time_seconds_0_to_1());
             // A whole absence arrives as one enormous step. It still costs him,
             // but it stops at the brink: the step that kills is always one the
             // player was there for.

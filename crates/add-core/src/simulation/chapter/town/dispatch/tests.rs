@@ -538,6 +538,21 @@ fn a_teacher_returns_a_real_clue_and_a_healer_halves_recovery_after_a_wound() {
     tick(&mut sim, 180.);
     assert_eq!(route(&sim, Local).last.as_ref().unwrap().report.clues, 1);
     assert_eq!(sim.state.expeditions.total_clues, 1);
+    let saved = reload(&sim);
+    let world = &state(&saved).world;
+    let (yield_grade, cause) = world.harvest(sketch, 0, false, false, 0.);
+    assert_eq!(yield_grade.result, 2);
+    let report = world.events.iter().find(|e| Some(e.id) == cause).unwrap();
+    let trip = world
+        .events
+        .iter()
+        .find(|e| Some(e.id) == report.cause)
+        .unwrap();
+    assert!(
+        trip.participants
+            .iter()
+            .any(|e| matches!(e, crate::simulation::chapter::engine::Entity::Worker(3, _)))
+    );
     assert_eq!(
         route(&sim, Local).last.as_ref().unwrap().investigation,
         Some(sketch)

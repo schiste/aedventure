@@ -47,6 +47,13 @@ pub struct Bout {
     reply: bool,
 }
 impl Bout {
+    pub(in crate::simulation::chapter) fn deadline(&self) -> f64 {
+        if self.auto && self.attack > 1e-8 {
+            self.attack.min(self.bite)
+        } else {
+            self.bite
+        }
+    }
     pub(super) fn new(at: u16, foe: Foe, seed: u64, c: &Chapter) -> Self {
         let visits = c
             .horizon
@@ -300,6 +307,7 @@ fn swing(hero: &mut HeroSurvivalState, c: &mut Chapter, b: &mut Bout) {
     }
 }
 fn finish(hero: &mut HeroSurvivalState, c: &mut Chapter, b: &Bout, leave: bool) -> bool {
+    let before = c.equipment.pieces.len();
     let exhausted = hero.wounds.wound_units_taken >= hero.wounds.total_light_wound_capacity()
         || hero.viral_load_ratio >= 1. - 1e-10;
     if exhausted {
@@ -329,6 +337,33 @@ fn finish(hero: &mut HeroSurvivalState, c: &mut Chapter, b: &Bout, leave: bool) 
     } else {
         return false;
     }
+    use crate::simulation::chapter::engine::{Entity, Outcome};
+    let outcome = if exhausted {
+        Outcome::Rescue
+    } else if leave {
+        Outcome::Retreat
+    } else {
+        Outcome::Victory
+    };
+    let colony = Entity::Colony(b.at);
+    let cause = c
+        .world
+        .events
+        .iter()
+        .rev()
+        .find(|e| e.outcome == Outcome::Challenge && e.participants.contains(&colony))
+        .map(|e| e.id);
+    let mut participants = vec![Entity::Hero, colony];
+    if c.equipment.pieces.len() > before {
+        c.world.relate(
+            Entity::Gear(before),
+            crate::simulation::chapter::engine::Role::Origin,
+            Entity::Cell(b.at),
+        );
+        participants.push(Entity::Gear(before))
+    }
+    c.world
+        .record(outcome, participants, vec![Entity::Hero], cause);
     c.horizon.encounter = None;
     true
 }
@@ -373,7 +408,8 @@ pub(super) fn tick(hero: &mut HeroSurvivalState, c: &mut Chapter, mut dt: f64) {
             dt.min(b.bite)
         };
         let budget = c.field.endurance.max(1.);
-        hero.viral_load_ratio = (hero.viral_load_ratio + step / budget).min(1.);
+        hero.viral_load_ratio =
+            (hero.viral_load_ratio + crate::exposure::cost(step, budget)).min(1.);
         if hero.viral_load_ratio >= 1. - 1e-10 && finish(hero, c, &b, false) {
             return;
         }

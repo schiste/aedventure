@@ -5,6 +5,7 @@ pub mod chronicle;
 pub mod crossing;
 pub mod depths;
 pub mod discovery;
+pub mod engine;
 pub mod equipment;
 pub mod escape;
 pub mod fair;
@@ -150,6 +151,7 @@ impl Ledger {
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Chapter {
+    pub world: engine::World,
     #[serde(default = "vision::heirlooms")]
     pub inventory: std::collections::BTreeSet<String>,
     pub vision: vision::Vision,
@@ -226,6 +228,16 @@ pub struct Offer {
     enabled: bool,
 }
 
+impl GameState {
+    // Travel and rescues consume world time but do not grant idle production.
+    fn travel_time(&mut self, units: f64) {
+        self.clock_seconds += units;
+        if let Some(c) = &mut self.chapter {
+            c.world.advance(units);
+        }
+    }
+}
+
 impl Simulation {
     // Movement prices an hour in 60 ledger units. The rest clock runs at
     // one second per game hour, so a covered crossing heals 1/240, never
@@ -241,6 +253,7 @@ impl Simulation {
             units / crate::exposure::GAME_HOUR_SECONDS
         };
         self.progress_hero_survival(seconds, false);
+        self.state.travel_time(units);
     }
 
     fn covered_recovery_per_unit(&self, at: HexCoordState) -> f64 {
@@ -415,6 +428,7 @@ impl Simulation {
             c.tuning = old.tuning.reset(&self.state);
             c.fair = old.fair.retune(old.town.shifts);
             c.career = old.career;
+            c.world = old.world.retune();
             c.hearings = old.hearings;
             if !c.hearings.receipts.is_empty() {
                 s.narrative.log = self.state.narrative.log.clone();
@@ -927,20 +941,7 @@ impl Simulation {
         let orders = self.state.chapter.as_ref().unwrap().orders;
         // Credit a bounded amount of actual production time. Defensive returns
         // never spend resources, advance a fight or commit a story choice.
-        let seconds = if offline {
-            match orders {
-                Orders::Watch => {
-                    dt.min(
-                        180. + f64::from(self.state.chapter.as_ref().unwrap().chronicle.springs)
-                            * 60.,
-                    ) * 0.25
-                }
-                Orders::Gather => dt.min(3600.) * 0.65,
-                Orders::Patrol => dt.min(28800.) * 0.85,
-            }
-        } else {
-            dt
-        };
+        let seconds = engine::budget(self.state.chapter.as_ref().unwrap(), dt, offline);
         // A single multi-hour tick would cap stores before applying the
         // entire period's upkeep. Settle production at patrol boundaries,
         // consuming upkeep from simultaneous inflow before storage overflow.
@@ -948,42 +949,29 @@ impl Simulation {
             let ledger = Ledger::before(&self.state, self.state.chapter.as_ref().unwrap());
             self.state.chapter.as_mut().unwrap().ledger = ledger;
         }
-        let mut left = seconds.min(28800.);
+        let mut left = seconds;
         let mut paid = 0;
         while left > 0. {
-            let progress = self.state.chapter.as_ref().unwrap().patrol_time;
             let c = self.state.chapter.as_ref().unwrap();
-            // The common yard can make a pack on the same boundary a
-            // regional order needs it. Never credit a later shift early.
-            let boundary = if c.decision.is_some() {
-                c.town.until_shift().min(c.region.until_turn())
-            } else {
-                90.
-            };
-            let arrival = if c.crew_arrival > 0. {
-                c.crew_arrival
-            } else {
-                left
-            };
-            // A single offline step can span the last seconds of cleanup.
-            // Produce for the time after the builder returns to the Crystal.
             let built = self.opening_build_boundary();
-            let step = left
-                .min(arrival)
-                .min(
-                    self.state
-                        .recruitment
-                        .pending_recruits
-                        .first()
-                        .map_or(left, |p| p.remaining_seconds.max(0.001)),
-                )
-                .min(built)
-                .min(boundary)
-                .min(if orders == Orders::Patrol {
-                    90. - progress.clamp(0., 89.999999)
-                } else {
-                    90.
-                });
+            let step = engine::next_step(
+                c,
+                left,
+                offline,
+                built,
+                self.state
+                    .recruitment
+                    .pending_recruits
+                    .first()
+                    .map(|p| p.remaining_seconds),
+                self.state
+                    .hero_survival
+                    .forced_return
+                    .as_ref()
+                    .map(|r| r.remaining_seconds),
+                self.state.active_combat.as_ref().map(|b| b.round_timer),
+            );
+            self.state.chapter.as_mut().unwrap().world.advance(step);
             let before = self.state.resources.chorus;
             let income = self.state.power.chorus_generation_per_second
                 * self.state.power.chorus_output_multiplier;
@@ -1004,12 +992,18 @@ impl Simulation {
             if orders == Orders::Patrol {
                 let c = self.state.chapter.as_mut().unwrap();
                 c.patrol_time += step;
-                if c.patrol_time >= 90. {
-                    c.patrol_time %= 90.;
+                if c.patrol_time >= engine::patrol() {
+                    c.patrol_time %= engine::patrol();
                     if r.bassline >= f64::from(c.reserve) + 8. {
                         r.bassline -= 8.;
                         r.lifetime_spent += 8.;
                         c.memory = c.memory.saturating_add(1);
+                        c.world.record(
+                            engine::Outcome::Patrol,
+                            vec![engine::Entity::Studio],
+                            vec![engine::Entity::Studio],
+                            None,
+                        );
                         paid += 1;
                         self.refresh_bubble_state();
                     }
@@ -1049,6 +1043,9 @@ impl Simulation {
                 s.roster.crew_by_role.insert(ROLE_CRYSTAL_CHORUS.into(), 1);
                 c.scene = Scene::Departure;
             }
+            if c.scene == Scene::Fight && c.auto && !offline {
+                self.chapter_combat(&mut c, step);
+            }
             self.state.chapter = Some(c);
             if arrived || band_changed || dispatch_changed || step >= built {
                 self.chapter_sync();
@@ -1072,9 +1069,6 @@ impl Simulation {
             c.ledger.settle(current);
             c.last_offline = seconds;
             c.last_patrols = paid;
-        }
-        if c.scene == Scene::Fight && c.auto && !offline {
-            self.chapter_combat(&mut c, seconds);
         }
         let away = road::at_caves(&c);
         self.state.chapter = Some(c);

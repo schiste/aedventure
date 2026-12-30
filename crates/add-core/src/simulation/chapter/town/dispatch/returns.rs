@@ -1,6 +1,7 @@
 //! Expeditions run on the chapter's event clock. A callback changes the
 //! trip to a locked return leg. Only a completed trip gets the classic XP.
 use super::*;
+use crate::simulation::chapter::engine::{Entity, Outcome, rules};
 use crate::simulation::chapter::town::crew::Trade;
 use crate::{
     game_data::{
@@ -122,7 +123,24 @@ fn settle(sim: &mut Simulation, c: &mut Chapter, index: usize, mut job: Job) {
         } else {
             None
         };
-        if investigation.is_some() {
+        let mut participants = Vec::new();
+        for (worker, family) in t.band.party(job.id, &t.chair_lines) {
+            c.world.relate(
+                worker.clone(),
+                crate::simulation::chapter::engine::Role::Family,
+                family,
+            );
+            participants.push(worker);
+        }
+        participants.push(Entity::Expedition(c.cycle, job.id));
+        let id = c.world.record(
+            Outcome::Return(u32::from(wounds)),
+            participants,
+            vec![Entity::Studio],
+            None,
+        );
+        if let Some(cell) = investigation {
+            c.world.report(cell, id);
             c.horizon.notes = c.horizon.notes.saturating_add(1);
             c.horizon.packs = c.horizon.packs.saturating_add(1);
         }
@@ -137,7 +155,10 @@ fn settle(sim: &mut Simulation, c: &mut Chapter, index: usize, mut job: Job) {
         if wounds > 0 {
             job.resting = true;
             job.fraction = 1.;
-            job.remaining = f64::from(wounds) * job.brief.map_or(60., guides::Brief::recovery);
+            job.remaining = f64::from(wounds)
+                * job
+                    .brief
+                    .map_or(rules().wound_seconds, guides::Brief::recovery);
             route.job = Some(job);
             return;
         }
@@ -153,13 +174,11 @@ fn settle(sim: &mut Simulation, c: &mut Chapter, index: usize, mut job: Job) {
             && time
             && (plan.supplies == 0 || t.supplies >= plan.supplies + residents)
         {
-            let strain = job.brief.map_or(8, |b| b.strain);
-            let recovery = f64::from(strain)
-                * if job.brief.is_some_and(|b| b.craft == Some(Trade::Healer)) {
-                    1.
-                } else {
-                    2.
-                };
+            let strain = job.brief.map_or(rules().strain, |b| b.strain);
+            let recovery = f64::from(rules().recovery(
+                strain,
+                job.brief.is_some_and(|b| b.craft == Some(Trade::Healer)),
+            ));
             t.band.field_return(job.id, strain, recovery);
             plan.team = job.team;
             t.supplies -= plan.supplies;
@@ -173,19 +192,17 @@ fn settle(sim: &mut Simulation, c: &mut Chapter, index: usize, mut job: Job) {
             last.stopped = true;
         }
     }
-    let strain = job.brief.map_or(8, |b| {
+    let strain = job.brief.map_or(rules().strain, |b| {
         if full {
             b.strain
         } else {
             (f64::from(b.strain) * job.fraction).ceil() as u8
         }
     });
-    let recovery = f64::from(strain)
-        * if job.brief.is_some_and(|b| b.craft == Some(Trade::Healer)) {
-            1.
-        } else {
-            2.
-        };
+    let recovery = f64::from(rules().recovery(
+        strain,
+        job.brief.is_some_and(|b| b.craft == Some(Trade::Healer)),
+    ));
     t.band.field_return(job.id, strain, recovery);
     job.team.staff(&mut sim.state, true);
 }

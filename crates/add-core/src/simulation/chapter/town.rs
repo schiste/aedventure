@@ -1,5 +1,6 @@
 //! An opt-in community around Studio Echo. No variable-sized work queues:
 //! up to twelve sites, eight households and one decision per petition.
+use super::engine::{Entity, Outcome, rules};
 use super::{Action, Chapter, GameState, Orders};
 use serde::{Deserialize, Serialize};
 
@@ -340,7 +341,7 @@ impl Town {
             return site;
         }
         let person = self.worker(i as u8).map(|p| self.residents[p]);
-        let rested = person.filter(|p| p.fatigue < 5);
+        let rested = person.filter(|p| p.fatigue < rules().fatigue_limit);
         let (stored, limit) = self.stock(s, kind);
         let initial = match kind {
             Garden | Yard => 3,
@@ -421,7 +422,7 @@ impl Town {
                     continue;
                 }
                 if let Some(w) = self.worker(i as u8)
-                    && self.residents[w].fatigue < 5
+                    && self.residents[w].fatigue < rules().fatigue_limit
                 {
                     worked[w] = true
                 }
@@ -429,20 +430,20 @@ impl Town {
         }
         if safe {
             for p in &mut self.residents {
-                p.fatigue = p.fatigue.saturating_sub(3);
+                p.fatigue = rules().fatigue(p.fatigue, false);
             }
             return [false; HOUSEHOLDS];
         }
         self.shifts = self.shifts.saturating_add(1);
-        let meal = self.shifts % 3 == 0;
+        let meal = self.shifts.is_multiple_of(rules().meal_interval);
         let mut hungry = false;
         let n = self.population();
         for offset in 0..n {
             // Rotate the serving order when the pantry is short.
-            let i = (offset + self.shifts as usize / 3) % n;
+            let i = (offset + self.shifts as usize / rules().meal_interval as usize) % n;
             let p = &mut self.residents[i];
             if worked[i] {
-                p.fatigue += 1;
+                p.fatigue = rules().fatigue(p.fatigue, true);
                 p.skill = p
                     .skill
                     .saturating_add(if self.votes.get(1) == Some(&false) {
@@ -452,14 +453,14 @@ impl Town {
                     })
                     .min(75);
             } else {
-                p.fatigue = p.fatigue.saturating_sub(3)
+                p.fatigue = rules().fatigue(p.fatigue, false)
             }
             if meal {
                 if self.food > 0 {
                     self.food -= 1;
-                    p.hunger = 0
+                    p.hunger = rules().hunger(p.hunger, true)
                 } else {
-                    p.hunger = p.hunger.saturating_add(1).min(3);
+                    p.hunger = rules().hunger(p.hunger, false);
                     hungry = true
                 }
             }
@@ -788,7 +789,20 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
                 }
                 Succeed(i) => {
                     let p = &mut t.residents[i as usize];
+                    let parent = Entity::Resident(i, p.generation);
                     p.generation += 1;
+                    c.world.links.retain(|l| l.subject != parent);
+                    c.world.relate(
+                        Entity::Resident(i, p.generation),
+                        super::engine::Role::Predecessor,
+                        parent.clone(),
+                    );
+                    c.world.record(
+                        Outcome::Succession,
+                        vec![parent, Entity::Resident(i, p.generation), Entity::Studio],
+                        vec![Entity::Studio],
+                        None,
+                    );
                     p.shifts_worked = 0;
                     p.disclosed = false;
                     p.skill = 25;

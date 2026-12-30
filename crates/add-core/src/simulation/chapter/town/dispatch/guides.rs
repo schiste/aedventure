@@ -3,6 +3,7 @@
 //! spends no materials and holds no seats until the order is committed.
 use super::super::crew::Trade;
 use super::*;
+use crate::simulation::chapter::engine::{Calculation, Source, rules};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -54,9 +55,9 @@ impl Brief {
 
     pub(super) fn recovery(self) -> f64 {
         if self.craft == Some(Trade::Healer) {
-            30.
+            rules().healer_wound_seconds
         } else {
-            60.
+            rules().wound_seconds
         }
     }
 
@@ -158,6 +159,22 @@ pub(super) fn compose(
         .map(|p| p.resilience)
         .max()
         .unwrap_or(0);
+    let mut strain = Calculation::new(i16::from(rules().strain));
+    strain.set(
+        Source::Distance,
+        i16::from(route.steps).saturating_mul(rules().per_step),
+    );
+    if route.target == Target::Ruins {
+        strain.set(Source::Ruins, rules().ruins)
+    }
+    strain.set(Source::Duet, -i16::from(duet) / rules().duet_divisor);
+    if craft == Some(Trade::Guard) {
+        strain.set(Source::Guard, rules().guard)
+    }
+    if danger_sense {
+        strain.set(Source::Instinct, rules().instinct)
+    }
+    strain.set(Source::Resilience, -i16::from(resilience));
     let mut brief = Brief {
         target: route.target,
         extra,
@@ -175,19 +192,15 @@ pub(super) fn compose(
         recovery_seconds: 0,
         pathfinder,
         danger_sense,
-        strain: (i16::from(
-            8u8 + route.steps * 5 + if route.target == Target::Ruins { 12 } else { 0 },
-        ) - i16::from(duet) / 2
-            - if craft == Some(Trade::Guard) { 10 } else { 0 }
-            - if danger_sense { 6 } else { 0 }
-            - i16::from(resilience))
-        .clamp(1, 60) as u8,
+        strain: strain.resolve(1, i16::from(rules().strain_cap)).result as u8,
         carriers,
         millis: 0,
     };
-    brief.exposure = brief.exposure.saturating_add(brief.strain).min(100);
-    brief.recovery_seconds =
-        u16::from(brief.strain) * if craft == Some(Trade::Healer) { 1 } else { 2 };
+    brief.exposure = brief
+        .exposure
+        .saturating_add(brief.strain)
+        .min(rules().exposure_cap);
+    brief.recovery_seconds = rules().recovery(brief.strain, craft == Some(Trade::Healer));
     let duration = brief.clock(route, standard.duration);
     brief.millis = (duration * 1000.).ceil() as u32;
     // compose has already validated each member, including the carrying
