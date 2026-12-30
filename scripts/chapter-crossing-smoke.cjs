@@ -310,10 +310,18 @@ async function run() {
         await sameMap()
         assert.equal((await save()).clockSeconds, 0)
       }
+      let initialView
       for (let step = 0; step < road.length - 1; step++) {
         const from = road[step],
           to = road[step + 1]
         await layout(page, from)
+        const view = await page.locator(".grid").evaluate(el => {
+          const m = el.getScreenCTM()
+          return [m.a, m.e, m.f]
+        })
+        initialView ??= view
+        assert(view.every((v, i) => Math.abs(v - initialView[i]) < 0.1),
+          "Road shifted at stop " + from + ": " + initialView + " -> " + view)
         await sameMap()
         const current = await save()
         const trip = current.chapter.crossing

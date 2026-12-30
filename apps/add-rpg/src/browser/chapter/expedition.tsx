@@ -28,6 +28,7 @@ type Params = {
   camera: () => Lens
   frame: () => Footage
   pick: (lens: Lens) => void
+  track: (x: number, y: number) => void
   busy: () => boolean
   leg: () => CrossingLeg | undefined
   fraction: () => number
@@ -73,8 +74,11 @@ export function useExpedition(p: Params) {
   const [section, aim] = createSignal<number>()
   const showing = () => outside() || target() != null
   const district = () => offer()?.district
-  const zoomed = () =>
+  // Only enter the district once. Panning or resizing its sheet must not
+  // restart the loader and tear down an open address list.
+  const zoomed = createMemo(() =>
     outside() && !c().horizon?.walk && p.camera().px >= 245 && !!district() && target() == null
+  )
   const here = () => district()?.here ?? -1
   const selected = () => section() ?? here()
   const walk = () => c().horizon?.walk
@@ -174,7 +178,6 @@ export function useExpedition(p: Params) {
     if (target() != null) {
       clear()
       if (!outside()) p.release()
-      else center()
     } else if (zoomed()) {
       aim(undefined)
       center()
@@ -200,9 +203,8 @@ export function useExpedition(p: Params) {
     if (!step.allowed || p.busy()) return
     const source = at(),
       end = step.to
-    const [x, y] = xy(source, p.pitch),
-      [u, v] = xy(end, p.pitch)
-    p.pick({ x: (x + u) / 2, y: (y + v) / 2, px: stepSize() })
+    // Pin the current view before changing panels, including at the survey boundary.
+    p.pick(p.camera())
     p.commit({ step: { from: source, to: end, limit: step.limit } }, { source, end }, step.seconds)
   }
   const walkLocal = () => {
@@ -285,19 +287,21 @@ export function useExpedition(p: Params) {
     }
     return choose(nearest(x, y))
   }
-  const enter = () => {
+  const enter = (initial: boolean) => {
     clear()
     if (outside()) {
       p.surface()
-      center()
+      if (initial) center()
     } else {
       const i = disk.get(at())
       if (i != null) p.release(i)
     }
+    // Reduced motion and immediate returns have no intermediate frames.
+    if (!initial) p.track(...xy(at(), p.pitch))
   }
   createEffect(
     on(at, (i, old) => {
-      if (outside() || (old != null && !disk.has(old))) enter()
+      if (outside() || (old != null && !disk.has(old))) enter(old == null)
       else clear()
     }),
   )
@@ -326,11 +330,9 @@ export function useExpedition(p: Params) {
       const timer = setTimeout(() => {
         if (!p.playing() || p.busy() || document.hidden) return
         const { from, to, second, seconds } = next
-        const [x, y] = xy(from, p.pitch),
-          [u, v] = xy(to, p.pitch)
+        p.pick(p.camera())
         clear()
         p.surface()
-        p.pick({ x: (x + u) / 2, y: (y + v) / 2, px: stepSize() })
         p.commit({ itinerary: { arrive: { from, to, second } } }, { source: from, end: to }, seconds)
       }, 270)
       onCleanup(() => clearTimeout(timer))
@@ -340,7 +342,10 @@ export function useExpedition(p: Params) {
     on(
       () => walk()?.pause,
       (paused) => {
-        if (paused) focus()
+        if (paused) {
+          p.surface()
+          p.track(...xy(at(), p.pitch))
+        }
       },
     ),
   )
@@ -505,6 +510,12 @@ export function useExpedition(p: Params) {
     }
     return [x + (u - x) * f + (y - v) * k, y + (v - y) * f + (u - x) * k + Math.sin(4 * f * Math.PI) * 0.21]
   }
+  createEffect(() => {
+    const leg = p.leg()
+    if (!leg || leg.local || leg.source !== at()) return
+    const [x, y] = position()
+    p.track(x, y)
+  })
   const Overlay = () => (
     <Show when={open() && !zoomed()}>
       <UI.Layer class="outer-survey">

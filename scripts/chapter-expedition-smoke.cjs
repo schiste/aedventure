@@ -211,6 +211,10 @@ async function check(browser, url, width, height, locale) {
     await tap('[data-depart="24388"]')
     await page.locator('[data-atlas-step="24388"]').waitFor()
     await capture("quote")
+    const grid = page.locator(".grid")
+    await grid.press("-")
+    const scale = () => grid.evaluate(el => el.viewBox.baseVal.width)
+    const departureWidth = await scale()
     const old = (await saved()).clockSeconds
     assert.deepEqual((await saved()).heroMap, { q: 2, r: 4 })
     await tap('[data-atlas-step="24388"]')
@@ -218,6 +222,8 @@ async function check(browser, url, width, height, locale) {
     assert.equal((await saved()).clockSeconds - old, 60)
     await page.locator("[data-work=investigate]").waitFor()
     await capture("stamp")
+    assert.equal(await scale(), departureWidth, "Crossing the survey boundary changed zoom")
+    await tap("[data-field=hero]")
     if (mobile && !process.env.CHAPTER_QUEUE) {
       await checkMapTouch(page, browser.browserType().name() === "chromium", saved)
       await tap("[data-field=hero]")
@@ -302,7 +308,13 @@ async function check(browser, url, width, height, locale) {
       assert.deepEqual(after.chapter.horizon.records, before.chapter.horizon.records)
     }
     await tap(".atlas-card details:not([class]) summary")
+    // A height change must not unload the district or close its address list.
+    const localWidth = await scale()
+    await page.setViewportSize({ width, height: height - 32 })
+    await page.waitForFunction(h => document.querySelector(".grid").getBoundingClientRect().height === h, height - 32)
+    assert.equal(await scale(), localWidth)
     await tap('[data-address="32"]')
+    await page.setViewportSize({ width, height })
     await capture("district")
     await tap('[data-local-walk="32"]')
     await tap('[data-local-find="32"]')
