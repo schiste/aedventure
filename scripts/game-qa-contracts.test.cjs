@@ -15,54 +15,37 @@ const RETIRED_RPG_DEMO_FRAGMENTS = [
 function main() {
   const packageJson = readJson("package.json")
   const packageLock = readText("package-lock.json")
-  const verifyTargetStack = readText("scripts/verify-target-stack.sh")
   const verifyAddStack = readText("scripts/verify-add-stack.sh")
-  const verifyOfficeStack = readText("scripts/verify-office-stack.sh")
-  const stackGateCommon = readText("scripts/stack-gate-common.sh")
   const agentVerify = readText("scripts/agent-verify.sh")
   const agentGuide = readText("AGENTS.md")
   const addMain = readText("apps/add-rpg/src/browser/main.ts")
 
   assert.equal(
     packageJson.scripts.check,
-    "scripts/verify-target-stack.sh",
+    "scripts/verify-add-stack.sh",
     "npm run check must remain the full target-stack verification gate.",
   )
   assert.equal(
     packageJson.scripts["check:add"],
-    "scripts/verify-target-stack.sh add",
+    "scripts/verify-add-stack.sh",
     "npm run check:add must select the ADD game lane.",
   )
-  assert.equal(
-    packageJson.scripts["check:office"],
-    "scripts/verify-target-stack.sh office",
-    "npm run check:office must select the office lane.",
-  )
-  assertScript(packageJson, "smoke:office", "scripts/frontend-smoke.test.cjs")
-  assertScript(packageJson, "smoke:engine-sandbox", "@aedventure/engine-sandbox")
   assertScript(packageJson, "smoke:add-rpg", "@aedventure/add-rpg")
-  assertScript(packageJson, "smoke:office:built", "scripts/frontend-smoke.test.cjs")
-  assertScript(packageJson, "smoke:engine-sandbox:built", "scripts/engine-sandbox-smoke.test.cjs")
   assertScript(packageJson, "smoke:add-rpg:built", "scripts/add-rpg-smoke.test.cjs")
-  assertScript(packageJson, "smoke:apps", "smoke:add-rpg")
-  assertScript(packageJson, "smoke:apps", "smoke:engine-sandbox")
-  assertScript(packageJson, "qa:renderer", "scripts/renderer-qa.test.cjs")
+  assertScript(packageJson, "qa:renderer", "npm run qa:renderer:built")
+  assertScript(packageJson, "qa:renderer:built", "scripts/renderer-qa.test.cjs")
   assertScript(packageJson, "qa:add-rpg:phase5", "scripts/add-rpg-smoke.test.cjs")
   assertScript(packageJson, "qa:add-rpg:phase5:built", "scripts/add-rpg-smoke.test.cjs")
   assertScript(packageJson, "qa:add-rpg:visual", "scripts/add-rpg-visual-diff.cjs")
-  assertScript(packageJson, "qa:multi-app", "scripts/multi-app-qa-contracts.test.cjs")
   assertScript(packageJson, "agent:verify", "scripts/agent-task.cjs")
   assertScript(packageJson, "agent:verify:add-ui", "scripts/agent-verify.sh add-ui")
   assertScript(packageJson, "agent:verify:types", "scripts/agent-verify.sh types")
   assertScript(packageJson, "agent:verify:gate", "scripts/agent-verify.sh gate")
   assertRetiredFragmentsAbsent("package.json", JSON.stringify(packageJson, null, 2))
   assertRetiredFragmentsAbsent("package-lock.json", packageLock)
-
-  // The dispatcher must stay a dispatcher: the two lanes carry the steps.
-  assertStackStep(verifyTargetStack, "verify-add-stack.sh")
-  assertStackStep(verifyTargetStack, "verify-office-stack.sh")
-
-  assertStackStep(verifyAddStack, "node \"$ROOT_DIR/scripts/build-add-rpg-wasm.cjs\"")
+  assertScript(packageJson, "verify:game", "npm run wasm:build:add")
+  assertStackStep(verifyAddStack, "npm run verify:game")
+  assertStackStep(verifyAddStack, "npm run qa:renderer:built")
   // `cargo test --workspace`, not `cargo check`: the committed deterministic
   // scenarios in `crates/add-scenario` are the only multi-step cross-boundary
   // playthroughs in the repository, and under `cargo check` they were compiled
@@ -74,43 +57,12 @@ function main() {
     "The ADD lane gate must not fall back to `cargo check`; it must execute the scenario tests.",
   )
   assertStackStep(verifyAddStack, "npm run smoke:add-rpg:built")
-  assertStackStep(verifyAddStack, "npm --workspace @aedventure/add-rpg run build:browser")
+  assertStackStep(verifyAddStack, "npm --workspace @aedventure/add-rpg run bundle")
   assertStackStep(verifyAddStack, "npm run qa:add-rpg:size:built")
-
-  assertStackStep(verifyOfficeStack, "npm --workspace @aedventure/web run build:browser")
-  assertStackStep(verifyOfficeStack, "npm --workspace @aedventure/engine-sandbox run build:browser")
-  assertStackStep(verifyOfficeStack, "npm run smoke:engine-sandbox:built")
-  assertStackStep(verifyOfficeStack, "npm run smoke:office:built")
-  assertStackStep(verifyOfficeStack, "npm run qa:renderer:built")
-  assertStackStep(stackGateCommon, "npm run qa:multi-app")
-  assertStackStep(verifyAddStack, "run_cross_app_contracts")
-  assertStackStep(verifyOfficeStack, "run_cross_app_contracts")
-
-  // The office lane must not drag the ADD browser build into a game developer's
-  // pre-push, and vice versa.
-  assert.ok(
-    !verifyOfficeStack.includes("smoke:add-rpg"),
-    "The office lane gate must not run the ADD browser smoke.",
-  )
-  assert.ok(
-    !verifyAddStack.includes("@aedventure/web"),
-    "The ADD lane gate must not build the unrelated office browser bundle.",
-  )
-
-  assertRetiredFragmentsAbsent("scripts/verify-target-stack.sh", verifyTargetStack)
   assertRetiredFragmentsAbsent("scripts/verify-add-stack.sh", verifyAddStack)
-  assertRetiredFragmentsAbsent("scripts/verify-office-stack.sh", verifyOfficeStack)
 
   assertAgentVerificationContract(agentVerify, agentGuide)
 
-  assertScreenshotContract("scripts/frontend-smoke.test.cjs", [
-    "office map screenshot",
-  ])
-  assertScreenshotContract("scripts/engine-sandbox-smoke.test.cjs", [
-    "engine-sandbox-smoke.png",
-    "squareRendered",
-    "hexRendered",
-  ])
   assertScreenshotContract("scripts/add-rpg-smoke.test.cjs", [
     "add-rpg-map-smoke.png",
     "add-rpg-dungeon-map-smoke.png",
@@ -147,7 +99,7 @@ function main() {
     ],
   )
 
-  console.log("Multi-app QA contract checks passed.")
+  console.log("Game QA contract checks passed.")
 }
 
 function readJson(relativePath) {

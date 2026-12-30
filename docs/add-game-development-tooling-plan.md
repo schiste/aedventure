@@ -38,7 +38,7 @@ The repository already has meaningful pieces of the desired environment:
 | Focused verification | `npm run agent:verify:add-ui` | Cheap ADD-focused build/type/content checks |
 | One-command agent loop | `scripts/agent-task.cjs`, `scripts/agent-scenario.cjs`, `scripts/agent-state.cjs` | Changed-path checks, headless state/scenario reports, and ignored evidence artifacts |
 | Product smoke | `npm run smoke:add-rpg` | Browser build and ADD flow verification |
-| Shared-engine fixtures | `apps/engine-sandbox/`, `packages/game-*` | Neutral topology/rendering proof where it is useful |
+| Shared-engine fixtures | `packages/game-*` | Neutral topology/rendering proof where it is useful |
 | Brokered parallel work | Aethyme sessions/worktrees | Isolated agent changes and reviewed integration |
 
 The goal is to connect and finish these pieces, not to discard them.
@@ -90,8 +90,7 @@ Goal: eliminate orientation time for every contributor and agent.
 
 Deliverables:
 
-- Keep the root README as the product compass: live ADD game first, office
-  lane separate, legacy reference only.
+- Keep the root README as the product compass: one game and its historical reference.
 - Add a short “where does this change belong?” section to the ADD architecture
   docs whenever a new boundary appears; the current sections live in the ADD
   architecture, migration, engine-boundary, and story-content contracts.
@@ -108,7 +107,6 @@ Exit criteria:
   the README and architecture docs.
 - Documentation consistently describes `apps/add-rpg` as the existing playable
   ADD application, not a future or placeholder product.
-- Office/platform documents carry an explicit scope note.
 
 ### Phase 1 — Deterministic scenario and replay harness (implemented)
 
@@ -300,8 +298,7 @@ Exit criteria:
 - Agents can verify a feature through both authoritative state and the player
   surface.
 - Visual failures identify the scenario and state that produced the image.
-- The existing ADD smoke remains the product check; engine-sandbox remains the
-  cheap neutral renderer check.
+- The existing ADD smoke remains the product check.
 
 The delivered contract is [`scenarios/add/browser-fixtures.json`](../scenarios/add/browser-fixtures.json), backed by
 `scripts/add-rpg-phase5.cjs`, `scripts/add-rpg-smoke.test.cjs`, and the
@@ -349,8 +346,7 @@ Exit criteria:
 
 ### Phase 7 — Demand-driven shared-engine extraction
 
-Goal: generalize proven seams for future strategy/RPG layers and the office
-lane without slowing current ADD work.
+Goal: generalize proven seams for future strategy/RPG layers without slowing current ADD work.
 
 Order:
 
@@ -358,7 +354,6 @@ Order:
    them.
 2. Extract neutral renderer/input/protocol seams after a live ADD scenario
    exercises them.
-3. Keep `apps/engine-sandbox` as a small square/hex fixture suite.
 4. Preserve `crates/add-core` as the ADD gameplay authority; do not port rules
    into a generic TypeScript simulation for convenience.
 5. Add future strategy/RPG systems as commands, state, content, and scenarios
@@ -367,7 +362,7 @@ Order:
 Exit criteria:
 
 - Shared packages have real consumers and focused tests.
-- ADD and office domains depend on neutral contracts rather than each other.
+- Engine packages stay independent of campaign content.
 - The current ADD feature loop is no slower to run or understand than before
   extraction.
 

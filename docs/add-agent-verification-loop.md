@@ -2,10 +2,6 @@
 
 Status: implemented Phase 3 tooling for the live ADD game.
 
-> Scope note: this loop owns ADD gameplay, content, and repository checks. It
-> is not the office/platform test runner and it does not replace the full
-> target-stack or renderer gates.
-
 ## Purpose and ownership
 
 The normal agent loop is deliberately small:
@@ -64,8 +60,7 @@ The documented verification ladder has three levels:
 - `npm run agent:verify` is the focused, changed-path-aware loop.
 - `npm run verify` is gameplay verification: WASM, TypeScript, content,
   `cargo test -p add-core`, and package tests.
-- `npm run check` runs `npm run verify` first, then the full target-stack,
-  browser, renderer, and infrastructure checks. It is what the `pre-push` hook
+- `npm run check` includes gameplay, Rust scenarios, browser and performance checks. It is what the `pre-push` hook
   runs.
 
 ### Running verification concurrently
@@ -113,8 +108,7 @@ checks owned by changed boundaries:
 | `crates/add-scenario/`, `scenarios/add/` | Scenario crate tests and changed scenario replay | Full browser smoke |
 | `packages/add-runtime-client/` | ADD runtime-client tests; content checks for authored content | Full renderer QA |
 | `apps/add-rpg/`, ADD WASM/browser bridge | `npm run agent:verify:add-ui` | Browser smoke unless `AGENT_VERIFY_SMOKE=1` |
-| `packages/game-*`, `apps/engine-sandbox/` | Type checks and the smallest relevant engine fixture smoke | Full cross-app gate |
-| Office/platform paths | Root type checks only | ADD gameplay checks |
+| `packages/game-*` | Type checks and the smallest relevant engine fixture smoke | Full game gate |
 | `README.md`, `docs/`, task briefs | `npm run docs:check` | Product/browser checks |
 | Runner scripts and package configuration | Runner contracts and/or root type checks | Full gate unless `--gate` |
 

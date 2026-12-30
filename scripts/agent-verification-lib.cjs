@@ -277,11 +277,7 @@ function classifyChangedPaths(paths) {
   )
   const hasSharedEngine = hasPath(
     normalized,
-    /^(packages\/game-|packages\/game[^/]*\/|apps\/engine-sandbox\/)/,
-  )
-  const hasOffice = hasPath(
-    normalized,
-    /^(apps\/(web|api|world-server|media-gateway)\/|packages\/(office-domain|protocol|policy|shared-types)\/)/,
+    /^(packages\/game-|packages\/game[^/]*\/)/,
   )
   const hasDocs = hasPath(normalized, /^(README\.md|AGENTS\.md|docs\/|.*\.md$)/)
   const hasTypeScript = hasPath(normalized, /\.(ts|tsx|js|cjs|mjs|json)$/)
@@ -355,27 +351,10 @@ function classifyChangedPaths(paths) {
     addCheck(plan, {
       id: "shared-engine-types",
       command: ["npm", "run", "agent:verify:types"],
-      sourceBoundary: "packages/game-* / apps/engine-sandbox/",
+      sourceBoundary: "packages/game-*",
       reason: "Verify neutral engine package type boundaries before renderer QA.",
     })
-    if (hasPath(normalized, /^apps\/engine-sandbox\//)) {
-      addCheck(plan, {
-        id: "engine-sandbox-smoke",
-        command: ["npm", "run", "smoke:engine-sandbox"],
-        sourceBoundary: "apps/engine-sandbox/",
-        reason: "Run the smallest neutral square/hex renderer smoke for sandbox changes.",
-      })
-    }
     recommendsGate = true
-  }
-
-  if (hasOffice) {
-    addCheck(plan, {
-      id: "office-types",
-      command: ["npm", "run", "agent:verify:types"],
-      sourceBoundary: "office/platform lane",
-      reason: "Compile office/platform TypeScript without making its product smoke part of ADD work.",
-    })
   }
 
   if (hasAgentTooling) {
@@ -404,7 +383,6 @@ function classifyChangedPaths(paths) {
       !hasPresentation &&
       !hasAddApp &&
       !hasSharedEngine &&
-      !hasOffice &&
       hasTypeScript)
   ) {
     addCheck(plan, {

@@ -1,9 +1,5 @@
 # ADD Player-Facing Visual and Interaction QA
 
-> Scope note: this document covers the live ADD game in `apps/add-rpg/`. The
-> office/platform lane and `apps/engine-sandbox/` retain their own QA contracts;
-> they are not alternate ADD player surfaces.
-
 Phase 5 makes the existing ADD browser smoke inspectable as a repeatable
 player-facing contract. The smoke remains the product check. The committed
 fixture manifest adds stable names, state assertions, semantic DOM hooks, and
@@ -28,7 +24,7 @@ presentation control; they do not execute a second rules model.
 
 The versioned manifest is
 [`scenarios/add/browser-fixtures.json`](../scenarios/add/browser-fixtures.json).
-It is validated by the multi-app QA contract and consumed by the ADD smoke.
+It is validated by the game QA contract and consumed by the ADD smoke.
 
 | Fixture | Flow | State evidence | Visual surface |
 | --- | --- | --- | --- |

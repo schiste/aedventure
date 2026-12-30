@@ -1,7 +1,3 @@
-# legacy
+# Original ADD material
 
-This directory contains imported upstream/reference code.
-
-`skyoffice-original/` is preserved for provenance and selective reuse. It is
-not the target architecture and should not receive product feature work.
-
+Use `add/` for historical game design, lore and implementation references. The playable application lives in `apps/add-rpg/`.

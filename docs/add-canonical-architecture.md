@@ -52,7 +52,7 @@ should use the [ADD Task Brief Template](templates/add-task-brief.md).
 | Snapshot projections, command mapping, labels, and available actions | `packages/add-presentation/src/adapters/` | A second gameplay calculation | `npm run agent:verify:add-ui` |
 | Agent-readable runtime reports, stable command/checkpoint IDs, and blocker explanations | `packages/add-runtime-client/src/runtime/` plus `crates/add-scenario/src/inspection.rs` | DOM scraping and UI-only guesses | `npm --workspace @aedventure/add-runtime-client test` and `cargo test -p add-scenario` |
 | Player-facing panels, input, map modes, browser persistence, or telemetry | `apps/add-rpg/` | Neutral packages and legacy code | `npm run agent:verify:add-ui` |
-| Neutral topology/world/renderer behavior with a real consumer | `packages/game-*` or `apps/engine-sandbox/` | ADD- or office-specific rules | `npm run agent:verify:types` plus the relevant smoke |
+| Neutral topology/world/renderer behavior with a real consumer | `packages/game-*` | Game-specific rules | `npm run agent:verify:types` plus the relevant smoke |
 
 When a change crosses rows, name every affected layer in the task brief and
 verify the authoritative row first. `legacy/add/` is reference material, not a
@@ -128,14 +128,7 @@ runtime dependency.
 
 ## Bloat assessment
 
-The active source tree is approximately 111k lines across apps, packages,
-crates, and scripts. The largest hotspots are `apps/add-rpg/src/browser/main.ts`
-(about 8.3k lines), `apps/web/src/browser/main.ts` (about 6.9k), the generated
-ADD content catalog, `crates/add-core/src/simulation.rs` (about 4.6k), and the
-browser smoke scripts. These are not all removable bloat: the simulation and
-content catalog carry the current game’s breadth, while the smoke scripts
-encode executable contracts. The browser shell is the clearest refactoring
-target.
+The application owns the browser shell. Rust owns the simulation.
 
 The current ADD production bundle is also large enough to keep visible: the
 last gate produced an approximately 1.88 MB JavaScript bundle and 1.06 MB WASM
@@ -146,16 +139,4 @@ budget requires it.
 
 ## Verification baseline
 
-The audit verified:
-
-- `npm ci --no-audit --no-fund`
-- `npm run verify`
-- `npm run qa:multi-app`
-- `npm run check` (target stack, browser builds, Playwright smoke, renderer QA,
-  and infrastructure checks)
-- all 100 `add-core` Rust tests
-- all workspace package tests
-- TypeScript compilation, content validation, and Rust/WASM generation
-
-The gate still reports the known Vite chunk-size warnings for the office and
-ADD bundles; those are recorded performance follow-up, not ignored failures.
+Run `npm run verify` for gameplay checks and `npm run check` for the complete game gate.

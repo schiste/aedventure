@@ -1,48 +1,6 @@
 const assert = require("node:assert")
 const { PNG } = require("pngjs")
 
-const SHARED_RENDERER_PACKAGE = "@aedventure/game-renderer-phaser"
-const SHARED_ENGINE_PACKAGES = [
-  "@aedventure/game-core",
-  "@aedventure/game-assets",
-  "@aedventure/game-map",
-  "@aedventure/game-input",
-  SHARED_RENDERER_PACKAGE,
-]
-
-function assertOfficeRenderGameContract(state) {
-  assertCommonRenderGameContract(state, {
-    app: "customer-virtual-office",
-    domain: "@aedventure/office-domain",
-  })
-  assert.equal(typeof state.lifecycle?.rendererReadiness, "string")
-  assert.equal(typeof state.layout?.mode, "string")
-  assert.equal(typeof state.world?.joined, "boolean")
-  assert.equal(typeof state.media?.tokenIssued, "boolean")
-  assert.equal(typeof state.meeting?.panelState, "string")
-  assert.equal(state.map?.renderer, "phaser")
-  assert.equal(typeof state.map?.activeMapId, "string")
-  assert.equal(state.mapValidation?.valid, true)
-  assert.ok(Array.isArray(state.players), "Office app must expose players.")
-}
-
-function assertCommonRenderGameContract(state, options) {
-  assert.equal(state.app, options.app)
-  assert.match(
-    state.coordinateSystem ?? "",
-    /origin top-left.*x right.*y down/i,
-    `${options.app} must expose an agent-readable coordinate system.`,
-  )
-  assert.equal(state.engineBoundary?.domain, options.domain)
-  assert.equal(state.engineBoundary?.renderer, SHARED_RENDERER_PACKAGE)
-  assert.deepEqual(state.engineBoundary?.uses, SHARED_ENGINE_PACKAGES)
-  assert.equal(typeof state.engineBoundary?.importsOfficeDomain, "boolean")
-  assert.equal(state.renderer?.requestedRenderer, "webgl")
-  assert.equal(state.renderer?.mapValidation?.valid, true)
-  assert.equal(typeof state.renderer?.performance, "object")
-  assert.equal(typeof state.renderer?.viewport, "object")
-}
-
 function assertNonBlankImageBuffer(buffer, label, options = {}) {
   const image = PNG.sync.read(buffer)
   const stride = Math.max(
@@ -104,13 +62,6 @@ function assertNonBlankImageBuffer(buffer, label, options = {}) {
 
 /**
  * Screenshot a target until the image satisfies the non-blank contract.
- *
- * The suites used to capture once and assert immediately. A canvas has no
- * obligation to have drawn by then, and under load it frequently has not — the
- * engine sandbox failed a push gate with "expected varied colors, got 6",
- * which is a half-painted frame rather than a broken renderer. Asserting on
- * rendered pixels at one arbitrary instant is the defect; retrying the capture
- * is the fix.
  *
  * Costs nothing in the normal case: the first capture passes and returns. Only
  * a frame that is not ready yet pays for another look.
@@ -273,8 +224,6 @@ async function dismissOpeningCinematic(page, { timeoutMs = 20000 } = {}) {
 module.exports = {
   dismissOpeningCinematic,
   dismissStartScreen,
-  SHARED_ENGINE_PACKAGES,
   assertNonBlankImageBuffer,
-  assertOfficeRenderGameContract,
   captureNonBlankImage,
 }

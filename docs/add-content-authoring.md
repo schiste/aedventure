@@ -1,8 +1,5 @@
 # ADD Content Authoring and Codegen
 
-> Scope note: this document covers the live ADD game content lane. The
-> office/platform lane and `legacy/add/` are outside this workflow.
-
 This is the authoring map for adding or changing a game content item. TypeScript
 is the authored source; Rust remains the authority for gameplay mutation and
 save behavior. An author should be able to finish the content contract before

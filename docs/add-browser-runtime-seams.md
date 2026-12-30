@@ -2,10 +2,6 @@
 
 Status: implemented Phase 6 decomposition contract for the live ADD app.
 
-> Scope note: this is the browser-shell contract for `apps/add-rpg`. It does
-> not move gameplay rules into TypeScript, and it does not describe the
-> separate office/platform renderer.
-
 ## Where does this change belong?
 
 | Change | Owning seam | First check |

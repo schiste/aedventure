@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Content pipeline: codegen Rust catalog `const` arrays from the authored TS
 // content modules (the single source of truth in packages/add-content/src/content).
-// Mirrors scripts/build-internal-office-atlas.cjs: a deterministic generator with
+// A deterministic generator with
 // a `--check` mode (used by `content:check`) that fails if the checked-in Rust has
 // drifted. Data equivalence across a migration is guarded separately by the Rust
 // `catalog_snapshot_matches_golden` test.
