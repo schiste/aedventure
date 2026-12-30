@@ -467,6 +467,13 @@ impl Simulation {
                 c.equipment.bout = Some(Bout::new(at, q.foe.unwrap(), s.rng_seed, c));
                 let record = c.horizon.at(at);
                 record.disturbances = record.disturbances.saturating_add(1);
+                use super::engine::{Entity, Outcome};
+                c.world.record(
+                    Outcome::Challenge,
+                    vec![Entity::Hero, Entity::Colony(at)],
+                    vec![Entity::Hero],
+                    None,
+                );
                 return true;
             }
             Attack | Cycle | Chord | Leave if eq.active() => {

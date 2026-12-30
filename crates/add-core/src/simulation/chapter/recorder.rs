@@ -368,7 +368,6 @@ impl Simulation {
                         }
                     }
                     self.progress_chapter_journey(SESSION);
-                    self.state.clock_seconds += SESSION;
                 }
             }
             _ => return false,

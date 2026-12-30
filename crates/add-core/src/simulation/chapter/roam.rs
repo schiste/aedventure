@@ -159,7 +159,7 @@ impl Simulation {
                     let rate = self.covered_recovery_per_unit(HexCoordState::new(h.q, h.r));
                     spent = (spent - seconds * rate).max(0.);
                 } else {
-                    spent += step_cost(s, i) * seconds / endurance(&health);
+                    spent += crate::exposure::cost(step_cost(s, i) * seconds, endurance(&health));
                     if crate::exposure::is_spent(spent) {
                         beyond = true;
                         crate::exposure::exhaust(&mut health);
@@ -313,8 +313,9 @@ impl Simulation {
         for &i in trip.path.iter().skip(1) {
             if !trip.rescue {
                 self.progress_chapter_journey(step);
+            } else {
+                self.state.travel_time(step);
             }
-            self.state.clock_seconds += step;
             if !local {
                 let (q, r) = (self.state.hexes[i].q, self.state.hexes[i].r);
                 self.state.hero_map = HexCoordState::new(q, r);
@@ -622,7 +623,13 @@ mod tests {
                 .unwrap()
                 .rescue
         );
+        let expected = s.state.chapter.as_ref().unwrap().world.elapsed
+            + s.foot_routes().unwrap().routes[base]
+                .as_ref()
+                .unwrap()
+                .seconds;
         go(&mut s, 0, 3);
+        assert_eq!(s.state.chapter.as_ref().unwrap().world.elapsed, expected);
         assert_eq!(s.state.hero_survival.echo_scars, scars + 1);
         assert_eq!(s.state.hero_survival.viral_load_ratio, 0.999);
     }

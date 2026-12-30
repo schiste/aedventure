@@ -99,7 +99,6 @@ impl Simulation {
             let from = &self.state.hexes[leg[0]];
             self.state.hero_map = HexCoordState::new(from.q, from.r);
             self.progress_chapter_journey(step);
-            self.state.clock_seconds += step;
             let to = &self.state.hexes[leg[1]];
             let (q, r) = (to.q, to.r);
             self.state.hero_map = HexCoordState::new(q, r);

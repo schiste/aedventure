@@ -7,6 +7,7 @@ mod investigations;
 pub mod itinerary;
 pub(crate) mod ledger;
 mod neighbourhood;
+use super::engine::{Entity, Outcome, rules};
 use super::{Chapter, GameState, Scene, Simulation, opening, road, vision};
 use crate::exposure::{self, GAME_HOUR_SECONDS};
 use crate::state::HexCoordState;
@@ -101,7 +102,7 @@ pub struct Task {
     at: Cell,
     work: Work,
     total: f64,
-    left: f64,
+    pub(super) left: f64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -493,6 +494,10 @@ impl Simulation {
                         step.load + hour / self.hero_outside_time_seconds_0_to_1(),
                     )
             });
+        let after = work
+            .iter()
+            .find(|job| job.work == Work::Harvest)
+            .map_or(0., |job| job.seconds);
         Some(Offer {
             at,
             outside,
@@ -506,7 +511,10 @@ impl Simulation {
             record: current,
             stock,
             harvest_grade: if stock > 0 {
-                extraction_grade(at, kit[4], archive::active(c, at, 1))
+                c.world
+                    .harvest(at, kit[4], archive::active(c, at, 1), rich(at), after)
+                    .0
+                    .result as u8
             } else {
                 0
             },
@@ -550,7 +558,6 @@ impl Simulation {
                     return false;
                 }
                 self.progress_chapter_journey(step.seconds);
-                self.state.clock_seconds += step.seconds;
                 self.horizon_enter(to);
             }
             Command::Rescue { at } => {
@@ -566,7 +573,7 @@ impl Simulation {
                 let Some(target) = id(HexCoordState::new(edge.q, edge.r)) else {
                     return false;
                 };
-                s.clock_seconds += seconds;
+                s.travel_time(seconds);
                 s.hero_survival.viral_load_ratio = 0.999;
                 s.hero_survival.echo_scars = s.hero_survival.echo_scars.saturating_add(1);
                 self.horizon_enter(target);
@@ -659,7 +666,6 @@ impl Simulation {
                 let seconds = route.seconds / (route.path.len() - 1) as f64;
                 for _ in route.path.iter().skip(1) {
                     self.progress_chapter_journey(seconds);
-                    self.state.clock_seconds += seconds;
                 }
             }
             Command::Search { at, section } => {
@@ -823,6 +829,7 @@ pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
                 return;
             }
             h.at(at).surveyed = true;
+            c.world.survey(at);
             h.notes = h.notes.saturating_add(1);
             h.packs = h.packs.saturating_add(1);
         }
@@ -860,7 +867,14 @@ pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
             r.last = now;
             // Specialists improve the yield grade, while regional terrain
             // gives wet and wooded cells a distinct extraction profile.
-            let grade = extraction_grade(at, kit[4], rooster);
+            let (calc, cause) = c.world.harvest(at, kit[4], rooster, rich(at), 0.);
+            let grade = calc.result as u8;
+            c.world.record(
+                Outcome::Harvest(calc),
+                vec![Entity::Hero, Entity::Cell(at)],
+                vec![Entity::Hero],
+                cause,
+            );
             r.grade = grade;
             let value = u16::from(grade);
             h.packs = h.packs.saturating_add(value);
@@ -873,20 +887,27 @@ pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
                 }
                 h.packs -= 1;
             }
-            s.hero_survival.wounds.wound_units_taken = s
-                .hero_survival
-                .wounds
-                .wound_units_taken
-                .saturating_sub(if cups { 2 } else { 1 });
+            let healed = rules().heal(&mut s.hero_survival.wounds.wound_units_taken, cups);
+            c.world.record(
+                Outcome::Rest(healed),
+                vec![Entity::Hero, Entity::Cell(at)],
+                vec![Entity::Hero],
+                None,
+            );
             s.hero_survival.viral_load_ratio = 0.;
         }
     }
 }
 
+fn rich(at: Cell) -> bool {
+    super::engine::rich_terrain(grid::data(at)[0])
+}
+#[cfg(test)]
 fn extraction_grade(at: Cell, specialist: u16, regional: bool) -> u8 {
-    let terrain = grid::data(at)[0];
-    (1u16 + specialist.min(1) + u16::from(regional) + u16::from(matches!(terrain, 2 | 5 | 6)))
-        .min(3) as u8
+    super::engine::World::default()
+        .harvest(at, specialist, regional, rich(at), 0.)
+        .0
+        .result as u8
 }
 
 #[cfg(test)]

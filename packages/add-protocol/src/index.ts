@@ -741,7 +741,25 @@ export interface CareerOffer{
   endurance:number
   recovery:number
 }
+export type WorldEntity = "hero" | "studio" | "council" | { worker: [number, number] }
+  | { family: string } | { resident: [number, number] } | { settlement: [number, number] }
+  | { colony: number } | { cell: number } | { gear: number } | { expedition: [number, number] }
+export type HarvestSource = "specialist" | "regional" | "terrain" | "report"
+export type WorldOutcome = "survey" | "report" | "challenge" | "victory" | "retreat" | "rescue"
+  | "succession" | "patrol" | { hearing: number } | { region: [string, number] }
+  | { return: number } | { rest: number }
+  | { harvest: { base: number; terms: [HarvestSource, number][]; result: number } }
+export interface WorldEvent {
+  id: number
+  at: number
+  outcome: WorldOutcome
+  participants: WorldEntity[]
+  witnesses: WorldEntity[]
+  cause?: number
+}
+
 export interface ChapterSnapshot {
+  world?: { elapsed: number; events: WorldEvent[] }
   /** Permanent items carried by the Hero, independent of consumable loot. */
   inventory: string[]
   /** Full sight in 3 km hexes. The Studio can see only after first arrival. */

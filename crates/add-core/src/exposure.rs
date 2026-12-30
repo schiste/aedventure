@@ -51,6 +51,11 @@ pub const ABSENCE_CEILING_RATIO: f64 = 0.999;
 /// hour, and the designer's number would be a lie.
 pub const SPENT_RATIO_EPSILON: f64 = 1e-9;
 
+/// Shared by predicted routes, completed crossings and live encounters.
+pub fn cost(exposed_seconds: f64, endurance: f64) -> f64 {
+    exposed_seconds / endurance
+}
+
 /// Is this spent fraction, at the precision the accumulator can offer, all of it?
 pub fn is_spent(spent_ratio: f64) -> bool {
     spent_ratio >= 1.0 - SPENT_RATIO_EPSILON
