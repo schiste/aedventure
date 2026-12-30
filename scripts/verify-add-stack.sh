@@ -61,8 +61,10 @@ echo "Checking ADD RPG frame budgets against a real browser..."
 npm run qa:add-rpg:perf
 
 echo "Checking ADD RPG asset budgets..."
-# The WASM had been over its budget on main for some time and nobody saw it,
-# because this check existed but nothing ran it.
+# Both cold starts and every pack have the same limits. Include the
+# combined size as a separate measurement and exercise interrupted loads.
+npm run qa:add-rpg:size:test
 npm run qa:add-rpg:size:built
+node scripts/chapter-download-smoke.cjs
 
 echo "ADD lane verification passed."

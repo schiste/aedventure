@@ -87,7 +87,7 @@ the Rust runtime owns mutation and deterministic outcomes.
 | Player-facing Phase 5 fixtures | `npm run qa:add-rpg:phase5` or `npm run qa:add-rpg:phase5:built` | Boot, idle, map, story choice, save/load, and offline-return state, DOM, action-ID, renderer, and screenshot evidence pass together |
 | Controlled ADD visual diff | `npm run qa:add-rpg:visual -- --artifact-dir tmp` | Screenshot baselines are compared with scenario/state evidence; missing baselines require deliberate review |
 | ADD trace budget/regression report | `npm run qa:add-rpg:trace -- --trace <path>` or `npm run qa:add-rpg:trace:fixture` | Versioned `add-trace-v1` NDJSON is normalized against Rust, worker, snapshot, map, Phaser, and startup budgets |
-| ADD bundle/WASM size report | `npm run qa:add-rpg:size:built` or `npm run qa:add-rpg:size` | Browser JavaScript/CSS, WASM, compressed, and total asset sizes are checked against `performance/add-budgets.json` |
+| ADD bundle/WASM size report | `npm run qa:add-rpg:size:built` or `npm run qa:add-rpg:size` | [Each pack and both cold starts](add-generated-files.md#delivery-packs) use `performance/add-budgets.json`. The report also shows combined size. Run `node scripts/chapter-download-smoke.cjs` to interrupt and resume a download. |
 | ADD browser runtime seams | [`ADD Browser Runtime Seams`](add-browser-runtime-seams.md) | Worker lifecycle/dispatch and Phaser lifecycle have explicit owners and extraction rules |
 | Generated-file/write-capability contract | `npm run generated:check` | Generated sources, producers, ignored outputs, and write-capable checks stay documented and machine-readable |
 | Shared package types | `npm run agent:verify:types` | Root TypeScript project references compile after neutral-package changes |

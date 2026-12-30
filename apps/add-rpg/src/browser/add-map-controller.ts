@@ -1,7 +1,7 @@
 import type { GameWorld } from "@aedventure/game-world"
 
 import {
-  AddRpgPhaserMapHost,
+  type AddRpgPhaserMapHost,
   type AddPhaserMapInfo,
   type AddRpgPhaserMapHostOptions,
   type AddCharacterMoveDirection,
@@ -21,9 +21,20 @@ export class AddMapController {
     return this.host !== null
   }
 
-  mount(parent: HTMLElement, options: AddRpgPhaserMapHostOptions): void {
-    this.host?.destroy()
-    this.host = new AddRpgPhaserMapHost(parent, options)
+  private pending: { parent: HTMLElement; options: AddRpgPhaserMapHostOptions } | null = null
+
+  prepare(parent: HTMLElement, options: AddRpgPhaserMapHostOptions): void {
+    this.pending = { parent, options }
+  }
+
+  // The title and its settings need no renderer. Keep the canvas unmounted
+  // until the player chooses a classic game or resumes one.
+  async mount(): Promise<void> {
+    if (this.host) return
+    const { AddRpgPhaserMapHost } = await import("./phaser-add-map")
+    if (!this.pending || this.host) return
+    this.host = new AddRpgPhaserMapHost(this.pending.parent, this.pending.options)
+    this.pending = null
   }
 
   renderWorld(world: GameWorld): void {
@@ -59,6 +70,7 @@ export class AddMapController {
   }
 
   setShowTravelActionMarkers(show: boolean): void {
+    if (this.pending) this.pending.options = { ...this.pending.options, showTravelActionMarkers: show }
     this.host?.setShowTravelActionMarkers(show)
   }
 
@@ -71,6 +83,7 @@ export class AddMapController {
   }
 
   destroy(): void {
+    this.pending = null
     this.host?.destroy()
     this.host = null
   }

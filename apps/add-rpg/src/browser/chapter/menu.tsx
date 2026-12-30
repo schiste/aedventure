@@ -240,6 +240,7 @@ function Menu(p: Props) {
     }
   }
   const start = () => {
+    if (c.downloadFailed()) return location.reload()
     if (localStorage.getItem(SLOT) !== null) prompt({ kind: "new" })
     else c.begin()
   }
@@ -317,7 +318,7 @@ function Menu(p: Props) {
                     disabled={!c.started() && !c.prepared() && !c.error()}
                     onClick={start}
                   >
-                    {text("New game", "Nouvelle partie")}
+                    {c.downloadFailed() ? text("Retry", "Réessayer") : text("New game", "Nouvelle partie")}
                     <Icon name={c.started() ? "route" : "arrow"} />
                   </UI.Button>
                   <UI.Button data-menu="slots" onClick={() => visit("slots")}>
@@ -385,7 +386,10 @@ function Menu(p: Props) {
                 </Show>
                 <Show when={c.error()}>
                   <UI.Paragraph role="alert">
-                    {text(
+                    {c.downloadFailed() ? text(
+                      "The download stopped. Check your connection and retry.",
+                      "Téléchargement interrompu. Vérifie ta connexion et réessaie.",
+                    ) : text(
                       "Could not read the current game. Try a saved copy.",
                       "Impossible de lire la partie. Essaie une sauvegarde.",
                     )}

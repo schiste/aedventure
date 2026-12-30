@@ -1520,7 +1520,7 @@ function Chapter() {
       }}
       lang={fr() ? "fr" : "en"}
     >
-      <Show when={campaign.error()}>
+      <Show when={campaign.error() && !campaign.downloadFailed()}>
         <UI.Group role="alert">{campaign.error()}</UI.Group>
       </Show>
       <GameMenu

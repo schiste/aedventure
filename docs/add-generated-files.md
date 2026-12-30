@@ -113,3 +113,55 @@ npm run qa:add-rpg:performance
 Use `npm run qa:add-rpg:size:built` when the browser has already been built.
 Use `npm run qa:add-rpg:trace -- --trace <path>` to inspect a captured NDJSON
 trace without booting the browser.
+
+## Delivery packs
+
+**Player outcome.** Opening the title on a phone does not require the other
+edition, the map renderer, the expedition maps or a complete campaign runtime.
+A failed play download can be retried without replacing a local save.
+
+**Ownership.** Rust owns state and the save format. No content IDs change.
+The existing worker serializes commands. The browser requests the second
+module before a save, restore or gameplay operation. A new Chapter opening
+can prepare either recap setting from the first module. The classic renderer
+loads on New Game or Load Game. Blocked autoplay defers the audio request
+until the player interacts.
+
+**How the build works.** `scripts/split-add-runtime.mjs` profiles a fixed local
+sequence against the newly compiled wasm-pack module using WABT. No player
+data is involved. It generates `opening.wasm` and `play.wasm` in the ignored
+bindings directory. The latter imports the first module's memory, tables,
+globals and helpers. It fills typed function slots without copying state
+or initializing the data section twice. The single-module build remains
+available to Node tools. Every build compares both opening variants with
+that reference through six road legs, a save, a reload and a tick. The
+build fails on unsupported layouts or a differing snapshot or save.
+
+**Acceptance.** Run `npm run qa:add-rpg:size:test`, then build and use
+`npm run qa:add-rpg:size:built`. Each of the 14 file groups and the measured
+cold start of each edition must fit every applicable limit in
+`performance/add-budgets.json`. The budget numbers are unchanged. The two
+startup samples include shared requests. They use clean browser contexts and
+wait for an enabled New Game button and network idle. Unclassified files,
+empty packs, unexpected early requests or absent simulation binaries fail
+the check. The music pack retains the separate encoded audio limit.
+
+The Markdown and JSON reports in `tmp/add-rpg-size-report.*` also count all
+files once, including optional content. The combined size is informational
+under this delivery model. `npm run qa:add-rpg:size:combined` still performs
+the previous single-bundle comparison and will exit nonzero above its limits.
+A pack is a delivery unit, not a cumulative allowance for the entire walk.
+Use `node scripts/chapter-payload.cjs` for the total requested up to the
+Studio. A player who visits everything can download more than one pack.
+
+Use `npm run qa:add-rpg:size:built -- --stage` for separate directories under
+`tmp/delivery-*/`. Deploy their `app/` trees together at the same origin.
+The stable routes and Vite hashes are preserved. Assets are requested
+individually by the game. A folder is not fetched in bulk. Deploy the new
+files before switching the entry point, keeping prior hashes available to
+active sessions. Keep `dist-app/` as the equivalent combined hosting tree.
+
+**Recovery and follow-up.** `node scripts/chapter-download-smoke.cjs` tests
+a failed first download and a failed restore on an existing save. Both
+delivery scripts accept `--webkit`. Repeat on a physical phone to measure
+network latency and memory use, which file sizes cannot establish.

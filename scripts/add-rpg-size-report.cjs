@@ -78,17 +78,11 @@ function gitCommit() {
   }
 }
 
-function buildReport({ distDir, generatedWasm, budgets, strict = false }) {
-  const distFiles = measureFiles(walk(distDir), ROOT, "dist")
-  const distHasWasm = distFiles.some((file) => file.category === "wasm")
-  const generatedFiles = distHasWasm
-    ? []
-    : measureFiles(walk(generatedWasm).filter((file) => file.endsWith(".wasm")), ROOT, "generated")
-  const files = [...distFiles, ...generatedFiles].sort((left, right) => left.path.localeCompare(right.path))
+function checkSize(files, budgets, requireWasm = true) {
   const metrics = metricValues(files)
   const checks = Object.entries(budgets.size).map(([id, threshold]) => {
     const value = metrics[id]
-    const missing = files.length === 0 || (id.startsWith("wasm") && metrics.wasmBytes === 0)
+    const missing = files.length === 0 || (requireWasm && id.startsWith("wasm") && metrics.wasmBytes === 0)
     return {
       id,
       value,
@@ -97,6 +91,17 @@ function buildReport({ distDir, generatedWasm, budgets, strict = false }) {
       breach: !missing && value > threshold.max ? `${value} > ${threshold.max}` : null,
     }
   })
+  return { metrics, checks }
+}
+
+function buildReport({ distDir, generatedWasm, budgets, strict = false }) {
+  const distFiles = measureFiles(walk(distDir), ROOT, "dist")
+  const distHasWasm = distFiles.some((file) => file.category === "wasm")
+  const generatedFiles = distHasWasm
+    ? []
+    : measureFiles(walk(generatedWasm).filter((file) => file.endsWith(".wasm")), ROOT, "generated")
+  const files = [...distFiles, ...generatedFiles].sort((left, right) => left.path.localeCompare(right.path))
+  const { metrics, checks } = checkSize(files, budgets)
   const failed = checks.filter((check) => check.status === "failed")
   const missing = checks.filter((check) => check.status === "review-required")
   const status = failed.length > 0 ? "failed" : missing.length > 0 ? "review-required" : "passed"
@@ -192,4 +197,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildReport, metricValues }
+module.exports = { buildReport, checkSize, metricValues }

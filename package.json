@@ -76,9 +76,10 @@
     "qa:add-rpg:trace:fixture": "node scripts/add-rpg-trace-report.cjs --trace scenarios/add/fixtures/performance/trace-v1.ndjson --strict",
     "qa:add-rpg:perf": "node scripts/add-rpg-perf-gate.cjs",
     "qa:add-rpg:trace:test": "node scripts/add-rpg-trace-report.test.cjs",
-    "qa:add-rpg:size": "npm --workspace @aedventure/add-rpg run build:browser && node scripts/add-rpg-size-report.cjs --strict",
-    "qa:add-rpg:size:built": "node scripts/add-rpg-size-report.cjs --strict",
-    "qa:add-rpg:size:test": "node scripts/add-rpg-size-report.test.cjs",
+    "qa:add-rpg:size": "npm --workspace @aedventure/add-rpg run build:browser && node scripts/add-rpg-packs.cjs",
+    "qa:add-rpg:size:built": "node scripts/add-rpg-packs.cjs",
+    "qa:add-rpg:size:combined": "node scripts/add-rpg-size-report.cjs --strict --out tmp/add-rpg-combined.json",
+    "qa:add-rpg:size:test": "node scripts/add-rpg-size-report.test.cjs && node scripts/add-rpg-packs.test.cjs",
     "qa:add-rpg:performance": "npm run generated:check && npm run qa:add-rpg:trace:fixture && npm run qa:add-rpg:size",
     "qa:renderer": "npm --workspace @aedventure/web run build:browser && npm --workspace @aedventure/engine-sandbox run build:browser && npm --workspace @aedventure/add-rpg run build:browser && node scripts/renderer-qa.test.cjs",
     "qa:renderer:built": "node scripts/renderer-qa.test.cjs",
@@ -128,7 +129,8 @@
     "typescript": "^4.8.2",
     "vite": "^8.0.14",
     "vite-plugin-solid": "^2.11.14",
-    "vitepress": "^1.6.4"
+    "vitepress": "^1.6.4",
+    "wabt": "1.0.39"
   },
   "engines": {
     "node": ">=20"

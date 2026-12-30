@@ -1,7 +1,7 @@
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
-const { spawnSync } = require("node:child_process")
+const { execFileSync, spawnSync } = require("node:child_process")
 
 const ROOT_DIR = path.resolve(__dirname, "..")
 const CRATE_DIR = path.join(ROOT_DIR, "crates/add-web-bindings")
@@ -39,6 +39,10 @@ function main() {
   if (result.status !== 0) {
     process.exit(result.status ?? 1)
   }
+
+  execFileSync(process.execPath, [path.join(__dirname, "split-add-runtime.mjs")], {
+    stdio: "inherit",
+  })
 }
 
 function resolveWasmPack() {

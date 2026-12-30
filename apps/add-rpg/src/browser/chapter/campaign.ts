@@ -49,10 +49,11 @@ export function useCampaign() {
   const worker = new Worker(new URL("../../workers/add-runtime.worker.ts", import.meta.url), {
     type: "module",
   })
+  const downloadFailed = () => error() === "Unable to load the gameplay module."
   function failed(message: string) {
     active = false
     fail(message)
-    if (!snapshot()) {
+    if (!snapshot() || downloadFailed()) {
       setStarted(false)
       setMenu("title")
     }
@@ -295,6 +296,7 @@ export function useCampaign() {
     returnTime,
     dismiss,
     error,
+    downloadFailed,
     started,
     fresh,
     prepared,
