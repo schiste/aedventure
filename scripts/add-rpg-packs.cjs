@@ -16,7 +16,7 @@ const rules = {
   classic: /^assets\/((boot|music-director|tuning-dashboard|main)\.js|main\.css|menu-background\.webp)$/,
   music: /^audio\//,
   renderer: /^assets\/(vendor-phaser|phaser-add-map)\.js$/,
-  chapter: /^assets\/(hero\.avif|(view|world-hex|elements|geometry|region|atlas-grid|town-keepsakes|depths-relics|horizon-treasures|remnants)\.(js|css))$/,
+  chapter: /^assets\/(hero\.avif|(view|world-hex|conditions|elements|geometry|region|atlas-grid|town-keepsakes|depths-relics|horizon-treasures|remnants)\.(js|css))$/,
   play: /^assets\/play\.wasm$/,
   road: /^assets\/(bresme\.avif|bresme-road\.webp|touraine\.geo\.gz)$/,
   landscape: /^assets\/((escarpment|fields|limestone|meadows|reflections|sanctuaries)\.webp|landscape\.worker\.js)$/,
