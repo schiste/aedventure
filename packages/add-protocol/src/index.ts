@@ -508,7 +508,329 @@ export interface CinematicSnapshot {
   seen: readonly string[]
 }
 
+export type ChapterScene = "arrival" | "reply" | "departure" | "threshold" | "cistern" |
+  "gallery" | "fight" | "archive" | "home" | "retreat" | "council"
+export * from "./town"
+export * from "./depths"
+export * from "./region"
+export * from "./horizon"
+export * from "./scars"
+export * from "./equipment"
+import type { Equipment, EquipmentOffer, KitCommand } from "./equipment"
+import type { ScarCommand, Scars } from "./scars"
+import type { Horizon, HorizonOffer, HorizonCommand } from "./horizon"
+import type { Town, TownCommand } from "./town"
+import type { Depths, DepthsCommand } from "./depths"
+import type { Region, RegionCommand } from "./region"
+export type ReelMetric = "after" | "side" | "crew" | "vote" | "share" | "keep" | "population" | "memory" | "holdings" | "clears" | "automation" | "allies" | "rebellions" | "rings" | "cycle"
+export interface Chronicle {
+  springs: number
+  coils: number
+  takes: {reel: number; side: number; cycle: number}[]
+  open: number[]
+  missing: {reel: number; key: ReelMetric; value: number; target: number}[]
+  total: number
+}
+export type FieldCommand = {relay:number} | {walk:{cell:number; exposed:boolean}} | "recall"
+export type DiscoveryVerb = 'chart'|'strip'|'coppice'|'draw'|'repair'|'listen'|'share'|'trade'|'rescue'|'archive'|'enter'|'steps'|'channel'|'brace'|'trace'|'sing'|'unwind'|'return'|'bank'|'send'
+export interface DiscoveryBook {
+  done: [number,DiscoveryVerb][]
+  run: {id:number;room:number;mirrored:boolean;cache:boolean}|null
+  timber:number
+  wire:number
+  charts:number
+  ear:boolean
+  lamp:boolean
+  key:boolean
+  mills:number[]
+  delivered:number
+  elapsed:number
+}
+export type FootCommand =
+  | {discover:{parent:number;section:number;verb:DiscoveryVerb}}
+  | {move:{from:number; cell:number; exposed:boolean; limit:boolean; rescue:boolean}}
+  | {local:{parent:number; from:number; section:number; exposed:boolean; limit:boolean}}
+export type FootRoute = {
+  path:number[]
+  seconds:number
+  limit:boolean
+  exposed:boolean
+  allowed:boolean
+  rescue:boolean
+}
+export interface FootRoutes {
+  discovery:{section:number;choices:[DiscoveryVerb,string|null][];mills:number}
+  from:number
+  routes:(FootRoute|null)[]
+  trailhead:number
+  sections:(FootRoute|null)[]
+}
+export interface AcousticField {
+  position?:number
+  local?:number
+  relays: number[]
+  powered: number[]
+  layers: number[]
+  costs: number[]
+  walk: {path:number[]; cursor:number; progress:number; returning:boolean; exposed:boolean; cargo:number; forced:boolean} | null
+  finds: number[]
+  last: {cell:number;forced:boolean;cargo:number} | null
+  endurance: number
+}
+/** First journey from Bresme. All IDs and legal next steps come from Rust. */
+export type CrossingCommand = "start" | "prologue" | "leave" | { go: { from: number; to: number } }
+export interface Crossing {
+  /** Inside the grotto. The threshold is part of the Bresme cell. */
+  inside: boolean
+  scaredOfEverything: boolean
+  stops: [number, number][]
+  active: boolean
+  at: number
+  /** Locations actually visited, in journal order. */
+  visited: number[]
+  trail: number[]
+  /** Only paths[at] may have a next step, after leaving the grotto. */
+  paths: number[][]
+}
+export type OpeningCommand = "investigate" | "explore" | "clean" | "gatherStone" | "restore" |
+  "bass" | "chorus" | "firePit" | "vibes"
+export interface FairChoice {ticket:number;second:boolean;packed:boolean}
+export interface Hall {
+ receipts:(FairChoice & {host:number;generation:number})[]
+ offered:number
+ pastShifts:number
+ packed:[boolean,boolean]
+ ready:boolean
+ host:number
+ generation:number
+}
+export type RecorderCommand={listen:boolean}|{compare:{leaf:number;answer:number}}|{premiere:boolean}|{playback:boolean}|{keep:{at:number;episode:number;linger:boolean}}|"wind"
+export type StagePart="bass"|"voice"|"keys"
+export interface RoomTake {at:number;part:StagePart}
+export interface FieldClip {at:number;venue?:number;episode:number;covered:boolean;linger:boolean}
+export interface FieldRecorder {
+  listening:boolean
+  pending:FieldClip|null
+  records:FieldClip[]
+  rooms?:RoomTake[]
+  premiere?:boolean
+  playback:boolean
+  alpha:number
+  correction:boolean
+  wait:number
+  counts:number[]
+  quiet:number
+  windings:number
+  safe:boolean
+  ready:boolean
+}
+export type ChapterAction = ChapterKey
+  | {recorder:RecorderCommand}
+  | {fair:FairChoice}
+  | { opening: OpeningCommand }
+  | { crossing: CrossingCommand }
+  | { field: FieldCommand }
+  | { foot: FootCommand }
+  | { record: {reel: number; side: number} }
+  | { town: TownCommand }
+  | { depths: DepthsCommand }
+  | { horizon: HorizonCommand }
+  | { workshop: WorkshopCommand }
+  | { mastering: MasteringCommand }
+  | { career: { focus: HeroBand } | { perk: HeroPerk } }
+  | { scar: ScarCommand }
+  | { kit: KitCommand }
+  | { tenant: "attack" | "observe" | "offer" | "challenge" | "parry" | "yield" | "dress" }
+  | { region: RegionCommand }
+export type ChapterKey = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
+  "flywheel" | "storage" | "polish" | "watch" | "gather" | "patrol" | "reserveMore" |
+  "reserveLess" | "travel" | "cross" | "descend" | "listen" | "salvage" | "return" |
+  "strike" | "echo" | "auto" | "manual" | "share" | "keep" | "tune" | "repeat" | "loft" | "stay" | "charter" | "seize"
+export interface ChapterOffer {
+  action: ChapterKey
+  enabled: boolean
+  bass: number
+  chorus: number
+  rings: number
+}
+export type HeroBand="drummer"|"vocalist"|"synth"
+export type HeroPerk="scavenger"|"steadyHands"|"crystalAttuned"|"fieldMedic"
+export type WorkshopRoom = "bench" | "chamber" | "console" | "booth" | "circle"
+export type WorkshopDuty = "band" | "stone" | "water"
+export type WorkshopPlan =
+  | "buildBench" | "buildConsole" | "buildBooth" | "bunks" | "plumbing" | "staging" | "relay"
+  | "calibrate" | "balance" | "tools" | "condenser" | "routing" | "study"
+  | "overtone" | "carrier" | "lattice" | "attune"
+export type WorkshopCommand =
+  | { duty: WorkshopDuty }
+  | { make: WorkshopPlan }
+  | { power: { room: WorkshopRoom; on: boolean } }
+  | { path: { room: WorkshopRoom; path: StationSpecializationPath } }
+export interface WorkshopQuote {
+  plan: WorkshopPlan
+  room: WorkshopRoom | null
+  price: [string,number][]
+  level: number | null
+  time: number
+  remaining: number | null
+  limit: "away" | "busy" | "dark" | "stock" | "done" | null
+}
+export interface WorkshopMachine {
+  room: WorkshopRoom
+  switch: boolean
+  cost: number
+  on: boolean
+  powered: boolean
+  path: StationSpecializationPath
+  paths: StationSpecializationPath[]
+}
+export type MasteringCommand = "master" | "refine" | { restore: WorkshopRoom }
+export interface TuningOffer {
+  current:number
+  next:number
+  weights:number[]
+  attendance:number
+  elapsed:number
+  wait:number
+  peak:number
+  depth:number
+  carried:number
+  fragments:number
+  refinement:number
+  investment:number
+  masterPrice:number
+  refinePrice:number
+  shellPrice:number
+  shells:WorkshopRoom[]
+  open:boolean
+  shellsAfter:number
+  teams:number
+}
+
+export interface WorkshopOffer {
+  present: boolean
+  duty: WorkshopDuty
+  canDraw: boolean
+  jobs: WorkshopQuote[]
+  rooms: WorkshopMachine[]
+}
+
+export type EscapeAdvice =
+  | { kind: "sheltered" | "cutOff" }
+  | { kind: "route"; first: { q: number; r: number }; steps: number; seconds: number; spare: number }
+
+export interface CareerOffer{
+  escape?: EscapeAdvice
+  stationed:boolean
+  changeable:HeroBand[]
+  available:HeroPerk[]
+  next:number
+  factor:number
+  points:number
+  endurance:number
+  recovery:number
+}
+export interface ChapterSnapshot {
+  /** Permanent items carried by the Hero, independent of consumable loot. */
+  inventory: string[]
+  /** Full sight in 3 km hexes. The Studio can see only after first arrival. */
+  vision: { heroRadius: number; studioRadius: number | null }
+  /** 3 km world hex indices in first-visit order, excluding the opening road. */
+  diary: number[]
+  opening?: { voiced: boolean; tended: boolean; invitation: number }
+  crewArrival: number
+  crossing?: Crossing | null
+  chronicle: Chronicle
+  ledger: {
+    bass: number
+    chorus: number
+    turns: number
+    shifts: number
+    supplies: number
+    memories: number
+    trust: number
+    holdings: number
+    strikes: number
+    stoodDown: boolean
+  }
+  field: AcousticField
+  discovery?: DiscoveryBook
+  scars?: Scars
+  equipment?: Equipment
+  town: Town
+  depths: Depths
+  horizon?: Horizon
+  recorder?:FieldRecorder
+  fair?:Hall
+  career?:{ focus:HeroBand;changes:number;rest:number;grace:number }
+  tenant?: {
+    fate: "neighbours" | "kitchen" | "peace" | null
+    watched:boolean
+    rounds:number
+    countdown:number
+    defended:boolean
+    attack:number
+    taps:number
+    strikes:number
+    bites:number
+    cycles:number
+    landed:boolean|null
+    bite:boolean
+    tolerated:boolean
+    tradition:boolean
+  }
+  region: Region
+  scene: ChapterScene
+  cycle: number
+  journeys: number
+  memory: number
+  shared: number
+  kept: number
+  orders: "watch" | "gather" | "patrol"
+  reserve: number
+  cooldown: number
+  automation: boolean
+  overtone: boolean
+  auto: boolean
+  deep: boolean
+  route: ChapterScene[]
+  room: number
+  cargo: number
+  lastHaul: number
+  lastOffline: number
+  lastPatrols: number
+  patrolTime: number
+  lastChoice: "keep" | "share" | null
+  allies: number
+  rebellions: number
+  decision: "stay" | "charter" | "seize" | null
+}
+
 export interface SimulationSnapshot {
+  chapter?: ChapterSnapshot
+  chapterActions?: ChapterOffer[]
+  /** Round trip before a disruption. Indexed by destination hex, absent in legacy games. */
+  bresmeAccess?: {
+    path: number[]
+    protectedSteps: number
+    exposedSteps: number
+    safeLimit: number
+    requiredRing: number
+    recruitReady: boolean
+    travelReady: boolean
+    crewSeconds: number
+    seconds: number
+    hours: number
+    nextBass: number
+    recruitmentBass: number
+  }
+  tuning?: TuningOffer | null
+  equipment?: EquipmentOffer | null
+  workshop?: WorkshopOffer | null
+  career?: CareerOffer
+  horizon?: HorizonOffer
+  footRoutes?:FootRoutes
+  fieldPlans?: ({ path: number[]; exposed: boolean; seconds: number; cargo: number } | null)[]
   schemaVersion: number
   /** Content catalog identity this save was authored against (see save migration). */
   catalogVersion: number
@@ -1287,6 +1609,7 @@ export interface RecruitmentBalance {
 }
 
 export type WorkerRequest =
+  | { type: 'chapterAction'; action: ChapterAction }
   | { type: 'init' }
   | { type: 'reset' }
   | { type: 'tick'; seconds: number }

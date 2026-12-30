@@ -1,0 +1,89 @@
+.field .tenant {
+  margin-block: var(--space-2);
+  border-block: var(--hair) solid var(--rule);
+}
+.field .tenant summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--gold);
+  font-size: var(--type-14);
+  min-height: var(--target);
+  cursor: pointer;
+  list-style: none;
+}
+.tenant summary::-webkit-details-marker {
+  display: none;
+}
+.field .tenant summary svg:last-child {
+  margin-inline-start: auto;
+}
+.field .tenant[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.den {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+}
+.field .den p {
+  margin: 0;
+  color: var(--tone-faint);
+  font-size: var(--type-13);
+  line-height: 1.35;
+}
+.field .den .prose {
+  font: calc(var(--type-16) * var(--reading, 1)) / 1.34 var(--serif);
+  color: var(--tone-vellum);
+}
+.den img {
+  width: 100%;
+  height: auto;
+  max-height: min(24dvh, 206px);
+  object-fit: cover;
+  border-radius: var(--corner-panel);
+}
+.tenant[data-tenant="duel"] img {
+  max-height: min(18dvh, 135px);
+}
+.den progress {
+  width: 100%;
+  accent-color: var(--tone-honeyLight);
+}
+.tenant-controls {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.tenant-controls .plain {
+  min-width: 30%;
+}
+
+.field .within .local:has(.tenant[open]) > .encounter {
+  display: none;
+}
+.field .chapter-page .tenant .den p {
+  color: var(--pen);
+}
+.field .chapter-page .tenant .note {
+  color: var(--tone-bark);
+  border-color: var(--tone-ochre);
+}
+.field .chapter-page .tenant .action.gold {
+  color: var(--tone-honeyLight);
+  background: var(--cloth);
+  border-color: var(--tone-pine);
+}
+.field .chapter-page .tenant .action:not(.gold) {
+  color: var(--tone-bark);
+  border-color: var(--tone-ochre);
+}
+.field .chapter-page .tenant .action.risky {
+  color: var(--tone-rust);
+}
+.field .chapter-page .tenant .plain {
+  color: var(--tone-pine);
+}
+.field .tenant summary {
+  scroll-margin-top: var(--space-1);
+}

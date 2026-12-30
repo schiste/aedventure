@@ -17,6 +17,9 @@ pub struct CommandOutcome {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum GameCommand {
+    Chapter {
+        action: crate::simulation::chapter::Action,
+    },
     ChooseStoryOption {
         beat_id: String,
         option_id: String,

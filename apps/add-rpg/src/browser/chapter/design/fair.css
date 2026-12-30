@@ -1,0 +1,110 @@
+.fair-entry,
+.fair-desk,
+.fair-register {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.fair-entry {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fair-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.fair-head strong {
+  color: var(--tone-honeyLight);
+  font: var(--type-18) / 1.12 var(--serif);
+}
+.fair-head small,
+.fair-entry small {
+  display: block;
+  font-size: var(--type-13);
+  line-height: 1.26;
+  color: var(--tone-faint);
+}
+.fair-art {
+  position: relative;
+  width: clamp(72px, 23vw, 100px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: var(--hair) solid var(--edge);
+  border-radius: var(--corner-panel);
+  flex: none;
+}
+.fair-art img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 400%;
+  max-width: none;
+  height: auto;
+}
+.tw-root .fair-entry .prose,
+.campaign-menu .fair-entry .prose {
+  margin: 0;
+  font: calc(var(--type-16) * var(--reading, 1)) / 1.34 var(--serif);
+  color: var(--tone-vellum);
+  white-space: normal;
+}
+.tw-root .fair-desk .note {
+  margin: 0;
+  font-size: var(--type-13);
+  color: var(--tone-faint);
+}
+.tw-root .fair-desk button {
+  white-space: normal;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  align-items: start;
+  display: grid;
+  gap: var(--space-1);
+}
+.tw-root .fair-desk button[data-fair-next] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fair-register {
+  padding: var(--space-2) var(--space-3);
+}
+.fair-leaf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.campaign-menu .fair-leaf button {
+  width: var(--target);
+  min-width: var(--target);
+  padding: 0;
+  justify-content: center;
+}
+.fair-leaf output {
+  font-size: var(--type-13);
+}
+.fair-desk {
+  scroll-margin-block-start: var(--space-2);
+  padding-block: var(--space-1) var(--space-3);
+}
+
+.tw-root .fair-desk button {
+  border: var(--hair) solid var(--rule);
+  border-radius: var(--corner-panel);
+  color: var(--tone-honeyLight);
+  background: color-mix(in srgb, var(--tone-night) 45%, transparent);
+  min-height: var(--target);
+  cursor: pointer;
+}
+.tw-root .fair-desk button:hover,
+.tw-root .fair-desk button:focus-visible {
+  border-color: var(--tone-honeyLight);
+  background: color-mix(in srgb, var(--tone-honeyLight) 10%, transparent);
+}
+.tw-root .fair-desk button:active {
+  opacity: 0.85;
+}
+.tw-root .fair-desk .fair-entry .prose {
+  line-height: 1.26;
+}

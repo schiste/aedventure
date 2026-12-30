@@ -1,0 +1,702 @@
+/* Title and pause use the same keyboard and touch targets. Only the title
+   owns a full painting. Leave the current journey visible behind pause. */
+dialog.campaign-menu {
+  --vellum: var(--tone-ivory);
+  --trim: var(--brass, var(--tone-wheat));
+  --edge: color-mix(in srgb, var(--tone-butter) 26%, transparent);
+  color: var(--vellum);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tone-night) 67%, transparent),
+      color-mix(in srgb, var(--tone-clothBase) 45%, transparent) 8px,
+      color-mix(in srgb, var(--tone-night) 42%, transparent) 11px,
+      transparent 19px
+    ),
+    var(--cloth, linear-gradient(140deg, var(--tone-juniper), var(--tone-deep) 76%));
+  width: min(460px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+  border: 1px solid var(--tone-sand);
+  border-radius: var(--corner) var(--corner-round) var(--corner-round) var(--corner);
+  margin: auto;
+  overscroll-behavior: contain;
+  box-shadow:
+    inset 0 0 0 4px var(--tone-clothBase),
+    inset 0 0 0 5px color-mix(in srgb, var(--tone-sand) 35%, transparent),
+    1px 2px var(--tone-umber),
+    2px 4px var(--tone-sand),
+    2px 7px var(--tone-deep),
+    0 18px 62px color-mix(in srgb, var(--tone-night) 69%, transparent);
+  scrollbar-color: var(--tone-sand) var(--tone-clothBase);
+  scrollbar-width: thin;
+}
+.campaign-menu::backdrop {
+  background: color-mix(in srgb, var(--tone-night) 68%, transparent);
+}
+.campaign-menu .menu-sheet {
+  padding: clamp(var(--space-5), 5vw, var(--space-8)) clamp(var(--space-5), 5vw, var(--space-8))
+    var(--space-5) clamp(var(--space-6), 6vw, var(--space-9));
+  overflow-wrap: anywhere;
+}
+.campaign-menu header {
+  margin-bottom: var(--space-4);
+}
+.campaign-menu:not(.front) .menu-sheet {
+  background: url("../cover-iris.svg") right 3px top 3px/78px auto no-repeat;
+}
+.campaign-menu:not(.front) h1 {
+  font-size: clamp(var(--type-28), 6vw, var(--type-36));
+  text-wrap: balance;
+}
+.campaign-menu:not(.front) header:has(.menu-back) h1 {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: var(--space-3);
+}
+.campaign-menu:not(.front) header:not(:has(.menu-back, .menu-kicker)) {
+  padding: var(--space-3) var(--space-10) 0 0;
+}
+.campaign-menu:not(.front) .menu-kicker::after {
+  max-width: 76px;
+}
+.campaign-menu h1 {
+  font: normal clamp(var(--type-28), 6vw, var(--type-40)) / 1.08 var(--serif);
+  letter-spacing: -0.025em;
+  outline: none;
+}
+.campaign-menu p {
+  margin-block: var(--space-3);
+  color: var(--tone-faint);
+}
+.campaign-menu .menu-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font:
+    650 var(--type-12) / 1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-4);
+  color: var(--trim);
+}
+.campaign-menu .menu-kicker::after {
+  content: "";
+  flex: 1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-butter) 62%, transparent), transparent);
+  height: 1px;
+}
+.campaign-menu button {
+  min-height: 46px;
+  padding: var(--space-2) var(--space-1);
+  font-weight: 580;
+  line-height: 1.25;
+  touch-action: manipulation;
+  color: var(--vellum);
+}
+.campaign-menu button:disabled {
+  opacity: 0.46;
+}
+.campaign-menu button svg {
+  color: var(--trim);
+}
+.campaign-menu .menu-choices button,
+.menu-options button {
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--edge);
+}
+.campaign-menu .menu-choices button {
+  padding-inline: var(--space-4);
+}
+.campaign-menu .menu-choices button:last-child,
+.menu-options button:last-child {
+  border-bottom: 0;
+}
+.campaign-menu .menu-choices .menu-primary {
+  background: var(--honey, linear-gradient(105deg, var(--tone-honeyLight), var(--tone-wheat)));
+  border: 1px solid var(--tone-honeyLight);
+  color: var(--tone-coal);
+  border-radius: var(--corner) var(--corner-round);
+  box-shadow:
+    inset 0 0 0 3px var(--tone-butter),
+    inset 0 0 0 4px color-mix(in srgb, var(--tone-copper) 61%, transparent),
+    0 3px 8px color-mix(in srgb, var(--tone-night) 45%, transparent);
+  text-shadow: 0 1px color-mix(in srgb, var(--tone-focus) 50%, transparent);
+  margin-bottom: var(--tight);
+  font-weight: 730;
+  min-height: 50px;
+}
+.campaign-menu .menu-primary svg {
+  color: inherit;
+}
+@media (hover: hover) {
+  .campaign-menu button:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--tone-vellum) 6%, transparent);
+    color: var(--tone-butter);
+  }
+  .campaign-menu .menu-primary:not(:disabled):hover {
+    filter: brightness(1.09);
+    color: var(--tone-coal);
+  }
+}
+.campaign-menu button:active:not(:disabled) {
+  opacity: 0.8;
+}
+.campaign-menu .menu-back {
+  color: var(--trim);
+  font-size: var(--type-14);
+}
+.campaign-menu header .menu-back {
+  margin-top: calc(-1 * var(--inset));
+  margin-bottom: var(--tight);
+}
+.menu-options button {
+  min-height: 56px;
+  padding-block: var(--space-3);
+}
+.menu-options small {
+  margin-top: var(--space-1);
+  color: var(--tone-faint);
+  font:
+    400 var(--type-14) / 1.4 system-ui,
+    sans-serif;
+}
+.menu-options b {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+  color: var(--trim);
+  font-size: var(--type-14);
+  flex-shrink: 0;
+}
+.menu-options [aria-pressed="true"] b {
+  color: var(--tone-mint);
+}
+.menu-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-block: 1px solid var(--edge);
+  color: var(--tone-faint);
+  font-size: var(--type-14);
+}
+.menu-status > * {
+  padding: var(--space-1);
+  border-top: 1px dotted color-mix(in srgb, var(--tone-lichen) 27%, transparent);
+}
+.menu-status > :nth-child(-n + 2) {
+  border-top: none;
+}
+.menu-status dd {
+  margin: 0;
+  text-align: right;
+  color: var(--vellum);
+  font-variant-numeric: tabular-nums;
+}
+.menu-slots > div {
+  padding: var(--inset) 0;
+  border-top: 1px solid var(--edge);
+}
+.menu-slots label {
+  display: grid;
+  gap: var(--tight);
+  font-size: var(--type-13);
+  color: var(--trim);
+}
+.menu-slots input {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--corner) var(--corner-panel);
+  background: var(--paper);
+  font: var(--type-18) var(--serif);
+  color: var(--pen, var(--tone-soot));
+  box-shadow: inset 1px 2px 6px color-mix(in srgb, var(--tone-bark) 33%, transparent);
+  min-height: var(--target);
+  border: 1px solid color-mix(in srgb, var(--tone-amber) 36%, transparent);
+  padding: var(--space-2) var(--inset);
+}
+.menu-slots input::placeholder {
+  color: var(--tone-clay);
+  font-style: italic;
+  opacity: 1;
+}
+.menu-slots input:focus-visible {
+  outline: 2px solid var(--trim);
+  outline-offset: 2px;
+}
+.menu-confirm,
+.menu-slots > div > div {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.campaign-menu .menu-confirm button,
+.campaign-menu .menu-slots button {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner) var(--corner-panel);
+  font-size: var(--type-14);
+}
+.campaign-menu .menu-confirm button:first-child,
+.campaign-menu .menu-slots [data-save-slot] {
+  border-color: color-mix(in srgb, var(--tone-wheat) 72%, transparent);
+  color: var(--tone-honeyLight);
+  background-color: color-mix(in srgb, var(--tone-sand) 7%, transparent);
+}
+.campaign-menu .menu-slots button:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--tone-sand) 15%, transparent);
+}
+.campaign-menu [data-menu="confirm"] {
+  color: var(--trim);
+}
+.campaign-menu [role="status"],
+.campaign-menu [role="alert"] {
+  padding: var(--space-2) var(--inset);
+  color: var(--tone-honeyLight);
+  background: var(--tone-night);
+  border-left: 2px solid var(--trim);
+  line-height: 1.35;
+}
+.campaign-menu [role="status"] {
+  position: sticky;
+  bottom: 0;
+}
+/* Full-bleed painting with a brass frame on the closed book. Keep the
+   traveller's face, crystal and resting hand clear of the title. */
+dialog.campaign-menu.front[open] {
+  --frame: clamp(9px, 1.3vw, 21px);
+  --gutter: var(--menu-inset);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  width: 100%;
+  max-height: none;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--vellum);
+  background:
+    linear-gradient(
+      90deg,
+      transparent 19%,
+      color-mix(in srgb, var(--tone-night) 10%, transparent) 39%,
+      color-mix(in srgb, var(--tone-deep) 97%, transparent) 67%,
+      transparent 95%
+    ),
+    url("../hero.avif") left 31% / 68% auto no-repeat,
+    var(--cloth, var(--tone-deep));
+}
+.campaign-menu.front::before,
+.campaign-menu.front::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+.campaign-menu.front::before {
+  inset: var(--frame);
+  border: 1px solid color-mix(in srgb, var(--tone-amber) 54%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--tone-wheat) 25%, transparent);
+  outline-offset: 4px;
+  border-radius: var(--corner-small) var(--corner-round);
+  box-shadow: 0 0 0 var(--frame) color-mix(in srgb, var(--tone-night) 20%, transparent);
+}
+.campaign-menu.front::after {
+  top: calc(var(--frame) - 6px);
+  right: calc(var(--frame) - 6px);
+  width: clamp(84px, 12vw, 205px);
+  aspect-ratio: 160/204;
+  background: url("../cover-iris.svg") center/contain no-repeat;
+}
+.campaign-menu.front .menu-sheet {
+  margin-block: auto;
+  width: 48%;
+  padding: max(var(--space-10), env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+    max(var(--space-10), env(safe-area-inset-bottom)) 0;
+  text-shadow: 0 2px 9px color-mix(in srgb, var(--tone-night) 79%, transparent);
+}
+.campaign-menu.front header {
+  margin-bottom: clamp(var(--space-6), 4.8vh, var(--space-12));
+  text-align: center;
+}
+.campaign-menu.front header::before {
+  content: "";
+  display: block;
+  margin: 0 auto clamp(var(--space-3), 2vh, var(--space-6));
+  width: min(78%, 330px);
+  height: clamp(60px, 12.5dvh, 100px);
+  background: url("../cover-seal.svg") center/contain no-repeat;
+  filter: drop-shadow(0 3px 5px var(--tone-night));
+}
+.campaign-menu.front .menu-kicker {
+  justify-content: center;
+  letter-spacing: 0.19em;
+  font-size: clamp(var(--type-10), 1vw, var(--type-13));
+  margin-bottom: var(--space-2);
+}
+.campaign-menu.front .menu-kicker svg {
+  display: none;
+}
+.campaign-menu.front .menu-kicker::before,
+.campaign-menu.front .menu-kicker::after {
+  content: "";
+  width: min(10%, 72px);
+  flex: none;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-wheat) 68%, transparent), transparent);
+}
+.campaign-menu.front .menu-kicker::before {
+  transform: scaleX(-1);
+}
+.campaign-menu.front h1 {
+  font-size: clamp(var(--type-40), 7vw, var(--type-124));
+  line-height: 1;
+  letter-spacing: -0.043em;
+  color: var(--tone-ivory);
+  background: linear-gradient(var(--tone-ivory) 32%, var(--tone-honeyLight) 64%, var(--tone-sand) 91%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px var(--tone-umber))
+    drop-shadow(0 3px 7px color-mix(in srgb, var(--tone-night) 67%, transparent));
+  text-shadow: none;
+}
+.campaign-menu.front .menu-subtitle {
+  color: var(--tone-focus);
+  font: italic clamp(var(--type-18), 2vw, var(--type-32)) / 1.2 var(--serif);
+  margin: var(--space-2) 0 0;
+}
+.campaign-menu.front .menu-choices {
+  max-width: 392px;
+  margin: auto;
+}
+.campaign-menu.front .menu-choices button {
+  min-height: 50px;
+  padding-inline: var(--space-5);
+  font: var(--type-20) / 1.1 var(--serif);
+  letter-spacing: 0.01em;
+}
+.campaign-menu.front .menu-choices .menu-primary {
+  min-height: 55px;
+  font-weight: bold;
+}
+@media (max-aspect-ratio: 1/1) {
+  dialog.campaign-menu.front[open] {
+    display: block;
+    background:
+      linear-gradient(
+        180deg,
+        transparent 23%,
+        color-mix(in srgb, var(--tone-night) 22%, transparent) 38%,
+        color-mix(in srgb, var(--tone-deep) 87%, transparent) 57%,
+        var(--tone-deep) 83%,
+        var(--tone-deep)
+      ),
+      url("../hero.avif") 46% top / auto max(100dvh, 150vw) no-repeat,
+      var(--cloth, var(--tone-deep));
+  }
+  .campaign-menu.front .menu-sheet {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin-inline: auto;
+    min-height: 100%;
+    padding: max(var(--cover-clearance), env(safe-area-inset-top))
+      max(var(--gutter), env(safe-area-inset-right)) max(var(--space-8), env(safe-area-inset-bottom))
+      max(var(--gutter), env(safe-area-inset-left));
+    width: min(100%, 520px);
+  }
+  .campaign-menu.front header {
+    margin-bottom: clamp(var(--space-4), 3.8vh, var(--space-8));
+  }
+  .campaign-menu.front header::before {
+    height: clamp(40px, 7.5dvh, 76px);
+    margin-bottom: var(--space-2);
+  }
+  .campaign-menu.front h1 {
+    font-size: clamp(var(--type-40), 14.8vw, var(--type-80));
+  }
+  .campaign-menu.front .menu-kicker {
+    margin-bottom: var(--tight);
+    font-size: clamp(var(--type-10), 2.8vw, var(--type-11));
+  }
+  .campaign-menu.front .menu-choices {
+    width: 100%;
+    margin: 0 auto;
+  }
+  .campaign-menu.front .menu-choices button {
+    min-height: 47px;
+    font-size: var(--type-18);
+  }
+  .campaign-menu.front .menu-choices .menu-primary {
+    min-height: 51px;
+  }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .campaign-menu.front .menu-sheet {
+    padding-bottom: var(--space-6);
+  }
+  .campaign-menu.front header::before {
+    height: 32px;
+    margin-bottom: var(--space-1);
+  }
+  .campaign-menu.front .menu-choices button {
+    min-height: var(--target);
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .campaign-menu.front .menu-sheet {
+    width: 51%;
+    padding-block: max(var(--space-4), env(safe-area-inset-top))
+      max(var(--space-4), env(safe-area-inset-bottom));
+  }
+  .campaign-menu.front::after {
+    width: 72px;
+  }
+  .campaign-menu.front header {
+    margin-bottom: var(--space-3);
+  }
+  .campaign-menu.front header::before {
+    height: clamp(32px, 10dvh, 54px);
+    margin-bottom: var(--space-1);
+  }
+  .campaign-menu.front .menu-subtitle {
+    margin-top: var(--space-1);
+  }
+  .campaign-menu.front .menu-kicker {
+    margin-bottom: var(--space-1);
+  }
+  .campaign-menu.front .menu-choices button {
+    min-height: var(--target);
+    font-size: var(--type-17);
+  }
+  .campaign-menu.front h1 {
+    font-size: clamp(var(--type-36), 6.8vw, var(--type-52));
+  }
+}
+@media (max-height: 355px) and (orientation: landscape) {
+  .campaign-menu.front header::before {
+    display: none;
+  }
+  .campaign-menu.front header {
+    margin-bottom: var(--space-2);
+  }
+  .campaign-menu.front .menu-choices .menu-primary {
+    min-height: var(--target);
+  }
+}
+@media (forced-colors: active) {
+  .campaign-menu.front h1 {
+    -webkit-text-fill-color: CanvasText;
+    filter: none;
+  }
+}
+.campaign-menu .menu-choices.paused {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
+}
+.campaign-menu .paused button {
+  min-height: 51px;
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+  text-align: left;
+}
+.campaign-menu .paused .menu-primary {
+  grid-column: 1/-1;
+  padding-inline: var(--space-4);
+}
+.campaign-menu .paused button:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+.menu-quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+}
+.menu-quick button {
+  min-width: var(--target);
+  color: var(--trim);
+  font-size: var(--type-14);
+  justify-content: center;
+}
+.menu-guide h2 {
+  font: var(--type-20) / 1.1 var(--serif);
+  color: var(--trim);
+}
+.menu-guide p {
+  font-size: calc(var(--type-16) * var(--reading));
+  line-height: 1.45;
+}
+.menu-options small {
+  display: block;
+}
+.campaign-menu .menu-mix summary,
+.menu-diagnostics summary {
+  cursor: pointer;
+  padding: var(--space-4) var(--space-1);
+  min-height: 48px;
+  color: var(--trim);
+  border-bottom: 1px solid var(--edge);
+}
+.menu-mix label {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr) 3em;
+  gap: var(--tight);
+  align-items: center;
+  font-size: var(--type-14);
+}
+.menu-mix input {
+  height: 46px;
+  accent-color: var(--trim);
+  min-width: 0;
+  width: 100%;
+}
+.menu-mix output {
+  text-align: right;
+}
+.menu-diagnostics pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 28dvh;
+  overflow: auto;
+  padding: var(--inset);
+  font-size: var(--type-12);
+  background: color-mix(in srgb, var(--tone-night) 60%, transparent);
+  border-radius: var(--corner);
+  border-left: 2px solid var(--tone-sand);
+  color: var(--tone-faint);
+}
+@media (max-width: 390px) {
+  .campaign-menu .paused button {
+    font-size: var(--type-14);
+  }
+  .campaign-menu .paused button svg {
+    width: 17px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .campaign-menu:has(.paused) .menu-sheet {
+    padding: var(--space-3) var(--space-5);
+  }
+  .campaign-menu:has(.paused) header {
+    margin-bottom: var(--space-2);
+  }
+  .campaign-menu:has(.paused) .menu-kicker {
+    display: none;
+  }
+  .campaign-menu:has(.paused) h1 {
+    font-size: var(--type-24);
+  }
+  .campaign-menu .paused button {
+    min-height: var(--target);
+  }
+  .menu-quick {
+    margin-top: 0;
+  }
+}
+.campaign[data-still] *,
+.campaign[data-still] *::before,
+.campaign[data-still] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.campaign-menu .portable summary {
+  padding: var(--space-4) 0;
+  cursor: pointer;
+  color: var(--trim);
+}
+.campaign-menu .portable div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.menu-status dd {
+  overflow-wrap: anywhere;
+}
+
+.campaign-menu .hero-tab {
+  width:100%;
+  border-bottom:var(--hair) solid var(--edge);
+  color:var(--tone-wheat);
+  gap:var(--space-2);
+  padding-block:var(--space-2);
+}
+.hero-tab svg:last-child {margin-inline-start:auto}
+
+/* Keep the exit within thumb reach through a long inventory or character
+   sheet. Reserve the same space for focus, links and browser scrolling. */
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) {
+  scroll-padding-block-start:calc(var(--target) + var(--space-4));
+}
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) .menu-sheet > header:has(.menu-back) {
+  position:sticky;
+  inset-block-start:0;
+  z-index:3;
+  display:flex;
+  align-items:center;
+  gap:var(--space-2);
+  margin:calc(-1 * var(--space-3)) 0 var(--space-3);
+  padding-block:var(--space-1);
+  background:var(--cloth,var(--tone-pine));
+  border-bottom:var(--hair) solid var(--edge);
+}
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) header .menu-back {
+  margin:0;
+  padding-inline:var(--space-1) var(--space-2);
+  flex:none;
+}
+.campaign-menu:is([data-menu-page="inventory"],[data-menu-page="hero"]) header:has(.menu-back) h1 {
+  margin:0;
+  border:0;
+  padding:0;
+  line-height:1.12;
+  font-size:var(--type-20);
+}
+.campaign-menu[data-menu-page="hero"] [role="status"] {
+  position:static;
+}
+.campaign-menu[data-menu-page="hero"] [data-alpha] .prose {
+  font:var(--type-16)/1.35 var(--serif);
+  color:var(--tone-vellum);
+}
+.campaign-menu[data-menu-page="hero"] [data-alpha] button {
+  white-space:normal;
+  text-align:left;
+}
+
+.save-copies summary {
+ display:flex;align-items:center;
+ min-height:var(--target);
+ cursor:pointer;
+ font-size:var(--type-13);
+ color:var(--tone-honeyLight);
+ list-style:none;
+}
+.save-copies summary::-webkit-details-marker {display:none}
+.save-copies summary::after {content:"+";margin-inline-start:auto}
+.save-copies[open] summary::after {content:"−"}
+.campaign-menu .save-copies button {
+ width:100%;
+ justify-content:flex-start;
+ margin-block:var(--space-1);
+ gap:var(--space-2);
+ white-space:normal;
+ text-align:left;
+}
+.save-copies button span{
+ display:grid;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.save-copies .note,.save-copies button small{font-size:var(--type-13);color:var(--tone-faint)}

@@ -265,6 +265,7 @@ function printExplainGeneric(content, id, format = "text") {
     .filter((flow) => flow.direction === "input")
     .map(flowSummary)
   const caps = capSummary(target, schema)
+  const source = content.loreRefs?.find((ref) => ref.contentId === id)
   const explanation = {
     schemaVersion: 1,
     id,
@@ -273,6 +274,7 @@ function printExplainGeneric(content, id, format = "text") {
     rustPath: target.rustPath,
     generated: target.generated,
     definition: target.entry,
+    ...(source ? { loreRef: source.loreRef, loreNote: source.note } : {}),
     references: outgoing,
     dependants: incoming,
     usedBy: incoming,
@@ -289,6 +291,8 @@ function printExplainGeneric(content, id, format = "text") {
     `Authored source: ${target.sourcePath}`,
     `Rust consumer: ${target.rustPath ?? "client/domain only (no Rust codegen)"}`,
     `Generated: ${target.generated ? "yes" : "no"}`,
+    ...(source ? [`Lore source: ${source.loreRef}`] : []),
+    ...(source?.note ? [`  ${source.note}`] : []),
     "",
     "Definition:",
     ...JSON.stringify(target.entry, null, 2).split("\n").map((line) => `  ${line}`),

@@ -1,0 +1,383 @@
+/* A location inside the world's interaction sheet, at every viewport size. */
+.rg {
+  --rule: color-mix(in srgb, var(--tone-wheat) 28%, transparent);
+  min-width: 0;
+  padding: var(--half) var(--space-4) var(--inset);
+  color: var(--tone-ivory);
+  overflow-wrap: anywhere;
+}
+.rg-heading,
+.rg-strip,
+.rg-plans,
+.rg-link,
+.rg-settings,
+.rg-neighbours,
+.rg-yield,
+.rg-budget {
+  display: flex;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+.rg-heading,
+.rg-strip,
+.rg-neighbours {
+  flex-wrap: wrap;
+}
+.rg-heading,
+.rg-strip,
+.rg-link,
+.rg-yield,
+.rg-budget,
+.rg-stop,
+.rg-act {
+  justify-content: space-between;
+}
+.rg-label {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--type-11);
+  font-weight: 600;
+  color: var(--brass);
+}
+.rg [data-holder="ally"] {
+  color: var(--tone-lilac);
+}
+.rg [data-holder="relay"] {
+  color: var(--tone-aqua);
+}
+.rg [data-holder="rebel"] {
+  color: var(--tone-salmon);
+}
+.rg p {
+  margin: var(--space-2) 0;
+  color: var(--tone-mist);
+  font-size: var(--type-14);
+  line-height: 1.4;
+}
+.rg small {
+  color: var(--subtle);
+  font-size: var(--type-12);
+  line-height: 1.4;
+}
+.rg .rg-distance {
+  font-size: var(--type-13);
+  margin: var(--space-1) 0;
+  color: var(--frost);
+}
+.rg .rg-note {
+  color: var(--tone-ivory);
+  font: italic var(--type-16) / 1.35 var(--serif);
+  text-wrap: pretty;
+}
+.rg .rg-warning {
+  color: var(--tone-salmon);
+  border-left: 2px solid var(--tone-coral);
+  padding-left: var(--space-2);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-coral) 9%, transparent), transparent);
+}
+.rg .rg-hint {
+  color: var(--gold);
+  display: block;
+  margin-block: var(--tight);
+}
+.rg strong {
+  font-weight: 550;
+  font-size: var(--type-14);
+  color: var(--frost);
+}
+.rg-strip,
+.rg-yield {
+  padding-block: var(--space-1);
+  border-top: 1px solid var(--rule);
+  font-size: var(--type-13);
+}
+.rg-strip {
+  color: var(--tone-honeyLight);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--type-12);
+}
+.rg-stop,
+.rg-act {
+  width: 100%;
+  min-height: var(--target);
+  margin-top: var(--tight);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--corner);
+  gap: var(--space-2);
+}
+.rg-act {
+  background: var(--honey);
+  color: var(--pen);
+  box-shadow: var(--gilt-edge);
+  font-size: var(--type-15);
+  font-weight: 650;
+}
+.rg-act.danger {
+  background: var(--grain), linear-gradient(110deg, var(--tone-apricot), var(--tone-coral));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tone-vellum) 41%, transparent),
+    0 2px color-mix(in srgb, var(--tone-soot) 48%, transparent);
+}
+.rg-stop,
+.rg-act.secondary {
+  background: color-mix(in srgb, var(--tone-aqua) 8%, transparent);
+  box-shadow: none;
+  color: var(--frost);
+  border: 1px solid var(--rule);
+}
+.rg-stop {
+  font-size: var(--type-13);
+}
+.rg-recall {
+  color: var(--tone-salmon);
+  border-color: var(--tone-coral);
+}
+.rg-act:disabled {
+  background: color-mix(in srgb, var(--tone-lichen) 8%, transparent);
+  color: var(--tone-mist);
+  box-shadow: none;
+  border: 1px dashed color-mix(in srgb, var(--tone-wheat) 57%, transparent);
+}
+.rg-act small {
+  color: inherit;
+}
+.rg-act span:nth-child(2) {
+  font-size: var(--type-14);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rg-act span:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inset);
+  align-items: center;
+}
+.rg-act:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3px var(--gold);
+}
+.rg a:hover,
+.rg-neighbours button:hover:not(:disabled) {
+  text-decoration: underline;
+  color: var(--tone-ivory);
+}
+.rg-neighbours button {
+  gap: var(--space-1);
+  font-size: var(--type-13);
+  color: var(--frost);
+  min-height: var(--target);
+}
+.rg-neighbours button:disabled {
+  color: var(--subtle);
+}
+.rg-link {
+  border-top: 1px solid var(--rule);
+  padding-block: var(--inset);
+  font-size: var(--type-13);
+}
+.rg-link a:last-child {
+  white-space: nowrap;
+  color: var(--gold);
+}
+.rg-link small {
+  font-size: var(--type-12);
+}
+.rg .rg-source,
+.rg-credit {
+  display: block;
+  margin: 0;
+  padding-block: var(--space-2);
+  color: var(--subtle);
+  font-size: var(--type-12);
+  line-height: 1.55;
+}
+.rg-plans {
+  gap: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.rg-plans button {
+  flex: 1;
+  justify-content: center;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--type-13);
+  color: var(--tone-mist);
+  border-bottom: 2px solid transparent;
+}
+.rg-plans button[aria-pressed="true"] {
+  border-color: var(--brass);
+  color: var(--gold);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--tone-amber) 16%, transparent));
+}
+.rg-plans button:hover,
+.rg-stop:hover {
+  background: color-mix(in srgb, var(--tone-aqua) 9%, transparent);
+}
+.rg-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  margin-bottom: var(--space-2);
+}
+.rg-settings label,
+.rg-budget {
+  font-size: var(--type-13);
+  color: var(--gold);
+}
+.rg .rg-settings select,
+.rg .rg-budget select {
+  display: block;
+  min-height: var(--target);
+  margin-top: var(--space-1);
+  padding: var(--tight) var(--half);
+  border: 1px solid color-mix(in srgb, var(--tone-sand) 52%, transparent);
+  border-radius: var(--corner);
+  background: var(--tone-clothBase);
+  font-size: var(--type-16);
+  color: var(--tone-ivory);
+}
+.rg-settings select {
+  width: 100%;
+}
+.rg-budget select {
+  max-width: 44%;
+}
+.rg-entry {
+  background: var(--paper);
+  border-bottom: 1px solid color-mix(in srgb, var(--tone-clay) 38%, transparent);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) var(--tight);
+  color: var(--tone-pine);
+  font: var(--type-16) / 1.2 var(--serif);
+}
+.rg-entry:enabled:hover {
+  box-shadow:
+    inset 4px 0 var(--tone-ochre),
+    inset 0 0 24px color-mix(in srgb, var(--tone-clay) 21%, transparent);
+}
+.rg-entry:focus-visible {
+  outline-color: var(--tone-copper);
+  outline-offset: -3px;
+}
+.rg .rg-entry:disabled,
+.rg-entry small {
+  color: var(--tone-bark);
+}
+.rg-entry small {
+  font:
+    var(--type-12) / 1.4 system-ui,
+    sans-serif;
+}
+.rg-entry em {
+  color: var(--tone-rust);
+  font: italic var(--type-16) / 1.2 var(--serif);
+  text-align: center;
+  min-width: 24px;
+}
+.rg-notes {
+  border-top: 1px solid var(--rule);
+  color: var(--frost);
+  font-size: var(--type-14);
+}
+.rg-notes summary {
+  cursor: pointer;
+  min-height: var(--target);
+  padding-block: var(--space-3);
+  font: var(--type-16) / 1.25 var(--serif);
+}
+.rg-notes summary::marker {
+  color: var(--brass);
+}
+.rg-dispatches > .rg-label {
+  display: block;
+  margin-bottom: var(--tight);
+}
+.rg-notes summary:hover,
+.rg-notes[open] > summary {
+  color: var(--gold);
+}
+.rg-notes[open] {
+  padding-bottom: var(--space-2);
+}
+.rg-act + .rg-notes {
+  margin-top: var(--inset);
+}
+
+/* A branch letter stays inside the map sheet. More than one site can be
+   visited without carrying a selected seal over to the next village. */
+.rg-letter,
+.rg-courier {
+  margin-block: var(--space-2);
+}
+.rg-letter > summary,
+.rg-courier > summary {
+  color: var(--tone-wheat);
+}
+.rg-letter .rg-family {
+  display: block;
+  color: var(--tone-wheat);
+  font-size: var(--type-14);
+  line-height: 1.35;
+}
+.rg-witness {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--tone-vellum);
+  font: var(--type-18) / 1.2 var(--serif);
+}
+.rg-witness .tw-portrait {
+  width: 48px;
+  height: 48px;
+}
+.rg-witness > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rg-witness small {
+  color: var(--subtle);
+  display: block;
+  font:
+    var(--type-13) / 1.4 system-ui,
+    sans-serif;
+}
+.rg .rg-voice {
+  margin-block: var(--space-2);
+  color: var(--tone-ivory);
+  font: italic var(--type-17) / 1.35 var(--serif);
+}
+.rg-letter .rg-act,
+.rg-courier .rg-act {
+  flex-wrap: wrap;
+  text-align: left;
+  min-width: 0;
+}
+.rg-letter .rg-act[aria-pressed="true"] {
+  border-color: var(--tone-salmon);
+  color: var(--tone-salmon);
+}
+.rg-letter .rg-hint,
+.rg-courier .rg-hint {
+  display: block;
+  margin-block: var(--space-2);
+}
+.rg-contract {
+  padding: var(--space-3);
+  margin-top: var(--space-2);
+  border-radius: var(--corner-panel);
+  border: var(--hair) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 5%, transparent);
+}
+.rg-contract p {
+  margin-top: 0;
+}
+.rg-neighbours button[data-partner] {
+  flex-wrap: wrap;
+  text-align: left;
+}
+.rg-neighbours button[data-partner] small {
+  color: var(--tone-wheat);
+  font-size: var(--type-12);
+}

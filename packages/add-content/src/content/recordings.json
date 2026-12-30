@@ -1,0 +1,536 @@
+[
+  {
+    "id": 1,
+    "needs": {
+      "crew": 1
+    },
+    "title": [
+      "The count-in",
+      "Le décompte"
+    ],
+    "story": [
+      "Under the drum skin, a strip of tape. A man counts to four. On three, someone sneezes. The drummer swears the sneeze is keeping the Crystal in time.",
+      "Sous la peau du tambour, un bout de bande. Un homme compte jusqu’à quatre. À trois, quelqu’un éternue. Le batteur jure que c’est ce qui donne le tempo au Cristal."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Loop the sneeze",
+          "Boucler l’éternuement"
+        ],
+        "kind": "polish",
+        "amount": 1,
+        "after": [
+          "It catches on. Someone sneezes on cue every night.",
+          "Ça prend. Tous les soirs, quelqu’un éternue à temps."
+        ]
+      },
+      {
+        "label": [
+          "Keep a clean copy",
+          "Garder une copie propre"
+        ],
+        "kind": "memory",
+        "amount": 2,
+        "after": [
+          "On the reverse you find the name of a night porter.",
+          "Au verso, tu découvres le nom du veilleur."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "needs": {
+      "after": 1,
+      "share": 1
+    },
+    "title": [
+      "Open mic",
+      "Micro ouvert"
+    ],
+    "story": [
+      "The chair from the Bresme recording has a fan club. They bring their own chairs to rehearsal. Four good legs are hard to find these days.",
+      "La chaise de la Bresme a ses admirateurs. Ils arrivent en répétition avec la leur. Quatre bons pieds, ça ne court plus les rues."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Seat them in a circle",
+          "Les asseoir en cercle"
+        ],
+        "kind": "polish",
+        "amount": 2,
+        "after": [
+          "Between them they can cover the whole night shift.",
+          "Ensemble, ils assurent toute la garde de nuit."
+        ]
+      },
+      {
+        "label": [
+          "Collect the best creaks",
+          "Garder les meilleurs grincements"
+        ],
+        "kind": "memory",
+        "amount": 4,
+        "after": [
+          "Side B is mostly wicker.",
+          "La face B, c’est surtout de l’osier."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "needs": {
+      "after": 1,
+      "keep": 1
+    },
+    "title": [
+      "Private listening",
+      "Écoute privée"
+    ],
+    "story": [
+      "Alone, you hear a second chair. Whoever sat in it knew the recorder was there. They scratch a message into the varnish with a thumbnail.",
+      "Seul, tu entends une deuxième chaise. La personne assise dessus savait que le micro tournait. Elle grave un message dans le vernis avec l’ongle."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Trace the scratches",
+          "Relever les marques"
+        ],
+        "kind": "memory",
+        "amount": 4,
+        "after": [
+          "A crude map of a flooded stairwell.",
+          "Un plan grossier d’un escalier inondé."
+        ]
+      },
+      {
+        "label": [
+          "Salvage the spool",
+          "Récupérer la bobine"
+        ],
+        "kind": "storage",
+        "amount": 1,
+        "after": [
+          "Another winding fits the collector perfectly.",
+          "Une spire de plus épouse le collecteur."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "needs": {
+      "vote": 1
+    },
+    "title": [
+      "A place at the table",
+      "Une place à table"
+    ],
+    "story": [
+      "Nève Moulins puts two bowls of soup on the doorstep. “For whoever didn’t like the vote.” Jep brings a third bowl. “For whoever did.”",
+      "Nève Moulins pose deux bols de soupe devant la porte. « Pour ceux qui n’ont pas aimé le vote. » Jep apporte un troisième bol. « Pour ceux qui l’ont aimé. »"
+    ],
+    "takes": [
+      {
+        "label": [
+          "Keep a chair free",
+          "Laisser une place libre"
+        ],
+        "kind": "trust",
+        "amount": 12,
+        "after": [
+          "A muddy boot nudges the door open.",
+          "Une botte crottée entrouvre la porte."
+        ]
+      },
+      {
+        "label": [
+          "Pack the cart",
+          "Charger la carriole"
+        ],
+        "kind": "supplies",
+        "amount": 4,
+        "after": [
+          "Jep pads the axle with a torn apron. Dinner travels well.",
+          "Jep cale l’essieu avec un vieux tablier. Le dîner voyage bien."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "needs": {
+      "after": 4,
+      "side": 0,
+      "population": 3
+    },
+    "title": [
+      "A guest for supper",
+      "Quelqu’un pour dîner"
+    ],
+    "story": [
+      "The visitor has no instrument. She folds the paper around her bread into a reed and plays a note high enough to turn every head in the yard.",
+      "L’invitée vient sans instrument. Elle plie le papier du pain en anche et tire une note si haute que toute la cour se retourne."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Teach the children",
+          "Apprendre aux enfants"
+        ],
+        "kind": "polish",
+        "amount": 3,
+        "after": [
+          "The wind whistles through a hundred paper reeds.",
+          "Le vent siffle dans cent anches de papier."
+        ]
+      },
+      {
+        "label": [
+          "Trade for more paper",
+          "Échanger du papier"
+        ],
+        "kind": "supplies",
+        "amount": 6,
+        "after": [
+          "Every loaf now comes with a whistle.",
+          "Chaque miche est livrée avec un sifflet."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "needs": {
+      "after": 4,
+      "side": 1,
+      "holdings": 1
+    },
+    "title": [
+      "The empty cart",
+      "La carriole vide"
+    ],
+    "story": [
+      "The driver returns with a single dirty bowl. Scratched into its glaze is a line of tiny roofs. Your first road now has a name.",
+      "Le conducteur revient avec un seul bol sale. Une rangée de toits est gravée dans l’émail. Ta première route porte enfin un nom."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Signpost Soup Street",
+          "Flécher la rue de la Soupe"
+        ],
+        "kind": "trust",
+        "amount": 15,
+        "after": [
+          "Travellers laugh when they read the sign. They stay.",
+          "Les voyageurs rient devant le panneau. Ils restent."
+        ]
+      },
+      {
+        "label": [
+          "Copy the roofs onto a chart",
+          "Reporter les toits sur une carte"
+        ],
+        "kind": "memory",
+        "amount": 7,
+        "after": [
+          "The cart comes back before sundown this time.",
+          "Cette fois la carriole revient avant la nuit."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "needs": {
+      "clears": 1
+    },
+    "title": [
+      "A bell without a tongue",
+      "La cloche muette"
+    ],
+    "story": [
+      "Down by the water you found the clapper. It’s a length of rail, worn smooth on one side. On dry land it hums against your boot.",
+      "Au bord de l’eau tu as retrouvé le battant. Un bout de rail usé sur un côté. Sur la terre ferme il vibre contre ta botte."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Cast a relay coil",
+          "Fondre une bobine relais"
+        ],
+        "kind": "coil",
+        "amount": 1,
+        "after": [
+          "The new coil can carry the Bubble around a corner.",
+          "La nouvelle bobine dévie la Bulle au détour du sentier."
+        ]
+      },
+      {
+        "label": [
+          "Build a bass drum",
+          "Monter une grosse caisse"
+        ],
+        "kind": "storage",
+        "amount": 2,
+        "after": [
+          "It takes three of you to roll it up the hill.",
+          "Il faut être trois pour la remonter."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "needs": {
+      "after": 4,
+      "automation": 1,
+      "rings": 3
+    },
+    "title": [
+      "Living on borrowed time",
+      "Du temps en réserve"
+    ],
+    "story": [
+      "At dawn the flywheel runs so smoothly that Jep sleeps through the handover. His replacement lets him. A whole hour of sleep enters the town accounts.",
+      "À l’aube le volant tourne si bien que Jep dort pendant la relève. Son remplaçant le laisse faire. Une heure de sommeil entre dans les comptes du village."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Save the hour",
+          "Garder cette heure"
+        ],
+        "kind": "reserve",
+        "amount": 1,
+        "after": [
+          "The night watch learns to wind a spare spring.",
+          "La garde apprend à remonter un ressort de secours."
+        ]
+      },
+      {
+        "label": [
+          "Spend it on rehearsal",
+          "Répéter une heure de plus"
+        ],
+        "kind": "trust",
+        "amount": 18,
+        "after": [
+          "Everyone arrives late for breakfast, singing.",
+          "Tout le monde arrive en retard au petit déjeuner, en chantant."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "needs": {
+      "after": 4,
+      "rebellions": 1
+    },
+    "title": [
+      "Return address",
+      "Adresse de retour"
+    ],
+    "story": [
+      "A parcel comes back unopened. On it, a child has carefully crossed out “our people” and written the name of a village.",
+      "Un colis revient intact. Un enfant a soigneusement barré « les nôtres » et écrit à la place le nom d’un village."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Use their name",
+          "Employer leur nom"
+        ],
+        "kind": "trust",
+        "amount": 12,
+        "after": [
+          "The next parcel disappears into the hills.",
+          "Le colis suivant disparaît dans les collines."
+        ]
+      },
+      {
+        "label": [
+          "Read the old label aloud",
+          "Lire l’ancienne étiquette"
+        ],
+        "kind": "memory",
+        "amount": 6,
+        "after": [
+          "The hall remembers exactly who left.",
+          "La salle se rappelle exactement qui est parti."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "needs": {
+      "after": 4,
+      "allies": 1
+    },
+    "title": [
+      "Call and response",
+      "La réplique"
+    ],
+    "story": [
+      "The other village answers a beat late. By midnight both drummers are playing half a beat early. Nobody admits to having practised.",
+      "L’autre village répond avec un temps de retard. À minuit les deux batteurs jouent un demi-temps en avance. Personne n’avoue avoir répété."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Write down the interval",
+          "Noter l’intervalle"
+        ],
+        "kind": "coil",
+        "amount": 1,
+        "after": [
+          "Even the distant hedges start to hum.",
+          "Même les haies lointaines se mettent à vibrer."
+        ]
+      },
+      {
+        "label": [
+          "Send a touring band",
+          "Envoyer une fanfare"
+        ],
+        "kind": "supplies",
+        "amount": 8,
+        "after": [
+          "They return loaded with flour and new jokes.",
+          "Ils reviennent chargés de farine et de blagues neuves."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "needs": {
+      "after": 4,
+      "holdings": 2
+    },
+    "title": [
+      "High water",
+      "La crue"
+    ],
+    "story": [
+      "The Loire has taken the road. A ferryman asks for the noise of a busy kitchen. His father used to cook on this crossing.",
+      "La Loire a pris la route. Un passeur demande le bruit d’une cuisine en plein service. Son père faisait à manger pendant la traversée."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Give him the breakfast reel",
+          "Offrir la bande du matin"
+        ],
+        "kind": "trust",
+        "amount": 18,
+        "after": [
+          "Frying onions mark the safe channel now.",
+          "Les oignons qui rissolent balisent le chenal."
+        ]
+      },
+      {
+        "label": [
+          "Make a new recording",
+          "Enregistrer la traversée"
+        ],
+        "kind": "memory",
+        "amount": 10,
+        "after": [
+          "Water slaps the hull. Behind it you hear a kettle.",
+          "L’eau clapote contre la coque. Au fond, une bouilloire."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "needs": {
+      "after": 11,
+      "population": 4,
+      "memory": 25
+    },
+    "title": [
+      "The other bank",
+      "L’autre rive"
+    ],
+    "story": [
+      "At dusk you play the room tone from the caves. Across the river, a hundred chairs scrape back. For the first time in your life you hear a crowd stand up.",
+      "Au crépuscule tu passes l’ambiance des grottes. Sur l’autre rive cent chaises raclent le sol. Pour la première fois de ta vie, tu entends une foule se lever."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Let them lead",
+          "Leur donner la mesure"
+        ],
+        "kind": "reserve",
+        "amount": 1,
+        "after": [
+          "One beat travels back upstream. Your hands can rest.",
+          "Un temps remonte le fleuve. Tes mains se reposent."
+        ]
+      },
+      {
+        "label": [
+          "Answer together",
+          "Répondre ensemble"
+        ],
+        "kind": "coil",
+        "amount": 1,
+        "after": [
+          "A second skin of light settles on the reeds.",
+          "Une seconde peau de lumière se pose sur les roseaux."
+        ]
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "needs": {
+      "cycle": 2,
+      "crew": 1
+    },
+    "title": [
+      "Handwriting",
+      "L’écriture"
+    ],
+    "story": [
+      "You find your old shift card tacked to the new door. Someone has added “welcome back” in your handwriting.",
+      "Ta vieille fiche de service est punaisée sur la nouvelle porte. Quelqu’un a écrit « bon retour » de ta main."
+    ],
+    "takes": [
+      {
+        "label": [
+          "Take the first watch",
+          "Prendre la première garde"
+        ],
+        "kind": "reserve",
+        "amount": 1,
+        "after": [
+          "You know where they keep the spring.",
+          "Tu sais où trouver le ressort."
+        ]
+      },
+      {
+        "label": [
+          "Leave yourself a note",
+          "Te laisser un mot"
+        ],
+        "kind": "memory",
+        "amount": 8,
+        "after": [
+          "This time you sign it.",
+          "Cette fois tu signes."
+        ]
+      }
+    ]
+  }
+]

@@ -129,6 +129,10 @@ export class SimulationClient {
     this.post({ type: 'reset' })
   }
 
+  chapterAction(action: import('@aedventure/add-protocol').ChapterAction) {
+    this.post({ type: 'chapterAction', action })
+  }
+
   runOfflineCatchup(elapsedSeconds: number) {
     this.post({ type: 'offlineCatchup', elapsedSeconds })
   }

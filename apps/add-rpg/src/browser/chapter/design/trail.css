@@ -1,0 +1,37 @@
+.field-leg {
+  --earth: var(--tone-copper);
+  --pigment: var(--tone-coral);
+  --chalk: var(--tone-focus);
+}
+.field-leg.protected {
+  --earth: var(--tone-moss);
+  --pigment: var(--tone-verdigris);
+  --chalk: var(--tone-porcelain);
+}
+.trail-verge {
+  fill: none;
+  stroke: var(--earth);
+  stroke-opacity: 0.53;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trail-wash {
+  fill: var(--pigment);
+}
+.trail-flecks,
+.trail-prints,
+.trail-tip {
+  fill: var(--chalk);
+}
+.trail-flecks {
+  opacity: 0.8;
+}
+.protected .trail-prints {
+  display: none;
+}
+.trail-tip {
+  stroke: var(--earth);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

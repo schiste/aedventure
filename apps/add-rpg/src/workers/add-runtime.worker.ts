@@ -2,7 +2,7 @@
 
 import type { CatalogSnapshot, SimulationSnapshot, WorkerEvent, WorkerRequest } from "@aedventure/add-runtime-client"
 import { diffSnapshot } from "@aedventure/add-runtime-client"
-import init, { WebRuntime } from "../generated/wasm/add-web-bindings/runtime"
+import init, { loadPlay, WebRuntime } from "../generated/wasm/add-web-bindings/browser"
 
 let runtime: WebRuntime | null = null
 let runtimeReady: Promise<void> | null = null
@@ -42,6 +42,18 @@ async function handleMessage(message: WorkerRequest) {
   runtimeStart = 0
   try {
     await ensureRuntime()
+    // The title prepares exactly one new character for the score preview.
+    // Always link play before touching a save or processing player commands.
+    const preview = message.type === "chapterAction" && typeof message.action === "object" &&
+      "crossing" in message.action && (message.action.crossing === "start" || message.action.crossing === "prologue")
+    if (message.type !== "init" && !preview) {
+      try {
+        await loadPlay()
+      } catch {
+        // A transient transfer failure must not replay the command.
+        await loadPlay().catch(() => { throw new Error("Unable to load the gameplay module.") })
+      }
+    }
 
     runtimeStart = performance.now()
     switch (message.type) {
@@ -52,6 +64,10 @@ async function handleMessage(message: WorkerRequest) {
       case 'reset':
         runtime = new WebRuntime()
         postFullSnapshot()
+        break
+      case 'chapterAction':
+        runtime?.chapterAction(message.action)
+        postSnapshotUpdate()
         break
       case 'tick':
         runtime?.tick(message.seconds)
@@ -212,9 +228,7 @@ async function handleMessage(message: WorkerRequest) {
 
 async function ensureRuntime() {
   if (!runtimeReady) {
-    runtimeReady = init().then(() => {
-      runtime = new WebRuntime()
-    })
+    runtimeReady = init().then(() => undefined)
   }
   await runtimeReady
 }

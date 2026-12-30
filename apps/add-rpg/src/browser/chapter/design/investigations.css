@@ -1,0 +1,147 @@
+.inquiry {
+  min-width: 0;
+  border-block-start: var(--hair) solid color-mix(in srgb, var(--tone-wheat) 38%, transparent);
+  overflow-wrap: anywhere;
+}
+.inquiry > summary {
+  cursor: pointer;
+  min-height: var(--target);
+  font-size: var(--type-14);
+  line-height: 1.4;
+  padding-block: var(--space-3);
+  color: var(--tone-amber);
+}
+.inquiry > summary:hover,
+.inquiry > summary:focus-visible {
+  color: var(--tone-focus);
+}
+.inquiry-page,
+.inquiry-desk,
+.inquiry-page [data-conclusion] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.inquiry-page {
+  padding-block: 0 var(--space-3);
+  font-size: var(--type-15);
+  line-height: 1.42;
+  color: var(--tone-ivory);
+}
+.inquiry .inquiry-page p {
+  margin: 0;
+}
+.inquiry .inquiry-page .note {
+  font-size: var(--type-14);
+  line-height: 1.36;
+  color: var(--tone-mist);
+}
+.inquiry-page select {
+  max-width: 100%;
+  min-height: var(--target);
+  background: var(--tone-deep);
+  color: var(--tone-honeyLight);
+  border-radius: var(--corner);
+  border: var(--hair) solid var(--tone-sand);
+  padding: var(--space-2);
+  font: inherit;
+}
+.inquiry .inquiry-page button {
+  min-height: var(--target);
+  white-space: normal;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.38;
+}
+.inquiry .inquiry-page .action {
+  width: 100%;
+  justify-content: flex-start;
+  padding: var(--space-2) var(--space-3);
+}
+.inquiry .inquiry-page .action:not(.gold) {
+  background: var(--tone-juniper);
+  color: var(--tone-ivory);
+  border: var(--hair) solid var(--tone-sage);
+}
+.inquiry .inquiry-page .action.gold {
+  background: var(--tone-butter);
+  color: var(--tone-coal);
+}
+.inquiry .inquiry-page button:not(:disabled):hover {
+  outline: var(--hair) solid var(--tone-amber);
+}
+.inquiry .inquiry-page [data-final-warning] {
+  color: var(--tone-salmon);
+}
+.inquiry-page .inquiry-clue {
+  background:
+    linear-gradient(161deg, transparent 82%, color-mix(in srgb, var(--tone-ochre) 13%, transparent)),
+    linear-gradient(104deg, var(--tone-vellum), var(--tone-ivory) 65%, var(--tone-vellum));
+  padding: var(--space-3);
+  border-radius: var(--corner);
+  color: var(--tone-coal);
+}
+.inquiry .inquiry-clue header {
+  display: flex;
+  align-items: center;
+  color: var(--tone-rust);
+  font-size: var(--type-14);
+  font-weight: 640;
+  line-height: 1.22;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--hair) dashed var(--tone-clay);
+  margin: 0 0 var(--space-2);
+}
+.inquiry-clue header svg {
+  flex: none;
+  transform: rotate(-8deg);
+}
+.inquiry-clue header small {
+  display: block;
+  font-size: var(--type-13);
+  font-weight: 500;
+  color: var(--tone-bark);
+}
+.inquiry .inquiry-page .inquiry-clue p {
+  color: var(--tone-coal);
+  font: calc(var(--type-17) * var(--reading, 1)) / 1.35 var(--serif);
+}
+.inquiry-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.inquiry .inquiry-clue .inquiry-tabs button {
+  min-width: var(--target);
+  justify-content: center;
+  text-align: center;
+  border: var(--hair) solid var(--tone-sand);
+  border-radius: var(--corner-panel);
+  font-size: var(--type-15);
+  font-weight: 600;
+  color: var(--tone-copper);
+  background: transparent;
+  padding: var(--space-1);
+}
+.inquiry .inquiry-clue .inquiry-tabs button[aria-pressed="true"] {
+  background: var(--tone-umber);
+  color: var(--tone-ivory);
+}
+.inquiry .inquiry-clue .inquiry-tabs button:focus-visible {
+  outline: var(--half) solid var(--tone-oxblood);
+}
+.inquiry .inquiry-page button[data-compare]:disabled {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.inquiry .inquiry-page button[data-lead] {
+  padding: var(--space-2);
+}
+.inquiry .inquiry-page button[data-copy] {
+  transition: none;
+}

@@ -15,6 +15,21 @@ Run `npm run docs:check` after changing this map or the routing documents.
 
 | Change or player outcome | Authoritative layer | Start here | First focused verification |
 | --- | --- | --- | --- |
+| World scale, movement, exposure, crew access and regional coverage | Original ADD map, Rust simulation and shared browser projection | [Continuous play](continuous-world.md), [playable world](hex-world.md), [road](../crates/add-core/src/simulation/chapter/road.rs), [geometry](../apps/add-rpg/src/browser/chapter/world-hex.ts) | `cargo test -p add-core --lib chapter`, `npm run smoke:interface:built` |
+| Chapter I components, spacing, map controls and the dormant Studio | Shared design in apps/add-rpg/src/browser/chapter/design and Rust opening | [The quiet Studio](studio-interface.md), [checks](../scripts/chapter-design-check.cjs) | `npm run design:check`, `npm run smoke:layout:built`, `npm run smoke:studio:built` |
+| Directional fog and travel feedback | Chapter I browser rendering from existing motion and sight | [Entering a hex](arrival-light.md), `chapter/terrain/arrival.tsx` | `npm run smoke:arrival:built` |
+| Fan leaflet, quick slot and bag | Rust Chapter inventory and discoveries, add-content, Chapter menu | [Kaylee’s map](fan-map.md), `chapter/kit.tsx` | `node scripts/chapter-bag-smoke.cjs` |
+| Opening recap, local saves, sight and the first crew | ADD chapter worker and browser | [Grotto](grotto.md), [One world](one-world.md), [The old map](old-map.md), `chapter/vision.rs`, `chapter/opening.rs`, `menu.tsx`, `vision.ts` | `npm run smoke:prologue:built`, `npm run smoke:studio:built`, `npm run smoke:menu:built` |
+| First crossing, return to Bresme, Hero’s journal and map scale | Rust chapter state and path validation, bilingual add-content, browser projection | [Lindquist’s diary and mouse travel](lindquist-diary.md), [First crossing](first-crossing.md), [simulation](../crates/add-core/src/simulation/chapter/crossing.rs), [map](../apps/add-rpg/src/browser/chapter/crossing.tsx), [survey](../apps/add-rpg/src/browser/chapter/map.tsx) | `cargo test -p add-core --lib chapter::crossing`, `npm run smoke:crossing:built` |
+| Phone navigation, accessibility and offline reports | ADD chapter browser and existing worker snapshots | [Interface audit](interface-audit.md), [task checks](../scripts/chapter-interface-smoke.cjs) | `npm run smoke:interface:built`, `npm run smoke:interface:built -- --webkit` |
+| Mobile game design, pacing, encounters and spatial review | ADD chapter simulation, content and browser | [Game and level design](../.agents/skills/aedventure-design/SKILL.md), [integrated audits](design-audits.md), [design playtests](design-playtests.md) | `npm run smoke:design:built`, `npm run smoke:recovery:built` and `cargo test -p add-core --lib depths::pacing -- --nocapture` |
+| Player movement timing, arrow chords and map controls | Existing Rust path quote and Chapter I browser | [A walk you can follow](journey-timing.md), `apps/add-rpg/src/browser/chapter/travel.ts` | `npm run smoke:pace:built`, `npm run smoke:input:built` |
+| Walking, 500 m discoveries and sound vaults | add-core chapter, add-content and browser field | [Following the bells](discoveries.md), `crates/add-core/src/simulation/chapter/discovery.rs`, `packages/add-content/src/content/discovery.ts` | `node scripts/compile-discoveries.cjs --check`, `npm run smoke:input:built`, `npm run smoke:discovery:built` |
+| Chapter I actions, offline orders, expedition turns and council | Rust simulation + chapter content and browser | [Chapter I](first-resonance.md), `crates/add-core/src/simulation/chapter.rs`, `packages/add-content/src/content/chapter.ts`, `apps/add-rpg/src/browser/chapter/` | `cargo test -p add-core --lib chapter` and `npm run smoke:chapter:built` |
+| Beyond the Studio disk, 3 km cells, real districts, movement and time | Rust chapter horizon, offline atlas and terrain | [Expedition](expedition.md), [geography](expedition-geography.md), [renderer](expedition-rendering.md), [walking orders](expedition-relics.md) | `node scripts/chapter-expedition-smoke.cjs` |
+| Named households, crew, crisis, campaigns and regional plans | Town and region commands, protocol and shared sheets | [Crew](expedition-town.md), [branches](expedition-region.md), [recordings](expedition-recorder.md) | `node scripts/chapter-town-smoke.cjs --full-party --another-council` |
+| Location evidence, dungeons, scars and survivable recovery | Rust chapter, sourced authoring tables and map inspector | [Cases](expedition-investigations.md), [depths](expedition-depths.md), [scars](expedition-scars.md), [audit](expedition-audit.md) | `node scripts/chapter-lore-audit.cjs` |
+| Local field, recordings, village, dungeon runs and regional orders | Rust chapter submodules, protocol, authored content and browser | [Campaign](chapter-campaign.md), [Village](chapter-town.md), [Depths](chapter-depths.md), [Touraine](chapter-region.md) | `cargo test -p add-core --lib chapter` and `npm run smoke:campaign:built` |
 | A gameplay rule, resource transition, timer, combat result, or save field | Rust simulation | `crates/add-core/src/` | `cargo test -p add-core` |
 | A new story beat, objective, role, recipe, station, item, creature, perk, or balance value | Authored ADD content (`@aedventure/add-content`) | `packages/add-content/src/content/` and [content authoring map](add-content-authoring.md) | `npm run content:check` |
 | A content graph, reverse lookup, explainer, fixture, or content-ID investigation | Content inspection tools | `scripts/add-content-registry.cjs`, `scripts/add-content-tools.cjs`, `scripts/add-content-fixtures.cjs` | `npm run content:validate` |
@@ -72,7 +87,7 @@ the Rust runtime owns mutation and deterministic outcomes.
 | Player-facing Phase 5 fixtures | `npm run qa:add-rpg:phase5` or `npm run qa:add-rpg:phase5:built` | Boot, idle, map, story choice, save/load, and offline-return state, DOM, action-ID, renderer, and screenshot evidence pass together |
 | Controlled ADD visual diff | `npm run qa:add-rpg:visual -- --artifact-dir tmp` | Screenshot baselines are compared with scenario/state evidence; missing baselines require deliberate review |
 | ADD trace budget/regression report | `npm run qa:add-rpg:trace -- --trace <path>` or `npm run qa:add-rpg:trace:fixture` | Versioned `add-trace-v1` NDJSON is normalized against Rust, worker, snapshot, map, Phaser, and startup budgets |
-| ADD bundle/WASM size report | `npm run qa:add-rpg:size:built` or `npm run qa:add-rpg:size` | Browser JavaScript/CSS, WASM, compressed, and total asset sizes are checked against `performance/add-budgets.json` |
+| ADD bundle/WASM size report | `npm run qa:add-rpg:size:built` or `npm run qa:add-rpg:size` | [Each pack and both cold starts](add-generated-files.md#delivery-packs) use `performance/add-budgets.json`. The report also shows combined size. Run `node scripts/chapter-download-smoke.cjs` to interrupt and resume a download. |
 | ADD browser runtime seams | [`ADD Browser Runtime Seams`](add-browser-runtime-seams.md) | Worker lifecycle/dispatch and Phaser lifecycle have explicit owners and extraction rules |
 | Generated-file/write-capability contract | `npm run generated:check` | Generated sources, producers, ignored outputs, and write-capable checks stay documented and machine-readable |
 | Shared package types | `npm run agent:verify:types` | Root TypeScript project references compile after neutral-package changes |
@@ -203,6 +218,6 @@ These are gaps, not reasons to create a second ADD app:
   recorded tool gaps, `narr graph` and `narr reach`. See the
   [narrative plan](add-narrative-system-plan.md) for milestone status.
 
-The factual implemented-versus-not-yet inventory remains
-[ADD Systems Parity Audit](add-systems-parity-audit.md). This map tells an
-agent where to start; the parity audit tells it what is actually implemented.
+Use the [Chapter I expedition audit](expedition-audit.md) to check playable
+features against the imported designs. The [earlier engine comparison](add-systems-parity-audit.md)
+covers the classic engine. Access there does not establish access from the map.

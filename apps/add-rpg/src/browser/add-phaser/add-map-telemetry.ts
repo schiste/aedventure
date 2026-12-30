@@ -1,4 +1,3 @@
-import Phaser from "phaser"
 import type { CellCoord } from "@aedventure/game-topology"
 import type { GameCellPlacement } from "@aedventure/game-world"
 import type { WorldInteractionPolicy } from "@aedventure/game-world"
@@ -81,12 +80,6 @@ export function topologyInfo(context: RenderContext): AddPhaserMapInfo["topology
     radius: context.map.topology.kind === "hex" ? context.map.topology.radius : null,
     cellSize: context.map.topology.kind === "square" ? context.map.topology.cellSize : null,
   }
-}
-
-export function rendererType(type: number): string {
-  if (type === Phaser.WEBGL) return "webgl"
-  if (type === Phaser.CANVAS) return "canvas"
-  return "unknown"
 }
 
 export function projectAddPhaserMapInfo(

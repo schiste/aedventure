@@ -1,0 +1,742 @@
+/* The map is the surface behind every local action. Only the camera uses
+   the open space above / beside a sheet, never the geometry of the hexes. */
+.field .field-scape {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--tone-pine) 85%, transparent),
+      color-mix(in srgb, var(--tone-juniper) 83%, transparent) 50%,
+      color-mix(in srgb, var(--tone-juniper) 81%, transparent)
+    ),
+    url("../bresme-road.webp") center 23% / cover no-repeat,
+    var(--tone-deep);
+}
+.field .field-scape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 42% 42%,
+    transparent 47%,
+    color-mix(in srgb, var(--tone-clothBase) 7%, transparent) 78%,
+    color-mix(in srgb, var(--tone-deep) 33%, transparent) 100%
+  );
+}
+/* Continue the painting past the last stop. It fades into mist, with no
+   extra hit targets. Both layers follow the exact same camera. */
+.field-scape .field-haze {
+  aspect-ratio: 1;
+
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tone-slate) 58%, transparent),
+      color-mix(in srgb, var(--tone-pine) 59%, transparent)
+    ),
+    url("../terrain/fields.webp") center/cover;
+  mask-image: radial-gradient(
+    closest-side,
+    var(--tone-black) 72%,
+    color-mix(in srgb, var(--tone-black) 73%, transparent) 86%,
+    transparent 100%
+  );
+}
+.field-scape .field-haze,
+.field-scape [data-terrain-art] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+.field .field-scape .grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  outline-offset: -3px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+.field .field-scape .grid:focus:not(:focus-visible) {
+  outline: none;
+}
+.field .field-scape .grid:focus-visible {
+  outline: 1px dashed var(--tone-wheat);
+}
+.field .field-scape .grid:active,
+.field .field-scape .grid:active g {
+  cursor: grabbing;
+}
+/* Shared edges are drawn by both cells. Keep that double stroke quiet.
+   Reserve strong contours for the current choice, the frontier and risk. */
+.field .grid [data-hex] > path:first-of-type {
+  stroke: color-mix(in srgb, var(--tone-juniper) 20%, transparent);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 0.65;
+  fill: color-mix(in srgb, var(--tone-slate) 8%, transparent);
+  pointer-events: all;
+}
+.field .grid [data-hex] > path.stabilized {
+  fill: color-mix(in srgb, var(--tone-honeyLight) 5%, transparent);
+}
+.field .grid [data-hex] > path.blocked {
+  fill: color-mix(in srgb, var(--tone-slate) 15%, transparent);
+}
+.field .grid [data-hex] > path.converting {
+  fill: color-mix(in srgb, var(--tone-spring) 11%, transparent);
+  stroke: color-mix(in srgb, var(--tone-ivory) 71%, transparent);
+  stroke-dasharray: 3 3;
+  stroke-width: 0.84;
+}
+.field .grid [data-hex].way > path:first-of-type {
+  stroke: color-mix(in srgb, var(--tone-spring) 33%, transparent);
+  stroke-width: 0.78;
+  fill: color-mix(in srgb, var(--tone-spring) 7%, transparent);
+}
+.field .grid [data-hex].way.danger > path:first-of-type {
+  stroke: color-mix(in srgb, var(--tone-honeyLight) 40%, transparent);
+  fill: color-mix(in srgb, var(--tone-coral) 9%, transparent);
+}
+.field-scape [data-terrain-art]:not([data-ready]) ~ .grid [data-hex] > path:first-of-type {
+  fill: var(--tone-sand);
+}
+.field-scape
+  [data-terrain-art]:not([data-ready])
+  ~ .grid
+  [data-terrain="tile.scrub_patch"]
+  > path:first-of-type {
+  fill: var(--tone-sage);
+}
+.field-scape
+  [data-terrain-art]:not([data-ready])
+  ~ .grid
+  [data-terrain="tile.mountain_wall"]
+  > path:first-of-type {
+  fill: var(--tone-slate);
+}
+@media (hover: hover) {
+  .field .grid [data-hex]:hover > path:first-of-type {
+    stroke: var(--tone-ivory);
+    fill: color-mix(in srgb, var(--tone-ivory) 18%, transparent);
+    stroke-width: 1.7;
+  }
+}
+.field .grid .field-shield,
+.field .grid .field-rim,
+.field .grid .field-chosen {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.55;
+  stroke: var(--tone-juniper);
+}
+.field .grid .field-rim {
+  stroke: var(--tone-mint);
+  stroke-width: 0.84;
+}
+.field .grid .field-chosen {
+  stroke: var(--tone-focus);
+  stroke-width: 1.18;
+  filter: drop-shadow(0 0.4px 0.36px var(--tone-coal));
+}
+.field .field-place {
+  font-family: Georgia, serif;
+  font-size: var(--type-14);
+  fill: var(--tone-ivory);
+  stroke: var(--tone-clothBase);
+  stroke-width: 2.65;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  paint-order: stroke;
+}
+.field .field-trace,
+.field .field-trace * {
+  pointer-events: none;
+}
+.field .grid .field-trace .visited {
+  fill: none;
+  stroke: var(--tone-focus);
+  stroke-width: 1.5;
+}
+.field .grid .field-trace .hiker {
+  stroke: none;
+}
+.field .survey .field-picks {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) 1fr 1fr;
+  gap: var(--space-1);
+  margin: 0;
+}
+.field .field-picks button {
+  background: color-mix(in srgb, var(--tone-white) 2%, transparent);
+  border-radius: var(--corner);
+  font-size: var(--type-13);
+  line-height: 1.24;
+  color: var(--frost);
+}
+.field .field-picks button[data-pick="frontier"] {
+  color: var(--tone-apricot);
+}
+.field .field-picks button:disabled {
+  opacity: 0.55;
+}
+.field .field-picks select {
+  padding: 0 var(--tight);
+  min-width: 0;
+  height: var(--target);
+  font-size: var(--type-16);
+  line-height: normal;
+  text-overflow: ellipsis;
+}
+.field .field-readout {
+  min-height: 21px;
+}
+.field .survey .action:not(:hover):enabled[data-field="walk"]:not(.risky) {
+  background: var(--tone-moss);
+  border-color: var(--tone-lagoon);
+}
+.field .survey .action[data-field="walk"] {
+  scroll-margin-block: var(--space-18);
+}
+.field .survey small.field-stat {
+  font-size: var(--type-12);
+}
+.field .survey button.plain {
+  min-height: var(--target);
+}
+.field .field-place-read {
+  color: var(--tone-honeyLight);
+}
+.field .field-picks button {
+  text-align: center;
+}
+.field .finds {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.field .finds summary {
+  padding: var(--inset) 0;
+}
+.field .finds button {
+  min-height: var(--target);
+  font-size: var(--type-13);
+  color: var(--frost);
+}
+.field .survey small.field-last {
+  color: var(--gold);
+}
+@media (max-width: 355px) {
+  .field .field-route {
+    font-size: var(--type-13);
+  }
+}
+.field-progress {
+  height: 3px;
+  position: relative;
+  background: var(--tone-juniper);
+}
+.field-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--tone-verdigris);
+}
+.field-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(100% - 2px), var(--ink) calc(100% - 2px)) 0 0 /
+    calc(100% / var(--rings)) 100%;
+}
+.field .field-corridor {
+  display: grid;
+  column-gap: var(--space-2);
+  grid-template-columns: auto auto;
+  align-items: center;
+  font-size: var(--type-14);
+}
+.field .field-corridor h2 {
+  font-size: var(--type-21);
+  font-weight: 400;
+  margin: var(--half) 0;
+}
+.field-distance {
+  text-align: right;
+  text-wrap: balance;
+  font-size: var(--type-13);
+  color: var(--gold);
+}
+.field .field-protection {
+  display: flex;
+  grid-column: 1/-1;
+  gap: var(--space-1) var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--frost);
+  font-size: var(--type-13);
+}
+.field-protection span {
+  display: flex;
+  align-items: center;
+  gap: var(--tight);
+}
+.field-protection span::before {
+  content: "";
+  display: block;
+  width: 16px;
+  border-top: 2px solid currentColor;
+}
+.field-protection span:last-child {
+  color: var(--tone-salmon);
+}
+.field-protection span:last-child::before {
+  border-top-style: dashed;
+}
+.field .field-corridor p {
+  grid-column: 1/-1;
+  color: var(--tone-porcelain);
+  font-size: var(--type-14);
+  margin: var(--half) 0 var(--tight);
+}
+.field-decisions {
+  grid-column: 1/-1;
+  display: flex;
+  gap: var(--space-2);
+}
+.field-decisions .action {
+  width: auto;
+  flex: 1 1 auto;
+  justify-content: center;
+  font-size: var(--type-14);
+  min-height: var(--target);
+}
+.field-decisions .gold:disabled {
+  color: var(--tone-faint);
+}
+.field .field-access {
+  font-size: var(--type-14);
+  min-height: var(--target);
+  color: var(--gold);
+}
+.field-duration {
+  display: block;
+  color: var(--subtle);
+  font-size: var(--type-13);
+}
+
+@media (max-width: 355px), (min-width: 540px) and (max-width: 705px) and (max-height: 520px) {
+  .field .field-corridor h2 {
+    font-size: var(--type-18);
+  }
+  .field .field-distance {
+    font-size: var(--type-12);
+  }
+  .field .field-corridor p {
+    font-size: var(--type-13);
+  }
+}
+
+.field .field-scape .grid .field-flag path {
+  fill: var(--tone-wheat);
+  stroke: var(--tone-coal);
+  stroke-width: 0.8;
+}
+.field .survey {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  gap: var(--space-2);
+}
+[data-weather],
+[data-breeze] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.foot-panel {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--inset);
+}
+.foot-turn {
+  display: flex;
+  align-items: center;
+  gap: var(--inset);
+  width: 100%;
+  min-height: 51px;
+  border-radius: var(--corner);
+  padding: var(--space-2) var(--space-3);
+  box-shadow:
+    inset 0 0 0 2px var(--tone-faint),
+    inset 0 0 0 3px color-mix(in srgb, var(--tone-moss) 52%, transparent);
+  background: var(--grain), linear-gradient(110deg, var(--tone-faint), var(--tone-verdigris));
+  color: var(--tone-clothBase);
+  line-height: 1.28;
+}
+.foot-turn.outside {
+  background: var(--honey);
+  box-shadow: var(--gilt-edge);
+  color: var(--tone-soot);
+}
+.foot-turn.urgent {
+  background: var(--grain), var(--tone-salmon);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tone-rust) 37%, transparent);
+}
+.foot-turn[data-field="home"]:not(.urgent) {
+  box-shadow: none;
+  border: 1px solid color-mix(in srgb, var(--tone-butter) 44%, transparent);
+  background: color-mix(in srgb, var(--tone-vellum) 4%, transparent);
+  color: var(--tone-honeyLight);
+}
+.foot-turn:disabled {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--tone-vellum) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-butter) 33%, transparent);
+  color: var(--tone-vellum);
+}
+.foot-turn svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.foot-turn b {
+  margin-left: auto;
+  font-size: var(--type-18);
+}
+.foot-turn strong,
+.foot-here strong,
+.rock-warning {
+  font-size: var(--type-15);
+  display: block;
+}
+.foot-turn small,
+.foot-here small {
+  display: block;
+  color: inherit;
+  font-size: var(--type-12);
+}
+.foot-here small {
+  color: var(--tone-aqua);
+}
+.rock-warning {
+  color: var(--tone-apricot);
+}
+.within > .foot-intro {
+  padding: 0 var(--space-4);
+  line-height: 1.2;
+  font-size: var(--type-13);
+  color: var(--tone-aqua);
+  margin: 0 0 var(--space-1);
+}
+.ground-info .foot-turn {
+  margin: var(--space-1) 0;
+}
+
+.field-scape [data-fine-art] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.field .grid .minor-grid,
+.field .grid .sub-selected {
+  stroke: color-mix(in srgb, var(--tone-focus) 41%, transparent);
+  stroke-width: 0.7;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.field .grid .sub-selected {
+  stroke: var(--tone-focus);
+  stroke-width: 2.4;
+  fill: color-mix(in srgb, var(--tone-amber) 15%, transparent);
+  filter: drop-shadow(0 0 0.1px var(--tone-clothBase));
+}
+.field .grid.fine .field-chosen {
+  stroke-width: 2.6px;
+  vector-effect: non-scaling-stroke;
+}
+.field .grid.fine .field-marker {
+  display: none;
+}
+.field .grid.fine .field-shield,
+.field .grid.fine .field-rim {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 4px;
+}
+.field .grid.fine .field-rim {
+  stroke-width: 2px;
+}
+.field .grid.fine [data-hex] > path:first-of-type {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-scape [data-fine-art] {
+    transition: none;
+  }
+}
+
+.within > .foot-panel {
+  padding: 0 var(--space-3);
+}
+/* On the shortest phones keep the ready story action above Play.
+   Expanding the sheet always brings the tip back. */
+@media (max-height: 700px), (max-width: 360px) {
+  .here:not(.raised) .within:has([data-action="restore"]) > .foot-intro {
+    display: none;
+  }
+  .here:not(.raised) .within > .foot-intro {
+    padding: 0 var(--inset);
+  }
+}
+.foot-info {
+  font-size: var(--type-13);
+  color: var(--tone-faint);
+}
+.field .map-walk {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--target);
+  min-width: 106px;
+  gap: var(--hair);
+  padding: var(--space-1) var(--space-3);
+  color: var(--tone-coal);
+  background: var(--honey);
+  border: 1px solid var(--tone-ivory);
+  border-radius: var(--corner);
+  box-shadow:
+    var(--gilt-edge),
+    0 5px 13px color-mix(in srgb, var(--tone-deep) 63%, transparent);
+  white-space: nowrap;
+  font: var(--type-14) / 1.2 system-ui;
+  cursor: pointer;
+}
+.field .map-walk:hover {
+  filter: brightness(1.09);
+}
+.field .map-walk small {
+  font-size: var(--type-12);
+  color: var(--tone-oxblood);
+}
+.field .field-diary {
+  padding-inline: var(--space-3);
+  color: var(--tone-ivory);
+  font:
+    calc(var(--type-17) * var(--reading, 1)) / 1.35 Georgia,
+    serif;
+  margin: 0 0 var(--inset);
+}
+.terrain-window,
+.mist {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.arrival-light {
+  position: absolute;
+  will-change: transform;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  max-width: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.mist {
+  overflow: hidden;
+  background: var(--tone-slate);
+}
+.mist canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: none;
+  transform-origin: 0 0;
+  filter: blur(1.05px) saturate(0.72);
+  opacity: 0.84;
+}
+.mist::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--tone-mist) 28%, transparent);
+}
+.field .grid [data-sight="hidden"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.field .grid [data-sight="near"] > path:first-of-type {
+  stroke: color-mix(in srgb, var(--tone-ivory) 37%, transparent);
+  fill: color-mix(in srgb, var(--tone-mist) 10%, transparent);
+}
+.field .grid [data-sight="memory"] > path:first-of-type {
+  stroke: color-mix(in srgb, var(--tone-honeyLight) 29%, transparent);
+  fill: transparent;
+  stroke-dasharray: 2 4;
+}
+.field .grid [data-sight="charted"] > path:first-of-type {
+  fill: transparent;
+  stroke: var(--tone-honeyLight);
+  stroke-dasharray: 3 2;
+}
+.field p.clue {
+  color: var(--gold);
+  font: italic var(--type-16) / 1.3 var(--serif);
+}
+
+.field .grid .field-chosen,
+.field .grid .field-rim,
+.field .grid .field-shield {
+  vector-effect: non-scaling-stroke;
+}
+.field .grid .field-chosen {
+  stroke-width: 2.4;
+}
+.field .grid .field-shield {
+  stroke-width: 3;
+}
+.field .grid .field-rim {
+  stroke-width: 1.55;
+}
+.field .grid [data-sight="memory"]:not(.way) > path:first-of-type {
+  fill: transparent;
+  stroke: color-mix(in srgb, var(--tone-vellum) 14%, transparent);
+}
+.chart-updates small {
+  color: var(--gold);
+}
+
+.terrain-window .memory-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--tone-faint) 19%, transparent);
+}
+.field .grid .road-label {
+  fill: var(--tone-ivory);
+  font:
+    600 var(--type-14) Georgia,
+    serif;
+  paint-order: stroke;
+  stroke-width: 4px;
+  stroke: color-mix(in srgb, var(--tone-clothBase) 87%, transparent);
+  stroke-linejoin: round;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.field .grid [data-exit] > path:first-of-type {
+  stroke: color-mix(in srgb, var(--tone-honeyLight) 69%, transparent);
+  stroke-width: 1.75;
+  cursor: pointer;
+}
+/* The first view is the inside of the actual cave hex. The exterior
+   shares its coordinates, selection and camera throughout the exit. */
+.field-scape.in-grotto::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 42% 40%,
+    color-mix(in srgb, var(--tone-umber) 63%, transparent),
+    color-mix(in srgb, var(--tone-deep) 92%, transparent) 60%,
+    color-mix(in srgb, var(--tone-night) 98%, transparent)
+  );
+  opacity: var(--cave-shade);
+  pointer-events: none;
+}
+.field-scape.in-grotto .field-chosen {
+  opacity: 0;
+}
+.field .grid [data-road-target] > path:first-of-type {
+  fill: color-mix(in srgb, var(--tone-butter) 18%, transparent);
+  stroke: var(--tone-butter);
+  stroke-width: 2.4px;
+}
+.field .grid .first-light {
+  opacity: 0;
+  fill: var(--tone-focus);
+  stroke: var(--tone-focus);
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field .grid .first-light {
+    animation: first-view 1.65s both;
+  }
+  .field .grid .first-light.overlook {
+    animation-delay: 0.22s;
+  }
+}
+@keyframes first-view {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+    fill-opacity: 0.4;
+  }
+  60% {
+    opacity: 0.55;
+    fill-opacity: 0.08;
+  }
+}
+
+.field .grid .first-view {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field .grid .first-view {
+    animation: studio-view 2.3s both;
+  }
+}
+@keyframes studio-view {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.field .shadow-lines {
+  fill: url(#shadow-lines);
+  stroke: none;
+}
+.stride-forward,
+.stride-back {
+  transform-origin: 0 2px;
+}
+.stride-forward {
+  transform: rotate(var(--stride, 0deg));
+}
+.stride-back {
+  transform: rotate(calc(-1 * var(--stride, 0deg)));
+}

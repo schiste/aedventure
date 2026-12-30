@@ -1,0 +1,278 @@
+[data-opening] .prose {
+  margin: 0 0 var(--space-3);
+}
+[data-opening] small,
+.opening-ledger {
+  font-size: var(--type-13);
+  line-height: 1.35;
+  color: var(--tone-faint);
+}
+[data-opening] .action small,
+[data-opening] small {
+  display: block;
+}
+.opening-duty,
+.opening-ledger {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--tight) var(--space-3);
+}
+.opening-duty strong,
+.opening-ledger b {
+  color: var(--tone-butter);
+}
+.opening-ledger em {
+  font-style: normal;
+  color: var(--frost);
+}
+.opening-duty progress {
+  margin-top: var(--space-1);
+  width: 100%;
+  height: 8px;
+  accent-color: var(--tone-butter);
+  background: var(--tone-deep);
+  border: 1px solid color-mix(in srgb, var(--tone-sand) 48%, transparent);
+  appearance: none;
+}
+.opening-duty progress::-webkit-progress-bar {
+  background: transparent;
+}
+.opening-duty progress::-webkit-progress-value {
+  background: var(--honey);
+}
+.opening-duty progress::-moz-progress-bar {
+  background: var(--honey);
+}
+.opening-shift {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+}
+.opening-shift button {
+  min-height: var(--target);
+  justify-content: center;
+  flex: 1;
+  gap: var(--space-1);
+  font-size: var(--type-13);
+  border-radius: var(--corner);
+  border: 1px solid color-mix(in srgb, var(--tone-mist) 24%, transparent);
+}
+.opening-shift button[aria-pressed="true"] {
+  border-color: var(--frost);
+  background: color-mix(in srgb, var(--tone-sea) 34%, transparent);
+  color: var(--frost);
+}
+@media (max-width: 355px) {
+  .opening-shift button svg {
+    display: none;
+  }
+}
+
+.opening-ledger em {
+  display: inline;
+}
+@media (max-width: 899px) and (min-height: 501px), (orientation: portrait) {
+  .here:not(.raised):not(.folded):has([data-opening="recruit"]) {
+    max-height: min(63dvh, 455px);
+  }
+  .here:not(.raised):not(.folded):has([data-opening]:not([data-opening="recruit"])) {
+    max-height: min(46dvh, 316px);
+  }
+  .opening-ledger {
+    padding: var(--half) 0 var(--space-2);
+  }
+  .opening-shift {
+    margin: var(--space-1) 0;
+  }
+}
+
+/* The Studio is the next page of the road journal. Keep the decision
+   on that page, and separate the optional drum from the task. */
+.here.chapter-page {
+  --gold: var(--tone-copper);
+  color: var(--pen);
+  color-scheme: light;
+  background: var(--paper);
+  box-shadow: var(--gilt-edge);
+}
+.chapter-page .lip {
+  border-bottom: 1px solid color-mix(in srgb, var(--tone-copper) 18%, transparent);
+}
+.chapter-page .lip svg,
+.chapter-page .lip .caption strong {
+  color: var(--tone-pine);
+}
+.chapter-page .lip button:hover {
+  color: var(--tone-rust);
+  background-color: color-mix(in srgb, var(--tone-ochre) 8%, transparent);
+}
+.chapter-page .within .local-link {
+  border-top-color: color-mix(in srgb, var(--tone-copper) 19%, transparent);
+}
+.chapter-page button:focus-visible {
+  outline-color: var(--tone-rust);
+}
+.world .chapter-page .within .encounter .prose {
+  margin: 0;
+  color: var(--pen);
+  line-height: 1.33;
+}
+.chapter-page [data-opening] {
+  display: grid;
+  gap: var(--space-3);
+}
+.chapter-page .task {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--half) var(--space-2);
+}
+.chapter-page .task small {
+  margin-top: 0;
+}
+.chapter-page [data-opening] .action.gold {
+  min-height: 48px;
+  color: var(--tone-honeyLight);
+  background: var(--cloth);
+  border-color: var(--tone-bark);
+  box-shadow: var(--tooling);
+}
+.chapter-page [data-opening] .action.gold small {
+  color: var(--tone-vellum);
+}
+.chapter-page [data-opening] .action:disabled {
+  border-color: color-mix(in srgb, var(--tone-ochre) 34%, transparent);
+  color: var(--tone-bark);
+  background: color-mix(in srgb, var(--tone-ivory) 32%, transparent);
+}
+.chapter-page [data-opening] :where(small, .opening-ledger, .opening-ledger em),
+.chapter-page [data-opening] .action:disabled small {
+  color: var(--tone-bark);
+}
+.chapter-page [data-opening] .action:focus-visible {
+  outline-color: var(--tone-amber);
+}
+.chapter-page .opening-ledger {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: 0;
+}
+.chapter-page .opening-ledger b,
+.chapter-page .opening-duty strong {
+  color: var(--tone-juniper);
+}
+.chapter-page .opening-shift {
+  margin: 0;
+}
+.chapter-page .opening-shift button {
+  border-color: color-mix(in srgb, var(--tone-ochre) 38%, transparent);
+}
+.chapter-page .opening-shift button[aria-pressed="true"] {
+  background: var(--cloth);
+  color: var(--tone-ivory);
+}
+.chapter-page .opening-duty {
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-top: 1px solid color-mix(in srgb, var(--tone-copper) 18%, transparent);
+  font-size: var(--type-14);
+}
+.chapter-page .opening-duty progress {
+  grid-column: 1/-1;
+}
+.chapter-page .rhythm {
+  padding-bottom: var(--space-2);
+}
+.chapter-page .rhythm button.play {
+  color: var(--tone-pine);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--tone-copper) 19%, transparent);
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: var(--space-1);
+}
+.chapter-page .rhythm button.play:enabled:hover {
+  background: color-mix(in srgb, var(--tone-copper) 10%, transparent);
+}
+.chapter-page .rhythm button.play em {
+  color: var(--tone-copper);
+  background: var(--tone-honeyLight);
+}
+.chapter-page .rhythm button.play .fill {
+  background: var(--tone-ochre);
+}
+.chapter-page .local:has([data-opening]) {
+  padding-bottom: var(--space-3);
+}
+@media (max-height: 640px), (max-width: 360px) {
+  .chapter-page [data-opening] {
+    gap: var(--space-2);
+  }
+  .chapter-page .opening-shift button {
+    font-size: var(--type-12);
+  }
+}
+
+/* On a rotated phone keep both the instruction and its action in the first
+   view. The optional drum shares the heading row, never the action's height. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 520px) {
+  .world .here.chapter-page.narrative:not(.raised):not(.folded) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    /* The shared lip and body use named rows even before Restore.
+       Without these names CSS creates an implicit third column. */
+    grid-template-areas: "title beat" "story story";
+    max-height: 52dvh;
+  }
+  .here.chapter-page:not(.raised) .lip:only-of-type,
+  .here.chapter-page:not(:has(.rhythm)) .lip {
+    grid-column: 1 / -1;
+  }
+  .here.chapter-page:not(.raised) .rhythm {
+    grid-area: 1/2;
+    padding: 0 var(--space-2);
+    border-bottom: 1px solid var(--rule);
+  }
+  .here.chapter-page:not(.raised) .rhythm .play {
+    padding: 0;
+    border: 0;
+    gap: var(--space-1);
+    font-size: var(--type-13);
+  }
+  .here.chapter-page:not(.raised) .within {
+    grid-column: 1 / -1;
+  }
+  .here.chapter-page:not(.raised) .local:has([data-opening]) {
+    padding-block: var(--space-2);
+  }
+  .chapter-page:not(.raised) [data-opening] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  .chapter-page:not(.raised) .prose {
+    grid-area: 1/1;
+  }
+  .chapter-page:not(.raised) [data-opening] :is(.action, .opening-duty) {
+    grid-area: 1/2;
+  }
+  .chapter-page:not(.raised) .opening-ledger {
+    grid-area: 2/1;
+  }
+  .chapter-page:not(.raised) .opening-shift {
+    grid-area: 2/2;
+  }
+  .chapter-page:not(.raised) .opening-shift svg {
+    display: none;
+  }
+  .chapter-page:not(.raised) [data-opening] .action {
+    padding-block: var(--space-1);
+  }
+}

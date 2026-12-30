@@ -2070,6 +2070,11 @@ async function assertMobilePresentation(browser, url) {
 
     try {
       await page.goto(`${url}/app`, { waitUntil: "domcontentloaded" })
+      // Start a real run. The classic renderer is no longer behind the title.
+      await page.locator("#start-new-game:enabled").waitFor()
+      assert.equal((await renderGameToText(page)).map?.ready, false)
+      await launchNewGameFromTitleScreen(page)
+      await dismissOpeningCinematic(page, { timeoutMs: qaTimeout(20000) })
       await waitForTextState(
         page,
         (state) =>

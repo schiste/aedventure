@@ -1,0 +1,31 @@
+{
+  "tables": {
+    "drift":    [["chitin",5],["hare",3],["bouche",2]],
+    "bells":    [["bouche",5],["chitin",3],["guardian",2]],
+    "well":     [["hare",4],["bouche",2],["chitin",4]],
+    "cellar":   [["chitin",5],["guardian",2],["hare",3]],
+    "garden":   [["hare",4],["chitin",5],["bouche",1]],
+    "piaf":     [["guardian",7],["bouche",3]],
+    "refuge":   [["chitin",2],["leopard",4],["bouche",4]],
+    "echo":     [["bouche",4],["guardian",2],["leopard",4]],
+    "faluns":   [["leopard",4],["lemur",4],["vulture",2]],
+    "beauval":  [["panda",4],["piranha",3],["parrot",3]],
+    "quay":     [["curator",5],["porter",5]]
+  },
+  "creatures": {
+    "chitin":  {"majors":1,"lightPerMajor":3,"armour":2,"tempo":7, "crit":0, "load":1, "cadence":[1,0,1],"alarm":[1,1,1]},
+    "hare":    {"majors":2,"lightPerMajor":3,"armour":0,"tempo":12,"crit":5, "load":8, "cadence":[0,1,1],"alarm":[2,1,2]},
+    "lemur":   {"majors":2,"lightPerMajor":4,"armour":0,"tempo":11,"crit":8, "load":4, "cadence":[1,1,0],"alarm":[1,2,1]},
+    "leopard": {"majors":3,"lightPerMajor":3,"armour":1,"tempo":15,"crit":12,"load":8, "cadence":[2,0,1],"alarm":[2,1,1]},
+    "panda":   {"majors":3,"lightPerMajor":4,"armour":3,"tempo":10,"crit":6, "load":5, "cadence":[1,2,0],"alarm":[2,1,2]},
+    "piranha": {"majors":2,"lightPerMajor":3,"armour":0,"tempo":14,"crit":9, "load":22,"cadence":[1,1,0],"alarm":[1,1,1]}
+  },
+  "patrons": {
+    "guardian":"needle",
+    "bouche":"muffler",
+    "curator":"ticket",
+    "porter":"flask",
+    "parrot":"whistle",
+    "vulture":"shell"
+  }
+}

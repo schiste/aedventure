@@ -1,0 +1,110 @@
+.grid g {
+  cursor: pointer;
+}
+.survey {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--tone-night) 47%, transparent);
+  border-radius: var(--corner-round);
+}
+.survey small {
+  color: var(--subtle);
+}
+.survey select {
+  width: 100%;
+  background: var(--tone-juniper);
+  color: var(--tone-vellum);
+  border: 1px solid var(--rule);
+  padding: var(--inset);
+  border-radius: var(--corner);
+  font: inherit;
+}
+.survey .action {
+  padding: var(--inset) var(--space-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .band svg,
+  .tape-select button {
+    transition: filter 0.22s;
+  }
+  .downbeat .bass svg,
+  .offbeat .chorus svg,
+  .offbeat .tape-select [aria-pressed="true"] {
+    filter: brightness(1.28) drop-shadow(0 0 5px currentColor);
+  }
+}
+
+.tally {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--inset) var(--space-6);
+  margin: var(--space-5) 0;
+  font-size: var(--type-13);
+  color: var(--subtle);
+}
+.tally span {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tight);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: var(--tight);
+}
+.tally b {
+  color: var(--gold);
+}
+.report {
+  overflow: auto;
+  max-height: 90svh;
+}
+.field-picks {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--tight);
+  flex-wrap: wrap;
+}
+.field-route {
+  font-size: var(--type-14);
+  color: var(--frost);
+}
+.field-picks {
+  margin: var(--space-3) 0;
+}
+.field-picks button {
+  flex: 1;
+  min-height: var(--target);
+  justify-content: center;
+  font-size: var(--type-14);
+  border: 1px solid var(--rule);
+  border-radius: var(--corner-panel);
+}
+.field-picks button:disabled {
+  color: var(--subtle);
+  border-style: dashed;
+}
+.field-picks button:enabled:hover {
+  border-color: var(--frost);
+}
+.field-guide {
+  margin: var(--inset) 0;
+}
+.field-guide summary {
+  color: var(--gold);
+  padding: var(--space-3) 0;
+  cursor: pointer;
+}
+.field-route.exposed {
+  color: var(--tone-apricot);
+}
+.survey select {
+  min-height: var(--target);
+  font-size: var(--type-16);
+}
+.field .survey {
+  gap: var(--space-2);
+}
+.field .survey small {
+  font-size: var(--type-13);
+}

@@ -1,15 +1,33 @@
 # Aedventure
 
-Aedventure is the canonical repository for the live ADD idle/RPG game. The playable
-game already exists and is the primary active product lane: the current slice
-includes an idle-game loop, Rust-authoritative simulation, a Web Worker/WASM
-boundary, Solid UI, Phaser presentation, authored content, saves, offline
-catch-up, and a playable hex overworld. The long-term direction can grow into
-a strategy/RPG game without moving gameplay authority into the browser shell.
+Aedventure is the canonical repository for the live ADD idle/RPG game.
+A persistent Hero rebuilds a settlement in post-apocalyptic Touraine, where
+sound keeps people alive. The game is primarily idle, with active play,
+optional danger and repeatable journeys. After the first council,
+settlement branches compete and trade across a continuous regional campaign.
 
-This is not a blank engine repository and `apps/add-rpg` is not a placeholder
-demo. New work should extend and finish the existing game, using the shared
-engine only where the current game benefits from it.
+## Chapter I · The First Resonance
+
+Choose **The First Resonance** on the title screen or open
+`/app/?chapter=1` after launching the ADD server. The first playable chapter
+has its own autosave. Choose **New game** or **Load game** for the original
+hex exploration interface and its existing saves.
+
+Follow the wire and clear the moss. The Crystal then sustains the Bubble.
+Beat the drum for up to four extra Bassline every twelve seconds. Restore
+Studio Echo, recruit a crew and invest in automation. The safe route to the
+archive can finish the story. The lower tunnels put the Hero and cargo at
+risk. You can replay expeditions, call a council and voluntarily retune the
+settlement while carrying experience and memories forward.
+
+Open the place heading for local actions, the caves for dungeon runs,
+and the reel icon for recordings. To move your game between
+browsers, open **Reels → Move a save**. The download includes the current
+chapter slot. It works with the offline build.
+
+See [Studio unlocks and shared design](docs/studio-interface.md), [Chapter I](docs/first-resonance.md) and the [campaign guide](docs/chapter-campaign.md).
+Run `npm run smoke:campaign:built` after the browser build for all four paths.
+Both views use the same Rust simulation, Web Worker, WASM and content packages.
 
 The former standalone `ADD` repository is legacy/reference material. Its
 imported history remains under `legacy/add/`; new ADD work belongs in this

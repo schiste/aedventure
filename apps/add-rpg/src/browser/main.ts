@@ -1240,34 +1240,23 @@ function AddRpgApp() {
 
   onMount(() => {
     if (!mapElement) return
-    try {
-      mapController.mount(mapElement, {
-        showTravelActionMarkers: playerSettings().showTravelActionMarkers,
-        onBeforeCharacterTravel: confirmFirstCharacterTravel,
-        onCharacterTravel: (event) => {
-          void handleCharacterTravel(event)
-        },
-        onTileAction: handleTileActivation,
-        onDoorToggle: (coord) => {
-          void handleDoorToggle(coord)
-        },
-        onClearLocation: (coord, lootTable) => {
-          void handleClearLocation(coord, lootTable)
-        },
-        onPickUp: (coord) => {
-          void handlePickUp(coord)
-        },
-      })
-    } catch (error) {
-      setLastEvent("error")
-      setLastError(error instanceof Error ? error.message : "Unable to start the map renderer.")
-      return
-    }
-    const currentWorld = world()
-    if (currentWorld) {
-      mapController.renderWorld(currentWorld)
-      refreshMapInfo()
-    }
+    mapController.prepare(mapElement, {
+      showTravelActionMarkers: playerSettings().showTravelActionMarkers,
+      onBeforeCharacterTravel: confirmFirstCharacterTravel,
+      onCharacterTravel: (event) => {
+        void handleCharacterTravel(event)
+      },
+      onTileAction: handleTileActivation,
+      onDoorToggle: (coord) => {
+        void handleDoorToggle(coord)
+      },
+      onClearLocation: (coord, lootTable) => {
+        void handleClearLocation(coord, lootTable)
+      },
+      onPickUp: (coord) => {
+        void handlePickUp(coord)
+      },
+    })
     window.requestAnimationFrame(() => {
       const current = questPanelPosition()
       setQuestPanelPosition(clampQuestPanelPosition(current.x, current.y))
@@ -2595,6 +2584,13 @@ function startScreenMarkup() {
                     yourself in what comes next.
                   </p>
                   <nav class="start-menu" aria-label="Main menu">
+                    <a class="start-menu-button primary" style="text-decoration:none" href="?chapter=1">
+                      <span>
+                        <strong>The First Resonance</strong>
+                        <small>Chapter I · Idle campaign · Separate save</small>
+                      </span>
+                      <i aria-hidden="true">Play</i>
+                    </a>
                     <button
                       id="start-new-game"
                       type="button"
@@ -2643,7 +2639,7 @@ function startScreenMarkup() {
         <footer class="start-screen-footer">
           <span>
             <i class="start-screen-status-dot" data-state=${() => (ready() ? "ready" : "loading")} aria-hidden="true" />
-            ${() => (ready() ? "World ready" : "Waking the world")}
+            ${() => lastError() || (ready() ? "World ready" : "Waking the world")}
           </span>
           <span>Build 0.1.0</span>
         </footer>
@@ -2822,8 +2818,28 @@ function openStartScreenView(view: StartScreenView): void {
   focusElementById(focusId)
 }
 
+let mountingMap = false
+async function startMap(): Promise<boolean> {
+  if (mountingMap) return false
+  if (mapController.mounted) return true
+  mountingMap = true
+  try {
+    await mapController.mount()
+    const currentWorld = world()
+    if (currentWorld) mapController.renderWorld(currentWorld)
+    refreshMapInfo()
+    return mapController.mounted
+  } catch {
+    setLastEvent("error")
+    setLastError("Could not load the map. Check your connection and reload.")
+    return false
+  } finally {
+    mountingMap = false
+  }
+}
+
 async function beginNewGame(): Promise<void> {
-  if (!ready()) return
+  if (!ready() || !(await startMap())) return
   setLastError(null)
   setStorageError(null)
   await resetRuntime()
@@ -2833,7 +2849,7 @@ async function beginNewGame(): Promise<void> {
 }
 
 async function beginLoadedGame(): Promise<void> {
-  if (!ready() || !autosaveRecord()) return
+  if (!ready() || !autosaveRecord() || !(await startMap())) return
   setLastError(null)
   setStorageError(null)
   await loadAutosave()

@@ -77,6 +77,7 @@ diff_check() {
 
 add_ui_checks() {
   diff_check
+  run npm run design:check
   run cargo test -p add-core
   # Cheap, and it is the contract `README.md` calls the definition of a complete
   # gameplay change. It is here because a content or balance edit can move a

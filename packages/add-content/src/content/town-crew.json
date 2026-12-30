@@ -1,0 +1,272 @@
+[
+  {
+    "name": "Solène",
+    "family": "Lindquist",
+    "trade": "digger",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["selection", "johnny", "owl"],
+    "heirs": ["Anaïs", "Agathe"]
+  },
+  {
+    "name": "Basile",
+    "family": "Lindquist",
+    "trade": "healer",
+    "creed": "lectromusic",
+    "politics": "opener",
+    "traits": ["pitch", "arts", "debate"],
+    "heirs": ["Martin", "Laurent"]
+  },
+  {
+    "name": "Anouk",
+    "family": "Lindquist",
+    "trade": "engineer",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["steady", "lectured", "owl"],
+    "heirs": ["Iris", "Apolline"]
+  },
+  {
+    "name": "Cyprien",
+    "family": "Lindquist",
+    "trade": "teacher",
+    "creed": "lectromusic",
+    "politics": "opener",
+    "traits": ["apology", "service", "debate"],
+    "heirs": ["Noé", "Simon"]
+  },
+  {
+    "name": "Olympe",
+    "family": "Lindquist",
+    "trade": "farmer",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["steady", "arts", "owl"],
+    "heirs": ["Louise", "Emma"]
+  },
+  {
+    "name": "Isidore",
+    "family": "Lindquist",
+    "trade": "guard",
+    "creed": "lectromusic",
+    "politics": "opener",
+    "traits": ["pitch", "service", "debate"],
+    "heirs": ["Hugo", "Bastien"]
+  },
+  {
+    "name": "Noée",
+    "family": "Lindquist",
+    "trade": "cartographer",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["selection", "lectured", "owl"],
+    "heirs": ["Léna", "Camille"]
+  },
+  {
+    "name": "Tomé",
+    "family": "Lindquist",
+    "trade": "builder",
+    "creed": "lectromusic",
+    "politics": "democrat",
+    "traits": ["apology", "johnny", "debate"],
+    "heirs": ["Louis", "Pierre"]
+  },
+  {
+    "name": "Estelle",
+    "family": "Rousseau",
+    "trade": "healer",
+    "creed": "piaf",
+    "politics": "opener",
+    "traits": ["steady", "johnny", "owl"],
+    "heirs": ["Maëlle", "Juliette"]
+  },
+  {
+    "name": "Léon",
+    "family": "Lindquist",
+    "trade": "teacher",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["pitch", "arts", "debate"],
+    "heirs": ["Nathan", "Louis-Marie"]
+  },
+  {
+    "name": "Inès",
+    "family": "Vidal",
+    "trade": "farmer",
+    "creed": "brassens",
+    "politics": "democrat",
+    "traits": ["selection", "service", "debate"],
+    "heirs": ["Gabrielle", "Céleste"]
+  },
+  {
+    "name": "Armand",
+    "family": "Lindquist",
+    "trade": "engineer",
+    "creed": "lectromusic",
+    "politics": "opener",
+    "traits": ["steady", "lectured", "owl"],
+    "heirs": ["Xavier", "Arnaud"]
+  },
+  {
+    "name": "Mona",
+    "family": "Lindquist",
+    "trade": "guard",
+    "creed": "lectromusic",
+    "politics": "traditionalist",
+    "traits": ["pitch", "johnny", "debate"],
+    "heirs": ["Aurore", "Jade"]
+  },
+  {
+    "name": "Naël",
+    "family": "Lefebvre",
+    "trade": "digger",
+    "creed": "brel",
+    "politics": "digger",
+    "traits": ["selection", "arts", "owl"],
+    "heirs": ["Valentin", "Cédric"]
+  },
+  {
+    "name": "Alyx",
+    "family": "Lindquist",
+    "trade": "builder",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["apology", "service", "debate"],
+    "heirs": ["Manon", "Mathilde"]
+  },
+  {
+    "name": "Coline",
+    "family": "Bouche",
+    "trade": "guard",
+    "creed": "trenet",
+    "politics": "traditionalist",
+    "traits": ["pitch", "lectured", "essential"],
+    "heirs": ["Léa", "Odette"]
+  },
+  {
+    "name": "Aimé",
+    "family": "Lindquist",
+    "trade": "teacher",
+    "creed": "lectromusic",
+    "politics": "opener",
+    "traits": ["apology", "johnny", "owl"],
+    "heirs": ["Rémy", "Roger"]
+  },
+  {
+    "name": "Gaëlle",
+    "family": "Girard",
+    "trade": "cartographer",
+    "creed": "piaf",
+    "politics": "earthbound",
+    "traits": ["steady", "service", "debate"],
+    "heirs": ["Zoé", "Denise"]
+  },
+  {
+    "name": "Victoire",
+    "family": "Lindquist",
+    "trade": "healer",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["selection", "arts", "owl"],
+    "heirs": ["Héloïse", "Clara"]
+  },
+  {
+    "name": "Luc",
+    "family": "Martinet",
+    "trade": "teacher",
+    "creed": "trenet",
+    "politics": "earthbound",
+    "traits": ["apology", "johnny", "debate"],
+    "heirs": ["Vincent", "Baptiste"]
+  },
+  {
+    "name": "Elio",
+    "family": "Ferrand",
+    "trade": "builder",
+    "creed": "brassens",
+    "politics": "opener",
+    "traits": ["steady", "arts", "owl"],
+    "heirs": ["Gabriel", "Gaston"]
+  },
+  {
+    "name": "Paule",
+    "family": "Beaumont",
+    "trade": "teacher",
+    "creed": "brel",
+    "politics": "democrat",
+    "traits": ["pitch", "service", "debate"],
+    "heirs": ["Pauline", "Lucie"]
+  },
+  {
+    "name": "Rémi",
+    "family": "Lindquist",
+    "trade": "engineer",
+    "creed": "lectromusic",
+    "politics": "traditionalist",
+    "traits": ["selection", "johnny", "owl"],
+    "heirs": ["Émile", "Joseph"]
+  },
+  {
+    "name": "Eve",
+    "family": "Brenner",
+    "trade": "engineer",
+    "creed": "trenet",
+    "politics": "opener",
+    "traits": ["steady", "lectured", "owl"],
+    "heirs": ["Adèle", "Nina"]
+  },
+  {
+    "name": "Malo",
+    "family": "Duval",
+    "trade": "farmer",
+    "creed": "brel",
+    "politics": "earthbound",
+    "traits": ["apology", "arts", "debate"],
+    "heirs": ["Antoine", "Bertrand"]
+  },
+  {
+    "name": "Gabin",
+    "family": "Moreau",
+    "trade": "guard",
+    "creed": "piaf",
+    "politics": "traditionalist",
+    "traits": ["selection", "service", "owl"],
+    "heirs": ["Samuel", "Lucas"]
+  },
+  {
+    "name": "Simone",
+    "family": "Perez",
+    "trade": "midwife",
+    "creed": "brassens",
+    "politics": "neutral",
+    "traits": ["pitch", "lectured", "debate"],
+    "heirs": ["Charlotte", "Clémence"]
+  },
+  {
+    "name": "Sacha",
+    "family": "Delacroix",
+    "trade": "cartographer",
+    "creed": "trenet",
+    "politics": "democrat",
+    "traits": ["apology", "arts", "owl"],
+    "heirs": ["Raphaël", "Mathis"]
+  },
+  {
+    "name": "Andréa",
+    "family": "Lindquist",
+    "trade": "midwife",
+    "creed": "lectromusic",
+    "politics": "opener",
+    "traits": ["steady", "johnny", "debate"],
+    "heirs": ["Rose", "Anne"]
+  },
+  {
+    "name": "Agnès",
+    "family": "Marchand",
+    "trade": "healer",
+    "creed": "piaf",
+    "politics": "traditionalist",
+    "traits": ["pitch", "service", "owl"],
+    "heirs": ["Lola", "Sarah"]
+  }
+]

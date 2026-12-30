@@ -1,0 +1,25 @@
+[
+  {
+    "kin": "Lindquist",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["selection", "johnny", "owl"]
+  },
+  {
+    "kin": "Lindquist",
+    "creed": "lectromusic",
+    "politics": "neutral",
+    "traits": ["steady", "lectured", "debate"]
+  },
+  { "kin": "Lindquist", "creed": "lectromusic", "politics": "opener", "traits": ["pitch", "service", "owl"] },
+  { "kin": "Lefebvre", "creed": "brel", "politics": "digger", "traits": ["steady", "johnny", "debate"] },
+  { "kin": "Vidal", "creed": "brassens", "politics": "democrat", "traits": ["apology", "arts", "owl"] },
+  {
+    "kin": "Bouche",
+    "creed": "trenet",
+    "politics": "traditionalist",
+    "traits": ["pitch", "lectured", "essential"]
+  },
+  { "kin": "Rousseau", "creed": "piaf", "politics": "opener", "traits": ["selection", "service", "debate"] },
+  { "kin": "Martinet", "creed": "trenet", "politics": "earthbound", "traits": ["apology", "arts", "owl"] }
+]

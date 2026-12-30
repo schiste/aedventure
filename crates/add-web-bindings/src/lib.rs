@@ -40,6 +40,18 @@ fn js_error(error: impl std::fmt::Display) -> JsValue {
 struct WebSnapshot<'a> {
     #[serde(flatten)]
     state: &'a GameState,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chapter_actions: Option<Vec<add_core::simulation::chapter::Offer>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bresme_access: Option<add_core::simulation::chapter::road::Access>,
+    tuning: Option<add_core::simulation::chapter::tuning::Offer>,
+    equipment: Option<add_core::simulation::chapter::equipment::Offer>,
+    workshop: Option<add_core::simulation::chapter::workshop::Offer>,
+    career: Option<add_core::simulation::chapter::career::Offer>,
+    horizon: Option<add_core::simulation::chapter::horizon::Offer>,
+    foot_routes: Option<add_core::simulation::chapter::roam::RoutesNow>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    field_plans: Option<Vec<Option<add_core::simulation::chapter::field::Plan>>>,
     command_availability: BTreeMap<String, CommandOutcome>,
     /// Authoritative build estimates, so the browser does not keep a second copy
     /// of the duration formula. Its copy left out the construction-speed perk the
@@ -66,6 +78,15 @@ impl WebRuntime {
     pub fn snapshot(&self) -> Result<JsValue, JsValue> {
         WebSnapshot {
             state: self.simulation.state(),
+            chapter_actions: self.simulation.chapter_offers(),
+            bresme_access: self.simulation.bresme_access(),
+            foot_routes: self.simulation.foot_routes(),
+            horizon: self.simulation.horizon_offer(),
+            tuning: self.simulation.tuning_offer(),
+            equipment: self.simulation.equipment_offer(),
+            workshop: self.simulation.workshop_offer(),
+            career: self.simulation.career_offer(),
+            field_plans: add_core::simulation::chapter::field::plans(self.simulation.state()),
             command_availability: self.simulation.command_availability(),
             construction: self.simulation.construction_estimate(),
         }
@@ -416,6 +437,12 @@ impl WebRuntime {
     #[wasm_bindgen(js_name = resetBalanceOverrides)]
     pub fn reset_balance_overrides(&mut self) -> Result<JsValue, JsValue> {
         apply_command(&mut self.simulation, GameCommand::ResetBalanceOverrides)
+    }
+
+    #[wasm_bindgen(js_name = chapterAction)]
+    pub fn chapter_action(&mut self, input: JsValue) -> Result<JsValue, JsValue> {
+        let action = serde_wasm_bindgen::from_value(input).map_err(js_error)?;
+        apply_command(&mut self.simulation, GameCommand::Chapter { action })
     }
 
     #[wasm_bindgen(js_name = exportSave)]

@@ -1,0 +1,181 @@
+//! Expeditions run on the chapter's event clock. A callback changes the
+//! trip to a locked return leg. Only a completed trip gets the classic XP.
+use super::*;
+use crate::{
+    game_data::{
+        RESONANCE_MATERIAL_ECHO_SHARDS, RESONANCE_MATERIAL_HARMONIC_RESIDUE,
+        RESONANCE_MATERIAL_SIGNAL_SCRAP, RESOURCE_STONE, RESOURCE_VIBES, RESOURCE_WATER,
+    },
+    simulation::{Simulation, expedition_risk_state},
+    state::{ExpeditionJob, cube_distance},
+};
+
+fn discover(s: &mut GameState, origin: Option<usize>, clues: u16) -> Vec<usize> {
+    let Some(h) = origin.and_then(|i| s.hexes.get(i)) else {
+        return Vec::new();
+    };
+    let center = (h.q, h.r);
+    let mut found = Vec::new();
+    if clues == 0 {
+        return found;
+    }
+    // Scouts can report a neighbour. They never claim an arrival, enter a
+    // dungeon, write the Hero's diary or resolve a local investigation.
+    for (i, h) in s.hexes.iter().enumerate() {
+        if h.state != HexVisualState::Blocked
+            && cube_distance(h.q, h.r, center.0, center.1) == 1
+            && s.discovered_cells.insert(HexCoordState::new(h.q, h.r))
+        {
+            found.push(i);
+            if found.len() >= usize::from(clues) {
+                break;
+            }
+        }
+    }
+    found
+}
+
+fn recall_loot(sim: &mut Simulation, job: &Job, target: &ExpeditionTargetDef) -> ExpeditionReport {
+    let share = 0.66 * job.fraction.clamp(0., 1.);
+    let reward = target.expected_loot;
+    let items = |amount: u16| (share * f64::from(amount)).floor() as u16;
+    let echo_shards_gained = items(reward.echo_shards);
+    let signal_scrap_gained = items(reward.signal_scrap);
+    let harmonic_residue_gained = items(reward.harmonic_residue);
+    sim.add_resonance_material(RESONANCE_MATERIAL_ECHO_SHARDS, echo_shards_gained);
+    sim.add_resonance_material(RESONANCE_MATERIAL_SIGNAL_SCRAP, signal_scrap_gained);
+    sim.add_resonance_material(RESONANCE_MATERIAL_HARMONIC_RESIDUE, harmonic_residue_gained);
+    ExpeditionReport {
+        id: job.id,
+        target_id: target.id.into(),
+        assigned_crew: job.team.size(),
+        duration_seconds: job.duration,
+        risk: expedition_risk_state(target.risk),
+        stone_gained: sim.add_capped_resource(RESOURCE_STONE, share * reward.stone),
+        water_gained: sim.add_capped_resource(RESOURCE_WATER, share * reward.water),
+        vibes_gained: sim.add_capped_resource(RESOURCE_VIBES, share * reward.vibes),
+        echo_shards_gained,
+        signal_scrap_gained,
+        harmonic_residue_gained,
+        wounds: 0,
+        clues: items(reward.clues),
+        dungeon_leads: items(reward.dungeon_leads),
+    }
+}
+
+fn settle(sim: &mut Simulation, t: &mut Town, index: usize, mut job: Job) {
+    let residents = t.population() as u32;
+    let route = &mut t.dispatch.routes[index];
+    let target = route.target;
+    let full = job.reason == Reason::Home;
+    if !job.resting {
+        let mut def = *target.def();
+        if job.extra {
+            def.expected_loot.stone *= 1.25;
+            def.expected_loot.echo_shards += 1;
+        }
+        let report = if full {
+            if let Some(brief) = job.brief {
+                brief.reward(&mut def);
+            }
+            t.band.credit(sim, job.id);
+            route.completed = route.completed.saturating_add(1);
+            let expedition = ExpeditionJob {
+                id: job.id,
+                target_id: def.id.to_string(),
+                assigned_crew: job.team.size(),
+                duration_seconds: job.duration,
+                remaining_seconds: 0.,
+                risk: expedition_risk_state(def.risk),
+            };
+            sim.complete_expedition_job(&expedition, &def)
+        } else {
+            recall_loot(sim, &job, &def)
+        };
+        let revealed = discover(&mut sim.state, route.cell, report.clues);
+        let wounds = report.wounds;
+        // The same eight-entry log, counters and progression as the old desk.
+        sim.record_expedition_return(report.clone(), &def, full);
+        route.last = Some(Last {
+            reason: job.reason,
+            report,
+            revealed,
+            brief: job.brief,
+            stopped: false,
+        });
+        if wounds > 0 {
+            job.resting = true;
+            job.fraction = 1.;
+            job.remaining = f64::from(wounds) * job.brief.map_or(60., guides::Brief::recovery);
+            route.job = Some(job);
+            return;
+        }
+    }
+    if full && job.repeats > 0 {
+        let mut plan = route.offers[usize::from(job.extra)];
+        if let Some(brief) = job.brief {
+            brief.apply(route, &mut plan);
+        }
+        let time = route.permanent || !target.forward() || route.lifetime + EPS >= plan.duration;
+        if t.dispatch.automation
+            && route.online
+            && time
+            && (plan.supplies == 0 || t.supplies >= plan.supplies + residents)
+        {
+            plan.team = job.team;
+            t.supplies -= plan.supplies;
+            let mut next = new_job(&mut sim.state, plan, job.extra, job.repeats - 1);
+            next.brief = job.brief;
+            next.depart(&mut t.band);
+            route.job = Some(next);
+            return;
+        }
+        if let Some(last) = &mut route.last {
+            last.stopped = true;
+        }
+    }
+    t.band.back(job.id);
+    job.team.staff(&mut sim.state, true);
+}
+
+impl Simulation {
+    /// Called after the yard settles its shift. until_shift also splits on
+    /// return, infirmary release and camp expiry. Never credit those workers
+    /// to the Crystal for the interval they spent in the field.
+    pub(in crate::simulation::chapter) fn tick_dispatch(
+        &mut self,
+        c: &mut Chapter,
+        step: f64,
+        offline: bool,
+    ) -> bool {
+        if c.decision.is_none() || (offline && c.orders == Orders::Watch) {
+            return false;
+        }
+        let before = (c.town.departed_crew(), c.town.outpost_upkeep());
+        let mut due = [None, None, None];
+        for (i, route) in c.town.dispatch.routes.iter_mut().enumerate() {
+            if route.deployed && !route.permanent {
+                route.lifetime = (route.lifetime - step).max(0.);
+                if route.lifetime <= EPS {
+                    route.deployed = false;
+                    route.paused = false;
+                }
+            }
+            if let Some(job) = route.job.as_mut() {
+                job.remaining = (job.remaining - step).max(0.);
+                if job.remaining <= EPS {
+                    due[i] = route.job.take();
+                }
+            }
+        }
+        // Losing cover during work snapshots precisely the paid interval.
+        // Expiry exactly at the finish line honours a complete trip.
+        sync(&self.state, c);
+        for (i, job) in due.into_iter().enumerate() {
+            if let Some(job) = job {
+                settle(self, &mut c.town, i, job)
+            }
+        }
+        before != (c.town.departed_crew(), c.town.outpost_upkeep())
+    }
+}

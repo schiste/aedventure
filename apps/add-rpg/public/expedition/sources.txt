@@ -1,0 +1,146 @@
+Aedventure · Western France · Geographic database
+
+These self-contained downloads provide the modified geographic database
+under the Open Database License (ODbL) v1.0, including the numeric world grid.
+They are reused by the game. The fiction, code and illustrations are separate.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://aedventure.packedmuffin64.chatgpt.site/app/expedition/atlas.geo.gz
+https://aedventure.packedmuffin64.chatgpt.site/app/expedition/ecology.geo.gz
+https://aedventure.packedmuffin64.chatgpt.site/app/expedition/sites.geo.gz
+https://aedventure.packedmuffin64.chatgpt.site/app/expedition/districts/{id}.geo.gz
+Available district IDs
+2775 3280 5155 5884 9312 10026 11362 11615 13610 14180 16891 18137
+19140 21664 22251 22375 22486 23639 25517 25846 25847 26014 26526 27553 32782
+
+© OpenStreetMap contributors · ODbL 1.0
+https://www.openstreetmap.org/copyright
+Public Overpass API at https://overpass-api.de/api/interpreter
+Snapshot times on 2026-12-28 (UTC), as reported by the provider
+20:36:08  Main roads, named rivers and canals, local water, landmarks, land use,
+          Mont-Saint-Michel intertidal flats
+23:08:33  Settlement nodes
+23:09:35  Named historic places
+23:16:44  Local streets
+23:50:36  Additional western district streets
+23:52:32  Coastal district streets and water, eastern district land use
+23:53:35  Additional eastern district streets
+Features were selected, clipped, projected, merged, simplified and sampled
+for the game. Position alone does not grant physical access to real sites.
+
+Wikidata · CC0 1.0 · Retrieved 2026-12-28
+https://www.wikidata.org/wiki/Wikidata:Licensing
+https://query.wikidata.org/
+Identifiers, INSEE commune codes and coordinates. Some identifiers come
+directly from OSM tags. The game makes no live Wikidata requests.
+
+API Découpage administratif · DINUM / INSEE · Retrieved 2026-12-28
+https://geo.api.gouv.fr/decoupage-administratif/communes
+Licence Ouverte / Open Licence 2.0
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+Current commune names, codes and population estimates are pre-Silence
+geographic context, never a count of the survivors in the game.
+
+Base des lieux culturels ouverts · Ministère de la Culture
+Licensed under Licence Ouverte / Open Licence 2.0
+https://www.data.gouv.fr/datasets/base-des-lieux-culturels-ouverts
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+Published 2026-12-28 and retrieved 2026-12-28. The district and ecology
+layers retain public place names, locations, categories and source identifiers.
+The 83 concert rooms and conservatories also carry a commune name from
+DINUM or the ministry in the game's story references.
+No photographs, descriptions or contact details have been reproduced.
+
+Contains modified Copernicus Land Monitoring Service information (2018).
+CORINE Land Cover 2018, France métropolitaine · European Environment Agency
+and SDES, via the IGN Géoplateforme LANDCOVER.CLC18_FR WMS layer.
+https://cartes.gouv.fr/rechercher-une-donnee/dataset/MTECT_CORINE-LAND-COVER
+https://land.copernicus.eu/en/data-policy
+Sampled classes are generalised for a game, with no endorsement from providers.
+
+Made with Natural Earth · 1:10m land polygons · Public domain
+https://www.naturalearthdata.com/
+The coast is simplified and small islands are approximate.
+
+Mapzen Terrain Tiles via AWS Open Data
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+Europe terrain data produced using Copernicus data and information funded
+by the European Union - EU-DEM layers.
+Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+United Kingdom terrain data © Environment Agency copyright and/or database
+right 2015. All rights reserved.
+
+Format
+Decompress each file as gzip. Except for the ecology file described below,
+the data is UTF-8 JSON. Coordinates are metres on the game projection.
+East x = 4500 + 75300 × (longitude − 0.4991485).
+South y = 4500 × sqrt(3) + 111300 × (47.4436697 − latitude).
+The centre of axial (q,r) is (3000 × (q+r/2), 1500 × sqrt(3) × r).
+A cell index is 240 × (r+96) + q + floor(r/2) + 144 for -96 ≤ r ≤ 63
+and -144 ≤ q + floor(r/2) ≤ 95. The game retains its original home disk.
+All paths are flat alternating x,y numbers. The three atlas line layers
+use the reversible encoding below. Draw polygons with even-odd fill.
+
+atlas.geo.gz
+places rows are index, x, y, name, Wikidata ID or empty, kind, population
+or zero if unknown. roads, rivers and coast are arrays of paths.
+If lineDeltaMetres is present, each path restarts at (0,0). Its first
+pair gives the initial point in units of lineDeltaMetres (25 m here).
+Each later pair gives the difference from the preceding point in the
+same units. These are the exact snapped vertices of the surveyed paths.
+Place coordinates, the grid and the local survey files remain unchanged.
+
+Restore plain metre coordinates with Python 3 and its standard library.
+
+    import gzip, json
+    with gzip.open("atlas.geo.gz", "rt", encoding="utf-8") as source:
+        atlas = json.load(source)
+    step = atlas.pop("lineDeltaMetres", None)
+    if step is not None:
+        for layer in ("roads", "rivers", "coast"):
+            for path in atlas[layer]:
+                for i, d in enumerate(path):
+                    path[i] = d * step + (path[i - 2] if i >= 2 else 0)
+    with open("atlas.json", "w", encoding="utf-8") as target:
+        json.dump(atlas, target, ensure_ascii=False, separators=(",", ":"))
+
+grid is base64 for 38,400 rows of four unsigned bytes. Fields in order
+- Terrain from 0 to 7 for sea, open, forest, settlement, hill, wetland,
+  coast and vineyard.
+- Road crossing bits, starting with east and continuing clockwise.
+- River or canal crossing bits in the same order.
+- Leading place, 0 to 4 for none, village, town, city, landmark.
+
+ecology.geo.gz
+Eight header bytes, ASCII AECO001 followed by LF. Two rasters follow.
+Each starts at the northwest corner x = −435000 m, y = −252000 m.
+Read west to east, then north to south. Each byte holds two samples,
+high four bits first. Positions refer to the centre of each square.
+- Bytes 8 through 1084167 are 1936 × 1120 land-cover observations
+  at 375 m. Values 0–15 are unknown, crops, pasture, broadleaf, conifer,
+  mixed wood, scrub, orchard, vineyard, settlement, industrial land,
+  exposed ground, marsh, standing water, tidal flat and urban greenery.
+- Bytes 1084168 through 1151927 hold 484 × 280 relief samples at 1500 m.
+  Slope facing northwest lightens the painting. Eight is neutral.
+- Byte 1151928 begins a UTF-8 JSON array of 2,095 ministry place records.
+  Fields are index, x, y, name, category and ministry UUID. One open place
+  per eligible address, favouring music venues, outside local surveys.
+Land cover and relief are illustrative. Neither alters passage or visibility.
+
+sites.geo.gz
+Twelve index-keyed objects, each with roads, water and buildings as paths.
+woods, fields, vines and built are display polygons for local land use.
+places rows are section, x, y, name, kind and Wikidata ID or empty.
+wet contains water percentage for 46 clipped 500 m sections in row order.
+The 50% passability threshold is preserved when rounding percentages.
+anchors are dry positions [x,y] per section, or [] for water. bends rows
+contain two section indices followed by intermediate road coordinates.
+Both are drawing aids only.
+
+districts/{id}.geo.gz
+Each file contains one additional index-keyed object in the same format.
+culture rows are zero-based indices into places and Ministry registry UUIDs.
+grounds contains optional zoo boundaries. shoals identifies exposed sand or
+mud from the low-tide illustration at Mont-Saint-Michel (OSM 9084948).
+This is a fictional game map. It cannot provide tide or navigation advice.

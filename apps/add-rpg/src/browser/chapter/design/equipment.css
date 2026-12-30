@@ -1,0 +1,96 @@
+.field-kit,
+.cache-bout {
+  min-width: 0;
+  border-top: var(--hair) solid var(--edge);
+  line-height: 1.35;
+}
+.field-kit summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  gap: var(--space-2);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.field-kit summary::after {
+  content: "+";
+  margin-inline-start: auto;
+}
+.field-kit[open] > summary::after,
+.field-kit details[open] > summary::after {
+  content: "−";
+}
+.field-kit summary::-webkit-details-marker {
+  display: none;
+}
+.field-kit .outfit summary {
+  font-size: var(--type-14);
+}
+.field-kit .outfit {
+  border-top: var(--hair) solid var(--edge);
+  padding-block: var(--space-1);
+}
+.field-kit .outfit summary span {
+  color: var(--tone-mist);
+  font-size: var(--type-13);
+}
+.pocket-tools,
+.cache-bout {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+.field-kit .action {
+  margin-block: var(--space-1);
+}
+.field-kit .cache-guide {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.025;
+  min-width: 0;
+  object-fit: cover;
+  object-position: 50% 0%;
+  border-radius: var(--corner-panel);
+  margin-bottom: var(--space-2);
+}
+.field-kit .cache-guide[data-foe="nest"] {
+  object-position: 50% 100%;
+}
+.field-kit.cache-preview > small {
+  display: block;
+  padding-block: var(--space-2);
+  color: var(--tone-faint);
+  font-size: var(--type-13);
+}
+.cache-bout progress {
+  height: var(--space-2);
+}
+.cache-bout > strong {
+  color: var(--tone-vellum);
+  font: var(--type-17) / 1.24 var(--serif);
+}
+.cache-bout > small {
+  font-size: var(--type-13);
+  color: var(--tone-faint);
+}
+.cache-health,
+.cache-alternatives {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+.cache-alternatives button {
+  flex: 1 1 auto;
+  padding: var(--space-2);
+  min-height: var(--target);
+  border: var(--hair) solid var(--edge);
+  border-radius: var(--corner);
+  color: var(--tone-wheat);
+}
+.cache-alternatives button[aria-pressed="true"] {
+  color: var(--tone-coal);
+  background: var(--honey);
+}

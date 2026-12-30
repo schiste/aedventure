@@ -1,0 +1,1395 @@
+//! Chapter I. Reuse the live Crystal, roster, terrain, combat and save systems.
+//! The menu is a projection of the same offers the command handler accepts.
+pub mod career;
+pub mod chronicle;
+pub mod crossing;
+pub mod depths;
+pub mod discovery;
+pub mod equipment;
+pub mod escape;
+pub mod fair;
+pub mod field;
+pub mod horizon;
+pub mod opening;
+pub mod recorder;
+pub mod region;
+pub mod road;
+pub mod roam;
+pub mod scars;
+mod shore;
+pub mod tenant;
+pub mod town;
+pub mod tuning;
+pub mod vision;
+pub mod workshop;
+use super::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Action {
+    Crossing(crossing::Command),
+    Opening(opening::Command),
+    Record { reel: u8, side: u8 },
+    Field(field::Command),
+    Foot(roam::Command),
+    Horizon(horizon::Command),
+    Recorder(recorder::Command),
+    Fair(fair::Choice),
+    Tenant(tenant::Command),
+    Scar(scars::Command),
+    Kit(equipment::Command),
+    Career(career::Command),
+    Workshop(workshop::Command),
+    Mastering(tuning::Command),
+    Town(town::Command),
+    Depths(depths::Command),
+    Region(region::Command),
+    Begin,
+    Play,
+    Restore,
+    Recruit,
+    Choir,
+    Overtone,
+    Flywheel,
+    Storage,
+    Polish,
+    Watch,
+    Gather,
+    Patrol,
+    ReserveMore,
+    ReserveLess,
+    Travel,
+    Cross,
+    Descend,
+    Listen,
+    Salvage,
+    Return,
+    Strike,
+    Echo,
+    Auto,
+    Manual,
+    Share,
+    Keep,
+    Tune,
+    Repeat,
+    Loft,
+    Stay,
+    Charter,
+    Seize,
+}
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum Scene {
+    #[default]
+    Arrival,
+    Reply,
+    Departure,
+    Threshold,
+    Cistern,
+    Gallery,
+    Fight,
+    Archive,
+    Home,
+    Council,
+    Retreat,
+}
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum Orders {
+    #[default]
+    Watch,
+    Gather,
+    Patrol,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Ledger {
+    pub bass: f64,
+    pub chorus: f64,
+    pub memories: u32,
+    pub shifts: u32,
+    pub turns: u32,
+    pub supplies: i32,
+    pub trust: i16,
+    pub holdings: i32,
+    pub strikes: u16,
+    pub stood_down: bool,
+}
+
+impl Ledger {
+    fn before(s: &GameState, c: &Chapter) -> Self {
+        Self {
+            bass: s.resources.bassline,
+            chorus: s.resources.chorus,
+            memories: c.memory,
+            shifts: c.town.shifts,
+            turns: c.region.turn,
+            supplies: c.town.supplies.min(999) as i32,
+            trust: c.town.trust.into(),
+            holdings: c.region.holdings() as i32,
+            ..Self::default()
+        }
+    }
+    fn settle(&mut self, current: Self) {
+        self.bass = current.bass - self.bass;
+        self.chorus = current.chorus - self.chorus;
+        self.memories = current.memories.saturating_sub(self.memories);
+        self.shifts = current.shifts.saturating_sub(self.shifts);
+        self.turns = current.turns.saturating_sub(self.turns);
+        self.supplies = current.supplies - self.supplies;
+        self.trust = current.trust - self.trust;
+        self.holdings = current.holdings - self.holdings;
+    }
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Chapter {
+    #[serde(default = "vision::heirlooms")]
+    pub inventory: std::collections::BTreeSet<String>,
+    pub vision: vision::Vision,
+    /// First physical visits to world hexes beyond the opening journal.
+    pub diary: Vec<usize>,
+    #[serde(
+        default,
+        deserialize_with = "crossing::load",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub crossing: Option<crossing::Crossing>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opening: Option<opening::Opening>,
+    pub ledger: Ledger,
+    pub chronicle: chronicle::Chronicle,
+    pub field: field::Field,
+    #[serde(skip_serializing_if = "horizon::Horizon::empty")]
+    pub horizon: horizon::Horizon,
+    #[serde(skip_serializing_if = "recorder::Recorder::hidden")]
+    pub recorder: recorder::Recorder,
+    #[serde(skip_serializing_if = "fair::Hall::empty")]
+    pub fair: fair::Hall,
+    #[serde(skip_serializing_if = "tenant::Tenant::hidden")]
+    pub tenant: tenant::Tenant,
+    #[serde(skip_serializing_if = "scars::Scars::hidden")]
+    pub scars: scars::Scars,
+    #[serde(skip_serializing_if = "equipment::Equipment::hidden")]
+    pub equipment: equipment::Equipment,
+    #[serde(skip_serializing_if = "career::Career::hidden")]
+    pub career: career::Career,
+    #[serde(skip_serializing_if = "tuning::Tuning::hidden")]
+    pub tuning: tuning::Tuning,
+    #[serde(skip_serializing_if = "discovery::Journal::empty")]
+    pub discovery: discovery::Journal,
+    pub town: town::Town,
+    pub depths: depths::Depths,
+    pub region: region::Region,
+    pub scene: Scene,
+    pub cycle: u32,
+    pub journeys: u32,
+    pub memory: u32,
+    pub shared: u32,
+    pub kept: u32,
+    pub orders: Orders,
+    pub reserve: u8,
+    pub cooldown: f64,
+    pub crew_arrival: f64,
+    pub automation: bool,
+    pub overtone: bool,
+    pub auto: bool,
+    pub deep: bool,
+    pub route: Vec<Scene>,
+    pub room: usize,
+    pub cargo: u32,
+    pub last_haul: u32,
+    pub last_offline: f64,
+    pub last_patrols: u32,
+    pub patrol_time: f64,
+    pub last_choice: Option<Action>,
+    pub decision: Option<Action>,
+    pub allies: u32,
+    pub rebellions: u32,
+}
+
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Offer {
+    action: Action,
+    bass: u16,
+    chorus: u16,
+    rings: u8,
+    enabled: bool,
+}
+
+impl Simulation {
+    // Movement prices an hour in 60 ledger units. The rest clock runs at
+    // one second per game hour, so a covered crossing heals 1/240, never
+    // 60/240. Exposed travel and automatic rescue keep their own budgets.
+    fn progress_chapter_journey(&mut self, units: f64) {
+        let survival = &self.state.hero_survival;
+        let exposed = self.hero_beyond_the_field()
+            || survival.forced_return.is_some()
+            || survival.return_journey_seconds > 0.;
+        let seconds = if exposed {
+            units
+        } else {
+            units / crate::exposure::GAME_HOUR_SECONDS
+        };
+        self.progress_hero_survival(seconds, false);
+    }
+
+    fn covered_recovery_per_unit(&self, at: HexCoordState) -> f64 {
+        self.hero_recovery_rate_at(at)
+            / self.hero_recovery_time_at(at)
+            / crate::exposure::GAME_HOUR_SECONDS
+    }
+
+    pub fn chapter_offers(&self) -> Option<Vec<Offer>> {
+        use Action::*;
+        let s = &self.state;
+        let c = s.chapter.as_ref()?;
+        if self.crossing_active()
+            || c.recorder.busy()
+            || c.discovery.run.is_some()
+            || c.horizon.busy()
+            || c.tenant.busy()
+            || c.depths.active()
+                && matches!(
+                    c.scene,
+                    Scene::Threshold | Scene::Cistern | Scene::Gallery | Scene::Archive
+                )
+        {
+            return Some(vec![]);
+        }
+        let road = self.bresme_access()?;
+        let mut out = vec![];
+        let mut add = |action, bass: u16, chorus: u16, rings: u8| {
+            if c.field.position.is_some()
+                && (matches!(action, Restore | Recruit | Tune | Loft | Play)
+                    || (matches!(action, Travel | Repeat)
+                        && s.hero_map != crate::state::HexCoordState::survivor_cave()))
+            {
+                return;
+            }
+            if (c.depths.active() || c.field.walk.is_some())
+                && matches!(action, Travel | Repeat | Tune | Loft | Play)
+            {
+                return;
+            }
+            let enabled = s.resources.bassline >= f64::from(bass)
+                && s.resources.chorus >= f64::from(chorus)
+                && s.bubble.reach_from_base >= rings
+                && match action {
+                    Recruit => {
+                        road.recruit_ready
+                            && c.crew_arrival <= 0.
+                            && c.opening.as_ref().is_none_or(|o| o.ready(s))
+                    }
+                    Travel | Repeat => road.travel_ready,
+                    Tune => c.tuning.cooldown(c.cycle) <= 0.,
+                    _ => true,
+                }
+                && (action != Play
+                    || (c.cooldown <= 0. && s.resources.bassline < s.resources.bassline_cap));
+            out.push(Offer {
+                action,
+                bass,
+                chorus,
+                rings,
+                enabled,
+            });
+        };
+        match c.scene {
+            Scene::Arrival if c.opening.is_some() => (),
+            Scene::Arrival => add(Restore, 8, 0, 0),
+            Scene::Reply => add(Recruit, 12, 0, road.required_ring),
+            Scene::Departure | Scene::Retreat => add(Travel, 0, 0, road.required_ring),
+            Scene::Threshold => {
+                add(Cross, 0, 0, 0);
+                add(Descend, 16, 6, 0);
+                add(Return, 0, 0, 0);
+            }
+            Scene::Cistern | Scene::Gallery => {
+                add(Listen, 0, 0, 0);
+                add(Salvage, 0, 3, 0);
+                add(Return, 0, 0, 0);
+            }
+            Scene::Fight => {
+                if !c.auto {
+                    add(Strike, 0, 0, 0);
+                    add(Echo, 0, 2, 0);
+                    add(Auto, 0, 0, 0);
+                } else {
+                    add(Manual, 0, 0, 0);
+                }
+                add(Return, 0, 0, 0);
+            }
+            Scene::Archive => {
+                add(Share, 0, 0, 0);
+                add(Keep, 0, 0, 0);
+            }
+            Scene::Council => {
+                add(Stay, 0, 0, 0);
+                add(Charter, 0, 6, 0);
+                add(Seize, 0, 0, 0);
+            }
+            Scene::Home => {
+                if c.decision.is_none() {
+                    add(Loft, 38, 12, 2);
+                }
+                add(Repeat, 0, 0, road.required_ring);
+                add(Tune, 0, 0, 0);
+            }
+        }
+        if s.roster.hero_assigned
+            && !opening::dormant(s)
+            && (c.opening.is_none() || opening::idle(s))
+        {
+            add(Play, 0, 0, 0);
+        }
+        if s.roster.total_crew > 0 {
+            if c.town.departed_crew() == 0 && !c.town.manual_crew() {
+                add(if c.overtone { Choir } else { Overtone }, 0, 0, 0);
+            }
+            if !c.automation {
+                add(Flywheel, 14, 4, 0);
+            }
+            let level = s.crystal_circle.storage_level;
+            if level < 4 {
+                add(Storage, 20 + u16::from(level) * 12, 2, 0);
+            }
+            if s.crystal_circle.field_polish_level < 10 {
+                add(Polish, 24, 5, 0);
+            }
+            if c.orders != Orders::Watch {
+                add(Watch, 0, 0, 0);
+            }
+            if c.automation && c.orders != Orders::Gather {
+                add(Gather, 0, 0, 0);
+            }
+            if c.automation && c.memory > 0 {
+                if c.orders != Orders::Patrol {
+                    add(Patrol, 0, 0, 0);
+                }
+                if c.reserve > 10 {
+                    add(ReserveLess, 0, 0, 0);
+                }
+                if c.reserve < 80 {
+                    add(ReserveMore, 0, 0, 0);
+                }
+            }
+        }
+        Some(out)
+    }
+
+    fn chapter_start(
+        &mut self,
+        previous: Option<Chapter>,
+        crossing: Option<crossing::Crossing>,
+        opening: Option<opening::Opening>,
+    ) {
+        let mut s = GameState::new();
+        let mut c = Chapter {
+            crossing,
+            opening,
+            inventory: vision::heirlooms(),
+            cycle: 1,
+            reserve: 30,
+            ..Chapter::default()
+        };
+        if let Some(old) = previous {
+            c.cycle = old.cycle.saturating_add(1);
+            c.crossing = old.crossing;
+            c.inventory = old.inventory;
+            c.vision = old.vision;
+            c.diary = old.diary;
+            s.discovered_cells = self.state.discovered_cells.clone();
+            c.discovery = old.discovery.retune();
+            c.horizon = old.horizon.retune();
+            c.recorder = old.recorder.retune();
+            c.fair = old.fair.retune(old.town.shifts);
+            c.career = old.career;
+            c.tuning = old.tuning.reset(&self.state);
+            c.equipment = old.equipment.retune();
+            c.scars = old.scars;
+            c.tenant = old.tenant;
+            c.tenant.bite = false;
+            s.hero_survival.sustain = c.horizon.stamina;
+            c.chronicle = old.chronicle;
+            c.town = town::retune(&old.town);
+            c.depths = depths::retune(&old.depths);
+            c.region = region::retune(&old.region);
+            c.journeys = old.journeys;
+            c.memory = old.memory;
+            c.shared = old.shared;
+            c.kept = old.kept;
+            c.last_choice = old.last_choice;
+            c.allies = old.allies;
+            c.rebellions = old.rebellions;
+        }
+        s.hero_map = crate::state::HexCoordState::base();
+        s.roster.total_crew = 0;
+        s.roster.hero_assigned = true;
+        s.hero_progress = self.state.hero_progress.clone();
+        s.acquired_perks = self.state.acquired_perks.clone();
+        s.hero_survival.echo_scars = self.state.hero_survival.echo_scars;
+        s.rng_seed = self.state.rng_seed;
+        s.crystal_circle.storage_level = c.allies.min(4) as u8;
+        s.crystal_circle.output_level = (c.memory / 2).min(10) as u8;
+        if c.opening.is_none() {
+            s.resources.bassline = (4. + f64::from(c.memory)).min(45.);
+        }
+        s.chapter = Some(c);
+        *self = Self::from_state(s);
+    }
+
+    pub(super) fn chapter_action(&mut self, action: Action) {
+        use Action::*;
+        if self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.horizon.walk.is_some())
+            && !matches!(action, Horizon(horizon::Command::Itinerary(_)))
+        {
+            self.reject(BlockerKind::Busy);
+            return;
+        }
+        if let Recorder(cmd) = action {
+            if self.recorder_action(cmd) {
+                self.refresh_hero_survival_state();
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement)
+            }
+            return;
+        }
+        if self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.recorder.busy())
+        {
+            self.reject(BlockerKind::Busy);
+            return;
+        }
+        if let Kit(command) = action {
+            if self.equipment_action(command) {
+                self.refresh_hero_survival_state();
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.equipment.active())
+        {
+            self.reject(BlockerKind::Busy);
+            return;
+        }
+        if let Scar(command) = action {
+            if self.scar_action(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Mastering(command) = action {
+            if self.mastering_action(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Workshop(command) = action {
+            if self.workshop_action(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Career(command) = action {
+            if self.career_action(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Tenant(command) = action {
+            if self.meet_tenant(command) {
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if self.state.chapter.as_ref().is_some_and(|c| c.tenant.busy()) {
+            self.reject(BlockerKind::MissingRequirement);
+            return;
+        }
+        if let Horizon(command) = action {
+            if !self.horizon_action(command) {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if self.state.chapter.as_ref().is_some_and(|c| {
+            c.horizon.busy()
+                || c.horizon.outside()
+                    && matches!(
+                        action,
+                        Foot(_) | Field(_) | Opening(_) | Crossing(_) | Travel | Repeat | Tune
+                    )
+        }) {
+            self.reject(BlockerKind::MissingRequirement);
+            return;
+        }
+        if let Opening(command) = action {
+            if !self.opening_action(command) {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if let Foot(command) = action {
+            if !self.foot_command(command) {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        if self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.discovery.run.is_some())
+        {
+            self.reject(BlockerKind::MissingRequirement);
+            return;
+        }
+        if let Crossing(command) = action {
+            self.crossing_action(command);
+            return;
+        }
+        if action == Begin && self.state.chapter.is_none() {
+            self.crossing_action(crossing::Command::Start);
+            return;
+        }
+        if matches!(
+            action,
+            Depths(depths::Command::Enter(_) | depths::Command::Help(_))
+        ) && !self
+            .state
+            .chapter
+            .as_ref()
+            .is_some_and(|c| c.horizon.outside())
+            && !self.bresme_access().is_some_and(|a| a.travel_ready)
+        {
+            self.reject(BlockerKind::ReachLocked);
+            return;
+        }
+        if matches!(
+            action,
+            Record { .. } | Field(_) | Town(_) | Depths(_) | Region(_) | Fair(_)
+        ) {
+            let Some(mut c) = self.state.chapter.take() else {
+                self.reject(BlockerKind::MissingRequirement);
+                return;
+            };
+            let was_away = road::at_caves(&c);
+            let accepted = match action {
+                Record { reel, side } => chronicle::apply(&mut self.state, &mut c, reel, side),
+                Fair(command) => fair::answer(&mut self.state, &mut c, command),
+                Field(command) => field::apply(&mut self.state, &mut c, command),
+                Town(town::Command::Crew(command)) => self.crew_order(&mut c, command),
+                Town(command) => town::apply(&mut self.state, &mut c, command),
+                Depths(command) => depths::apply(&mut self.state, &mut c, command),
+                Region(command) => region::apply(&mut self.state, &mut c, command),
+                _ => unreachable!(),
+            };
+            let away = road::at_caves(&c);
+            self.state.chapter = Some(c);
+            if accepted {
+                if was_away != away {
+                    self.state.chapter.as_mut().unwrap().field.local = None;
+                    self.walk_bresme(away);
+                }
+                self.chapter_sync();
+            } else {
+                self.reject(BlockerKind::MissingRequirement);
+            }
+            return;
+        }
+        let Some(offer) = self
+            .chapter_offers()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|o| o.action == action && o.enabled)
+        else {
+            self.reject(BlockerKind::MissingRequirement);
+            return;
+        };
+        let mut c = self.state.chapter.take().expect("offered chapter action");
+        let was_away = road::at_caves(&c);
+        let s = &mut self.state;
+        s.resources.bassline -= f64::from(offer.bass);
+        s.resources.lifetime_spent += f64::from(offer.bass);
+        s.resources.chorus -= f64::from(offer.chorus);
+        match action {
+            Begin
+            | Crossing(_)
+            | Opening(_)
+            | Horizon(_)
+            | Tenant(_)
+            | Scar(_)
+            | Kit(_)
+            | Fair(_)
+            | Recorder(_)
+            | Career(_)
+            | Workshop(_)
+            | Mastering(_)
+            | Foot(_)
+            | Record { .. }
+            | Field(_)
+            | Town(_)
+            | Depths(_)
+            | Region(_) => {
+                unreachable!()
+            }
+            Play => {
+                let gain = (s.resources.bassline_cap - s.resources.bassline).clamp(0., 4.);
+                s.resources.bassline += gain;
+                s.resources.lifetime_generated += gain;
+                c.cooldown = 12.;
+            }
+            Restore => {
+                s.base.studio_restored = true;
+                s.base.bunks_capacity = 3;
+                // In the abbreviated crossing and subsequent cycles, restoration
+                // stands in for the fully played cistern discovery.
+                s.base.water_collection_unlocked = true;
+                s.crystal_circle.removing_moss_completed = true;
+                c.scene = Scene::Reply;
+            }
+            Recruit => {
+                // Commit once, inside the existing ten-second Bubble hold.
+                // Crew have their own travel timer, separate from Hero turns.
+                if let Some(opening) = &c.opening {
+                    s.resources.vibes -= opening.invitation;
+                }
+                c.crew_arrival = self.effective_balance.recruitment.recruit_travel_seconds;
+            }
+            Choir | Overtone => {
+                c.overtone = action == Overtone;
+                let loft = u8::from(s.roster.total_crew == 4);
+                s.roster
+                    .crew_by_role
+                    .insert(ROLE_CRYSTAL_HARMONICS.into(), loft + u8::from(c.overtone));
+                s.roster
+                    .crew_by_role
+                    .insert(ROLE_CRYSTAL_BASSLINE.into(), u8::from(!c.overtone));
+            }
+            Flywheel => {
+                c.automation = true;
+                if let Some(chamber) = s.stations.get_mut(STATION_RESONANCE_CHAMBER) {
+                    chamber.requested_enabled = true;
+                }
+                s.crystal_circle.output_level += 1;
+            }
+            Storage => s.crystal_circle.storage_level += 1,
+            Polish => {
+                s.crystal_circle.field_polish_level =
+                    (s.crystal_circle.field_polish_level + 2).min(10)
+            }
+            Watch => c.orders = Orders::Watch,
+            Gather => c.orders = Orders::Gather,
+            Patrol => c.orders = Orders::Patrol,
+            ReserveMore => c.reserve = c.reserve.saturating_add(10),
+            ReserveLess => c.reserve = c.reserve.saturating_sub(10),
+            Travel | Repeat => {
+                c.field.local = None;
+                c.field.position = None;
+                c.scene = Scene::Threshold;
+                c.cargo = 0;
+                c.deep = false;
+                c.route.clear();
+                c.room = 0;
+                s.roster.hero_assigned = false;
+            }
+            Return => {
+                s.active_combat = None;
+                c.return_home(s, false);
+            }
+            Cross | Descend => {
+                c.deep = action == Descend;
+                c.journeys = c.journeys.saturating_add(1);
+                c.route = if c.deep {
+                    // Replayable branches between the two authored anchor scenes.
+                    let mut rooms = vec![Scene::Gallery, Scene::Cistern, Scene::Fight];
+                    for i in (1..rooms.len()).rev() {
+                        let j = (self.next_rng_f64() * (i + 1) as f64) as usize;
+                        rooms.swap(i, j.min(i));
+                    }
+                    rooms
+                } else {
+                    vec![Scene::Cistern]
+                };
+                self.enter_room(&mut c);
+            }
+            Listen | Salvage => {
+                c.cargo += if action == Listen { 1 } else { 3 };
+                c.room += 1;
+                self.enter_room(&mut c);
+            }
+            Auto | Manual => c.auto = action == Auto,
+            Strike | Echo => {
+                if let Some(fight) = s.active_combat.as_mut() {
+                    if action == Echo {
+                        fight.creature_hp = (fight.creature_hp - 5.).max(0.);
+                    }
+                    let remaining = fight.round_timer;
+                    self.chapter_combat(&mut c, remaining);
+                }
+            }
+            Share | Keep => {
+                c.last_choice = Some(action);
+                if action == Share {
+                    c.shared = c.shared.saturating_add(1);
+                    s.crystal_circle.field_polish_level =
+                        (s.crystal_circle.field_polish_level + 2).min(10);
+                } else {
+                    c.kept = c.kept.saturating_add(1);
+                    c.cargo += 1;
+                }
+                c.return_home(s, true);
+            }
+            Loft => {
+                // Both future factions originate at the first settlement.
+                // New residents contribute immediately, even during the vote.
+                s.base.bunks_capacity = 5;
+                s.crystal_circle.slot_capacity_level = 2;
+                s.roster.total_crew = 4;
+                s.roster.crew_by_role.insert(ROLE_CRYSTAL_CHORUS.into(), 2);
+                s.roster
+                    .crew_by_role
+                    .insert(ROLE_CRYSTAL_HARMONICS.into(), 1 + u8::from(c.overtone));
+                c.scene = Scene::Council;
+            }
+            Stay | Charter | Seize => {
+                c.decision = Some(action);
+                c.scene = Scene::Home;
+                if action != Stay {
+                    s.roster.total_crew = 2;
+                    s.roster.crew_by_role.insert(ROLE_CRYSTAL_CHORUS.into(), 1);
+                    s.roster
+                        .crew_by_role
+                        .insert(ROLE_CRYSTAL_HARMONICS.into(), u8::from(c.overtone));
+                }
+                if action == Charter {
+                    c.allies = c.allies.saturating_add(1);
+                    s.crystal_circle.storage_level = (s.crystal_circle.storage_level + 1).min(4);
+                } else if action == Seize {
+                    c.rebellions = c.rebellions.saturating_add(1);
+                }
+            }
+            Tune => {
+                self.chapter_start(Some(c), None, None);
+                return;
+            }
+        }
+        let away = road::at_caves(&c);
+        self.state.chapter = Some(c);
+        if was_away != away
+            && !(away && self.state.hero_map == crate::state::HexCoordState::survivor_cave())
+        {
+            self.walk_bresme(away);
+        }
+        self.chapter_sync();
+    }
+
+    pub(super) fn chapter_sync(&mut self) {
+        if self.state.chapter.is_none() {
+            return;
+        }
+        self.sync_crew();
+        opening::sync(&mut self.state);
+        career::resume(&mut self.state);
+        self.refresh_base_pressure_state();
+        self.refresh_power_state();
+        self.refresh_bubble_state();
+        self.refresh_objectives();
+        vision::observe(&mut self.state);
+        self.sync_recorder();
+        scars::sync(&mut self.state);
+        let endurance = self.hero_outside_time_seconds_0_to_1();
+        let Some(mut c) = self.state.chapter.take() else {
+            return;
+        };
+        c.equipment.reconcile(&c.scars.effects());
+        c.tuning.powered(&self.state, 0.);
+        if career::on_site(&self.state, &c) {
+            c.tuning.deliver();
+        }
+        town::tick(&mut self.state, &mut c, 0., false);
+        fair::sync(&self.state, &mut c);
+        tenant::tick(&mut self.state, &mut c, 0., false);
+        region::sync(&self.state, &mut c);
+        c.field.endurance = endurance;
+        chronicle::sync(&self.state, &mut c);
+        self.state.chapter = Some(c);
+    }
+
+    fn enter_room(&mut self, c: &mut Chapter) {
+        c.scene = c.route.get(c.room).copied().unwrap_or(Scene::Archive);
+        if c.scene == Scene::Fight {
+            c.auto = false;
+            self.engage("giant_rat", format!("bresme:{}", c.journeys), None, 0);
+            if let Some(f) = &mut self.state.active_combat {
+                f.creature_hp_max += f64::from(c.cycle.saturating_sub(1).min(20)) * 3.;
+                if c.decision == Some(Action::Seize) {
+                    f.creature_hp_max += 15.;
+                }
+                f.creature_hp = f.creature_hp_max;
+            } else {
+                c.return_home(&mut self.state, false);
+            }
+        }
+    }
+
+    fn chapter_combat(&mut self, c: &mut Chapter, dt: f64) {
+        self.progress_combat(dt);
+        if self.state.active_combat.is_some() {
+            return;
+        }
+        if self
+            .state
+            .cleared_locations
+            .remove(&format!("bresme:{}", c.journeys))
+        {
+            c.cargo += if c.decision == Some(Action::Seize) {
+                8
+            } else {
+                4
+            };
+            c.room += 1;
+            self.enter_room(c);
+        } else {
+            c.return_home(&mut self.state, false);
+        }
+    }
+
+    pub(super) fn chapter_tick(&mut self, dt: f64, offline: bool) {
+        if !dt.is_finite() || dt <= 0. {
+            self.reject(BlockerKind::Inaccessible);
+            return;
+        }
+        let was_away = road::at_caves(self.state.chapter.as_ref().unwrap());
+        self.state
+            .chapter
+            .as_mut()
+            .unwrap()
+            .tuning
+            .clock(dt, offline);
+        let orders = self.state.chapter.as_ref().unwrap().orders;
+        // Credit a bounded amount of actual production time. Defensive returns
+        // never spend resources, advance a fight or commit a story choice.
+        let seconds = if offline {
+            match orders {
+                Orders::Watch => {
+                    dt.min(
+                        180. + f64::from(self.state.chapter.as_ref().unwrap().chronicle.springs)
+                            * 60.,
+                    ) * 0.25
+                }
+                Orders::Gather => dt.min(3600.) * 0.65,
+                Orders::Patrol => dt.min(28800.) * 0.85,
+            }
+        } else {
+            dt
+        };
+        // A single multi-hour tick would cap stores before applying the
+        // entire period's upkeep. Settle production at patrol boundaries,
+        // consuming upkeep from simultaneous inflow before storage overflow.
+        if offline {
+            let ledger = Ledger::before(&self.state, self.state.chapter.as_ref().unwrap());
+            self.state.chapter.as_mut().unwrap().ledger = ledger;
+        }
+        let mut left = seconds.min(28800.);
+        let mut paid = 0;
+        while left > 0. {
+            let progress = self.state.chapter.as_ref().unwrap().patrol_time;
+            let c = self.state.chapter.as_ref().unwrap();
+            // The common yard can make a pack on the same boundary a
+            // regional order needs it. Never credit a later shift early.
+            let boundary = if c.decision.is_some() {
+                c.town.until_shift().min(c.region.until_turn())
+            } else {
+                90.
+            };
+            let arrival = if c.crew_arrival > 0. {
+                c.crew_arrival
+            } else {
+                left
+            };
+            // A single offline step can span the last seconds of cleanup.
+            // Produce for the time after the builder returns to the Crystal.
+            let built = self.opening_build_boundary();
+            let step = left
+                .min(arrival)
+                .min(
+                    self.state
+                        .recruitment
+                        .pending_recruits
+                        .first()
+                        .map_or(left, |p| p.remaining_seconds.max(0.001)),
+                )
+                .min(built)
+                .min(boundary)
+                .min(if orders == Orders::Patrol {
+                    90. - progress.clamp(0., 89.999999)
+                } else {
+                    90.
+                });
+            let before = self.state.resources.chorus;
+            let income = self.state.power.chorus_generation_per_second
+                * self.state.power.chorus_output_multiplier;
+            self.tick_internal(step, offline);
+            let r = &mut self.state.resources;
+            if offline {
+                let net = income - self.state.power.active_upkeep_per_second;
+                // Only an explicit field deployment may draw down reserves
+                // while away. Watch suspends the posts and their upkeep.
+                let upkeep = self.state.chapter.as_ref().unwrap().town.outpost_upkeep();
+                let net = if orders == Orders::Watch {
+                    (net + upkeep).max(0.)
+                } else {
+                    net.max(-upkeep)
+                };
+                r.chorus = (before + step * net).clamp(0., r.chorus_cap);
+            }
+            if orders == Orders::Patrol {
+                let c = self.state.chapter.as_mut().unwrap();
+                c.patrol_time += step;
+                if c.patrol_time >= 90. {
+                    c.patrol_time %= 90.;
+                    if r.bassline >= f64::from(c.reserve) + 8. {
+                        r.bassline -= 8.;
+                        r.lifetime_spent += 8.;
+                        c.memory = c.memory.saturating_add(1);
+                        paid += 1;
+                        self.refresh_bubble_state();
+                    }
+                }
+            }
+            // Interleave production, staffing and orders. A long absence
+            // must not spend resources from the end of the run up front.
+            let mut c = self.state.chapter.take().unwrap();
+            discovery::tick(&self.state, &mut c, step);
+            town::tick(&mut self.state, &mut c, step, offline);
+            let dispatch_changed = self.tick_dispatch(&mut c, step, offline);
+            let band_changed = self.crew_tick(&mut c, step, offline);
+            field::tick(&mut self.state, &mut c, step, offline);
+            horizon::tick(&mut self.state, &mut c, step, offline);
+            c.recorder.wait = (c.recorder.wait - step).max(0.);
+            tenant::tick(&mut self.state, &mut c, step, offline);
+            c.career.tick(step);
+            equipment::tick(&mut self.state, &mut c, step, offline);
+            c.tuning.powered(&self.state, step);
+            depths::tick(&mut self.state, &mut c, step, offline);
+            region::tick(&mut self.state, &mut c, step, offline);
+            let arrived = c.crew_arrival > 0. && step >= c.crew_arrival;
+            c.crew_arrival = (c.crew_arrival - step).max(0.);
+            if arrived {
+                let s = &mut self.state;
+                opening::arrived(s, &mut c);
+                s.roster.total_crew = 2;
+                // The chamber is a workplace. It only draws power once
+                // the flywheel can sustain it without starving the choir.
+                s.base.resonance_chamber_built = true;
+                if let Some(chamber) = s.stations.get_mut(STATION_RESONANCE_CHAMBER) {
+                    chamber.requested_enabled = false;
+                }
+                s.roster
+                    .crew_by_role
+                    .insert(ROLE_CRYSTAL_BASSLINE.into(), 1);
+                s.roster.crew_by_role.insert(ROLE_CRYSTAL_CHORUS.into(), 1);
+                c.scene = Scene::Departure;
+            }
+            self.state.chapter = Some(c);
+            if arrived || band_changed || dispatch_changed || step >= built {
+                self.chapter_sync();
+            }
+            left -= step;
+        }
+        if offline
+            && self
+                .state
+                .chapter
+                .as_ref()
+                .is_some_and(|c| c.horizon.walk.is_some())
+        {
+            self.away_walk(dt);
+            self.refresh_hero_survival_state();
+        }
+        let mut c = self.state.chapter.take().unwrap();
+        c.cooldown = (c.cooldown - dt).max(0.);
+        if offline {
+            let current = Ledger::before(&self.state, &c);
+            c.ledger.settle(current);
+            c.last_offline = seconds;
+            c.last_patrols = paid;
+        }
+        if c.scene == Scene::Fight && c.auto && !offline {
+            self.chapter_combat(&mut c, seconds);
+        }
+        let away = road::at_caves(&c);
+        self.state.chapter = Some(c);
+        if was_away != away
+            && !(away && self.state.hero_map == crate::state::HexCoordState::survivor_cave())
+        {
+            self.walk_bresme(away);
+        }
+        self.chapter_sync();
+    }
+}
+
+impl Chapter {
+    fn return_home(&mut self, s: &mut GameState, success: bool) {
+        self.last_haul = if success { self.cargo } else { 0 };
+        self.memory = self.memory.saturating_add(self.last_haul);
+        self.cargo = 0;
+        self.scene = if success { Scene::Home } else { Scene::Retreat };
+        self.auto = false;
+        s.roster.hero_assigned = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use Action::*;
+    fn act(s: &mut Simulation, action: Action) {
+        assert!(
+            s.apply(GameCommand::Chapter { action }).accepted,
+            "{action:?} rejected {:?} {:?} {:?}",
+            s.state.chapter,
+            s.state.resources,
+            s.state.bubble
+        );
+    }
+    fn tick(s: &mut Simulation, seconds: f64) {
+        s.apply(GameCommand::Tick { seconds });
+    }
+    fn away(s: &mut Simulation) {
+        s.apply(GameCommand::RunOfflineCatchup {
+            elapsed_seconds: 86400.,
+        });
+    }
+    fn ready() -> Simulation {
+        let mut s = crossing::arrive(crossing::Command::Start);
+        act(&mut s, Play);
+        assert!(!s.apply(GameCommand::Chapter { action: Play }).accepted);
+        act(&mut s, Restore);
+        tick(&mut s, 500.);
+        act(&mut s, Recruit);
+        tick(&mut s, 300.);
+        assert!(s.state.bubble.reach_from_base > 0);
+        s
+    }
+    fn load(s: &Simulation) -> Simulation {
+        Simulation::from_state(crate::import_save(&crate::export_save(&s.state).unwrap()).unwrap())
+    }
+    #[test]
+    fn idle_cap_and_choir_persist() {
+        let mut s = crossing::arrive(crossing::Command::Start);
+        let arrival = s.state.clock_seconds;
+        away(&mut s);
+        assert_eq!(s.state.clock_seconds, arrival + 45.);
+        assert!(s.state.resources.bassline > 4. && s.state.resources.bassline < 15.);
+        let mut s = ready();
+        act(&mut s, Overtone);
+        let mut copy = load(&s);
+        tick(&mut copy, 10.);
+        assert!(copy.state.resources.harmonics > 0.);
+        assert!(copy.state.resources.chorus > 0.);
+    }
+    #[test]
+    fn chamber_does_not_spend_everything_while_idle() {
+        let mut s = ready();
+        let initial = s.state.resources.chorus;
+        away(&mut s);
+        assert!(s.state.resources.chorus >= initial);
+        act(&mut s, Flywheel);
+        act(&mut s, Gather);
+        away(&mut s);
+        assert!(s.state.resources.chorus >= 50.);
+        assert!(s.state.resources.bassline >= 80.);
+    }
+
+    #[test]
+    fn voluntary_tuning_keeps_memory_and_hero() {
+        let mut s = ready();
+        assert!(!s.apply(GameCommand::Chapter { action: Patrol }).accepted);
+        for a in [Travel, Cross, Listen, Share, Flywheel, Patrol, ReserveMore] {
+            act(&mut s, a);
+        }
+        away(&mut s);
+        let c = s.state.chapter.as_ref().unwrap();
+        assert!(c.last_patrols > 0);
+        assert!(s.state.resources.bassline >= 40.);
+        let memory = c.memory;
+        let progress = s.state.hero_progress.clone();
+        act(&mut s, Tune);
+        let c = s.state.chapter.unwrap();
+        assert_eq!(
+            (c.memory, c.shared, c.cycle, c.orders),
+            (memory, 1, 2, Orders::Watch)
+        );
+        assert_eq!(s.state.hero_progress, progress);
+        assert_eq!(s.state.roster.total_crew, 0);
+    }
+    #[test]
+    fn new_settlements_come_from_the_crew_and_respect_the_vote() {
+        for vote in [Stay, Charter, Seize] {
+            let mut s = ready();
+            for a in [Travel, Cross, Listen, Keep, Loft, Overtone] {
+                act(&mut s, a);
+            }
+            let mut s = load(&s);
+            assert_eq!(s.state.roster.total_crew, 4);
+            act(&mut s, vote);
+            assert_eq!(s.state.roster.total_crew, if vote == Stay { 4 } else { 2 });
+            assert_eq!(
+                s.state.roster.crew_by_role.values().sum::<u8>(),
+                s.state.roster.total_crew
+            );
+            assert!(!s.apply(GameCommand::Chapter { action: Loft }).accepted);
+            act(&mut s, Tune);
+            let c = s.state.chapter.unwrap();
+            assert_eq!(c.allies, u32::from(vote == Charter));
+            assert_eq!(c.rebellions, u32::from(vote == Seize));
+            assert_eq!(
+                s.state.crystal_circle.storage_level,
+                u8::from(vote == Charter)
+            );
+            assert!(c.decision.is_none());
+        }
+    }
+
+    #[test]
+    fn cave_fight_pauses_and_replays() {
+        let mut s = ready();
+        for a in [Travel, Descend] {
+            act(&mut s, a);
+        }
+        while s.state.active_combat.is_none() {
+            act(&mut s, Listen);
+        }
+        let mut copy = load(&s);
+        for game in [&mut s, &mut copy] {
+            act(game, Strike);
+            act(game, Auto);
+            let before = game.state.active_combat.clone();
+            away(game);
+            assert_eq!(game.state.active_combat, before);
+            tick(game, 30.);
+            assert!(game.state.active_combat.is_none());
+        }
+        assert_eq!(s.state.chapter, copy.state.chapter);
+        assert_eq!(s.state.rng_seed, copy.state.rng_seed);
+        assert!(s.state.chapter.unwrap().cargo >= 4);
+    }
+    #[test]
+    fn tape_graph_branches_persist_and_reopen_on_a_new_cycle() {
+        let mut s = ready();
+        act(&mut s, Record { reel: 1, side: 1 });
+        let before = s.state.chapter.as_ref().unwrap().memory;
+        for action in [
+            Record { reel: 1, side: 1 },
+            Record { reel: 4, side: 0 },
+            Record { reel: 2, side: 2 },
+        ] {
+            assert!(!s.apply(GameCommand::Chapter { action }).accepted);
+        }
+        assert_eq!(s.state.chapter.as_ref().unwrap().memory, before);
+        for action in [
+            Travel,
+            Cross,
+            Listen,
+            Share,
+            Loft,
+            Stay,
+            Record { reel: 4, side: 0 },
+        ] {
+            act(&mut s, action);
+        }
+        let mut s = load(&s);
+        let h = &s.state.chapter.as_ref().unwrap().chronicle;
+        assert!(h.open.contains(&2));
+        assert!(!h.open.contains(&3));
+        assert!(
+            h.missing
+                .iter()
+                .any(|g| g.reel == 6 && g.key == chronicle::Metric::Side)
+        );
+        act(&mut s, Tune);
+        tick(&mut s, 720.);
+        act(&mut s, Restore);
+        tick(&mut s, 100.);
+        act(&mut s, Recruit);
+        tick(&mut s, 6.);
+        let h = &s.state.chapter.as_ref().unwrap().chronicle;
+        assert_eq!(h.total, 2);
+        assert!(h.open.contains(&1) && h.open.contains(&13));
+        act(&mut s, Record { reel: 13, side: 0 });
+        away(&mut s);
+        assert_eq!(s.state.chapter.unwrap().last_offline, 60.);
+    }
+    #[test]
+    fn a_field_trip_excludes_other_travel_and_pays_only_once() {
+        let mut s = ready();
+        let i = s
+            .state
+            .hexes
+            .iter()
+            .position(|h| h.distance == 1 && h.state == HexVisualState::Stabilized)
+            .unwrap();
+        let walk = Field(field::Command::Walk {
+            cell: i,
+            exposed: false,
+        });
+        act(&mut s, walk);
+        assert!(!s.apply(GameCommand::Chapter { action: Travel }).accepted);
+        tick(&mut s, 59.);
+        assert_eq!(s.state.hero_map, HexCoordState::base());
+        tick(&mut s, 16.);
+        let mut s = load(&s);
+        assert_eq!(
+            s.state.hero_map,
+            HexCoordState::new(s.state.hexes[i].q, s.state.hexes[i].r)
+        );
+        away(&mut s);
+        assert_eq!(s.state.chapter.as_ref().unwrap().memory, 1);
+        assert!(s.state.roster.hero_assigned);
+        assert!(!s.apply(GameCommand::Chapter { action: walk }).accepted);
+        act(&mut s, Field(field::Command::Relay(i)));
+        assert_eq!(s.state.chapter.as_ref().unwrap().field.powered, vec![i]);
+        s.state.resources.chorus = 0.;
+        s.chapter_sync();
+        assert!(s.state.chapter.as_ref().unwrap().field.powered.is_empty());
+    }
+    #[test]
+    fn bresme_uses_the_actual_road_and_rechecks_at_dispatch() {
+        let mut sim = crossing::arrive(crossing::Command::Start);
+        act(&mut sim, Play);
+        act(&mut sim, Restore);
+        let mut known = vec![];
+        for (i, (q, r)) in [(0, 3), (1, 2), (2, 2), (3, 1), (4, 1), (5, 0), (6, 0)]
+            .into_iter()
+            .enumerate()
+        {
+            let id = sim.bresme_access().unwrap().path[i];
+            assert_eq!((sim.state.hexes[id].q, sim.state.hexes[id].r), (q, r));
+            known.push(id);
+        }
+        let offer = |s: &Simulation| {
+            s.chapter_offers()
+                .unwrap()
+                .into_iter()
+                .find(|o| o.action == Recruit)
+                .unwrap()
+                .enabled
+        };
+        for (stock, ring) in [(12., 0), (20., 1), (60., 2)] {
+            sim.state.resources.bassline = stock;
+            tick(&mut sim, 0.01);
+            let road = sim.bresme_access().unwrap();
+            assert_eq!(road.protected_steps, ring);
+            assert!(!offer(&sim));
+            assert!(!sim.apply(GameCommand::Chapter { action: Recruit }).accepted);
+        }
+        let target = sim.bresme_access().unwrap().recruitment_bass;
+        assert!(target <= sim.state.resources.bassline_cap);
+        sim.state.resources.bassline = target;
+        tick(&mut sim, 0.01);
+        let access = sim.bresme_access().unwrap();
+        assert_eq!(
+            (access.hours, access.safe_limit, access.exposed_steps),
+            (6., 3, 3)
+        );
+        assert!(offer(&sim));
+        sim.state.hexes[known[2]].state = HexVisualState::Inactive;
+        assert!(sim.state.bubble.reach_from_base >= 3);
+        assert!(!offer(&sim));
+        assert!(!sim.apply(GameCommand::Chapter { action: Recruit }).accepted);
+        sim.chapter_sync();
+        act(&mut sim, Recruit);
+        assert!(!offer(&sim));
+        tick(&mut sim, 3.);
+        let mut sim = load(&sim);
+        assert_eq!(sim.state.roster.total_crew, 0);
+        tick(&mut sim, 3.);
+        assert_eq!(sim.state.roster.total_crew, 2);
+        // The small unfinished frontier falls first, then the third
+        // ring. At 31s production has not yet covered the 12 spent.
+        tick(&mut sim, 25.);
+        assert!(!sim.bresme_access().unwrap().recruit_ready);
+        assert!(!sim.apply(GameCommand::Chapter { action: Travel }).accepted);
+        assert!(
+            !sim.apply(GameCommand::Chapter {
+                action: Depths(depths::Command::Enter(depths::Route::Drift))
+            })
+            .accepted
+        );
+        tick(&mut sim, 120.);
+        let clock = sim.state.clock_seconds;
+        act(&mut sim, Travel);
+        assert_eq!(sim.state.hero_map, HexCoordState::survivor_cave());
+        assert!((sim.state.clock_seconds - clock - 360.).abs() < 1e-8);
+        let mut copy = load(&sim);
+        assert!((copy.state.clock_seconds - sim.state.clock_seconds).abs() < 1e-8);
+        act(&mut copy, Return);
+        assert_eq!(copy.state.hero_map, HexCoordState::base());
+        assert!((copy.state.clock_seconds - clock - 720.).abs() < 1e-8);
+    }
+
+    #[test]
+    fn exposure_requires_consent_and_pauses_during_absence() {
+        let mut s = ready();
+        let i = s
+            .state
+            .hexes
+            .iter()
+            .position(|h| h.distance == 5 && h.state != HexVisualState::Blocked)
+            .unwrap();
+        assert!(
+            !s.apply(GameCommand::Chapter {
+                action: Field(field::Command::Walk {
+                    cell: i,
+                    exposed: false
+                })
+            })
+            .accepted
+        );
+        act(
+            &mut s,
+            Field(field::Command::Walk {
+                cell: i,
+                exposed: true,
+            }),
+        );
+        tick(&mut s, 4.);
+        let before = s.state.chapter.as_ref().unwrap().field.walk.clone();
+        away(&mut s);
+        assert_eq!(s.state.chapter.as_ref().unwrap().field.walk, before);
+        tick(&mut s, 1200.);
+        assert!(s.state.roster.hero_assigned);
+        assert!(!s.state.hero_survival.exposure.fatal);
+    }
+}

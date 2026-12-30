@@ -44,7 +44,6 @@ import {
   emptyMapInfo,
   emptyRendererState,
   projectAddPhaserMapInfo,
-  rendererType,
 } from "./add-map-telemetry"
 import {
   centerFor,
@@ -84,6 +83,12 @@ import {
 } from "./types"
 
 // How long a door takes to swing open/closed (presentation only).
+function rendererType(type: number): string {
+  if (type === Phaser.WEBGL) return "webgl"
+  if (type === Phaser.CANVAS) return "canvas"
+  return "unknown"
+}
+
 const DOOR_SWING_MS = 300
 const MAP_DECISION_DIRECTIONS: readonly AddCharacterMoveDirection[] = [
   "up",
@@ -2308,7 +2313,8 @@ export class AddRpgHexScene extends Phaser.Scene {
    * rebuild has to survive it rather than be swallowed.
    */
   private rebuildInfoIfDirty(): void {
-    if (!this.infoDirty) return
+    // The title can yield to a newly mounted scene before Phaser binds its renderer.
+    if (!this.infoDirty || !this.game?.renderer) return
     this.infoDirty = false
     const summary = this.pendingValidationSummary ?? this.lastRendererState.validation.summary
     const valid = this.pendingValidationValid ?? this.lastRendererState.validation.valid

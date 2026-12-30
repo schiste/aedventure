@@ -166,7 +166,7 @@ function fadeIn(bed: ActiveBed, ctx: AudioContext): void {
 function reconcile(allowSuspendedContext = false): void {
   telemetry.intentCount = intents.size
   const ctx = ensureContext()
-  if (!ctx || (!allowSuspendedContext && ctx.state !== "running")) return
+  if (!ctx || (musicVolume <= 0 && !current) || (!allowSuspendedContext && ctx.state !== "running")) return
 
   const next = resolveMusicSelection([...intents.values()])
   const nextId = next?.id ?? null
@@ -280,9 +280,8 @@ function attach(): void {
     })
   }
 
-  // Keep an autoplay attempt from the initial page load. If the browser blocks
-  // it, the bed remains available and the first user gesture retries play()
-  // synchronously before asking AudioContext to resume.
+  // Ask the browser before downloading music. When autoplay is blocked,
+  // the first gesture still creates and starts the bed synchronously.
   const attemptAutoplay = () => {
     if (musicVolume <= 0) {
       publishPlaybackState("muted")
@@ -293,7 +292,7 @@ function attach(): void {
       publishPlaybackState("unavailable")
       return
     }
-    reconcile(true)
+    if (ctx.state !== "running") publishPlaybackState("blocked")
     void ctx
       .resume()
       .then(() => completeResume(ctx))
@@ -306,6 +305,7 @@ function attach(): void {
   // Autoplay fallback. The user gesture handler remains installed until the
   // context actually runs, so a failed load-time attempt cannot consume it.
   const unlock = () => {
+    if (musicVolume <= 0) return
     const ctx = ensureContext()
     if (!ctx) {
       if (musicVolume > 0) publishPlaybackState("unavailable")

@@ -1,0 +1,35 @@
+/* Quiet ink, tuffeau paper, and the amber signal from the Studio.
+   Keep the grain at paper scale, independent of world zoom. */
+:root {
+  --grain: url("../print/fibre.png");
+  --leaf-rule: url("../print/sprig.svg");
+  --brass: var(--tone-wheat);
+  --pen: var(--tone-soot);
+  --cloth:
+    var(--grain),
+    radial-gradient(ellipse at 14% 0, color-mix(in srgb, var(--tone-moss) 40%, transparent), transparent 78%),
+    linear-gradient(119deg, var(--tone-clothBase), var(--tone-clothBase) 59%, var(--tone-deep));
+  --paper:
+    var(--grain),
+    radial-gradient(
+      ellipse at 77% 9%,
+      color-mix(in srgb, var(--tone-ivory) 53%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      108deg,
+      var(--tone-butter),
+      var(--tone-ivory) 21%,
+      var(--tone-vellum) 78%,
+      var(--tone-butter)
+    );
+  --honey:
+    var(--grain), linear-gradient(173deg, var(--tone-butter), var(--tone-amber) 48%, var(--tone-wheat));
+  --tooling:
+    inset 0 0 0 2px var(--tone-night), inset 0 0 0 3px color-mix(in srgb, var(--tone-wheat) 27%, transparent),
+    0 2px 0 color-mix(in srgb, var(--tone-deep) 65%, transparent),
+    0 7px 20px color-mix(in srgb, var(--tone-night) 33%, transparent);
+  --gilt-edge:
+    inset 0 0 0 2px var(--tone-amber), inset 0 0 0 3px color-mix(in srgb, var(--tone-ochre) 50%, transparent),
+    0 2px 0 color-mix(in srgb, var(--tone-coal) 53%, transparent);
+}

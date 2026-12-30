@@ -1,0 +1,38 @@
+# Who packed the drums?
+
+## Brief
+
+Keep the same full-screen hex map. Let a player turn two small finds in the same part of France into a question about their family’s survival, then follow that lead on foot. A solved souvenir is both useful gear and a physical clue. The two nearest can be recovered without a dangerous crossing. After three good inferences the hero can return to Studio Echo and choose who hears the account. A completed six-place case reopens a smaller question and gives credit for returning later. Support short sessions, any visiting order, delegated work and offline safety. No world travel or irreversible choice happens without an active confirmation.
+
+The optional layer belongs in a folded note at a solved location and at the top of the bag. Preserve the existing journal, atlas route confirmation, hex sizes, Bubble and vision, protection limits, site jobs and prizes. Players can decline the entire investigation. The opportunity cost is stated when it opens. The Rust worker owns credit, timing and admissibility. Each clue is written in English and French. The case sheets, regional discoveries, question wording and payoffs in this feature are original proposals. They must not be used as evidence in the source lore.
+
+## Playtest goals
+
+- Play from Bel-Air to Saint-Cyr and recognise a shared date from two finds without leaving the map.
+- Infer a conclusion from any two of a group’s six clues. A wrong answer explains what to check and never consumes evidence.
+- Resist a claim without evidence, a duplicate posting, a change to an already signed publication, a remote reading and an attempt during travel.
+- Let a player with two partial cases see what to find next, what can be done without risk and what is reserved for the Studio.
+- Make the choice permanent, its alternative and payoffs visible before signing, and late corroboration worth just as much as early corroboration.
+- Verify controls in French on a 320-pixel phone, particularly long names, closed and open clue pages, the irreversible confirmation and repeated visits.
+
+## Sources and boundaries
+
+I compared both the [legacy truth](../legacy/add/lore/the-truth.md) and [current truth](../lore/the-truth.md) accounts, in particular “The Guilt They Don't Know They Carry” and “The Revelation”. The historical accounts agree apart from reference paths. The current [canonical clock](../lore/data/canon.json) is 311 AS. The population projections, early Crystal dates and incompatible accounts of Henri’s death are irrelevant to these letters and stay unresolved here.
+
+The chapter already had Kaylee, the Lindquist map, Voltage Cathedral, the Vinyl Guardian, Henri’s quarry, the family materials and the Paris treaty. Their new souvenirs had place-specific notes and benefits. Six generic site questions alone didn’t connect them to the Sleepless group. These cases adapt ideas 4 and 6 from [the draft story hooks](../lore/worldbuilding/hero-story-hooks-after-prologue.md). Each source is an author’s reference. The surviving paper, the places we find it and the player’s choices are new.
+
+| Case and route | Evidence | What remains uncertain |
+| --- | --- | --- |
+| Drums in the post • Bel-Air to Vouvray | [January 2032](../lore/factions/sleepless_in_decibels/telegram_archives/channels/the_unplugged/2032/01_january.md). @QuietDad_FR proposes percussion as help with stress. | The order, the transport receipts and the child’s drum are inventions. |
+| A roof fifty metres thick • six Loire valley sites | [August 2032](../legacy/add/lore/factions/sleepless_in_decibels/telegram_archives/channels/the_unplugged/2032/08_august.md) and [Henri’s summers](../lore/characters/the_unplugged/henri_marchand.md). The recommendation concerns overhead rock. | It is dated advice. It does not impose a new universal safety rule. |
+| The saint with spurs • Doué, Beauval and four inland towns | [David Chen’s biography](../legacy/add/lore/characters/sleepless_members/david_chen_tiredintoulouse.md). Jean-Claude, the 4.30 alarm and Sarah’s papers are documented. | Circulating copies travel here. David remains in Toulouse and the Tarn. No claim about whether he knew Sarah’s alias. |
+| The last encore • Nantes to Rennes and the ports | Public group [June 2026](../lore/factions/sleepless_in_decibels/telegram_archives/channels/public_main/2026/06_june.md), [November](../lore/factions/sleepless_in_decibels/telegram_archives/channels/public_main/2031/11_november.md) and [December 2031](../lore/factions/sleepless_in_decibels/telegram_archives/channels/public_main/2031/12_december.md). | The hero can infer shared membership. The public group had no knowledge of the private decision. |
+| An unsigned gift • northern ports and towns | [June 2032](../legacy/add/lore/factions/sleepless_in_decibels/telegram_archives/channels/the_unplugged/2032/06_june.md). Henri’s camping remark and the anonymous gift. | The player cannot identify the donor from an unsigned receipt. |
+| The second name • Le Mans to Paris | [September 2034](../lore/factions/sleepless_in_decibels/telegram_archives/channels/the_unplugged/2034/09_september.md) and [the two men’s history](../legacy/add/lore/factions/sleepless_in_decibels/telegram_archives/private/naptimeinja_x_undergrounddad/README.md). | The link between the two handles remains hearsay. This chain never reveals the private exchange, Henri’s family drive or the protected Swiss archive. |
+
+## Contracts and test results
+
+- The six groups, their order, answer indices and 36 unique, existing map cells live in [the case rules](../packages/add-content/src/content/horizon-investigations.json). The [English and French fragments](../packages/add-content/src/content/horizon-investigations.ts) refer to those cells. The player can preview the next destination on the same atlas. A preview never buys a step.
+- A clue requires the matching object and a solved expedition record. Two clues permit comparison. False leads give a hint and keep everything. A successful answer is permanent. Any three successful comparisons unlock signing at Studio Echo. No action is automated. Signing requires an explicit second confirmation and fixes the choice through retuning. Sharing yields one memory per page. Sealing the account yields two field notes per page. A file gives one page for the inference plus one more for recovering all six pieces. Later addenda retain the same exchange rate. A full wallet leaves the whole claim pending.
+- The four dedicated `cargo test -p add-core --lib horizon::investigations` checks passed. They cover all 90 pair combinations, the two nearest reports from the opening, contradictory data, duplicate input, distant attempts, time safety, both permanent choices and capped totals. `node scripts/chapter-horizon-investigations.cjs` on an isolated WASM build used normal game actions from the opening to all 36 locations and back, 1,294 outdoor steps, 295 rests, no emergency recovery and two end readings from the saved Studio arrival. It tested both permanent decisions in separate copies.
+- A component replay of saves from the same itinerary passed Chromium and WebKit in 320×568, 390×844 and 812×375. It exercised clue selection, route preview, recovery from a wrong answer, all six complete cases, cancellation and both signatures. TypeScript, shared design checks and the isolated production build also passed. No physical phone test. The browser checks use the real components against the runtime, with the dossier isolated from other menu controls. The 295 stops make clear why automatic supply stops would deserve a separate playtest for long journeys.

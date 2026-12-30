@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 88" fill="none" stroke="#dcba78" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A cut crystal over record grooves, between two flowering river reeds. -->
+  <defs>
+    <linearGradient id="glass" x2=".78" y2="1">
+      <stop stop-color="#fffad2"/><stop offset=".46" stop-color="#a7e6cc"/><stop offset="1" stop-color="#428c85"/>
+    </linearGradient>
+    <g id="reed">
+      <path d="M149 81C120 82 106 64 84 54C50 38 27 60 40 68C50 74 61 63 51 59C47 57 45 60 46 62M112 70C94 61 76 60 67 67Q95 59 134 79M97 61C73 27 26 54 7 37Q14 46 42 46"/>
+      <path d="M1 43Q19 50 32 49Q19 52 1 43M84 53C62 46 76 66 58 70Q66 66 65 58Q65 49 84 53M82 40C76 22 61 28 51 19Q58 35 82 40" fill="#c6a463"/>
+      <path d="M19 54C40 52 45 42 64 46M116 71C78 53 89 6 62 16C53 20 68 29 69 21M129 76C102 62 104 37 94 32Q102 42 99 47M130 79C123 68 86 64 77 78Q100 67 130 79"/>
+      <path d="M110 67C85 49 67 54 65 42Q70 46 81 46Q94 46 110 67M95 47Q78 34 85 19Q92 25 95 47" fill="#a5bb8c"/>
+      <path d="M119 74Q98 48 101 26Q108 32 105 44Q108 65 119 74M30 50Q17 61 9 56Q16 50 30 50" fill="#d4b87b"/>
+      <path d="M110 23Q124 4 143 7M108 19Q121 4 136 3"/>
+      <circle cx="23" cy="38" r="2" fill="#edce88"/><circle cx="33" cy="40" r="1.5"/>
+      <circle cx="102" cy="22" r="1.6" fill="#d1ac69"/><circle cx="104" cy="15" r="1.1"/>
+      <circle cx="72" cy="71" r="1.5"/>
+      <path d="M112 45H102M118 24L112 20M130 13L127 8M116 31L106 27"/>
+    </g>
+  </defs>
+  <use href="#reed"/><use href="#reed" transform="translate(300 0) scale(-1 1)"/>
+  <circle cx="150" cy="43" r="35.5" fill="#112e30"/>
+  <circle cx="150" cy="43" r="32" stroke-width="2"/>
+  <circle cx="150" cy="43" r="28" stroke-width=".7"/>
+  <path d="M128 54A25 25 0 0 1 142 19M127 41Q128 28 143 23M172 32A25 25 0 0 1 158 67M173 45Q172 58 157 63"/>
+  <g stroke="#ffdf9a">
+    <path d="M150 14L167 43L150 72L133 43Z" fill="#225956"/>
+    <path d="M150 14L158 43L150 72L142 43Z" fill="url(#glass)"/>
+    <path d="M150 14V72M133 43H167M142 43L150 31L158 43L150 53Z" fill="#fbf4cc" stroke-width=".8"/>
+    <path d="M150 1L153 7L150 13L147 7ZM150 75L154 81L150 87L146 81Z" fill="#e1bd76"/>
+  </g>
+</svg>

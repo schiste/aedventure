@@ -3,9 +3,12 @@ import { fileURLToPath } from "node:url"
 
 import { defineConfig } from "vite"
 import solid from "vite-plugin-solid"
+import { createRequire } from "node:module"
 
+import { compactTouraine } from "./dev/compact-touraine.mjs"
 import { traceSink } from "./dev/trace-sink.mjs"
 
+const design = createRequire(import.meta.url)("../../scripts/chapter-design-check.cjs")
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const packageSource = (packagePath) =>
   fileURLToPath(new URL(`../../packages/${packagePath}/src`, import.meta.url))
@@ -23,7 +26,7 @@ export default defineConfig({
   // `solid()` compiles JSX to Solid's direct-DOM output. It only touches .jsx
   // and .tsx, so the existing `solid-js/html` templates are unaffected and the
   // two can coexist while components move across one at a time.
-  plugins: [solid({ include: /\.[jt]sx$/ }), traceSink()],
+  plugins: [design.designSystem(), compactTouraine(), solid({ include: /\.[jt]sx$/ }), traceSink()],
   define: {
     __ADD_GIT_SHA__: JSON.stringify(gitSha),
   },
@@ -44,17 +47,28 @@ export default defineConfig({
       "@aedventure/game-world": packageSource("game-world"),
     },
   },
+  worker: {plugins: () => [compactTouraine()]},
   build: {
     outDir: "dist-app",
     emptyOutDir: true,
-    // The bundle was one 1.98 MB chunk, and the asset budget had to be raised
-    // from 1.4 MB to fit it. Phaser and Solid together are a large share of that
-    // and neither changes between builds, so they split into their own cached
-    // chunks. This is deliberately chunk-by-dependency rather than
-    // route-level splitting: the app is a single screen today, so there is no
-    // route boundary to split on, but the vendor payload is still worth keeping
-    // out of the app chunk and worth caching across deploys.
+    // WebKit can reuse a failed modulepreload through a reload. Let import()
+    // fetch a chapter destination once its styles are ready, so a save and
+    // reload actually retries the failed request. Keep CSS. Even a failed
+    // nested dependency (such as town-art) can poison the next document.
+    modulePreload: {
+      resolveDependencies(filename, deps) {
+        if (!/^assets\/(town|region|depths|reels)-[\w-]+\.js$/.test(filename)) return deps
+        return deps.filter((file) => !file.endsWith(".js"))
+      },
+    },
     rollupOptions: {
+      // These three public entry points only export values and types. Follow
+      // the actual imports so the road doesn't eagerly evaluate the classic
+      // presentation, other areas or recordings. Leave startup modules alone.
+      treeshake: {
+        moduleSideEffects: (id) =>
+          !/\/packages\/(add-presentation|add-content|add-runtime-client)\/src\/index\.ts$/.test(id),
+      },
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined

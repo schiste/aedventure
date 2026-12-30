@@ -1,0 +1,125 @@
+.pockets {
+  display: flex;
+  align-items: center;
+}
+.pockets button {
+  justify-content: center;
+  min-height: var(--target);
+  min-width: var(--target);
+  color: var(--gold);
+  border-radius: var(--corner-panel);
+  font-size: var(--type-14);
+}
+.pockets button:hover {
+  background: color-mix(in srgb, var(--tone-mist) 13%, transparent);
+}
+.pockets button + button {
+  border-inline-start: var(--hair) solid var(--rule);
+  border-radius: 0;
+}
+.pockets [data-quick-slot] {
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+}
+.skyline:not(.quiet) .pockets {
+  margin-left: auto;
+  border-inline-end: var(--hair) solid var(--rule);
+}
+@media (max-width: 899px) {
+  .skyline:not(.quiet) .pockets [data-quick-slot] {
+    padding: 0;
+  }
+  .skyline:not(.quiet) .pockets span {
+    display: none;
+  }
+}
+@media (max-width: 535px) {
+  .skyline:not(.quiet) .pockets {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    left: 0;
+    background: var(--cloth);
+    box-shadow: var(--tooling);
+    border: var(--hair) solid var(--tone-sand);
+    border-radius: var(--corner-panel);
+  }
+}
+.campaign-menu .bag-tools,
+.campaign-menu .bag-tools button,
+.campaign-menu .bag-pin {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--type-14);
+  align-items: center;
+  color: var(--trim);
+}
+.bag .bag-tools {
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.bag-item {
+  border-top: var(--hair) solid var(--edge);
+}
+.campaign-menu .bag-label {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  align-items: center;
+  text-align: left;
+}
+.bag-label:hover b,
+.bag-tools button:hover,
+.campaign-menu .bag-pin:hover {
+  text-decoration: underline;
+}
+.bag-label b {
+  display: block;
+  font: var(--type-21) / 1.22 var(--serif);
+  overflow-wrap: anywhere;
+}
+.bag-label small {
+  display: block;
+  font: 600 var(--type-11) / 1.5 system-ui;
+  letter-spacing: 0.12em;
+  color: var(--trim);
+  text-transform: uppercase;
+}
+.bag-label span span {
+  display: block;
+  margin-top: var(--space-1);
+  font: var(--type-14) / 1.4 system-ui;
+  color: var(--tone-faint);
+}
+.campaign-menu .bag-pin {
+  margin: 0 auto var(--space-2);
+}
+.tag-note {
+  padding: var(--space-1) var(--space-2) var(--space-3);
+  text-align: center;
+}
+.tag-note b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--tone-oxblood);
+  font: bold var(--type-16) / 1.3 monospace;
+  letter-spacing: 0.06em;
+  transform: rotate(-3deg);
+  background: var(--paper);
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 8% 100%, 0 69%, 0 31%);
+}
+.tag-note b::before {
+  content: "";
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  border: var(--half) solid var(--tone-copper);
+  background: var(--tone-juniper);
+}
+.campaign-menu .tag-note p {
+  margin-bottom: var(--space-1);
+  font: italic var(--type-17) / 1.36 var(--serif);
+}

@@ -15,8 +15,8 @@
 //
 // Reported but not fatal:
 //   - content IDs in a lore-linked family with no ref (canon gap)
-//   - lore subjects nothing implements (the "world knows, game cannot show"
-//     backlog)
+//   - lore pages without an explicit citation. Unlinked stories can exist
+//     in other modules, especially older content outside this registry.
 
 const fs = require("node:fs")
 const path = require("node:path")
@@ -29,16 +29,6 @@ const LORE_DIR = path.join(ROOT, "lore")
 
 // Index and template pages are navigation or scaffolding, not subjects.
 const NON_SUBJECT = /^(README|index|.*_TEMPLATE.*|pages-to-create|Lore_todo|progress_report)$/i
-
-function loadLoreRefs() {
-  const distPath = path.join(ROOT, "packages/add-content/dist/content/lore-refs.js")
-  if (!fs.existsSync(distPath)) {
-    throw new Error(
-      "ADD content dist files are missing. Run `npm --workspace @aedventure/add-content run build` first.",
-    )
-  }
-  return require(distPath)
-}
 
 /** GitHub-style heading slug, so `## The Crystal` is reachable as `#the-crystal`. */
 function slug(heading) {
@@ -75,10 +65,8 @@ function loreSubjectPages() {
   return pages.sort()
 }
 
-function main() {
-  const { LORE_REFS, LORE_LINKED_FAMILIES } = loadLoreRefs()
-  const registry = buildRegistry(loadContent())
-
+function inspectLoreRefs(content) {
+  const registry = buildRegistry(content)
   const contentIds = new Map()
   for (const node of registry.nodes.values()) contentIds.set(node.id, node.family)
 
@@ -86,7 +74,7 @@ function main() {
   const seen = new Map()
   const referencedPages = new Set()
 
-  for (const entry of LORE_REFS) {
+  for (const entry of content.loreRefs) {
     const { contentId, loreRef } = entry
 
     if (seen.has(contentId)) {
@@ -101,13 +89,17 @@ function main() {
     }
 
     const [relativePath, anchor] = loreRef.split("#")
-    if (!relativePath.startsWith("lore/")) {
+    if (
+      !relativePath.startsWith("lore/") ||
+      relativePath.includes("\\") ||
+      path.posix.normalize(relativePath) !== relativePath
+    ) {
       errors.push(`loreRef for "${contentId}" points outside lore/: ${loreRef}`)
       continue
     }
 
     const absolutePath = path.join(ROOT, relativePath)
-    if (!fs.existsSync(absolutePath)) {
+    if (!relativePath.endsWith(".md") || !fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) {
       errors.push(`loreRef for "${contentId}" does not resolve: ${relativePath}`)
       continue
     }
@@ -118,39 +110,45 @@ function main() {
     }
   }
 
-  const linkedFamilies = new Set(LORE_LINKED_FAMILIES)
+  const linkedFamilies = new Set(content.loreLinkedFamilies)
   const unlinkedContent = []
   for (const [id, family] of contentIds) {
     if (linkedFamilies.has(family) && !seen.has(id)) unlinkedContent.push({ id, family })
   }
   unlinkedContent.sort((a, b) => a.id.localeCompare(b.id))
 
+  // Retain the original JSON field for consumers of lore_refs_v1.
   const unimplementedLore = loreSubjectPages().filter((page) => !referencedPages.has(page))
-
-  const report = {
+  return {
     contract: "lore_refs_v1",
     ok: errors.length === 0,
     errors,
-    linked: LORE_REFS.length,
+    linked: content.loreRefs.length,
+    linkedPages: referencedPages.size,
     linkedFamilies: [...linkedFamilies].sort(),
     unlinkedContent,
     unimplementedLoreCount: unimplementedLore.length,
     unimplementedLore,
   }
+}
 
+function main() {
+  const report = inspectLoreRefs(loadContent())
+  const { errors, unlinkedContent, unimplementedLore } = report
   if (JSON_OUT) {
     console.log(JSON.stringify(report, null, 2))
   } else {
     console.log("Lore <-> Content Links")
     console.log(`Status: ${report.ok ? "OK" : "BROKEN"}`)
     console.log(`Linked content IDs: ${report.linked}`)
+    console.log(`Cited lore pages: ${report.linkedPages}`)
     for (const error of errors) console.error(`  ERROR ${error}`)
 
     console.log(`\nUnlinked content in lore-linked families: ${unlinkedContent.length}`)
     for (const { id, family } of unlinkedContent.slice(0, 20)) console.log(`  ${family.padEnd(12)} ${id}`)
     if (unlinkedContent.length > 20) console.log(`  ... and ${unlinkedContent.length - 20} more`)
 
-    console.log(`\nLore subjects no content implements: ${unimplementedLore.length}`)
+    console.log(`\nLore subjects without a direct citation: ${unimplementedLore.length}`)
     for (const page of unimplementedLore.slice(0, 10)) console.log(`  ${page}`)
     if (unimplementedLore.length > 10) console.log(`  ... and ${unimplementedLore.length - 10} more`)
   }
@@ -161,9 +159,13 @@ function main() {
   }
 }
 
-try {
-  main()
-} catch (error) {
-  console.error(error?.message ?? error)
-  process.exit(1)
+if (require.main === module) {
+  try {
+    main()
+  } catch (error) {
+    console.error(error?.message ?? error)
+    process.exit(1)
+  }
 }
+
+module.exports = { inspectLoreRefs }

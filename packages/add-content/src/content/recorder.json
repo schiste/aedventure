@@ -1,0 +1,14 @@
+[
+  {"key":"reed","terrain":"river_shallows","covered":true,"weight":4,"loot":"parts"},
+  {"key":"bedtime","terrain":"plains_open","covered":true,"weight":3,"loot":"supply"},
+  {"key":"prize","terrain":"ridge_line","covered":true,"weight":2,"loot":"parts"},
+  {"key":"spore","terrain":"scrub_patch","covered":true,"weight":3,"loot":"supply"},
+  {"key":"clinic","terrain":"plains_open","covered":true,"weight":2,"loot":"pack"},
+  {"key":"crank","terrain":"ridge_line","covered":true,"weight":3,"loot":"parts"},
+  {"key":"antenna","terrain":"ridge_line","covered":false,"weight":3,"loot":"parts"},
+  {"key":"figures","terrain":"plains_open","covered":false,"weight":2,"loot":"supply"},
+  {"key":"picnic","terrain":"scrub_patch","covered":false,"weight":4,"loot":"pack"},
+  {"key":"supper","terrain":"river_shallows","covered":false,"weight":2,"loot":"pack"},
+  {"key":"grit","terrain":"ridge_line","covered":false,"weight":3,"loot":"parts"},
+  {"key":"june","terrain":"plains_open","covered":false,"weight":3,"loot":"supply"}
+]
