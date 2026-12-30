@@ -139,6 +139,9 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
 
+      - name: Install ripgrep for the infrastructure checks
+        run: sudo apt-get install -y --no-install-recommends ripgrep
+
       - name: Archived office maintenance gate
         run: npm run check:office
 
