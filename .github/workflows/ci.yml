@@ -56,6 +56,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
 
@@ -81,6 +82,7 @@ jobs:
           path: |
             artifacts/agent-verification/
             apps/add-rpg/dist-app/
+            tmp/add-rpg-size-report.*
           retention-days: 7
           if-no-files-found: ignore
 
@@ -112,8 +114,18 @@ jobs:
           restore-keys: ${{ runner.os }}-cargo-office-
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
+
+      # The root TypeScript project checks both apps. Generate the same
+      # worker declarations as the ADD job before checking a clean tree.
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: latest
+      - name: Generate the ADD worker bindings
+        run: npm run wasm:build:add
 
       - name: Install Playwright and its browser
         run: |
