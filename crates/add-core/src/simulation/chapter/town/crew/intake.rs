@@ -145,19 +145,18 @@ impl Band {
     pub(super) fn gate(&mut self, s: &GameState) {
         // refresh_objectives may close the gate after an unrelated action.
         // Settle all remaining tickets exactly once, never a later passenger.
-        if let Some(first) = self.ticket {
-            if s.recruitment.pending_recruits.is_empty()
-                && self.members.len() >= usize::from(s.roster.total_crew)
-            {
-                let count = self.next.saturating_sub(first);
-                self.ticket = None;
-                self.passengers.clear();
-                self.lost = self.lost.saturating_add(count);
-                if let Some(r) = self.intake.as_mut().filter(|r| r.includes(first)) {
-                    r.lost = r.lost.saturating_add(count);
-                }
-                self.halt(End::Road);
+        if let Some(first) = self.ticket
+            && s.recruitment.pending_recruits.is_empty()
+            && self.members.len() >= usize::from(s.roster.total_crew)
+        {
+            let count = self.next.saturating_sub(first);
+            self.ticket = None;
+            self.passengers.clear();
+            self.lost = self.lost.saturating_add(count);
+            if let Some(r) = self.intake.as_mut().filter(|r| r.includes(first)) {
+                r.lost = r.lost.saturating_add(count);
             }
+            self.halt(End::Road);
         }
         if !s.objectives.recruitment_enabled {
             self.halt(End::Road);

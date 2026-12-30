@@ -340,7 +340,10 @@ pub struct HexCoordState {
 
 impl HexCoordState {
     pub fn new(q: i8, r: i8) -> Self {
-        Self { q: i16::from(q), r: i16::from(r) }
+        Self {
+            q: i16::from(q),
+            r: i16::from(r),
+        }
     }
 
     /// The original Studio cell catalogue uses signed byte coordinates.

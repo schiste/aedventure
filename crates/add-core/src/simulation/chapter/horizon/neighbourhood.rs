@@ -96,7 +96,7 @@ mod tests {
                 ..Record::default()
             };
             let map = s.district(&Horizon::default(), &r, 60.).unwrap();
-            assert!(sites.len() > 0);
+            assert!(!sites.is_empty());
             for &place in sites {
                 let route = map.paths[place].as_ref().unwrap();
                 assert_eq!(route.path[0], map.here);

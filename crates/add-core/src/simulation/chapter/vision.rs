@@ -1,9 +1,9 @@
 //! Only a clear view writes to the permanent world atlas. Drawing blurred
 //! neighbours, reading a clue or projecting sound through a hex cannot do so.
-use super::{GameState, HexCoordState, crossing::Crossing};
-use crate::state::HexState;
 use super::horizon::grid;
+use super::{GameState, HexCoordState, crossing::Crossing};
 use crate::game_data::STATION_RESEARCH_BOOTH;
+use crate::state::HexState;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -33,11 +33,16 @@ fn reveal(s: &mut GameState, at: HexCoordState, radius: u8) {
     // A sight radius can straddle the original disk or the map boundary.
     // Enumerate the tiny axial neighbourhood rather than filtering all
     // 38,400 cells. Water counts as visible ground even without a route.
-    let radius=i16::from(radius.min(6));
+    let radius = i16::from(radius.min(6));
     for dq in -radius..=radius {
-        for dr in (-radius).max(-dq-radius)..=radius.min(-dq+radius) {
-            let other=HexCoordState{q:at.q.saturating_add(dq),r:at.r.saturating_add(dr)};
-            if grid::id(other).is_some(){s.discovered_cells.insert(other);}
+        for dr in (-radius).max(-dq - radius)..=radius.min(-dq + radius) {
+            let other = HexCoordState {
+                q: at.q.saturating_add(dq),
+                r: at.r.saturating_add(dr),
+            };
+            if grid::id(other).is_some() {
+                s.discovered_cells.insert(other);
+            }
         }
     }
 }
@@ -72,10 +77,17 @@ pub(super) fn observe(s: &mut GameState) {
         c.vision.studio_radius = None;
         c.vision.hero_radius = 0;
     } else {
-        let listening=s.base.research_booth_built && s.stations.get(STATION_RESEARCH_BOOTH).is_some_and(|st|st.is_powered);
+        let listening = s.base.research_booth_built
+            && s.stations
+                .get(STATION_RESEARCH_BOOTH)
+                .is_some_and(|st| st.is_powered);
         c.vision.studio_radius = Some(STUDIO_SIGHT + u8::from(listening));
-        let marsh = c.horizon.trail.last().is_some_and(|&at|super::horizon::archive::active(c,at,5));
-        c.vision.hero_radius=c.equipment.sight() + u8::from(marsh);
+        let marsh = c
+            .horizon
+            .trail
+            .last()
+            .is_some_and(|&at| super::horizon::archive::active(c, at, 5));
+        c.vision.hero_radius = c.equipment.sight() + u8::from(marsh);
     }
     let sight = c.vision;
     sight.see_from_hero(s, s.hero_map);

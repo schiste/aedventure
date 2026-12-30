@@ -542,19 +542,19 @@ pub(super) fn refresh(s: &GameState, c: &Chapter, t: &mut Town) {
         r.cell = path.get(usize::from(r.ring)).copied();
         r.steps = r.ring;
         r.covered = !target.forward();
-        if target.forward() {
-            if let Some(i) = r.cell {
-                let h = &s.hexes[i];
-                if h.state == HexVisualState::Stabilized
-                    && s.discovered_cells.contains(&HexCoordState::new(h.q, h.r))
-                {
-                    r.covered = safe >= r.ring;
-                    if !r.covered {
-                        let tree = routes.get_or_insert_with(|| Routes::from_base(&s.hexes, false));
-                        if let Some(p) = tree.as_ref().and_then(|tree| tree.path(i)) {
-                            r.covered = true;
-                            r.steps = p.len().saturating_sub(1) as u8;
-                        }
+        if target.forward()
+            && let Some(i) = r.cell
+        {
+            let h = &s.hexes[i];
+            if h.state == HexVisualState::Stabilized
+                && s.discovered_cells.contains(&HexCoordState::new(h.q, h.r))
+            {
+                r.covered = safe >= r.ring;
+                if !r.covered {
+                    let tree = routes.get_or_insert_with(|| Routes::from_base(&s.hexes, false));
+                    if let Some(p) = tree.as_ref().and_then(|tree| tree.path(i)) {
+                        r.covered = true;
+                        r.steps = p.len().saturating_sub(1) as u8;
                     }
                 }
             }

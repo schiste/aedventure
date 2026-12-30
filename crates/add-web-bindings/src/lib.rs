@@ -85,7 +85,7 @@ impl WebRuntime {
             tuning: self.simulation.tuning_offer(),
             equipment: self.simulation.equipment_offer(),
             workshop: self.simulation.workshop_offer(),
-            career:self.simulation.career_offer(),
+            career: self.simulation.career_offer(),
             field_plans: add_core::simulation::chapter::field::plans(self.simulation.state()),
             command_availability: self.simulation.command_availability(),
             construction: self.simulation.construction_estimate(),

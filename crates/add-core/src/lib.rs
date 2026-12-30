@@ -1386,8 +1386,8 @@ mod tests {
         let mut simulation = Simulation::new();
         let cave = HexCoordState::survivor_cave();
         let base = HexCoordState::base();
-        let (a,b) = cave.local().unwrap();
-        let (x,y) = base.local().unwrap();
+        let (a, b) = cave.local().unwrap();
+        let (x, y) = base.local().unwrap();
         let distance = crate::topology::axial_distance(a, b, x, y);
         assert_eq!(distance, 6, "the Studio is six crossings from the cave");
 

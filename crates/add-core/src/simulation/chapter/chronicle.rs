@@ -74,8 +74,10 @@ enum Gift {
     Reserve,
 }
 
-fn book() -> &'static [(Reel, Vec<(Metric, u32)>)] {
-    static DATA: OnceLock<Vec<(Reel, Vec<(Metric, u32)>)>> = OnceLock::new();
+type IndexedReel = (Reel, Vec<(Metric, u32)>);
+
+fn book() -> &'static [IndexedReel] {
+    static DATA: OnceLock<Vec<IndexedReel>> = OnceLock::new();
     DATA.get_or_init(|| {
         let reels: Vec<Reel> = serde_json::from_str(include_str!(
             "../../../../../packages/add-content/src/content/recordings.json"

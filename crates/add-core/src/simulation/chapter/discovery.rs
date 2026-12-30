@@ -143,7 +143,7 @@ pub fn offer(s: &GameState, parent: usize, section: usize) -> Offer {
                     add(Unwind, None);
                 }
                 2 => {
-                    add(Sing, ear.or_else(|| if j.lamp { None } else { light }));
+                    add(Sing, ear.or(if j.lamp { None } else { light }));
                     add(Unwind, None);
                 }
                 3 => {
@@ -171,7 +171,7 @@ pub fn offer(s: &GameState, parent: usize, section: usize) -> Offer {
             }
             Some("cottage") => add(Rescue, light.or(timber)),
             Some("manor") => add(Archive, (!j.key).then_some("key")),
-            Some("vault") => add(Enter, ear.or_else(|| if j.lamp { None } else { light })),
+            Some("vault") => add(Enter, ear.or(if j.lamp { None } else { light })),
             None => add(Chart, None),
             _ => {}
         }

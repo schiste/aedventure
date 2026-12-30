@@ -160,7 +160,7 @@ impl Search {
     }
     // Reverse Dijkstra. Leave the wavefront ready for the next query. A
     // short walk near the rim should never require a scan of all France.
-    fn to_cover(&mut self, from: Cell) -> Option<Way> {
+    fn find_cover(&mut self, from: Cell) -> Option<Way> {
         let wanted = usize::from(from);
         if self.ways.get(wanted)?.settled {
             return Some(self.ways[wanted]);
@@ -212,7 +212,7 @@ fn shortest(map: Map, from: Cell) -> Option<Way> {
         if search.as_ref().is_none_or(|s| s.map != map) {
             *search = Some(Search::new(map));
         }
-        search.as_mut()?.to_cover(from)
+        search.as_mut()?.find_cover(from)
     })
 }
 
@@ -469,7 +469,7 @@ mod tests {
         let mut outside = 0;
         for (id, &distance) in known.iter().enumerate() {
             let here = id as Cell;
-            let way = tree.to_cover(here);
+            let way = tree.find_cover(here);
             if distance == u16::MAX {
                 assert!(way.is_none(), "unreachable {id}");
                 continue;

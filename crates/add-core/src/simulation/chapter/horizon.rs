@@ -684,14 +684,13 @@ impl Simulation {
                 if h.busy() || at != now || !c.inventory.contains("item.postal_roll") {
                     return false;
                 }
-                if let Some(goal) = destination {
-                    if goal == at
+                if let Some(goal) = destination
+                    && (goal == at
                         || (site(goal).is_none()
                             && !super::recorder::tour::listed(&c.inventory, goal))
-                        || grid::data(goal)[0] == 0
-                    {
-                        return false;
-                    }
+                        || grid::data(goal)[0] == 0)
+                {
+                    return false;
                 }
                 h.destination = destination;
             }

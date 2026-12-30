@@ -304,7 +304,7 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
             } else {
                 if s.roster.total_crew == 0
                     || s.resources.chorus < 6.
-                    || f.relays.len() >= usize::from(c.chronicle.coils) + 1
+                    || f.relays.len() > usize::from(c.chronicle.coils)
                     || s.hexes
                         .get(i)
                         .is_none_or(|h| h.distance == 0 || h.state != HexVisualState::Stabilized)

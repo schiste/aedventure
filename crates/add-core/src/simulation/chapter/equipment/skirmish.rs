@@ -20,7 +20,7 @@ impl Foe {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-enum Hit {
+enum StrikeResult {
     Miss,
     Hit,
     Crit,
@@ -40,8 +40,8 @@ pub struct Bout {
     notes: u32,
     pub(super) bind: f64,
     pub(super) patch: f64,
-    mine: Option<Hit>,
-    theirs: Option<Hit>,
+    mine: Option<StrikeResult>,
+    theirs: Option<StrikeResult>,
     plate: Option<Slot>,
     #[serde(default)]
     reply: bool,
@@ -83,15 +83,15 @@ impl Bout {
         self.state = self.state.wrapping_mul(1664525).wrapping_add(1013904223);
         ((u64::from(self.state) * u64::from(sides)) >> 32) as u32 + 1
     }
-    fn strike(&mut self, a: f64, d: f64, crit: f64) -> Hit {
+    fn strike(&mut self, a: f64, d: f64, crit: f64) -> StrikeResult {
         let attack = self.die(100);
         if !hit(attack, a, d) {
-            return Hit::Miss;
+            return StrikeResult::Miss;
         }
         if f64::from(self.die(1000)) <= crit.clamp(0., 100.) * 10. {
-            Hit::Crit
+            StrikeResult::Crit
         } else {
-            Hit::Hit
+            StrikeResult::Hit
         }
     }
 }
@@ -190,16 +190,16 @@ fn target(roll: u32, bias: f64) -> Slot {
 fn damage(
     hero: &mut HeroSurvivalState,
     gear: &mut Equipment,
-    hit: Hit,
+    hit: StrikeResult,
     major: bool,
     load: f64,
     slot: Slot,
     finger: usize,
 ) -> Option<Slot> {
-    if hit == Hit::Miss {
+    if hit == StrikeResult::Miss {
         return None;
     }
-    if hit != Hit::Crit {
+    if hit != StrikeResult::Crit {
         let index = if slot == Ring { finger } else { 0 };
         if let Some(p) = gear
             .pieces
@@ -220,7 +220,7 @@ fn damage(
     };
     w.wound_units_taken = w
         .wound_units_taken
-        .saturating_add(add + u16::from(hit == Hit::Crit))
+        .saturating_add(add + u16::from(hit == StrikeResult::Crit))
         .min(w.total_light_wound_capacity());
     hero.viral_load_ratio = (hero.viral_load_ratio + load).min(1.);
     None
@@ -243,13 +243,13 @@ fn play(c: &mut Chapter, b: &mut Bout, chord: bool) {
         }
         let result = b.strike(power, b.foe.rating(), crit);
         b.mine = Some(result);
-        if result != Hit::Miss {
+        if result != StrikeResult::Miss {
             let bonus = if chord { 0.5 } else { 0. };
             let wounds = ((1. + bonus * (1. + 0.015 * f64::from(c.horizon.theory))) * e.wounds)
                 .round()
                 .clamp(1., 255.) as u8;
-            b.left[i] =
-                b.left[i].saturating_sub(wounds.saturating_add(u8::from(result == Hit::Crit)));
+            b.left[i] = b.left[i]
+                .saturating_sub(wounds.saturating_add(u8::from(result == StrikeResult::Crit)));
         }
         if !chord {
             break;
@@ -276,7 +276,7 @@ fn swing(hero: &mut HeroSurvivalState, c: &mut Chapter, b: &mut Bout) {
         finger,
     );
     b.theirs = Some(if b.plate.is_some() {
-        Hit::Glance
+        StrikeResult::Glance
     } else {
         result
     });
@@ -401,18 +401,18 @@ mod tests {
         let mut s = GameState::new();
         let hero = &mut s.hero_survival;
         assert_eq!(
-            damage(hero, &mut eq, Hit::Hit, true, 0.01, Body, 0),
+            damage(hero, &mut eq, StrikeResult::Hit, true, 0.01, Body, 0),
             Some(Body)
         );
         assert_eq!(eq.pieces[0].wear, 4);
         assert_eq!(hero.viral_load_ratio, 0.);
-        damage(hero, &mut eq, Hit::Crit, true, 0.01, Body, 0);
+        damage(hero, &mut eq, StrikeResult::Crit, true, 0.01, Body, 0);
         assert_eq!(eq.pieces[0].wear, 4);
         assert_eq!(hero.viral_load_ratio, 0.01);
         assert_eq!(hero.wounds.wound_units_taken, 7);
-        damage(hero, &mut eq, Hit::Hit, true, 0.01, Body, 0);
-        damage(hero, &mut eq, Hit::Hit, true, 0.01, Body, 0);
-        damage(hero, &mut eq, Hit::Hit, false, 0.01, Body, 0);
+        damage(hero, &mut eq, StrikeResult::Hit, true, 0.01, Body, 0);
+        damage(hero, &mut eq, StrikeResult::Hit, true, 0.01, Body, 0);
+        damage(hero, &mut eq, StrikeResult::Hit, false, 0.01, Body, 0);
         assert_eq!(eq.pieces[0].wear, 12);
         assert_eq!(hero.wounds.wound_units_taken, 8);
         assert_eq!(hero.viral_load_ratio, 0.02);

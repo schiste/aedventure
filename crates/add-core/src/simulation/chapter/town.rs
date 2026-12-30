@@ -420,10 +420,10 @@ impl Town {
                 if self.sites[i].kind != Some(building) || !self.craft(s, i) {
                     continue;
                 }
-                if let Some(w) = self.worker(i as u8) {
-                    if self.residents[w].fatigue < 5 {
-                        worked[w] = true
-                    }
+                if let Some(w) = self.worker(i as u8)
+                    && self.residents[w].fatigue < 5
+                {
+                    worked[w] = true
                 }
             }
         }

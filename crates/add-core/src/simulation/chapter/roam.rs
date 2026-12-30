@@ -110,7 +110,11 @@ impl Simulation {
     pub fn foot_routes(&self) -> Option<RoutesNow> {
         let s = &self.state;
         let c = s.chapter.as_ref()?;
-        if c.tenant.busy() || c.recorder.busy() || c.horizon.outside() || c.horizon.busy() || self.crossing_active()
+        if c.tenant.busy()
+            || c.recorder.busy()
+            || c.horizon.outside()
+            || c.horizon.busy()
+            || self.crossing_active()
             || s.active_construction.is_some()
             || s.active_world_action.is_some()
             || s.hero_survival.return_journey_seconds > 0.
@@ -141,7 +145,7 @@ impl Simulation {
         let hour = self.balance().travel.hex_crossing_game_minutes
             * crate::exposure::GAME_HOUR_SECONDS
             / 60.;
-        let endurance = |health:&crate::exposure::ExposureState| self.hero_endurance_with(health);
+        let endurance = |health: &crate::exposure::ExposureState| self.hero_endurance_with(health);
         // Forecast the same order as progress_hero_survival: a departure
         // inside the Bubble can recover protection before the first wild
         // step. In particular a Hero just off the crossing is still tired.
@@ -155,8 +159,7 @@ impl Simulation {
                     let rate = self.covered_recovery_per_unit(HexCoordState::new(h.q, h.r));
                     spent = (spent - seconds * rate).max(0.);
                 } else {
-                    spent += step_cost(s, i) * seconds
-                        / endurance(&health);
+                    spent += step_cost(s, i) * seconds / endurance(&health);
                     if crate::exposure::is_spent(spent) {
                         beyond = true;
                         crate::exposure::exhaust(&mut health);
@@ -331,8 +334,8 @@ impl Simulation {
             let home = self.state.hexes[dest].distance == 0;
             f.position = (!home).then_some(dest);
             self.state.roster.hero_assigned = home;
-            if !home && !trip.rescue && trip.path.len()>1 {
-                super::recorder::arrival(&mut self.state,dest);
+            if !home && !trip.rescue && trip.path.len() > 1 {
+                super::recorder::arrival(&mut self.state, dest);
             }
             if trip.rescue {
                 let survival = &mut self.state.hero_survival;

@@ -188,8 +188,11 @@ impl Simulation {
             self.set_hero_role(ROLE_CONSTRUCTION);
             let throughput = self.construction_worker_throughput();
             if let Some(job) = &mut self.state.active_construction {
-                job.estimated_completion_seconds =
-                    (throughput > 0.).then(|| job.total_work_seconds / throughput);
+                job.estimated_completion_seconds = if throughput > 0. {
+                    Some(job.total_work_seconds / throughput)
+                } else {
+                    None
+                };
             }
         }
     }

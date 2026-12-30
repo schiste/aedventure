@@ -107,12 +107,11 @@ pub(super) fn compose(
         team.include(&scout);
         if i == 0 {
             craft = scout.craft;
-            if let Some((partner, strength)) = scout.duet {
-                if members[1..].contains(&Some(partner))
-                    || roster.is_some_and(|ids| company::contains(ids, partner))
-                {
-                    duet = strength;
-                }
+            if let Some((partner, strength)) = scout.duet
+                && (members[1..].contains(&Some(partner))
+                    || roster.is_some_and(|ids| company::contains(ids, partner)))
+            {
+                duet = strength;
             }
         }
     }

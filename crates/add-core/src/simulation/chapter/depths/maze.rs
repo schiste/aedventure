@@ -148,16 +148,15 @@ fn carve(mut seed: u32) -> (Vec<Tile>, usize, bool) {
             Some(route)
         });
         board[snare] = Tile::Floor;
-        if let Some(route) = alternate.filter(|r| r.len() <= walk.len() + 8) {
-            if let Some(&cache) = route
+        if let Some(route) = alternate.filter(|r| r.len() <= walk.len() + 8)
+            && let Some(&cache) = route
                 .iter()
                 .find(|i| floors.contains(i) && !walk.contains(i))
-            {
-                board[snare] = Tile::Trap;
-                board[cache] = Tile::Cache;
-                bypass = route;
-                break;
-            }
+        {
+            board[snare] = Tile::Trap;
+            board[cache] = Tile::Cache;
+            bypass = route;
+            break;
         }
     }
     floors.retain(|&i| board[i] == Tile::Floor);

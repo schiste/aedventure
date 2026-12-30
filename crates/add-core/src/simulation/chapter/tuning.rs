@@ -93,12 +93,13 @@ fn hour_factor(minutes: f64) -> f64 {
     penalty * minutes.ln_1p() / 61f64.ln()
 }
 fn frontier(peak: u8) -> f64 {
+    let golden_ratio = (1. + 5_f64.sqrt()) / 2.;
     let mut zone = 0u32;
     while u32::from(peak)
         > if zone == 0 {
             0
         } else {
-            (1.4 * 1.61803398875_f64.powi(zone as i32 - 1)).round() as u32
+            (1.4 * golden_ratio.powi(zone as i32 - 1)).round() as u32
         }
     {
         zone += 1

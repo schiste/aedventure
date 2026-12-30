@@ -315,11 +315,9 @@ struct Contest {
 fn odds(attacker: u32, defender: u32, hero_attacks: bool) -> u8 {
     let a = u64::from(attacker) * if hero_attacks { 115 } else { 100 };
     let d = u64::from(defender) * if hero_attacks { 100 } else { 115 };
-    if a + d == 0 {
-        50
-    } else {
-        (100 - d * 100 / (a + d)) as u8
-    }
+    (d * 100)
+        .checked_div(a + d)
+        .map_or(50, |miss| (100 - miss) as u8)
 }
 
 impl Contest {
@@ -484,7 +482,7 @@ impl Contest {
 
 fn impact(seed: &mut u32, hit: u8, crit: u8, payload: u8, plate: &mut u8, wounds: &mut u8) -> Hit {
     *seed = maze::next(*seed);
-    if *seed % 100 + 1 <= 100 - u32::from(hit) {
+    if *seed % 100 < 100 - u32::from(hit) {
         return Hit::Miss;
     }
     *seed = maze::next(*seed);
