@@ -1411,6 +1411,29 @@
   max-width: 70%;
 }
 
+.tw-root [data-hearings] button,
+.tw-root [data-hearings] summary {
+  min-height: var(--target);
+  height: auto;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.tw-root [data-hearings] button {
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-1);
+  align-content: center;
+}
+.tw-root [data-hearings] .prose {
+  white-space: normal;
+}
+.tw-root .tw-testimony {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
 .tw-root .tw-visitors {
   border-block-end:var(--hair) solid var(--rule);
 }

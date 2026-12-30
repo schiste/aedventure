@@ -232,3 +232,16 @@ fn the_listening_booth_requires_power_and_a_working_hero_can_build_and_repair() 
     );
     assert!(s.state.discovered_cells.contains(&at));
 }
+
+#[test]
+fn field_earned_equipment_keeps_its_hex_provenance_after_save_round_trip() {
+    let mut c = Chapter::default();
+    assert!(c.equipment.add_from(Head, &c.scars.effects(), Some(4123)));
+    let mut state = GameState::new();
+    state.chapter = Some(c);
+    let restored = Simulation::from_state(import_save(&export_save(&state).unwrap()).unwrap());
+    assert_eq!(
+        restored.state.chapter.unwrap().equipment.pieces[0].origin,
+        Some(4123)
+    );
+}

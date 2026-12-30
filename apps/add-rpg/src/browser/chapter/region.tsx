@@ -412,6 +412,14 @@ export function RegionPanel(p: {
       <Show when={site().protected && (site().holder !== "free" || !site().charted)}>
         <UI.Paragraph>{notes()}</UI.Paragraph>
       </Show>
+      <Show when={region().mandate && (site().holder === "ally" || site().holder === "rebel")}>
+        <UI.Hint>
+          {t(
+            "Shared evidence is a household tradition here: exchanges cost 2 packs and envoys 1, each one pack less.",
+            "Le partage des témoignages est une tradition familiale : les échanges coûtent 2 colis et les négociations 1, un colis de moins chacun.",
+          )}
+        </UI.Hint>
+      </Show>
       <Show when={!region().founded && site().charted}>
         <UI.Paragraph>{vote()}</UI.Paragraph>
       </Show>

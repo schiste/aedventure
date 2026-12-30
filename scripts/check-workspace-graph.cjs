@@ -9,9 +9,6 @@
  *
  * - `tsconfig.base.json` `compilerOptions.paths` — the path map.
  * - `apps/add-rpg/vite.config.mjs` `resolve.alias` — the browser's path map.
- * - `scripts/stack-gate-common.sh` had a symlink farm listing 20 of the 22
- *   packages. It was removed: npm already does it, and it was wrong.
- *
  * Nothing compared those lists to each other, so adding a package meant editing
  * several files and nothing complained if you edited some of them. In practice
  * `@aedventure/add-ui` was missing from the app's `package.json` dependencies and
@@ -38,30 +35,6 @@ function packageNameOf(specifier) {
   const withoutScope = specifier.slice("@aedventure/".length)
   const slash = withoutScope.indexOf("/")
   return slash === -1 ? specifier : `@aedventure/${withoutScope.slice(0, slash)}`
-}
-
-function workspacePackageNames() {
-  const names = []
-  for (const group of ["packages", "apps"]) {
-    const dir = path.join(ROOT_DIR, group)
-    if (!fs.existsSync(dir)) continue
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue
-      // A workspace directory is a package when it declares a package.json with
-      // a name. Anything else in packages/ or apps/ is not part of the graph.
-      const manifest = path.join(dir, entry.name, "package.json")
-      if (!fs.existsSync(manifest)) continue
-      try {
-        const declared = JSON.parse(fs.readFileSync(manifest, "utf8")).name
-        if (typeof declared === "string" && declared.startsWith("@aedventure/")) {
-          names.push(declared)
-        }
-      } catch {
-        // A malformed manifest is the workspace's problem to report, not ours.
-      }
-    }
-  }
-  return names.sort()
 }
 
 function tsconfigPathEntries() {
@@ -93,7 +66,7 @@ function readJsonc(absolutePath) {
  * Only `add-ui` today. Computed rather than listed, so a second JSX package is
  * covered the moment it appears.
  */
-function jsxWorkspacePackages() {
+function jsxWorkspacePackages(packages) {
   const found = []
   const containsJsx = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -107,7 +80,7 @@ function jsxWorkspacePackages() {
     }
     return false
   }
-  for (const name of workspacePackageNames()) {
+  for (const name of packages) {
     const relative = name.slice("@aedventure/".length)
     for (const group of ["packages", "apps"]) {
       const srcDir = path.join(ROOT_DIR, group, relative, "src")
@@ -125,7 +98,7 @@ function appDependencyGaps() {
   // Walking the app's own sources is deliberate: it is the usage that matters,
   // not a list someone has to remember to update.
   const gaps = []
-  const appDirs = ["apps/add-rpg", "apps/web", "apps/api", "apps/engine-sandbox"]
+  const appDirs = ["apps/add-rpg"]
   for (const app of appDirs) {
     const manifestPath = path.join(ROOT_DIR, app, "package.json")
     if (!fs.existsSync(manifestPath)) continue
@@ -169,15 +142,30 @@ function appDependencyGaps() {
 }
 
 function main() {
-  const packages = workspacePackageNames()
-  assert.ok(
-    packages.length > 0,
-    "Expected to find @aedventure workspace packages under packages/ and apps/.",
-  )
-
+  // Check the actual manifest graph, including transitive game dependencies.
+  const manifests = new Map()
+  for (const group of ["apps", "packages"]) {
+    for (const name of fs.readdirSync(path.join(ROOT_DIR, group))) {
+      const file = path.join(ROOT_DIR, group, name, "package.json")
+      if (!fs.existsSync(file)) continue
+      const manifest = JSON.parse(fs.readFileSync(file, "utf8"))
+      if (group === "apps") assert.equal(name, "add-rpg", "Unexpected application workspace")
+      manifests.set(manifest.name, manifest)
+    }
+  }
+  const reachable = new Set(["@aedventure/add-rpg"])
+  for (const name of reachable) {
+    const manifest = manifests.get(name)
+    assert.ok(manifest, "Missing game dependency " + name)
+    for (const dep of Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })) {
+      if (dep.startsWith("@aedventure/")) reachable.add(dep)
+    }
+  }
+  const packages = [...manifests.keys()].sort()
+  assert.deepEqual(packages, [...reachable].sort(), "Unused game workspace")
   const tsconfigPaths = tsconfigPathEntries()
   const viteAliases = viteAliasEntries()
-  const jsxPackages = jsxWorkspacePackages()
+  const jsxPackages = jsxWorkspacePackages(packages)
 
   // The path map must not point at a package that does not exist.
   const dangling = tsconfigPaths.filter((entry) => !packages.includes(packageNameOf(entry)))

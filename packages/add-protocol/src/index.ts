@@ -594,6 +594,12 @@ export interface Crossing {
 }
 export type OpeningCommand = "investigate" | "explore" | "clean" | "gatherStone" | "restore" |
   "bass" | "chorus" | "firePit" | "vibes"
+export interface HearingChoice {case:number;second:boolean;cycle:number}
+export interface Hearings {
+  receipts:{choice:HearingChoice;event:number;shift:number}[]
+  available:{case:number;cost:number}[]
+  ready:boolean
+}
 export interface FairChoice {ticket:number;second:boolean;packed:boolean}
 export interface Hall {
  receipts:(FairChoice & {host:number;generation:number})[]
@@ -603,6 +609,8 @@ export interface Hall {
  ready:boolean
  host:number
  generation:number
+ inherited?:FairChoice & {host:number;generation:number}
+ upheld?:boolean
 }
 export type RecorderCommand={listen:boolean}|{compare:{leaf:number;answer:number}}|{premiere:boolean}|{playback:boolean}|{keep:{at:number;episode:number;linger:boolean}}|"wind"
 export type StagePart="bass"|"voice"|"keys"
@@ -627,6 +635,8 @@ export interface FieldRecorder {
 export type ChapterAction = ChapterKey
   | {recorder:RecorderCommand}
   | {fair:FairChoice}
+  | {hearing:HearingChoice}
+  | {fairTradition:{receipt:number;uphold:boolean}}
   | { opening: OpeningCommand }
   | { crossing: CrossingCommand }
   | { field: FieldCommand }
@@ -697,6 +707,7 @@ export interface TuningOffer {
   carried:number
   fragments:number
   refinement:number
+  fairTraditions:number
   investment:number
   masterPrice:number
   refinePrice:number
@@ -762,6 +773,7 @@ export interface ChapterSnapshot {
   horizon?: Horizon
   recorder?:FieldRecorder
   fair?:Hall
+  hearings?:Hearings
   career?:{ focus:HeroBand;changes:number;rest:number;grace:number }
   tenant?: {
     fate: "neighbours" | "kitchen" | "peace" | null

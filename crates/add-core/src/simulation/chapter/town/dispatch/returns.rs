@@ -1,6 +1,7 @@
 //! Expeditions run on the chapter's event clock. A callback changes the
 //! trip to a locked return leg. Only a completed trip gets the classic XP.
 use super::*;
+use crate::simulation::chapter::town::crew::Trade;
 use crate::{
     game_data::{
         RESONANCE_MATERIAL_ECHO_SHARDS, RESONANCE_MATERIAL_HARMONIC_RESIDUE,
@@ -63,7 +64,8 @@ fn recall_loot(sim: &mut Simulation, job: &Job, target: &ExpeditionTargetDef) ->
     }
 }
 
-fn settle(sim: &mut Simulation, t: &mut Town, index: usize, mut job: Job) {
+fn settle(sim: &mut Simulation, c: &mut Chapter, index: usize, mut job: Job) {
+    let t = &mut c.town;
     let residents = t.population() as u32;
     let route = &mut t.dispatch.routes[index];
     let target = route.target;
@@ -96,7 +98,36 @@ fn settle(sim: &mut Simulation, t: &mut Town, index: usize, mut job: Job) {
         let wounds = report.wounds;
         // The same eight-entry log, counters and progression as the old desk.
         sim.record_expedition_return(report.clone(), &def, full);
+        // The guide deciphers a previous field sketch. Never solve a named
+        // site, complete active fieldwork or grant an unvisited cell.
+        let investigation = if full
+            && !c.horizon.outside()
+            && c.horizon.task.is_none()
+            && matches!(
+                job.brief.and_then(|b| b.craft),
+                Some(Trade::Teacher | Trade::Cartographer)
+            ) {
+            c.horizon
+                .records
+                .iter_mut()
+                .find(|r| {
+                    r.visits > 0
+                        && !r.surveyed
+                        && !crate::simulation::chapter::horizon::reserved_for_story(r.cell)
+                })
+                .map(|r| {
+                    r.surveyed = true;
+                    r.cell
+                })
+        } else {
+            None
+        };
+        if investigation.is_some() {
+            c.horizon.notes = c.horizon.notes.saturating_add(1);
+            c.horizon.packs = c.horizon.packs.saturating_add(1);
+        }
         route.last = Some(Last {
+            investigation,
             reason: job.reason,
             report,
             revealed,
@@ -122,6 +153,14 @@ fn settle(sim: &mut Simulation, t: &mut Town, index: usize, mut job: Job) {
             && time
             && (plan.supplies == 0 || t.supplies >= plan.supplies + residents)
         {
+            let strain = job.brief.map_or(8, |b| b.strain);
+            let recovery = f64::from(strain)
+                * if job.brief.is_some_and(|b| b.craft == Some(Trade::Healer)) {
+                    1.
+                } else {
+                    2.
+                };
+            t.band.field_return(job.id, strain, recovery);
             plan.team = job.team;
             t.supplies -= plan.supplies;
             let mut next = new_job(&mut sim.state, plan, job.extra, job.repeats - 1);
@@ -134,7 +173,20 @@ fn settle(sim: &mut Simulation, t: &mut Town, index: usize, mut job: Job) {
             last.stopped = true;
         }
     }
-    t.band.back(job.id);
+    let strain = job.brief.map_or(8, |b| {
+        if full {
+            b.strain
+        } else {
+            (f64::from(b.strain) * job.fraction).ceil() as u8
+        }
+    });
+    let recovery = f64::from(strain)
+        * if job.brief.is_some_and(|b| b.craft == Some(Trade::Healer)) {
+            1.
+        } else {
+            2.
+        };
+    t.band.field_return(job.id, strain, recovery);
     job.team.staff(&mut sim.state, true);
 }
 
@@ -151,6 +203,8 @@ impl Simulation {
         if c.decision.is_none() || (offline && c.orders == Orders::Watch) {
             return false;
         }
+        // A trip settling at this boundary cannot also have rested during it.
+        c.town.band.recover_before_returns(step);
         let before = (c.town.departed_crew(), c.town.outpost_upkeep());
         let mut due = [None, None, None];
         for (i, route) in c.town.dispatch.routes.iter_mut().enumerate() {
@@ -173,7 +227,7 @@ impl Simulation {
         sync(&self.state, c);
         for (i, job) in due.into_iter().enumerate() {
             if let Some(job) = job {
-                settle(self, &mut c.town, i, job)
+                settle(self, c, i, job)
             }
         }
         before != (c.town.departed_crew(), c.town.outpost_upkeep())

@@ -33,8 +33,20 @@ Tap a marked settlement on the [shared hex map](hex-world.md) to inspect its acc
 
 Finish the hayloft vote to receive four packs. Keeping the crew at home leaves the roads open. A charter founds an ally at an accessible site. A seizure starts a rebellion there. Branches first seek an uncharted place with a friendly trading partner. If no site has shelter, the branch waits in the village. The settlement's later independence petition can create another branch. The town depot and the three supply relays make more packs.
 
+Each branch's three requests are its own local objective. The originating
+household and delivery history choose bread, a roof, or a letter. Completing
+the objective opens a local choice to archive the relationship, reinforce a
+neighbour, or sponsor a daughter settlement. These requests continue
+independently of the Studio's regional policy and must still satisfy the
+physical route, stores, and reserve checks. A compatible founding household
+can earn an extra rank of peaceful progress from a paid delivery. Compatibility
+uses the existing creed and politics tables. When residents approve sharing
+evidence in the historical hearings, the household mandate reduces ally
+exchanges from three packs to two and envoy costs from two packs to one. It
+does not open a route or change household compatibility.
+
 - Each trade turn takes 60 production seconds. Production requires both a protected hex path and a continuous chain of trading partners. Diplomatic links are contracts only. They never shorten a route or give new Bubble coverage. Ambillou, La Membrolle and Savonnières send packs. Cinq-Mars, Fondettes and Saint-Roch send Bassline. The other relays send Chorus.
-- Fortify a relay twice to triple its goods and absorb two attacks. Granting autonomy exchanges its output and control for an allied trading partner. Each trade raises trust and returns a memory, or two at full trust.
+- Fortify a relay twice to triple its goods and absorb two attacks. Granting autonomy exchanges its output and control for an allied trading partner. Each trade raises trust and returns a memory, or two at full trust. A connected allied branch with at least one recording and two deals opens a reading room. Its exchanges return three memories.
 - Each envoy reduces resistance by one. The final negotiation creates an ally. In a campaign, assaults can reclaim the relay and bring back memories instead. Maintaining two friendly approaches improves the reward.
 - The flywheel unlocks automatic orders. Expansion spends packs on surveyed sites bordering the network, then fortifications. Trade sends a convoy to a partner. A target restricts these purchases to one site. The reserve protects a minimum stock against automated purchases. Manual actions can still spend it.
 - March also requires a memory. It besieges the rebels or sends out a patrol. Every third March turn targets a connected relay and removes a wall or costs an undefended outpost, even with no packs left. Standing down stops attacks and preserves the pressure counter. One attack is the default limit while away. Options allow three, ten or unlimited attacks before automatic stand-down. The Studio always stays safe.

@@ -2,11 +2,6 @@
 
 Status: implemented Phase 2 contract for the live ADD game.
 
-> Scope note: this document belongs to the ADD gameplay lane. It describes
-> inspection of the existing `apps/add-rpg` runtime and the headless
-> `crates/add-core` simulation; it is not an office/platform telemetry
-> contract or a replacement for the browser smoke.
-
 ## Purpose
 
 The runtime report gives a human or AI agent one stable answer to:

@@ -59,7 +59,7 @@ for (const doc of ["SKILL.md", ...guides.map((file) => "references/" + file)]) {
 for (const fragment of [
   "live ADD idle/RPG game",
   "apps/add-rpg/",
-  "Office/Platform Lane",
+  "npm run dev:http",
   "legacy/add/",
   "docs/add-capability-map.md",
   "docs/add-scenario-harness.md",
@@ -169,30 +169,10 @@ for (const command of [
   "qa:add-rpg:size:built",
   "qa:add-rpg:size:test",
   "qa:add-rpg:performance",
-  "smoke:engine-sandbox",
-  "smoke:office",
-  "check:legacy",
 ]) {
   if (!packageJson.scripts[command]) {
     throw new Error(`package.json is missing required capability command: ${command}`)
   }
-}
-
-const officeScopeDocuments = [
-  "docs/ai-map-readiness.md",
-  "docs/avatar-atlas-import-path.md",
-  "docs/customer-virtual-office-platform-spec.md",
-  "docs/development-rollout-plan.md",
-  "docs/hard-fork-architecture.md",
-  "docs/license-audit.md",
-  "docs/phase-0-baseline-verification.md",
-  "docs/phase-0-refactor-plan.md",
-  "docs/renderer-performance-budget.md",
-  "docs/skyoffice-fork-maintenance.md",
-]
-
-for (const relativePath of officeScopeDocuments) {
-  requireText(read(relativePath), "> Scope note:", `${relativePath} scope note`)
 }
 
 const documentationFiles = [

@@ -93,6 +93,10 @@ pub struct Piece {
     slot: Slot,
     wear: u16,
     equipped: bool,
+    /// Survey cell where the piece was found or earned. Bench-made pieces
+    /// have no field provenance. Older saves deserialize this as `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    origin: Option<u16>,
 }
 impl Default for Piece {
     fn default() -> Self {
@@ -100,6 +104,7 @@ impl Default for Piece {
             slot: Body,
             wear: 0,
             equipped: true,
+            origin: None,
         }
     }
 }
@@ -199,11 +204,15 @@ impl Equipment {
         }
     }
     fn add(&mut self, slot: Slot, e: &Effects) -> bool {
+        self.add_from(slot, e, None)
+    }
+    fn add_from(&mut self, slot: Slot, e: &Effects, origin: Option<u16>) -> bool {
         if self.owns(slot) >= usize::from(self.capacity(slot, e)) {
             return false;
         }
         self.pieces.push(Piece {
             slot,
+            origin,
             ..Piece::default()
         });
         self.last = Some(Find::Piece(slot));
@@ -237,7 +246,7 @@ impl Equipment {
         } else {
             None
         };
-        let piece = what.is_some_and(|slot| self.add(slot, e));
+        let piece = what.is_some_and(|slot| self.add_from(slot, e, Some(cell)));
         if !piece && (number == 2 || f64::from(seed % 100) < (50. * e.drops).clamp(0., 100.)) {
             self.stash(
                 if number == 2 || seed % 3 != 0 {
@@ -266,6 +275,7 @@ pub struct Entry {
     wear: u16,
     can_equip: bool,
     repair: u32,
+    origin: Option<u16>,
 }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -327,6 +337,7 @@ impl Simulation {
                 wear: p.wear,
                 can_equip: eq.worn(p.slot) < usize::from(eq.capacity(p.slot, &e)),
                 repair: (f64::from(p.wear) * e.repair / 3.).ceil() as u32,
+                origin: p.origin,
             })
             .collect();
         let forge = SLOTS
@@ -454,6 +465,8 @@ impl Simulation {
                 eq.won = None;
                 c.horizon.encounter.get_or_insert(3);
                 c.equipment.bout = Some(Bout::new(at, q.foe.unwrap(), s.rng_seed, c));
+                let record = c.horizon.at(at);
+                record.disturbances = record.disturbances.saturating_add(1);
                 return true;
             }
             Attack | Cycle | Chord | Leave if eq.active() => {

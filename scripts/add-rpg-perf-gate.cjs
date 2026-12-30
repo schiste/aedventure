@@ -44,8 +44,7 @@
  * Headless tolerance
  * ------------------
  * Headless Chromium rasterises WebGL on the CPU and shares a developer machine,
- * so an exact pass/fail against a 22.2ms p95 would be a coin flip. This mirrors
- * the office lane's `assertFrameCadence` in `scripts/renderer-qa.test.cjs`: the
+ * so an exact pass/fail against a 22.2ms p95 would be a coin flip. The
  * budget is the target, four times the budget is the hard line, and sitting
  * between the two is reported as a warning rather than hidden. `ADD_PERF_STRICT=1`
  * enforces the exact numbers. Either way a real regression exits non-zero.

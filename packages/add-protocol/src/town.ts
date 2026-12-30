@@ -165,6 +165,11 @@ export type TownBrief = {
   team: TownTeam
   craft: TownTrade | null
   duet: number
+  exposure: number
+  recoverySeconds: number
+  strain: number
+  pathfinder:boolean
+  dangerSense:boolean
   millis: number
 }
 export type TownDraft = {
@@ -180,6 +185,7 @@ export type TownDispatchOrder =
   | { assemble: { target: TownTarget; members: TownTeam["members"]; carriers: number } }
   | { lead: TownBrief }
   | { recall: TownTarget }
+  | { rescue: {target:TownTarget;job:number} }
   | { repeat: { target: TownTarget; count: number } }
 export type TownDispatchHold =
   | "crew"
@@ -216,6 +222,7 @@ export interface TownParty {
   hold: TownDispatchHold | null
 }
 export interface TownDispatchJob {
+  rescued:boolean
   brief?: TownBrief
   id: number
   team: TownTeam
@@ -241,6 +248,7 @@ export interface TownDispatchRoute {
   job: TownDispatchJob | null
   draft?: TownDraft
   last: {
+    investigation?:number
     brief?: TownBrief
     reason: TownReturn
     report: ExpeditionReportSnapshot
@@ -399,6 +407,8 @@ export interface TownPerson {
   trade: number
   traits: number
   factor: number
+  exposure: number
+  recovery: number
 }
 export interface TownBand {
   minutes?: {

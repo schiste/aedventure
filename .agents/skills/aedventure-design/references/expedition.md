@@ -15,6 +15,8 @@ Use this page for changes to a place, activity, travel price, item or authority 
 2. Commit from the original position. Compare the save with every promised amount, including caps, rounding, credit paid to a full store, and the safest way back. Repeat the old command, change the worker or price and try an interrupted route. Verify no second reward. A negative decision needs to leave the player with a legal next step.
 3. Split the same elapsed time across a save, an absence and live shifts. Defensive Watch cannot spend a delegated budget or decide a quarrel. Verify paid work, an active cue, an unstaffed fire, a grant with one unit of headroom and an interrupted shortfall. After retuning, check the signatory's previous name and portrait, current successor and the terms that really survived.
 
+4. Split a return exactly at arrival, then one second beyond it. Charge travel to the departing crew before settling the return. Only the time after arrival can reduce a new recovery timer. Compare one long tick, split ticks and a restored return leg. Once recall starts, read the committed job’s remaining time because the preview can clear.
+
 ## Break the supporting systems
 
 * Start from the isolated route. For example, reload a letter before opening the town. Each shared component must import its own essential styles. At 320 px in French, test overflow, hit targets, centre point obstruction, long names and the next row in a sprite sheet. Block the art request. A readable choice and exit must remain.

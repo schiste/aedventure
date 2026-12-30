@@ -1,4 +1,5 @@
 import { Show } from "solid-js"
+import { JOURNEY_EVENTS } from "@aedventure/add-runtime-client"
 import type { HorizonCommand, SimulationSnapshot } from "@aedventure/add-runtime-client"
 import * as UI from "./design/elements"
 import { Icon } from "./glyph"
@@ -33,21 +34,6 @@ export function Orders(p: MapOrders & { route: number[] }) {
       </UI.Button>
     </Show>
   )
-}
-
-const interludes = {
-  spokes: [
-    "A postwoman holds up a bicycle wheel. The spokes play the jingle of a supermarket that closed three centuries ago. She trades directions for lunch.",
-    "Une factrice fait tourner une roue de vélo. Les rayons jouent la pub d’un supermarché fermé depuis trois siècles. Elle troque ses indications contre un déjeuner.",
-  ],
-  sack: [
-    "A tin lunchbox swings on the gate. Inside, a ration and a note. « Eat before the end of civilisation. » I check my watch.",
-    "Une gamelle pend au portail. Une ration et un mot. « À consommer avant la fin de la civilisation. » Je regarde ma montre.",
-  ],
-  wind: [
-    "A gust turns the road sign. For twelve glorious seconds Paris is in the Atlantic. I turn it back.",
-    "Une rafale retourne le panneau. Douze secondes de bonheur, Paris est dans l’Atlantique. Je le remets droit.",
-  ],
 }
 
 export function March(p: MapOrders) {
@@ -100,7 +86,22 @@ export function March(p: MapOrders) {
         <Show when={walk().pause}>
           {(event) => (
             <>
-              <UI.Paragraph>{interludes[event()][Number(p.fr)]}</UI.Paragraph>
+              <UI.Paragraph>{JOURNEY_EVENTS[event()][Number(p.fr)]}</UI.Paragraph>
+              <Show when={event() === "ferryman"}>
+                <UI.Primary data-road-aid="" disabled={(c().horizon?.notes ?? 0)<2} onClick={() => resume(true)}>
+                  {t("Trade · −2 notes, +2 packs", "Échanger · −2 notes, +2 rations")}
+                </UI.Primary>
+              </Show>
+              <Show when={event() === "hide"}>
+                <UI.Primary data-road-aid="" disabled={!c().horizon?.packs} onClick={() => resume(true)}>
+                  {t("Share · −1 pack, +3 notes", "Partager · −1 ration, +3 notes")}
+                </UI.Primary>
+              </Show>
+              <Show when={event() === "chorus"}>
+                <UI.Primary data-road-aid="" onClick={() => resume(true)}>
+                  {t("Write it down · +1 note", "Transcrire · +1 note")}
+                </UI.Primary>
+              </Show>
               <Show when={event() === "spokes"}>
                 <UI.Primary data-road-aid="" disabled={!c().horizon?.packs} onClick={() => resume(true)}>
                   {t("Share · −1 pack, +2 notes", "Partager · −1 ration, +2 notes")}

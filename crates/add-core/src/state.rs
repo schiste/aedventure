@@ -597,6 +597,27 @@ impl WoundTrackState {
     pub fn total_light_wound_capacity(&self) -> u16 {
         u16::from(self.major_wounds_max) * u16::from(self.light_wounds_per_major)
     }
+
+    /// Add durable light wound units using the shared field/cavern limit.
+    pub fn add_light_units(&mut self, units: u16) -> u16 {
+        let before = self.wound_units_taken;
+        self.wound_units_taken = before
+            .saturating_add(units)
+            .min(self.total_light_wound_capacity());
+        self.wound_units_taken - before
+    }
+
+    /// Translate HP lost into field wound units at a caller-selected scale.
+    pub fn units_for_damage(damage: u32, hp_per_unit: u32) -> u16 {
+        if hp_per_unit == 0 {
+            return 0;
+        }
+        damage
+            .saturating_add(hp_per_unit - 1)
+            .checked_div(hp_per_unit)
+            .unwrap_or_default()
+            .min(u32::from(u16::MAX)) as u16
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -1296,6 +1317,19 @@ pub(crate) fn cube_distance(q1: i8, r1: i8, q2: i8, r2: i8) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_wound_track_caps_field_units_and_rounds_cavern_damage_up() {
+        let mut wounds = WoundTrackState::hero_baseline();
+        assert_eq!(WoundTrackState::units_for_damage(11, 10), 2);
+        assert_eq!(WoundTrackState::units_for_damage(0, 10), 0);
+        assert_eq!(wounds.add_light_units(4), 4);
+        assert_eq!(wounds.add_light_units(u16::MAX), 14);
+        assert_eq!(
+            wounds.wound_units_taken,
+            wounds.total_light_wound_capacity()
+        );
+    }
 
     /// `scavenge_scrap_progress` is sub-item progress toward the next scrap unit,
     /// so it is almost never a whole number. It was `#[serde(skip)]`, which meant

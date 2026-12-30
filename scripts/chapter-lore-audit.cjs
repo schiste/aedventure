@@ -457,7 +457,6 @@ function report() {
   const scope = {
     addImport: files("legacy/add").length,
     referenceApp: files("legacy/add/apps/web").length,
-    unrelatedOfficeImport: files("legacy/skyoffice-original").length,
     otherProjectDocs: articles("docs").filter((file) => "docs/" + file !== audit).length,
     addBriefs: articles("tasks/add").length,
     scenarioJSON: only(files("scenarios/add"), /\.json$/).length,

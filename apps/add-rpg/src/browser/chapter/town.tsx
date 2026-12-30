@@ -15,6 +15,7 @@ import {
   type TownBuilding,
   type TownCommand,
   type FairChoice,
+  type HearingChoice,
   type TownCost,
   type TownSite,
   type TownTech,
@@ -27,6 +28,7 @@ import "./design/town.css"
 
 type Page = "yard" | "people" | "study" | "votes"
 const pages: Page[] = ["yard", "people", "study", "votes"]
+const HearingsPanel = lazy(async () => ({default: (await import("./hearings")).HearingsPanel}))
 const Fair=lazy(async()=>({default:(await import("./fair")).Fair}))
 const provisions = ["food", "scrap", "gears", "supplies", "notes", "trust"] as const
 const techs = Object.keys(TOWN_TECH) as TownTech[]
@@ -41,6 +43,8 @@ export function TownPanel(props: {
   fr: boolean
   send: (cmd: TownCommand) => void
   fair?: (choice:FairChoice)=>void
+  hearing?: (choice:HearingChoice)=>void
+  tradition?: (receipt:number,uphold:boolean)=>void
   onCrew: () => void
 }) {
   const t = () => props.game.chapter!.town
@@ -1240,6 +1244,9 @@ export function TownPanel(props: {
         </UI.Group>
         <UI.Heading class="quiet-status">{pageNames()[pages.indexOf(page())]}</UI.Heading>
         <Show when={page() === "yard"}>
+          <Show when={props.hearing && props.game.chapter?.hearings}>
+            <HearingsPanel game={props.game} fr={props.fr} send={props.hearing!}/>
+          </Show>
           <Show when={props.fair && hall()}>
             {d=><UI.Disclosure class="tw-visitors" data-visitors="" onToggle={e=>unfold(e.currentTarget.open)}>
               <UI.Summary>
@@ -1250,7 +1257,7 @@ export function TownPanel(props: {
               </UI.Summary>
               <Show when={fairOpen()}>
                 <ErrorBoundary fallback={<UI.Note>{txt("Reopen the game to fetch the register. Your visitors will wait.","Rouvre le jeu pour charger le registre. Tes visiteurs attendront.")}</UI.Note>}>
-                  <Fair game={props.game} fr={props.fr} send={props.fair!}/>
+                  <Fair game={props.game} fr={props.fr} send={props.fair!} tradition={props.tradition}/>
                 </ErrorBoundary>
               </Show>
             </UI.Disclosure>}

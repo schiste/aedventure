@@ -109,6 +109,8 @@ pub struct Task {
 pub struct Record {
     pub cell: Cell,
     pub visits: u16,
+    /// Persistent local pressure from player encounters.
+    pub disturbances: u16,
     #[serde(skip_serializing_if = "is_first_layer")]
     pub layer: u8,
     pub traveller: bool,
@@ -118,6 +120,8 @@ pub struct Record {
     pub settled: bool,
     pub attempts: u8,
     pub taken: u16,
+    /// Quality of the most recent extraction at this cell (1–3).
+    pub grade: u8,
     pub last: f64,
     pub stores: u8,
     pub finds: Vec<usize>,
@@ -179,7 +183,7 @@ impl Horizon {
         }
         self
     }
-    fn at(&mut self, cell: Cell) -> &mut Record {
+    pub(super) fn at(&mut self, cell: Cell) -> &mut Record {
         if let Some(i) = self.records.iter().position(|v| v.cell == cell) {
             return &mut self.records[i];
         }
@@ -282,6 +286,7 @@ pub struct Offer {
     pub work: Vec<Job>,
     pub record: Record,
     pub stock: u8,
+    pub harvest_grade: u8,
     pub puzzle: Option<u8>,
     pub hazard: u8,
     pub rescue: Option<f64>,
@@ -500,6 +505,11 @@ impl Simulation {
             district,
             record: current,
             stock,
+            harvest_grade: if stock > 0 {
+                extraction_grade(at, kit[4], archive::active(c, at, 1))
+            } else {
+                0
+            },
             puzzle,
             hazard: hazard(at),
             rescue,
@@ -848,7 +858,11 @@ pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
             r.stores = held - 1;
             r.taken = r.taken.saturating_add(1);
             r.last = now;
-            let value = 1 + kit[4] + u16::from(rooster);
+            // Specialists improve the yield grade, while regional terrain
+            // gives wet and wooded cells a distinct extraction profile.
+            let grade = extraction_grade(at, kit[4], rooster);
+            r.grade = grade;
+            let value = u16::from(grade);
             h.packs = h.packs.saturating_add(value);
             c.town.supplies = c.town.supplies.saturating_add(u32::from(value));
         }
@@ -867,6 +881,12 @@ pub(super) fn tick(s: &mut GameState, c: &mut Chapter, dt: f64, offline: bool) {
             s.hero_survival.viral_load_ratio = 0.;
         }
     }
+}
+
+fn extraction_grade(at: Cell, specialist: u16, regional: bool) -> u8 {
+    let terrain = grid::data(at)[0];
+    (1u16 + specialist.min(1) + u16::from(regional) + u16::from(matches!(terrain, 2 | 5 | 6)))
+        .min(3) as u8
 }
 
 #[cfg(test)]

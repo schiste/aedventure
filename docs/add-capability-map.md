@@ -2,10 +2,6 @@
 
 Status: checked-in operational map for the live ADD game.
 
-> Scope note: this map routes active ADD work. The former office/platform lane
-> is archived in place; its checks are maintenance-only and it is not an
-> alternate implementation of the ADD game.
-
 This is the shortest route from a player outcome to the owning layer, content
 family, runtime state, and first verification command. Update it when a new
 command, content family, runtime boundary, smoke flow, or known gap appears.
@@ -43,9 +39,8 @@ Run `npm run docs:check` after changing this map or the routing documents.
 | The lore link tying a content ID to the canon subject it implements | Content brick | `packages/add-content/src/content/lore-refs.ts` | `npm run lore:refs:check` |
 | Narrative standing, acts, knowledge, rumor, sifting, or storylet casting | Rust simulation | `crates/add-core/src/narrative/` and the [narrative plan](add-narrative-system-plan.md) | `cargo test -p add-core` |
 | A narrative entity, act, relationship state, sifting pattern, storylet sidecar, or `.ink` scene | Authored ADD content | `packages/add-content/src/content/narrative-*.ts` and `packages/add-content/narrative/story/main.ink` | `npm run content:check` |
-| Neutral square/hex topology, world, input, protocol, or renderer behavior | Shared engine | `packages/game-*` and `apps/engine-sandbox/` | `npm run agent:verify:types` then the relevant engine smoke |
-| Historical office auth, rooms, media, tenant maps, or server policy | Archived office/platform source | `apps/web/`, `apps/api/`, `apps/world-server/`, `apps/media-gateway/` | `npm run check:office` only when explicitly maintaining the archive |
-| Historical ADD or SkyOffice comparison | Legacy reference | `legacy/add/` or `legacy/skyoffice-original/` | `npm run check:legacy` when SkyOffice is involved |
+| Neutral square/hex topology, world, input, protocol, or renderer behavior | Shared engine | `packages/game-*` | `npm run agent:verify:types` then the relevant engine smoke |
+| Historical ADD comparison | Game reference | `legacy/add/` | `node scripts/chapter-lore-audit.cjs` |
 
 Gameplay authority does not move into the browser because a UI change is
 easier to make there. The browser sends typed commands and renders snapshots;
@@ -65,7 +60,7 @@ the Rust runtime owns mutation and deterministic outcomes.
 | Lore/content link report | `npm run lore:refs` or `node scripts/lore-refs.cjs --json` | The `lore_refs_v1` report: linked IDs, coverage gaps, and the unimplemented-lore backlog |
 | Protocol contract isolation | `npm --workspace @aedventure/add-runtime-client test` | `@aedventure/add-protocol` stays dependency-free and imports no workspace package |
 | Brick dependency direction | `npm --workspace @aedventure/add-runtime-client test` | The engine cites no lore, and content cites lore only from `content/lore-refs.ts` |
-| Documentation contract | `npm run docs:check` | Required maps, task brief fields, routing sections, commands, and office scope notes exist |
+| Documentation contract | `npm run docs:check` | Required maps, task brief fields, routing sections, and commands exist |
 | Changed-path agent loop | `npm run agent:verify` | Chooses the cheapest focused checks from changed paths and writes an actionable result artifact |
 | Machine-readable verification report | `npm run agent:report -- --format json` | Writes/emits the focused result contract with commit, duration, checks, artifacts, and failure hints |
 | Task brief readiness | `npm run agent:task -- --describe <task-id>` | Resolves a brief and rejects missing acceptance scenarios or completion evidence |
@@ -91,9 +86,7 @@ the Rust runtime owns mutation and deterministic outcomes.
 | ADD browser runtime seams | [`ADD Browser Runtime Seams`](add-browser-runtime-seams.md) | Worker lifecycle/dispatch and Phaser lifecycle have explicit owners and extraction rules |
 | Generated-file/write-capability contract | `npm run generated:check` | Generated sources, producers, ignored outputs, and write-capable checks stay documented and machine-readable |
 | Shared package types | `npm run agent:verify:types` | Root TypeScript project references compile after neutral-package changes |
-| Neutral renderer/topology fixture | `npm run smoke:engine-sandbox` | Square and hex engine paths work without office or ADD domain imports |
-| Office app flow | `npm run smoke:office` | The separate customer virtual-office lane passes its browser flow |
-| Full target gate | `npm run check` | Gameplay verification plus the expensive cross-app, renderer, infrastructure, and smoke gate passes |
+| Full target gate | `npm run check` | Gameplay verification plus the browser, performance and scenario gate passes |
 
 Use the cheapest command that exercises the changed authority first. Run the
 full gate at phase boundaries, before publication, or after broad shared-engine
@@ -109,7 +102,7 @@ explicitly requested:
 | --- | --- | --- |
 | Focused | `npm run agent:verify` | Cheapest relevant checks for the current diff |
 | Gameplay | `npm run verify` | Complete non-browser gameplay/build verification |
-| Gate | `npm run check` | Gameplay verification plus the full target-stack, browser, renderer, and infrastructure gate |
+| Gate | `npm run check` | Gameplay verification plus the scenario, browser and performance gate |
 
 Use `AGENT_VERIFY_SMOKE=1 npm run agent:verify:add-ui` when browser evidence is
 needed for a player-facing ADD change. Results and child logs live under the ignored
@@ -180,10 +173,6 @@ contains `state.agentRuntime`.
 The browser smoke reuses the offline scenario's `RunOfflineCatchup` command;
 `SaveRoundTrip` remains a harness operation because the browser already
 exercises its equivalent through export/import.
-
-`npm run smoke:engine-sandbox` covers neutral square/hex coexistence. The
-office smoke and renderer QA belong to the separate office/shared-engine
-contracts and must not be mistaken for ADD gameplay coverage.
 
 ## Known gaps
 

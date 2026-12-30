@@ -215,6 +215,11 @@ pub(in crate::simulation::chapter) struct Witness {
     creed: Creed,
     politics: Politics,
 }
+impl Witness {
+    pub(in crate::simulation::chapter) fn diplomatic_affinity(self, other: Self) -> bool {
+        self.creed.echo(other.creed) >= 5 && self.politics.friction(other.politics) >= 0
+    }
+}
 impl Town {
     pub(in crate::simulation::chapter) fn witness(&self, seed: usize) -> Witness {
         let i = seed % self.population().clamp(1, HOUSEHOLDS);

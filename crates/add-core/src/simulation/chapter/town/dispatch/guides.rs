@@ -12,6 +12,17 @@ pub struct Brief {
     pub(super) team: Team,
     pub(super) craft: Option<Trade>,
     pub(super) duet: u8,
+    /// A compact field-exposure estimate from distance, guide skill and crew cohesion.
+    #[serde(default)]
+    pub(super) exposure: u8,
+    #[serde(default)]
+    pub(super) recovery_seconds: u16,
+    #[serde(default)]
+    pub(super) strain: u8,
+    #[serde(default)]
+    pub(super) pathfinder: bool,
+    #[serde(default)]
+    pub(super) danger_sense: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) carriers: Option<company::Carriers>,
     // Quote integer milliseconds to avoid comparing floating point values
@@ -28,7 +39,7 @@ impl Brief {
         } else {
             0
         };
-        let search = self.carriers.map_or(0, |c| c.search);
+        let search = self.carriers.map_or(0, |c| c.search) + if self.pathfinder { 15 } else { 0 };
         walk + (normal - walk).max(0.) * (1. - f64::from(self.duet + guide + search) / 100.)
     }
 
@@ -52,6 +63,9 @@ impl Brief {
     pub(super) fn reward(self, def: &mut ExpeditionTargetDef) {
         use Trade::*;
         let q = &mut def.expected_loot;
+        if self.danger_sense {
+            q.stone *= 0.9;
+        }
         match self.craft {
             Some(Digger) => q.stone *= 1.25,
             Some(Farmer) => q.water += 1.,
@@ -97,6 +111,8 @@ pub(super) fn compose(
         return None;
     }
     let mut craft = None;
+    let mut pathfinder = false;
+    let mut danger_sense = false;
     let mut duet = 0;
     for (i, pick) in members[..count].iter().enumerate() {
         let id = (*pick)?;
@@ -107,6 +123,10 @@ pub(super) fn compose(
         team.include(&scout);
         if i == 0 {
             craft = scout.craft;
+            // The lead learns one field habit. Caution takes precedence on
+            // an exposed return and recedes once everyone has rested.
+            danger_sense = scout.exposure >= 20;
+            pathfinder = scout.trips >= 3 && !danger_sense;
             if let Some((partner, strength)) = scout.duet
                 && (members[1..].contains(&Some(partner))
                     || roster.is_some_and(|ids| company::contains(ids, partner)))
@@ -130,15 +150,44 @@ pub(super) fn compose(
     {
         return None;
     }
+    let resilience = team
+        .members
+        .iter()
+        .flatten()
+        .filter_map(|id| t.band.scout(*id))
+        .map(|p| p.resilience)
+        .max()
+        .unwrap_or(0);
     let mut brief = Brief {
         target: route.target,
         extra,
         team,
         craft,
         duet,
+        exposure: team
+            .members
+            .iter()
+            .flatten()
+            .filter_map(|id| t.band.scout(*id))
+            .map(|p| p.exposure)
+            .max()
+            .unwrap_or(0),
+        recovery_seconds: 0,
+        pathfinder,
+        danger_sense,
+        strain: (i16::from(
+            8u8 + route.steps * 5 + if route.target == Target::Ruins { 12 } else { 0 },
+        ) - i16::from(duet) / 2
+            - if craft == Some(Trade::Guard) { 10 } else { 0 }
+            - if danger_sense { 6 } else { 0 }
+            - i16::from(resilience))
+        .clamp(1, 60) as u8,
         carriers,
         millis: 0,
     };
+    brief.exposure = brief.exposure.saturating_add(brief.strain).min(100);
+    brief.recovery_seconds =
+        u16::from(brief.strain) * if craft == Some(Trade::Healer) { 1 } else { 2 };
     let duration = brief.clock(route, standard.duration);
     brief.millis = (duration * 1000.).ceil() as u32;
     // compose has already validated each member, including the carrying

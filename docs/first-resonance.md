@@ -70,10 +70,12 @@ Specific timings and prices are provisional playtest values.
 | Patrol | Flywheel and one recovered memory. 85% for eight hours. Spend eight Bassline per successful 90 production seconds, respecting the chosen reserve. Orders continue while active. Patrol permits March to continue offline up to the attack limit. |
 | Expedition | The lit cistern is authored. The lower route shuffles two salvage rooms and a fight deterministically. Keep the roster producing while the Hero is away. Wounds and unbanked cargo are at risk only on the dangerous path. |
 | Settlement | The loft seats two new residents. Keep them together, charter an ally or provoke a rebellion. The outcome changes production, inherited storage or the next deep fight. |
-| Civilization | Tuning is voluntary. Keep the same Hero's XP, Echo Scars, decisions, memories, allied and rebel counts, and the random stream. Restart staffing, buildings, orders and resources. Each pair of memories increases starting output, capped at ten levels. |
+| Civilization | Tuning is voluntary. Keep the same Hero's XP, Echo Scars, decisions, memories, allied and rebel counts, and the random stream. Restart staffing, buildings, orders and resources. A successor can uphold or rethink the last Fair receipt. Upheld household traditions add a small multiplier to later Resonance. Each pair of memories increases starting output, capped at ten levels. |
 | Sound | The score in `sound.ts` schedules original synthesized voices on one clock. Bass, singing, overtone, machinery and location each contribute. Combat changes tempo. The archive and council decisions change the arrangement. No soundtrack samples or runtime requests are required. |
 
 ## Canon and proposed stories
+
+[The Studio remembers](living-memory.md) follows the council. Its witnesses offer conflicting accounts and local decisions. Their claims remain proposed stories.
 
 Studio Echo, Les Grottes de la Bresme, the year 311 AS and the acoustic
 survival premise come from [the wiki](../lore/README.md). Tone follows the

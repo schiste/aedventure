@@ -37,6 +37,9 @@ pub enum Event {
     Spokes,
     Sack,
     Wind,
+    Ferryman,
+    Hide,
+    Chorus,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,20 +105,48 @@ fn event(seed: u64, h: &Horizon, from: Cell, to: Cell) -> Option<Event> {
     let terrain = grid::data(to);
     let mut x = (seed as u32) ^ ((seed >> 32) as u32) ^ (u32::from(from) << 16) ^ u32::from(to);
     x ^= u32::from(dest.visits).wrapping_mul(0x9e3779b9);
+    // The same edge gets a different, still replayable encounter mix as the
+    // expedition grows. Discoveries make local help more likely; victories
+    // and repeat legs make the road less predictable.
+    x ^= h.discoveries.wrapping_mul(0x85ebca6b);
+    x ^= h.beaten.rotate_left(11);
+    x ^= h.legs.wrapping_mul(0xc2b2ae35);
+    x ^= u32::from(h.notes).rotate_left(7);
     x ^= x >> 16;
     x = x.wrapping_mul(0x7feb352d);
     x ^= x >> 15;
-    let rate = if terrain[2] != 0 {
-        18
-    } else if terrain[0] == 3 {
-        13
-    } else {
-        8
+    // Regional terrain shapes how often something interrupts the walk;
+    // accumulated field notes tilt the result toward useful encounters.
+    let regional = match terrain[0] {
+        2 => 3,     // woodland
+        3 => 2,     // settlement fringe
+        5..=7 => 4, // wet ground and exposed banks
+        _ => 0,
     };
+    let rate =
+        (if terrain[2] != 0 { 14 } else { 6 }) + regional + h.discoveries.min(4) - h.beaten.min(3);
     if x % 100 >= rate {
         return None;
     }
-    Some(match (x / 100) % 10 {
+    let history = h
+        .discoveries
+        .saturating_add(u32::from(h.notes / 3))
+        .saturating_add(h.beaten);
+    let roll = (x / 100).wrapping_add(history) % 10;
+    // Once the first survey is in the ledger, local stories enter the pool.
+    // Always retain a free pass. The save holds the chosen encounter itself.
+    if h.discoveries > 0 && roll < 4 {
+        if terrain[2] != 0 {
+            return Some(Event::Ferryman);
+        }
+        if h.beaten > 0 && terrain[0] == 2 {
+            return Some(Event::Hide);
+        }
+        if h.notes >= 2 && dest.visits > 0 {
+            return Some(Event::Chorus);
+        }
+    }
+    Some(match roll {
         0..=3 => Event::Spokes,
         4..=7 => Event::Sack,
         _ => Event::Wind,
@@ -300,6 +331,17 @@ impl Simulation {
                             h.packs -= 1;
                             h.notes = h.notes.saturating_add(2);
                         }
+                        Event::Ferryman if h.notes >= 2 => {
+                            h.notes -= 2;
+                            h.packs = h.packs.saturating_add(2);
+                        }
+                        Event::Hide if h.packs > 0 => {
+                            h.packs -= 1;
+                            h.notes = h.notes.saturating_add(3);
+                        }
+                        Event::Chorus => {
+                            h.notes = h.notes.saturating_add(1);
+                        }
                         Event::Sack => {
                             h.packs = h.packs.saturating_add(1);
                         }
@@ -408,5 +450,30 @@ impl Simulation {
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn terrain_and_field_history_shape_replayable_encounters() {
+        let fresh = Horizon::default();
+        let mut returning = fresh.clone();
+        returning.discoveries = 4;
+        returning.notes = 9;
+        returning.beaten = 2;
+        returning.legs = 5;
+        let mut changed = false;
+        for seed in 0..1024 {
+            let first = event(seed, &fresh, 1, 2);
+            assert_eq!(first, event(seed, &fresh, 1, 2));
+            if first != event(seed, &returning, 1, 2) {
+                changed = true;
+                break;
+            }
+        }
+        assert!(changed, "field history should affect seeded event outcomes");
     }
 }

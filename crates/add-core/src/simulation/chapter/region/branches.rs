@@ -226,6 +226,11 @@ pub(super) struct Branch {
     letter: Option<Letter>,
 }
 impl Branch {
+    // Residents put their first recording to work once a separate household
+    // has traded with them. No action may bypass a broken supply route.
+    pub(super) fn reading_room(&self) -> bool {
+        self.records > 0 && self.deals >= 2
+    }
     fn request(&self, i: usize, offset: usize) -> Need {
         let kin = self.origin.signer.map_or(0, |p| usize::from(p.household));
         let phase = (self.delivered % 3) as usize;
@@ -289,6 +294,16 @@ pub(super) fn visit(r: &mut Region, i: usize, peace: bool) {
             b.raids = b.raids.saturating_add(1)
         }
     }
+}
+
+/// A branch's founding witness shapes its first peaceful negotiations. This
+/// derives from the existing creed and politics compatibility tables.
+pub(super) fn diplomatic_affinity(r: &Region, t: &Town, i: usize) -> bool {
+    r.sites
+        .get(i)
+        .and_then(|site| site.branch.as_ref())
+        .and_then(|branch| branch.origin.signer)
+        .is_some_and(|signer| signer.diplomatic_affinity(t.witness(i)))
 }
 pub(super) fn dealt(r: &mut Region, i: usize) {
     if let Some(b) = &mut r.sites[i].branch {

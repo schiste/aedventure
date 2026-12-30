@@ -244,12 +244,7 @@ storylet cooldowns. Shipping it on top of an unfixed serializer would multiply
 the defect surface by roughly an order of magnitude. Fix
 (`Serializer::json_compatible()`) and delete the shims first.
 
-**P0 — the TypeScript build graph.** Six packages (`game-assets`, `game-map`,
-`game-input`, `office-domain`, `asset-registry`, `game-renderer-phaser`) omit
-`tsBuildInfoFile`, so their build info lands outside the gitignored `dist/` and
-a stale build-info makes `tsc -b` skip the rebuild forever. This currently
-fails `npm run verify`, `agent:verify:*` and `npm run check`. A subsystem of
-this size cannot be built against a verification ladder that does not run.
+**TypeScript build graph.** Both `game-assets` and `game-renderer-phaser` keep their build information inside `dist/`.
 
 **P1 — structured command results.** `Simulation::apply` returns
 `CommandOutcome { accepted, blocker, events }`, with `blocker` using the stable
@@ -1072,7 +1067,6 @@ driven through `SimulationClient`. No channel layer is needed.
 - No narrative content authored before N2 lands the tools that check it.
 - No reorganization of `lore/`, `crates/` or `packages/` to serve this plan.
   The bricks are formalized where they already are.
-- No office/platform-lane changes.
 
 ## 11. Known gaps
 

@@ -305,6 +305,7 @@ pub struct Depths {
     last_notes: u16,
     last_prize: Option<Gear>,
     last_supplies: u32,
+    last_wounds: u16,
     last_route: Option<Route>,
     #[serde(skip_serializing_if = "Option::is_none")]
     last_duty: Option<Stop>,
@@ -319,6 +320,29 @@ pub struct Depths {
 }
 
 impl Depths {
+    pub(super) fn has_ticket(&self) -> bool {
+        self.relics.ticket > 0
+    }
+    pub(super) fn needle_returned(&self) -> bool {
+        matches!(
+            self.aiguille,
+            aiguille::Case::Lesson | aiguille::Case::Delivered
+        )
+    }
+    pub(super) fn wildlife_report(&self) -> bool {
+        [
+            Subject::Chitin,
+            Subject::Hare,
+            Subject::Lemur,
+            Subject::Leopard,
+            Subject::Panda,
+            Subject::Piranha,
+            Subject::Parrot,
+            Subject::Vulture,
+        ]
+        .iter()
+        .any(|subject| self.archive.contains_key(subject))
+    }
     pub fn active(&self) -> bool {
         self.run.is_some()
     }
@@ -692,6 +716,9 @@ fn resolve(s: &mut GameState, d: &mut Depths) {
     if run.hp == 0 {
         d.result = if run.depth > 1 {
             s.hero_survival.echo_scars = s.hero_survival.echo_scars.saturating_add(1);
+            let damage = run.max_hp.saturating_sub(run.hp);
+            let units = crate::state::WoundTrackState::units_for_damage(damage, 10);
+            d.last_wounds = s.hero_survival.wounds.add_light_units(units);
             Outcome::Scar
         } else {
             Outcome::Defeat
@@ -780,6 +807,7 @@ pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
                 d.last_haul = 0;
                 d.last_prize = None;
                 d.last_supplies = 0;
+                d.last_wounds = 0;
                 d.last_notes = 0;
                 s.roster.hero_assigned = false;
             }
@@ -1087,7 +1115,33 @@ mod tests {
             assert!(!c.depths.active());
             assert!(s.roster.hero_assigned);
             assert_eq!(s.hero_survival.echo_scars, u16::from(deeper));
+            assert_eq!(
+                s.hero_survival.wounds.wound_units_taken > 0,
+                deeper,
+                "only a deeper defeat transfers cavern HP loss into field wounds"
+            );
         }
+    }
+
+    #[test]
+    fn voluntary_cavern_retreat_does_not_transfer_hp_loss_to_field_wounds() {
+        let (mut s, mut c) = setup();
+        assert!(apply(&mut s, &mut c, Enter(Route::Drift)));
+        c.depths.run.as_mut().unwrap().hp -= 17;
+        assert!(apply(&mut s, &mut c, Withdraw));
+        assert_eq!(s.hero_survival.wounds.wound_units_taken, 0);
+        assert_eq!(c.depths.result, Outcome::Withdraw);
+        assert_eq!(c.depths.last_wounds, 0);
+    }
+
+    #[test]
+    fn wildlife_report_ignores_human_witnesses() {
+        let mut d = Depths::default();
+        d.archive.insert(Subject::Curator, 1);
+        d.archive.insert(Subject::Porter, 1);
+        assert!(!d.wildlife_report());
+        d.archive.insert(Subject::Panda, 1);
+        assert!(d.wildlife_report());
     }
 }
 

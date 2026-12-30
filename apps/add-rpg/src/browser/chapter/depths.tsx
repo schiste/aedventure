@@ -158,6 +158,19 @@ function Entrance(props: Props & { meet: () => void }) {
               · +{d().lastSupplies} {t("supplies", "vivres")}
             </Show>
           </Show>
+          <Show when={relevant() && d().result === "scar"}>
+            <UI.Hint data-depths-wounds="">
+              {d().lastWounds > 0
+                ? t(
+                    `The deeper fall left ${d().lastWounds} field wound${d().lastWounds === 1 ? "" : "s"}.`,
+                    `La chute profonde laisse ${d().lastWounds} blessure${d().lastWounds === 1 ? "" : "s"} de terrain.`,
+                  )
+                : t(
+                    "The deeper fall found no room for another field wound.",
+                    "La chute profonde n’a pas pu ajouter de blessure de terrain.",
+                  )}
+            </UI.Hint>
+          </Show>
           <Show when={relevant() && d().lastSubject}>
             {(id) => (
               <>
@@ -895,6 +908,11 @@ function Expedition(props: ExpeditionProps) {
                       "Next stage +1 attack, +10 HP, richer loot. Stronger foes. Defeat costs the pack and leaves an Echo Scar.",
                       "Étape suivante, +1 en attaque, +10 PV, plus de butin. Ennemis renforcés. Défaite = perte du butin et cicatrice d’écho.",
                     )}
+                {" "}
+                {t(
+                  "A defeat below also adds 1 field wound for each 10 HP lost. A first-floor loss and a voluntary retreat stay safe.",
+                  "Une défaite plus bas ajoute aussi 1 blessure de terrain par tranche de 10 PV perdus. Une défaite au premier niveau et une retraite volontaire restent sans effet.",
+                )}
               </UI.Paragraph>
               <UI.Button class="depths-btn is-risk" data-depths="deeper" onClick={() => send("deeper")}>
                 <Icon name="warning" />

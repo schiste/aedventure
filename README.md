@@ -33,15 +33,6 @@ The former standalone `ADD` repository is legacy/reference material. Its
 imported history remains under `legacy/add/`; new ADD work belongs in this
 repository.
 
-The former Customer Virtual Office app and its platform lane are archived.
-Their source and planning documents remain for reference, but new product work
-belongs to ADD unless you explicitly ask to reopen that archive. The root build
-and local app commands target ADD.
-
-SkyOffice remains quarantined historical source. It is not the product
-architecture or a prerequisite for ADD work, and its old rebuild plans are
-archived unless you explicitly ask to revive them.
-
 ## Current Product Reality
 
 | Area | Current role | Source of truth |
@@ -50,9 +41,7 @@ archived unless you explicitly ask to revive them.
 | `crates/add-core/` | Live ADD gameplay runtime | Rust simulation, commands, progression, offline catch-up, saves, migrations, and deterministic rules |
 | `crates/add-web-bindings/` | Live browser boundary | WASM bindings consumed by the ADD worker |
 | `packages/add-runtime-client/` | Live ADD content and translation layer | Authored content, validation, selectors, command mapping, and world/presentation adapters |
-| `packages/game-*` | Shared engine primitives | Neutral topology, world, renderer, input, and protocol contracts used when an app consumes them |
-| `apps/engine-sandbox/` | Engine fixture and QA surface | Square/hex renderer and topology proof, not a second product game |
-| `apps/web/`, `apps/api/`, `apps/world-server/`, `apps/media-gateway/` | Archived office/platform application | Preserved source and opt-in maintenance checks; no active product roadmap |
+| `packages/game-*` | Shared engine primitives | Neutral topology, world, animation, and renderer contracts used when an app consumes them |
 | `legacy/add/` | Historical ADD reference | Imported source and design material only; never the live app |
 
 The current game is deliberately incomplete: combat, richer exploration,
@@ -96,7 +85,7 @@ crosses a boundary. The short routing rule is:
 | Snapshot projections, available actions, or command mapping | `packages/add-presentation/src/adapters/` | `npm run agent:verify:add-ui` |
 | Agent-readable runtime state, action availability, blockers, or stable report IDs | `packages/add-runtime-client/src/runtime/` plus `crates/add-scenario/src/inspection.rs` | `npm --workspace @aedventure/add-runtime-client test` and `cargo test -p add-scenario` |
 | Player-facing ADD UI, input, map presentation, or browser lifecycle | `apps/add-rpg/` | `npm run agent:verify:add-ui` |
-| Neutral topology/renderer behavior with a real consumer | `packages/game-*` or `apps/engine-sandbox/` | `npm run agent:verify:types` plus the relevant smoke |
+| Neutral topology/renderer behavior with a real consumer | `packages/game-*` | `npm run agent:verify:types` plus the relevant smoke |
 
 The standard brief is [ADD Task Brief](docs/templates/add-task-brief.md). It
 records the player outcome, authority, affected content IDs, acceptance
@@ -159,174 +148,11 @@ verification. The gameplay ladder is `npm run verify`; the full gate is
 - [ADD Narrative Runtime: the ink boundary](docs/add-narrative-runtime.md)
 - [Story and Content Engine Contract](docs/story-content-engine.md)
 - [Domain-Neutral Engine Boundary](docs/engine-boundary.md)
-- [Archived Office and Platform Lane](docs/office-platform-archive.md)
 
-## Archived Office and Platform Documents
+## Run locally
 
-The following documents are retained as historical reference for the archived
-office product; they are not active ADD plans:
-
-- [Global Product and Technical Specification](docs/customer-virtual-office-platform-spec.md)
-- [Development Rollout Plan](docs/development-rollout-plan.md)
-- [Phase 0 Refactor Plan](docs/phase-0-refactor-plan.md)
-- [SkyOffice Fork Maintenance](docs/skyoffice-fork-maintenance.md)
-- [Phase 0 Baseline Verification](docs/phase-0-baseline-verification.md)
-- [Initial License Audit](docs/license-audit.md)
-
-## Source Layout
-
-The entries below the ADD lane are archived office/platform or legacy/reference
-scope. Their use of words such as “future” describes those historical plans and
-never the status of `apps/add-rpg`.
-
-The ADD lane is built from three bricks - lore, engine, and content - whose
-ownership and dependency direction are fixed by the
-[three-brick contract](docs/lore-engine-content-bricks.md).
-
-- `lore/` - canonical world bible: history, factions, characters, places, and
-  shared canon data. Owns what is true; owns nothing that runs.
-- `apps/add-rpg/` - canonical ADD browser app and presentation shell.
-- `crates/add-core/` - authoritative ADD simulation, saves, migrations, and
-  gameplay rules.
-- `crates/add-web-bindings/` - browser-facing Rust/WASM bindings.
-- `crates/add-core/src/bin/scenario.rs`, `crates/add-scenario/`, and
-  `crates/add-scenario-runner/` - headless scenario, replay, and
-  runtime-inspection harness.
-- `packages/add-protocol/` - the typed Rust/WASM boundary contract.
-- `packages/add-content/` - authored ADD content: catalogs, story, dungeons, areas.
-- `packages/add-presentation/` - snapshot selectors, command mapping, and
-  blocked-action explanations.
-- `packages/add-runtime-client/` - worker client, i18n, agent runtime report, and the
-  barrel the app imports.
-- `packages/game-*` - reusable topology, world, renderer, content, input, and
-  protocol primitives.
-- `scenarios/` - committed deterministic scenarios, saves, and fixtures.
-- `legacy/add/` - imported ADD source/history; not a live application.
-- `legacy/skyoffice-original/` - SkyOffice fork imported with upstream Git
-  history preserved as a subtree. This is reference code, not the target app.
-- `apps/web/` - browser-first customer app-layer orchestrator with a Phaser 4
-  world renderer and HTML/TypeScript overlays.
-- `apps/world-server/` - future Colyseus authoritative world server.
-- `apps/api/` - API foundation with Wikimedia OAuth, sessions, seeded runtime
-  permission enforcement, and persistence boundaries. Full RBAC management comes
-  later via the SaaS/control-plane phase.
-- `apps/media-gateway/` - LiveKit token service and media policy layer.
-- `packages/auth-wikimedia/` - future Wikimedia OAuth 2.0 integration.
-- `packages/policy/` - server-side permission and delivery policy decisions.
-- `packages/shared-types/` - future shared application types.
-- `infra/` - future Docker Compose and deployment scaffolding.
-- `assets/ASSET_MANIFEST.md` - required manifest for any target-app assets.
-- `docs/` - product, architecture, and phase planning documents.
-
-## Platform Investment Rule
-
-The platform exists to make the current ADD idle slice easier to ship while
-keeping future strategy/RPG layers possible. Every platform investment must
-either support the current idle slice or be demonstrated by a small,
-exercised future-facing example. Infrastructure with neither a current
-consumer nor a proven near-future seam is deferred.
-
-For the ADD lane, this means the existing playable app remains the driver of
-platform work. A neutral abstraction is valuable when it makes a real ADD
-feature easier to implement, test, inspect, or extend toward the future
-strategy/RPG layers. A generic abstraction without a current consumer stays
-out of the critical path.
-
-## Archived Office/Platform Lane
-
-> Scope note: this section documents the separate customer virtual-office and
-> platform lane. It is not the ADD game roadmap, and its future app/server
-> entries do not describe `apps/add-rpg`.
-
-The following sections document the separate customer virtual-office track.
-They are retained for the shared repository and should not be read as the ADD
-game roadmap.
-
-## Starting Position
-
-1. Preserve SkyOffice history.
-2. Move SkyOffice under `legacy/`.
-3. Freeze feature work.
-4. Make the build reproducible.
-5. Audit and remove incompatible bundled assets.
-6. Replace auth with Wikimedia OAuth 2.0 plus local users/sessions.
-7. Replace client-authoritative movement with server-authoritative movement.
-8. Add Postgres persistence immediately.
-9. Replace PeerJS media with LiveKit/coturn.
-10. Define a clean protocol before adding product features.
-
-## Early Non-Goals
-
-- Rebuilding the SaaS Foundation from scratch.
-- Building the full map editor immediately.
-- Adding rooms, admin features, or design polish on the legacy architecture.
-- Keeping PeerJS as the final media layer.
-- Implementing production AI agents in Step 0.
-- Implementing enterprise Google Meet, Teams, or Zoom integrations in Step 0.
-- Building a large-scale broadcast system before the core protocol and
-  persistence layers are clean.
-- Building a Tauri desktop wrapper before the browser MVP is stable.
-
-## Stack Orientation
-
-The target is a TypeScript-first product layer, not an all-TypeScript runtime.
-Application logic, protocol contracts, policies, API boundaries, world
-simulation, and client code should stay in TypeScript where practical. Durable
-state, media, cache, and desktop packaging use the best-fit tools already in the
-plan: Postgres, Valkey, LiveKit/coturn, S3-compatible storage, and eventually
-Tauri.
-
-## Phase 0 Baseline Check
-
-Run the target stack verification with:
-
-```bash
-scripts/verify-target-stack.sh
-```
-
-This builds the new TypeScript workspace and runs checks for:
-
-- protocol message validation
-- map-engine movement, collision, and zone permissions
-- policy chat delivery and permission checks
-- authoritative world-server movement
-- API Wikimedia sign-in, sessions, and world-token issuance
-- world-server admission from API-issued world-token claims
-- media-gateway media policy and token claim issuance
-- dependency-free local HTTP host mounting browser, API, world, and media
-  handlers
-- local shared-infra configuration shape
-
-## Local App-Layer HTTP Host
-
-Run:
-
-```bash
-npm run dev:http
-```
-
-This builds the ADD browser game and starts its production preview locally:
-
-- Open `http://127.0.0.1:8787/app/` for the ADD game.
-- The office browser bundle is archived and is not built or served by the
-  default command.
-- To inspect the archived office app, run `npm run office:dev:http`; it serves
-  that app at `http://127.0.0.1:8788/app`.
-- Office API, world, and media routes remain available only through that
-  opt-in archived preview. Their regression checks remain under
-  `npm run check:office`.
-
-Run the imported SkyOffice baseline verification with:
-
-```bash
-scripts/verify-skyoffice-baseline.sh
-```
-
-After dependencies are already installed, use:
-
-```bash
-SKIP_INSTALL=1 scripts/verify-skyoffice-baseline.sh
-```
-
-This script verifies the legacy SkyOffice baseline only. The new app stack
-must get its own CI checks as it is created.
+Use Node 22, stable Rust with the `wasm32-unknown-unknown` target and wasm-pack.
+Run `npm ci`, then `npm run dev:http`. Open http://127.0.0.1:8787/app/?chapter=1.
+Use `npm run build` for the static game in `apps/add-rpg/dist-app/`.
+The browser runs the simulation locally and keeps saves on the current origin.
+The [Studio hearings](docs/living-memory.md) open after council in Town → Yard.

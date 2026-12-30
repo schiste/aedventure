@@ -369,6 +369,9 @@ export default function Workshop(p: {
                     {Math.floor(q().attendance / 60)}/{Math.floor(q().elapsed / 60)}{" "}
                     {t("min active", "min actives")}
                   </UI.Hint>
+                  <UI.Hint>
+                    {t("Inherited Fair choices", "Choix de la Foire transmis")} · {q().fairTraditions}
+                  </UI.Hint>
                   <UI.Group class="shop-weights">
                     <Index each={ratings}>
                       {(name, i) => (

@@ -2,10 +2,6 @@
 
 Status: implemented Phase 1 tooling for the live ADD game.
 
-> Scope note: this harness belongs to the ADD gameplay lane. It drives
-> `crates/add-core` without booting `apps/add-rpg`; it is not an office test
-> runner or a replacement for the browser smoke.
-
 ## Purpose and ownership
 
 Use this harness when a gameplay bug, balance regression, save issue, or idle

@@ -34,6 +34,11 @@ pub struct Hall {
     pub packed: [bool; 2],
     pub host: usize,
     pub generation: u32,
+    /// The last answered request returns to the next generation for review.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inherited: Option<Receipt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upheld: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
@@ -75,10 +80,27 @@ impl Hall {
     }
     pub(super) fn retune(mut self, worked: u32) -> Self {
         self.past_shifts = self.past_shifts.saturating_add(worked);
+        if self.inherited.is_none()
+            || (self.upheld.is_some() && self.inherited.as_ref() != self.receipts.last())
+        {
+            self.inherited = self.receipts.last().cloned();
+            self.upheld = None;
+        }
         self.ready = false;
         self.generation = 0;
         self
     }
+}
+
+pub(super) fn review(c: &mut Chapter, ticket: u8, uphold: bool) -> bool {
+    let Some(receipt) = c.fair.inherited.as_ref() else {
+        return false;
+    };
+    if c.fair.upheld.is_some() || receipt.ticket != ticket || !c.tuning.review(ticket, uphold) {
+        return false;
+    }
+    c.fair.upheld = Some(uphold);
+    true
 }
 
 pub(super) fn sync(s: &GameState, c: &mut Chapter) {

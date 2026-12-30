@@ -112,7 +112,13 @@ export function ExpeditionPanel(p: {
       return t("+1 pack · +1 note · +1 scrap", "+1 ration · +1 note · +1 débris")
     if (work === "rest") return t("−1 pack · Full protection", "−1 ration · Protection complète")
     if (work === "investigate" || work === "explore") return t("+1 pack · +1 note", "+1 ration · +1 note")
-    return t("Stores left ", "Réserves restantes ") + o()?.stock
+    return (
+      t("Stores left ", "Réserves restantes ") +
+      o()?.stock +
+      (work === "harvest"
+        ? ` · ${t("grade", "qualité")} ${o()?.harvestGrade}/3`
+        : "")
+    )
   }
   return (
     <UI.Section class="atlas-card" data-expedition={at()}>

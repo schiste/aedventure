@@ -36,7 +36,7 @@ pub(super) fn reconcile(records: &mut Vec<Take>) {
     let mut seen = BTreeSet::new();
     records.retain(|p| rooms().binary_search(&p.at).is_ok() && seen.insert(p.at))
 }
-pub(super) fn full(line: &[Take]) -> bool {
+pub(in crate::simulation::chapter) fn full(line: &[Take]) -> bool {
     [Part::Bass, Part::Voice, Part::Keys]
         .iter()
         .all(|voice| line.iter().any(|r| r.part == *voice))

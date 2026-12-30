@@ -13,12 +13,6 @@
     "rootDir": ".",
     "baseUrl": ".",
     "paths": {
-      "@aedventure/game-protocol": [
-        "packages/game-protocol/src"
-      ],
-      "@aedventure/game-core": [
-        "packages/game-core/src"
-      ],
       "@aedventure/game-topology": [
         "packages/game-topology/src"
       ],
@@ -52,35 +46,11 @@
       "@aedventure/game-assets": [
         "packages/game-assets/src"
       ],
-      "@aedventure/game-map": [
-        "packages/game-map/src"
-      ],
-      "@aedventure/game-input": [
-        "packages/game-input/src"
-      ],
       "@aedventure/game-renderer-phaser": [
         "packages/game-renderer-phaser/src"
       ],
       "@aedventure/game-renderer-phaser/hex-geometry": [
         "packages/game-renderer-phaser/src/hex/hex-geometry"
-      ],
-      "@aedventure/office-domain": [
-        "packages/office-domain/src"
-      ],
-      "@aedventure/office-domain/assets": [
-        "packages/office-domain/src/assets"
-      ],
-      "@aedventure/asset-registry": [
-        "packages/asset-registry/src"
-      ],
-      "@aedventure/auth-wikimedia": [
-        "packages/auth-wikimedia/src"
-      ],
-      "@aedventure/policy": [
-        "packages/policy/src"
-      ],
-      "@aedventure/shared-types": [
-        "packages/shared-types/src"
       ]
     }
   }

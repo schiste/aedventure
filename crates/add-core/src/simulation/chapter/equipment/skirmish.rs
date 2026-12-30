@@ -54,12 +54,28 @@ impl Bout {
             .iter()
             .find(|r| r.cell == at)
             .map_or(0, |r| r.visits);
+        // Nest size responds to the wider field history. Survey work and
+        // careful returns let wildlife repopulate; sustained victories keep
+        // the next disturbed nest smaller. The encounter remains seed-stable.
+        let disturbances = c
+            .horizon
+            .records
+            .iter()
+            .find(|r| r.cell == at)
+            .map_or(0, |r| r.disturbances);
+        let colony = (2 + disturbances / 2 + visits / 3)
+            .saturating_sub((c.horizon.beaten / 4).min(u32::from(u16::MAX)) as u16)
+            .clamp(1, 4) as u8;
         let state = seed as u32 ^ (u32::from(at) << 16) ^ u32::from(visits);
         Self {
             at,
             foe,
             state,
-            left: if foe == Foe::Warren { [4, 0] } else { [2, 2] },
+            left: if foe == Foe::Warren {
+                [4, 0]
+            } else {
+                [colony, colony]
+            },
             attack: 0.,
             bite: foe.period(),
             auto: false,
@@ -218,10 +234,7 @@ fn damage(
     } else {
         1
     };
-    w.wound_units_taken = w
-        .wound_units_taken
-        .saturating_add(add + u16::from(hit == StrikeResult::Crit))
-        .min(w.total_light_wound_capacity());
+    w.add_light_units(add + u16::from(hit == StrikeResult::Crit));
     hero.viral_load_ratio = (hero.viral_load_ratio + load).min(1.);
     None
 }
@@ -310,7 +323,7 @@ fn finish(hero: &mut HeroSurvivalState, c: &mut Chapter, b: &Bout, leave: bool) 
             r.settled = true
         }
         let slot = if b.foe == Foe::Warren { Legs } else { Necklace };
-        if !c.equipment.add(slot, &c.scars.effects()) {
+        if !c.equipment.add_from(slot, &c.scars.effects(), Some(b.at)) {
             c.equipment.stash(Supply::Glue, &c.scars.effects());
         }
     } else {
@@ -382,6 +395,23 @@ pub(super) fn tick(hero: &mut HeroSurvivalState, c: &mut Chapter, mut dt: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nest_groups_change_with_persistent_site_pressure() {
+        let at = 24388;
+        let mut c = Chapter::default();
+        c.horizon
+            .records
+            .push(crate::simulation::chapter::horizon::Record {
+                cell: at,
+                ..Default::default()
+            });
+        let calm = Bout::new(at, Foe::Nest, 1, &c).left;
+        c.horizon.records[0].disturbances = 4;
+        let pressured = Bout::new(at, Foe::Nest, 1, &c).left;
+        assert!(pressured[0] > calm[0]);
+        assert!(pressured[1] > calm[1]);
+    }
     #[test]
     fn published_odds_and_critical_exceptions() {
         assert!(!hit(50, 0., 0.));

@@ -54,6 +54,9 @@ pub struct Dossier {
 }
 
 impl Dossier {
+    pub(in crate::simulation::chapter) fn signed(&self) -> bool {
+        self.reading.is_some()
+    }
     pub(super) fn empty(&self) -> bool {
         self == &Self::default()
     }

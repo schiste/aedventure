@@ -2,11 +2,6 @@
 
 Status: implemented Phase 6 contract for the live ADD game.
 
-> Scope note: this document covers `apps/add-rpg`, `crates/add-core`,
-> `packages/add-runtime-client`, and the ADD tooling under `scenarios/add` and
-> `scripts`. Office/platform outputs and `legacy/add` follow their own
-> contracts and are not generated inputs to the ADD runtime.
-
 The machine-readable companion is [`performance/generated-files.json`](../performance/generated-files.json).
 The checker is `npm run generated:check`; it is intentionally read-only.
 
@@ -68,7 +63,6 @@ worktree that is allowed to receive those outputs:
 | `npm run content:fixtures` | Checked-in ADD content fixtures and build output | Yes, generated fixtures |
 | `npm run wasm:build:add` | Ignored WASM bindings and build output | No source changes |
 | `npm run build` | ADD WASM, TypeScript, and the ADD browser bundle | No source changes |
-| `npm run office:build` | Archived office browser bundle and required TypeScript | No source changes |
 | `npm run qa:add-rpg:phase5` | Browser build output and smoke artifacts | No source changes |
 | `npm run qa:add-rpg:size` | Browser build output and a size report | No source changes |
 | `npm run qa:add-rpg:trace` | A trace report under `tmp/` or `AGENT_ARTIFACT_DIR` | No source changes |
