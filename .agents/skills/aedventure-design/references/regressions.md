@@ -35,3 +35,7 @@ From Studio Echo press Down and Right together, then reverse the order. The sout
 ## Check both map types
 
 Before retiring a renderer fixture, trace its map types to the playable scenes. The game uses a hex overworld and square dungeons. Run `npm run qa:renderer:built` against the same bundle to verify the switch, visible pixels and fog. A passing opening walk alone exercises only one map type.
+
+## Keep terrain stable during a turn
+
+Measure the grid’s screen transform across stops with different story lengths. A persistent SVG can still jump. At a survey boundary, choose a non-default zoom, walk, and compare the viewBox width before and after the worker commits. Resize with a district address list open and select a real destination. Camera updates must not reload the district. Run `npm run smoke:crossing:built` and `node scripts/chapter-expedition-smoke.cjs` on the same bundle.
