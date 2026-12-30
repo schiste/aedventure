@@ -18,6 +18,7 @@ assert.equal(measure("audio", [asset("audio", size.audioBytes.max + 1)], false).
 const art = asset("other", size.totalNonAudioAssetGzipBytes.max)
 assert.equal(measure("art", [art], false).status, "passed")
 assert.equal(measure("both at startup", [art, wasm], true).status, "failed")
+assert.equal(packFor("assets/hearings-TP0-co7x.js"), "settlement")
 assert.equal(packFor("assets/play-C_YFw2-x.wasm"), "play")
 assert.equal(packFor("assets/opening-yN7cVm49.wasm"), "opening")
 assert.equal(packFor("expedition/districts/123.geo.gz"), "districts")

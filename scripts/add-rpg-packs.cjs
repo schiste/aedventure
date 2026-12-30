@@ -21,7 +21,7 @@ const rules = {
   road: /^assets\/(bresme\.avif|bresme-road\.webp|touraine\.geo\.gz)$/,
   landscape: /^assets\/((escarpment|fields|limestone|meadows|reflections|sanctuaries)\.webp|landscape\.worker\.js)$/,
   studio: /^(fonts\/|assets\/((loft|studio)\.avif|dweller\.webp|(workshop|reels|hero-sheet|equipment)\.(css|js))$)/,
-  settlement: /^assets\/((town|town-art|town-crew)\.(js|css)|town\.avif|voices-\d+\.avif)$/,
+  settlement: /^assets\/((town|town-art|town-crew|hearings)\.(js|css)|town\.avif|voices-\d+\.avif)$/,
   depths: /^assets\/(depths\.(avif|js|css)|remnants\.webp)$/,
   field: /^assets\/((investigations|fair|venues)\.(js|css)|(fair-\d+|field-guides)\.webp)$/,
   atlas: /^(expedition\/(atlas\.geo\.gz|ecology\.geo\.gz|sources\.txt)|assets\/expedition(-paint)?\.js)$/,
@@ -120,7 +120,9 @@ async function main() {
   const starts = []
   let browser
   try {
-    browser = await (process.argv.includes("--webkit") ? webkit : chromium).launch()
+    browser = process.argv.includes("--webkit")
+      ? await webkit.launch()
+      : await chromium.launch({ executablePath: process.env.CHROMIUM })
     for (const chapter of [true, false]) starts.push(await startup(browser, url, chapter, files))
   } finally {
     await browser?.close()
