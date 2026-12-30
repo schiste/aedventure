@@ -31,3 +31,7 @@ At 844×390 the phrase began at y=580 on a 685 px page. A width-only breakpoint 
 ## Same destination, wrong journey
 
 From Studio Echo press Down and Right together, then reverse the order. The southeast neighbour can also be reached by going southwest then east. Compare every charged step, elapsed travel time, exposure and saved coordinates. Test opposite arrows, key repeat, a mid-step tap and reloading before arrival. Repeat at 500 m and the edge of a detailed parent. Measure real playback with the monotonic clock while holding idle time fixed. Check that the input mode is visible beside Bubble reach and that dismissing a menu consumes no turn. See [journey checks](../../../../docs/journey-timing.md).
+
+## Check both map types
+
+Before retiring a renderer fixture, trace its map types to the playable scenes. The game uses a hex overworld and square dungeons. Run `npm run qa:renderer:built` against the same bundle to verify the switch, visible pixels and fog. A passing opening walk alone exercises only one map type.
