@@ -1,3 +1,4 @@
+import type { RehearsalAuthor, TownPractice } from "./town-learning"
 import type { WorldEntity } from "./index"
 import type { TownCreed, TownPolitics } from "./town"
 /** Numeric stop indices are stable save IDs, in the order of REGION_PLACES. */
@@ -33,6 +34,7 @@ export interface RegionSite {
   adjacent: boolean
   goods: RegionGoods
   offers: RegionOffer[]
+  statute?: [reason: number, turn: number, deliveries: number]
   branch?: RegionBranch
 }
 export interface RegionDispatch {
@@ -58,10 +60,15 @@ export interface RegionDispatch {
     | "empowered"
     | "limited"
     | "awayBallot"
+    | "assembly"
+    | "awayAssembly"
     | "dance"
     | "petition"
     | "ballot"
     | "renewed"
+    | "kitchen"
+    | "school"
+    | "resettle"
     | "hearing"
     | "recall"
     | "secession"
@@ -183,11 +190,13 @@ export interface RegionParcel {
 }
 export type RegionBranchCommand =
   | { help: RegionSeal }
+  | { resettle: [RegionSeal, RehearsalAuthor] }
   | { delegate: { seal: RegionSeal; away: boolean } }
   | { archive: RegionSeal }
   | { reinforce: { seal: RegionSeal; neighbour: RegionNeighbour } }
   | { sponsor: { seal: RegionSeal; neighbour: RegionNeighbour } }
 export interface RegionLetter {
+  applicant?: RehearsalAuthor
   seal: RegionSeal
   need: RegionNeed
   price: RegionParcel
@@ -224,6 +233,14 @@ export interface RegionFounding {
   } | null
 }
 export interface RegionBranch {
+  teacher?: {
+    key: RehearsalAuthor
+    practice: TownPractice
+    turn: number
+    dissident: boolean
+    method: number
+    pupil: RehearsalAuthor | null
+  }
   origin: RegionFounding
   arrivals?: [number, RegionFounding][]
   lineage: number[]
@@ -242,7 +259,7 @@ export interface RegionBranch {
   letter: RegionLetter | null
 }
 
-export type GovernorAction = "empower" | "hear" | "limit" | "recall" | { ballot: { away: boolean } }
+export type GovernorAction = "empower" | "hear" | "limit" | "recall" | { ballot: { away: boolean } } | { amend: { away: boolean } }
 export type GovernorCommand =
   | { appoint: { site: number; household: number; generation: number } }
   | { order: { site: number; serial: number; action: GovernorAction } }
@@ -258,6 +275,7 @@ export interface RelayGovernor extends GovernorCandidate {
   stage: "supervised" | "free" | "dance" | "petition" | "vote"
   turns: number
   loyalty: number
+  motion: number
   bonus: number
   away: boolean
   heard: number | null

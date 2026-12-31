@@ -584,3 +584,138 @@ fn replacing_a_relay_officer_keeps_the_alliance_but_withdraws_orders() {
     assert_eq!(c.region.sites[9].rank, 2);
     assert!(region::apply(&mut s, &mut c, Regional::Fortify(9)));
 }
+
+fn retire_teacher(s: &mut GameState, c: &mut Campaign) {
+    use town::Command::{Study, Succeed, Train};
+    c.town.notes = 60;
+    assert!(town::apply(s, c, Study(town::Tech::Apprenticeship)));
+    for _ in 0..5 {
+        assert!(town::apply(s, c, Train(0)));
+    }
+    assert!(town::apply(s, c, Succeed(0)));
+    region::sync(s, c);
+    assert_eq!(c.town.applicant(), Some((0, 1)));
+}
+
+#[test]
+fn an_elder_joins_dissidents_and_only_the_revised_lesson_comes_home() {
+    let (mut s, mut c) = world(Seize);
+    retire_teacher(&mut s, &mut c);
+    let stamp = fresh(&c, 1);
+    let move_home = Resettle(stamp, (0, 1));
+    let before = c.town.supplies;
+    assert!(region::apply(&mut s, &mut c, Regional::Branch(move_home)));
+    assert_eq!(c.town.supplies, before - 1);
+    assert_eq!(c.region.sites[1].holder, Rebel);
+    assert_eq!(c.town.applicant(), None);
+    assert_eq!(c.town.methods_at(0), 0);
+    assert_eq!(branch(&c, 1).methods, 1);
+    let mut c = save(&c);
+    reject(&mut s, &mut c, move_home);
+    let lesson = town::Command::Rehearse(town::learning::Order::Teach {
+        teacher: 0,
+        year: 1,
+        pupil: 0,
+        generation: 2,
+        method: 1,
+    });
+    assert!(!town::apply(&mut s, &mut c, lesson));
+    let record = serde_json::to_value(&c.town).unwrap();
+    assert_eq!(record["notebook"]["elders"][0], 0);
+    assert!(record["retired"].as_array().is_none_or(Vec::is_empty));
+    assert!(!region::apply(&mut s, &mut c, Regional::Exchange(1)));
+    // Pay three real requests to earn peace, then open the reading room.
+    c.town.food = 20;
+    for _ in 0..3 {
+        donate(&mut s, &mut c, 1);
+    }
+    let archive = Archive(fresh(&c, 1));
+    assert!(region::apply(&mut s, &mut c, Regional::Branch(archive)));
+    region::tick(&mut s, &mut c, 60., false);
+    assert!(region::apply(&mut s, &mut c, Regional::Exchange(1)));
+    assert!(serde_json::to_value(branch(&c, 1)).unwrap()["teacher"]["pupil"].is_null());
+    let mut c = save(&c);
+    assert!(region::apply(&mut s, &mut c, Regional::Exchange(1)));
+    let book = serde_json::to_value(&c.town).unwrap();
+    assert_eq!(
+        book["editions"][0],
+        serde_json::json!([1, 1, 0, 1, 1, 1, 3, 1, 0])
+    );
+    let home = serde_json::to_value(branch(&c, 1)).unwrap();
+    assert_eq!(home["teacher"]["dissident"], true);
+    assert_eq!(home["teacher"]["pupil"], serde_json::json!([1, 1]));
+    assert_eq!(home["teacher"]["key"], serde_json::json!([0, 1]));
+    assert_eq!(home["teacher"]["practice"]["methods"], 1);
+    assert!(region::apply(&mut s, &mut c, Regional::Exchange(1)));
+    assert_eq!(
+        serde_json::to_value(&c.town).unwrap()["editions"],
+        book["editions"]
+    );
+    assert_eq!(c.town.applicant(), None);
+}
+
+#[test]
+fn changing_the_request_or_losing_the_road_cannot_move_a_teacher() {
+    let (mut s, mut c) = world(Charter);
+    retire_teacher(&mut s, &mut c);
+    let stamp = fresh(&c, 1);
+    let order = Resettle(stamp, (0, 1));
+    reject(&mut s, &mut c, Resettle(stamp, (0, 2)));
+    reject(&mut s, &mut c, Resettle(stamp, (u8::MAX, 1)));
+    c.town.supplies = u32::from(c.region.reserve);
+    reject(&mut s, &mut c, order);
+    c.town.supplies += 5;
+    cover(&mut s, 0);
+    reject(&mut s, &mut c, order);
+    cover(&mut s, 6);
+    assert!(region::apply(
+        &mut s,
+        &mut c,
+        Regional::Policy(Policy::Trade)
+    ));
+    reject(&mut s, &mut c, order);
+    assert_eq!(c.town.applicant(), Some((0, 1)));
+    assert!(branch(&c, 1).teacher.is_none());
+}
+
+#[test]
+fn an_unprintable_edition_cannot_grant_a_lesson_or_change_the_visitor() {
+    let (mut s, mut c) = world(Charter);
+    retire_teacher(&mut s, &mut c);
+    let order = Resettle(fresh(&c, 1), (0, 1));
+    assert!(region::apply(&mut s, &mut c, Regional::Branch(order)));
+    assert!(c.town.share_method(1, 1));
+    // Fill the catalogue using a separate visitor. The zero-method
+    // successor must not gain anything from an unsuccessful proposal.
+    for site in [2, 3, 4] {
+        assert!(c.town.receive_edition(1, 1, (1, 1), site));
+    }
+    let before = c.town.clone();
+    let mut teacher = branch(&c, 1).teacher.clone().unwrap();
+    let original = teacher.clone();
+    assert!(!teacher.send_edition(&mut c.town, 0, c.region.turn + 1, 1));
+    assert_eq!(teacher, original);
+    assert_eq!(c.town, before);
+}
+
+#[test]
+fn an_escort_cannot_export_a_method_until_they_return() {
+    let (mut s, mut c) = world(Seize);
+    assert!(town::apply(
+        &mut s,
+        &mut c,
+        town::Command::Assign {
+            person: 0,
+            generation: 1,
+            lot: None
+        }
+    ));
+    assert!(c.town.share_method(0, 256));
+    assert!(c.town.reserve_escort(0, 1));
+    let before = branch(&c, 1).methods;
+    teach(&mut c.region, &mut c.town, 1);
+    assert_eq!(branch(&c, 1).methods, before);
+    assert!(c.town.release_escort(0, 1));
+    teach(&mut c.region, &mut c.town, 1);
+    assert_eq!(branch(&c, 1).methods, before | 256);
+}

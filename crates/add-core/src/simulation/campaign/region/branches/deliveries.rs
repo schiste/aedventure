@@ -109,7 +109,7 @@ pub(super) fn tick(c: &mut Campaign, offline: bool) {
 pub(super) fn apply(c: &mut Campaign, order: Command) -> bool {
     use Command::*;
     let id = match order {
-        Help(mark) | Archive(mark) => mark,
+        Help(mark) | Archive(mark) | Resettle(mark, _) => mark,
         Delegate { seal, .. } | Reinforce { seal, .. } | Sponsor { seal, .. } => seal,
     };
     let i = usize::from(id.site);
@@ -117,6 +117,26 @@ pub(super) fn apply(c: &mut Campaign, order: Command) -> bool {
         return false;
     };
     match order {
+        Resettle(_, key) if note.applicant == Some(key) => {
+            use super::super::super::engine::{Entity, Outcome};
+            let r = &mut c.region;
+            let Some(teacher) = c.town.move_teacher(key, r.turn, id.holder == Rebel) else {
+                return false;
+            };
+            let b = r.sites[i].branch.as_mut().unwrap();
+            b.methods |= teacher.methods();
+            b.teacher = Some(teacher);
+            c.town.supplies -= 1; // One pack, checked against the live reserve by letter().
+            r.report(i, Event::Resettle);
+            let host = r.identity(id.site);
+            c.world.record(
+                Outcome::Region(Event::Resettle, 1),
+                vec![Entity::Resident(key.0, key.1), host.clone()],
+                vec![Entity::Studio, host],
+                None,
+            );
+            true
+        }
         Help(_) if note.hold.is_none() => {
             deliver(c, i, note.price);
             true

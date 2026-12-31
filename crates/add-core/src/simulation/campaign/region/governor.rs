@@ -2,7 +2,7 @@
 //! The governor keeps a day job. Nobody inherits an open mandate.
 use super::super::{
     engine::{Entity, Outcome},
-    town::Witness,
+    town::{BIN, Town, Witness},
 };
 use super::{Campaign, Event, Holder, Orders, Policy, Region, authorized, branches};
 use serde::{Deserialize, Serialize};
@@ -49,6 +49,7 @@ pub enum Action {
     Empower,
     Hear,
     Ballot { away: bool },
+    Amend { away: bool },
     Limit,
     Recall,
 }
@@ -85,6 +86,9 @@ pub(super) struct Office {
     ambition: u8,
     skill: u8,
     heard: Option<u32>,
+    // Frozen at petition. A regular ballot deliberately drops it.
+    #[serde(default)]
+    motion: i8,
     // Projection of the next yield. It is always recomputed at collection.
     bonus: u8,
 }
@@ -115,6 +119,7 @@ impl Office {
         self.stage = stage;
         self.turns = 0;
         self.away = false;
+        self.motion = 0;
         self.bonus = self.yield_bonus(rules);
     }
 }
@@ -170,6 +175,7 @@ pub(super) fn sync(c: &mut Campaign) {
                 0
             } else {
                 g.yield_bonus(&RULES)
+                    .saturating_sub(u8::from(share(&r.sites[g.site as usize], &c.town)))
             };
         } else {
             let site = g.site as usize;
@@ -190,10 +196,61 @@ pub(super) fn assignments(r: &Region, world: &mut super::super::engine::World) {
         );
     }
 }
-pub(super) fn bonus(r: &Region, i: usize, away: Option<Orders>) -> u8 {
-    r.governor
-        .filter(|g| g.site as usize == i && !g.paused(r.policy, away))
-        .map_or(0, |g| g.yield_bonus(&RULES))
+// Negative motions entrust one unit to the kitchens, positive ones
+// to the school. The magnitude preserves the argument heard at the time.
+// After the first amendment the relay's own hearings take precedence
+// over imported workshop custom. A newly appointed governor must listen
+// again, and a hearing after a petition cannot rewrite its terms.
+fn propose(g: Office, site: &super::Site, town: &Town) -> i8 {
+    if g.heard
+        .is_some_and(|heard| site.statute.is_none_or(|(_, adopted, _)| heard > adopted))
+    {
+        -2
+    } else if site.statute.is_some() {
+        2
+    } else {
+        match town.custom().signum() {
+            0 if g.signer.diplomatic_affinity(town.witness(g.site as usize)) => -3,
+            0 => 3,
+            other => other,
+        }
+    }
+}
+
+fn share(site: &super::Site, town: &Town) -> bool {
+    site.statute.is_some_and(|(law, _, _)| match law {
+        -3..=-1 => town.food < BIN,
+        1..=3 => town.notes < BIN,
+        _ => false,
+    })
+}
+
+pub(super) fn collect(r: &mut Region, town: &mut Town, away: Option<Orders>) -> (usize, u8) {
+    let Some(g) = r.governor.filter(|g| !g.paused(r.policy, away)) else {
+        return (0, 0);
+    };
+    let i = g.site as usize;
+    let site = &mut r.sites[i];
+    let mut bonus = g.yield_bonus(&RULES);
+    // No office, no shipment. A full destination restores the ordinary
+    // bonus. Neither the base yield nor the player's reserves are at risk.
+    if bonus > 0
+        && site.connected
+        && site.holder == Holder::Relay
+        && site.obeys(&Entity::Hero)
+        && share(site, town)
+        && let Some((law, _, count)) = &mut site.statute
+    {
+        let stock = if *law < 0 {
+            &mut town.food
+        } else {
+            &mut town.notes
+        };
+        *stock += 1;
+        *count = count.saturating_add(1);
+        bonus -= 1;
+    }
+    (i, bonus)
 }
 
 fn report(c: &mut Campaign, officer: Office, event: Event, price: u32) {
@@ -269,6 +326,7 @@ fn issue_with(c: &mut Campaign, order: Command, rules: &GovernorRules) -> bool {
                 skill: candidate.skill,
                 heard: None,
                 bonus: 0,
+                motion: 0,
             };
             g.enter(Supervised, &mut r.sequence, rules);
             r.governor = Some(g);
@@ -312,17 +370,32 @@ fn issue_with(c: &mut Campaign, order: Command, rules: &GovernorRules) -> bool {
                     g.enter(Free, &mut r.sequence, rules);
                     (*g, Event::Empowered, 0)
                 }
-                Action::Ballot { away }
+                Action::Ballot { away } | Action::Amend { away }
                     if live && g.stage == Petition && (!away || c.orders == Orders::Patrol) =>
                 {
+                    let motion = g.motion;
+                    let amend = matches!(action, Action::Amend { .. });
+                    if amend
+                        && (motion == 0
+                            || !(-3..=3).contains(&motion)
+                            || r.sites[site as usize]
+                                .statute
+                                .is_some_and(|(law, _, _)| law.signum() == motion.signum()))
+                    {
+                        return false;
+                    }
                     g.enter(Vote, &mut r.sequence, rules);
+                    if amend {
+                        g.motion = motion;
+                    }
                     g.away = away;
                     (
                         *g,
-                        if away {
-                            Event::AwayBallot
-                        } else {
-                            Event::Ballot
+                        match (amend, away) {
+                            (true, true) => Event::AwayAssembly,
+                            (true, false) => Event::Assembly,
+                            (false, true) => Event::AwayBallot,
+                            (false, false) => Event::Ballot,
                         },
                         0,
                     )
@@ -363,6 +436,7 @@ fn advance_with(c: &mut Campaign, offline: bool, rules: &GovernorRules) {
                 Event::Dance
             } else {
                 g.enter(Petition, &mut r.sequence, rules);
+                g.motion = propose(*g, &r.sites[i], &c.town);
                 Event::Petition
             }
         }
@@ -378,8 +452,25 @@ fn advance_with(c: &mut Campaign, offline: bool, rules: &GovernorRules) {
                 report(c, officer, Event::Secession, 0);
                 return;
             }
+            let motion = g.motion;
             g.enter(Supervised, &mut r.sequence, rules);
             c.town.trust = c.town.trust.saturating_add(rules.renewal_trust).min(100);
+            if motion != 0 && (-3..=3).contains(&motion) {
+                r.sites[i].statute = Some((motion, r.turn, 0));
+                let officer = *g;
+                report(c, officer, Event::Renewed, 0);
+                report(
+                    c,
+                    officer,
+                    if motion < 0 {
+                        Event::Kitchen
+                    } else {
+                        Event::School
+                    },
+                    0,
+                );
+                return;
+            }
             Event::Renewed
         }
         _ => return,

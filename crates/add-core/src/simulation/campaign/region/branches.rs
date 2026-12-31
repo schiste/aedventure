@@ -1,6 +1,6 @@
 //! A delegate signs from the Studio. The branch takes the road only when it
 //! exists as a protected link. Site names always stay on their original hex.
-use super::super::town::{Town, Witness};
+use super::super::town::{Town, Witness, learning::resettlement::Teacher, people::Key};
 use super::{Campaign, Event, Holder, N, Orders, Policy, Region, authorized, partners};
 use Holder::{Ally, Rebel, Relay};
 use serde::{Deserialize, Serialize};
@@ -12,6 +12,7 @@ mod tests;
 #[serde(rename_all = "camelCase")]
 pub enum Command {
     Help(Seal),
+    Resettle(Seal, Key),
     Delegate { seal: Seal, away: bool },
     Archive(Seal),
     Reinforce { seal: Seal, neighbour: Neighbour },
@@ -173,6 +174,8 @@ enum Hold {
 #[serde(rename_all = "camelCase")]
 struct Letter {
     seal: Seal,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    applicant: Option<Key>,
     need: Need,
     price: Parcel,
     hold: Option<Hold>,
@@ -218,6 +221,8 @@ impl Delegation {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Branch {
     origin: Founding,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    teacher: Option<Teacher>,
     // A later petition may arrive at an already occupied branch if every
     // frontier relay has changed hands. Never erase that family's history.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -265,6 +270,7 @@ pub(super) fn place(r: &mut Region, i: usize, f: Founding) {
     r.sites[i].branch = Some(Branch {
         methods: f.methods,
         origin: f,
+        teacher: None,
         arrivals: Vec::new(),
         lineage: vec![0],
         formed: r.turn,
@@ -328,13 +334,27 @@ pub(super) fn teach(r: &mut Region, t: &mut Town, i: usize) {
         return;
     }
     let pupil = b.deals.saturating_sub(1) as usize % n;
+    // The same person travels both ways. A household on convoy duty
+    // cannot also export a technique during this trade.
+    let key = (pupil as u8, t.fair_generation(pupil));
+    if t.person(key, super::super::town::people::Duty::Teach)
+        .is_none()
+    {
+        return;
+    }
     let known = b.methods;
     let incoming = t.methods_at(pupil) & !known;
     b.methods |= incoming & incoming.wrapping_neg();
     if b.reading_room() {
         b.methods = super::super::town::learning::reading_room(b.methods);
     }
-    if t.share_method(pupil, b.methods) || b.methods != known {
+    // The reading room sends one edition in the ordinary exchange slot.
+    // Access to this path always goes through a paid, peaceful exchange.
+    let revised = b.reading_room()
+        && b.teacher
+            .as_mut()
+            .is_some_and(|elder| elder.send_edition(t, pupil, r.turn, i as u8));
+    if revised || t.share_method(pupil, b.methods) || b.methods != known {
         r.report(i, Event::Lesson);
     }
 }
@@ -453,8 +473,22 @@ fn letter(c: &Campaign, i: usize) -> Option<Letter> {
             }
         }
     }
+    // This is a new home, not a courier job. No policy can agree for the player.
+    let applicant = if b.teacher.is_none()
+        && r.policy == Policy::Hold
+        && r.sites[0].obeys(&super::Entity::Hero)
+        && !r.delegation.as_ref().is_some_and(Delegation::active)
+        && road(r, i)
+        && !r.network.sanctioned(i, r.turn)
+        && super::Charge::balance(c.town.supplies, 1, r.reserve).is_some()
+    {
+        c.town.applicant()
+    } else {
+        None
+    };
     Some(Letter {
         seal,
+        applicant,
         need,
         price,
         hold,

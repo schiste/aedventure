@@ -45,6 +45,29 @@ export function GovernorPanel(p: {
   const t = (en: string, fr: string) => (p.fr ? fr : en)
   const local = (copy: readonly [string, string]) => t(...copy)
   const [confirm, ask] = createSignal<"online" | "away">()
+  const [include, optIn] = createSignal(false)
+  const statute = () => relay().statute
+  const motion = () => office()?.motion ?? 0
+  const changes = () => Math.sign(motion()) !== Math.sign(statute()?.[0] ?? 0)
+  const clause = (code: number) => code < 0
+    ? t("Kitchens · 1 food", "Cuisines · 1 ration")
+    : code > 0
+      ? t("School · 1 note", "École · 1 note")
+      : t("Full shipment", "Livraison intégrale")
+  const argument = (code: number) => {
+    switch (code) {
+      case -1: return t("The specialists want regular meals for the crews.", "Les spécialistes réclament des repas réguliers pour les équipes.")
+      case 1: return t("Experimenters want their work on record.", "Les chercheurs veulent consigner leurs essais.")
+      case -2: return t("At a hearing the crews asked for meals.", "À l’audience, les équipes ont demandé des repas.")
+      case 2: return t("No hearing before the petition. The school wants written testimony.", "Aucune audience avant la pétition. L’école veut des témoignages écrits.")
+      case -3: return t("Households with shared beliefs want a common table.", "Les familles proches veulent une table commune.")
+      default: return t("The households disagree. Each wants its account kept.", "Les familles en désaccord veulent conserver chaque version.")
+    }
+  }
+  const share = () => t(
+    "Each working turn, the first governor bonus unit funds this share. A full store restores the normal shipment.",
+    "À chaque tour de service, la première unité du bonus finance cette part. Si le stock est plein, la livraison reste entière.",
+  )
   const send = (action: GovernorAction) => {
     const current = office()
     ask(undefined)
@@ -81,7 +104,10 @@ export function GovernorPanel(p: {
   createEffect(
     on(
       createMemo(() => [p.site, office()?.serial, c().orders, available()].join(".")),
-      () => ask(undefined),
+      () => {
+        ask(undefined)
+        optIn(false)
+      },
     ),
   )
   const status = () => {
@@ -98,6 +124,19 @@ export function GovernorPanel(p: {
   const credentials = (person: GovernorCandidate) =>
     local(TOWN_CREEDS[person.signer.creed]) + " · " + local(TOWN_POLITICS[person.signer.politics])
   return (
+    <>
+      <Show when={region().founded && statute()}>{law => (
+        <UI.Disclosure class="rg-notes rg-letter" data-relay-law={law()[0]}>
+          <UI.Summary>{t("Local law", "Loi locale")} · {clause(law()[0])}</UI.Summary>
+          <UI.Paragraph>{argument(law()[0])} {share()}</UI.Paragraph>
+          <Show when={!office()}>
+            <UI.Hint class="rg-hint">{t("No governor here. The rule is dormant.", "Sans gouverneur, la règle est suspendue.")}</UI.Hint>
+          </Show>
+          <UI.Hint class="rg-hint">
+            {t("Adopted on turn ", "Adoptée au tour ")}{law()[1]} · {law()[2]} {t("deliveries", "livraisons")}
+          </UI.Hint>
+        </UI.Disclosure>
+      )}</Show>
     <Show when={relay().holder === "relay" && region().founded}>
       <Show
         when={governor() && !office()}
@@ -107,7 +146,10 @@ export function GovernorPanel(p: {
             data-governor={office()?.stage ?? "vacant"}
             ref={panel}
             onToggle={(e) => {
-              if (!e.currentTarget.open) ask(undefined)
+              if (!e.currentTarget.open) {
+                ask(undefined)
+                optIn(false)
+              }
             }}
           >
             <UI.Summary>
@@ -234,6 +276,34 @@ export function GovernorPanel(p: {
                         `Après ${scrutin}, si l’ambition dépasse la loyauté, le relais se révolte. Les revenus cessent et les routes peuvent se rompre. Sinon, la confiance varie de +${GOVERNOR_POLICY.renewalTrust}.`,
                       )}
                     </UI.Paragraph>
+                    <Show when={motion() !== 0}>
+                      <UI.Group class="rg-contract" data-relay-motion={motion()}>
+                        <UI.Paragraph>
+                          {t("Residents propose", "Les habitants proposent")} · {clause(motion())}
+                        </UI.Paragraph>
+                        <UI.Hint class="rg-hint">{argument(motion())}</UI.Hint>
+                        <Show when={changes()} fallback={
+                          <UI.Hint class="rg-hint">{t("The current law already provides this.", "La loi actuelle le prévoit déjà.")}</UI.Hint>
+                        }>
+                          <UI.Hint class="rg-hint">{share()}</UI.Hint>
+                          <UI.Paragraph>
+                            {t("Current rule", "Règle actuelle")} · {clause(statute()?.[0] ?? 0)}
+                          </UI.Paragraph>
+                          <Show when={!confirm()}>
+                            <UI.Button
+                              class="rg-act secondary"
+                              aria-pressed={include()}
+                              data-governor-action="amend"
+                              onClick={() => optIn(!include())}
+                            >
+                              {include()
+                                ? t("Amendment included · remove", "Amendement ajouté · retirer")
+                                : t("Add amendment to ballot", "Ajouter l’amendement au vote")}
+                            </UI.Button>
+                          </Show>
+                        </Show>
+                      </UI.Group>
+                    </Show>
                     <Show
                       when={confirm()}
                       fallback={
@@ -273,11 +343,19 @@ export function GovernorPanel(p: {
                                   "Ce scrutin est suspendu en ton absence.",
                                 )}
                           </UI.Paragraph>
+                          <UI.Paragraph data-relay-grant={include() ? "yes" : "no"}>
+                            {include()
+                              ? t("If the assembly renews the oath, this law starts next turn.", "Si l’assemblée renouvelle le serment, la loi s’applique dès le tour suivant.")
+                              : t("The shipment rule stays unchanged.", "La règle de livraison reste inchangée.")}
+                          </UI.Paragraph>
                           <UI.Button
                             class="rg-act danger"
                             disabled={!available()}
                             data-governor-action="confirm"
-                            onClick={() => send({ ballot: { away: mode() === "away" } })}
+                            onClick={() => {
+                              const away = mode() === "away"
+                              send(include() ? { amend: { away } } : { ballot: { away } })
+                            }}
                           >
                             {t("Accept the risk of rebellion", "Accepter le risque de révolte")}
                           </UI.Button>
@@ -290,6 +368,9 @@ export function GovernorPanel(p: {
                   </Show>
                   <Show when={g().stage === "vote"}>
                     <UI.Paragraph class="rg-warning">
+                      <Show when={motion() !== 0}>
+                        <UI.Hint class="rg-hint" data-relay-vote={motion()}>{t("Amendment", "Amendement")} · {clause(motion())}</UI.Hint>
+                      </Show>
                       {t("Binding vote", "Scrutin décisif")} · {g().turns}/{GOVERNOR_POLICY.voteTurns} ·{" "}
                       {g().away && c().orders === "patrol"
                         ? t("also offline", "même hors ligne")
@@ -334,5 +415,6 @@ export function GovernorPanel(p: {
         </UI.Button>
       </Show>
     </Show>
+    </>
   )
 }
