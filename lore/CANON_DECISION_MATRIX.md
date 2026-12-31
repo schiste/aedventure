@@ -36,6 +36,7 @@
 | D-11 | How are discovered Crystals validated and governed? | A standard scientific validation process would be implausible for communities isolated for centuries | There is no universal process. Communities document, test, protect, worship, hide, trade or fight over Crystals according to their own knowledge and political traditions. A Crystal's status is local and may be misunderstood by outsiders. | Decided |
 | D-12 | What does one settlement know of another? | Accounts range from apparent solitude to courier networks. | Isolation varies by geography, culture, technology and history. Belief in being alone, fragmentary inherited knowledge and intermittent networks coexist. Evidence is local, directional and can age. | Decided |
 | D-13 | When does a community's history advance? | A first encounter can be mistaken for the start of local life. | Communities live and change before discovery. They can initiate contact, move, divide or disappear. The date and circumstances of a visit determine what the visitor encounters. | Decided. Simulation cadence and balance remain open. |
+| D-14 | What can change while the player is away? | A frozen world undermines discovery. Unlimited power at home removes the choice of risk. | The wider world keeps evolving. Each player settlement retains offline protections according to the autonomy explicitly granted to its governor. More discretion permits greater gains and exposes that settlement to greater consequences. | Decided. Rates and exact powers remain open. |
 
 ## Immediate rewrite consequences
 

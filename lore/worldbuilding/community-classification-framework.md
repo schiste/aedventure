@@ -82,6 +82,14 @@ Governance is not only the name of the leader. It is the set of rules that alloc
 | Foreigners and returnees | Guests, traders, threats, adoptees, impurity risks? | Diplomacy, quarantine and identity boundaries |
 | Justice and repair | Punishment, compensation, mediation, public confession? | Feuds, trust and reintegration |
 
+### Governor mandates
+
+**Decision.** The wider world continues while the player is away. For each player settlement, the autonomy the player has explicitly granted its governor determines how much protection the settlement retains. A new camp or a camp without a mandate defaults to defensive care, with little to gain or lose. Giving someone more discretion lets them seize opportunities and make consequential mistakes within the powers granted.
+
+Describe the mandate separately from its holder. Skills affect execution. Ambition and loyalty influence choices. None of those traits grants wider powers. A celebrated governor may become a rival. A dance in their honour can be the first sign. A petition can follow. An offline breakaway requires prior escalation and explicit acceptance of that political risk.
+
+**Example for authors.** Two governors hear the same report of displaced families. One may collect names and offer directions. The other may spend a specified share of the granary and open a dormitory. The second gains a chance to recruit a skilled mason, risks a winter shortage and has to answer for both. The first cannot count on finding the families still waiting when the Hero returns. Their departure belongs to the wider world.
+
 ## Dimension 4: Culture, identity and meaning
 
 A community separated from the wider world for centuries will not merely preserve an old culture. It will reinterpret it.

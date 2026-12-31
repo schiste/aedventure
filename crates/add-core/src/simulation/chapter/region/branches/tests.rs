@@ -430,3 +430,37 @@ fn a_reading_room_needs_both_local_work_and_trade() {
     region::sync(&s, &mut c);
     assert!(!region::apply(&mut s, &mut c, Regional::Exchange(1)));
 }
+
+#[test]
+fn offline_permission_stays_with_the_delegation_that_received_it() {
+    let (mut s, mut c) = world(Stay);
+    let first = c.town.witness(1);
+    let second = c.town.witness(0);
+    region::bell(&mut c, true, first);
+    region::ballot(&mut c, false, second);
+    region::sync(&s, &mut c);
+    c.orders = Orders::Patrol;
+    plan(&mut s, &mut c, 1, true);
+    region::tick(&mut s, &mut c, 60., true);
+    assert_eq!(job(&c).offline, 1);
+    assert!(region::apply(
+        &mut s,
+        &mut c,
+        Regional::Policy(Policy::Hold)
+    ));
+
+    // Keep Patrol, but authorize the second branch for attended deliveries only.
+    plan(&mut s, &mut c, 2, false);
+    let mut c = save(&c);
+    let supplies = c.town.supplies;
+    region::tick(&mut s, &mut c, 3600., true);
+    assert_eq!(branch(&c, 1).delivered, 1);
+    assert_eq!(branch(&c, 2).delivered, 0);
+    assert_eq!(c.town.supplies, supplies);
+    assert!(job(&c).active());
+
+    region::tick(&mut s, &mut c, 60., false);
+    assert_eq!(branch(&c, 2).delivered, 1);
+    assert_eq!(job(&c).offline, 0);
+    assert_eq!(c.town.supplies, supplies - 1);
+}
