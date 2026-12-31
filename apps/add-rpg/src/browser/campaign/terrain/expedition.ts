@@ -4,7 +4,7 @@ import { roadTrace } from "./atlas-routing"
 import { restoreVectors, type Linework } from "./atlas-vectors"
 import { corners } from "../world-hex"
 import { paintSurface } from "../design/geometry"
-import { REGION_PLACES, WAYMARKS } from "@aedventure/add-runtime-client"
+import { FRONTIER_WORLD, REGION_PLACES, WAYMARKS } from "@aedventure/add-runtime-client"
 import { emblem, recentPlate } from "./expedition-paint"
 import { habitat, paintHabitats, readEcology, type Ecology } from "./expedition-ecology"
 import fieldsURL from "./fields.webp"
@@ -28,6 +28,9 @@ type Range = { left: number; right: number; top: number; bottom: number }
 type Patch = [id: number, x: number, y: number]
 declare const DecompressionStream: new (format: "gzip") => TransformStream<Uint8Array, Uint8Array>
 
+// Ground colour and road geometry remain public. In detailed districts the
+// 500 m sheet owns individual monuments, venue signs and their proper names.
+const detailed = (id: number) => WAYMARKS.has(id) || id === FRONTIER_WORLD.sites.approach
 const km = 3000,
   rowStep = Math.sqrt(3) / 2
 const wash = ["#6b9595", "#c6b774", "#567960", "#b06e51", "#9d9783", "#7aa29b", "#dbb571", "#a3a455"]
@@ -466,7 +469,7 @@ function settlements(c: Brush, art: Artwork, patches: Patch[], px: number) {
     const visible = art.places.get(id)
     const town = visible?.find((p) => /^(city|town|village)$/.test(p[5]))
     const site = visible?.find((p) => /^(castle|fort|monastery|abbey|city_gate|lighthouse)$/.test(p[5]))
-    if (site && px >= 84) monuments.push(site)
+    if (site && px >= 84 && !detailed(id)) monuments.push(site)
     const area = art.grid[id * 4] === 3
     if (!town && !area) continue
     const city = town?.[5] === "city",
@@ -567,7 +570,7 @@ function culturalSites(c: Brush, ecology: Ecology, patches: Patch[], px: number)
   const scale = Math.min(1.46, Math.max(0.66, px * 0.0056)) / px
   for (const [i] of patches) {
     const site = ecology.venues.get(i)
-    if (!site) continue
+    if (!site || detailed(i)) continue
     c.save()
     c.translate(site[1] / km, site[2] / km)
     c.scale(scale, scale)
@@ -681,9 +684,9 @@ function labels(c: Brush, v: MapPass, art: Artwork, names: Map<number, string[]>
   }
   const tag = (i: number, label: string, major: boolean) => {
     if (!label) return
-    const venue = art.ecology?.venues.get(i)
+    const venue = detailed(i) ? undefined : art.ecology?.venues.get(i)
     const cultural = venue && venue[3] === label
-    const point = cultural ? venue : art.places.get(i)?.[0]
+    const point = detailed(i) ? undefined : cultural ? venue : art.places.get(i)?.[0]
     if (
       !small &&
       !major &&
@@ -786,10 +789,11 @@ function labels(c: Brush, v: MapPass, art: Artwork, names: Map<number, string[]>
   for (const i of seen) {
     if (i !== v.at && priority(i, art) > 3 && v.px < 74) continue
     if (i !== v.at && priority(i, art) > 4 && v.px < 100) continue
-    tag(i, WAYMARKS.get(i)?.name ?? names.get(i)?.[0] ?? "", WAYMARKS.has(i))
+    tag(i, WAYMARKS.get(i)?.name ?? (detailed(i) ? "" : names.get(i)?.[0] ?? ""), WAYMARKS.has(i))
   }
   if (v.px >= 138 && art.ecology) {
     for (const i of seen) {
+      if (detailed(i)) continue
       const place = art.ecology.venues.get(i)
       if (
         place &&

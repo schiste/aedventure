@@ -83,6 +83,39 @@ export function useExpedition(p: Params) {
   )
   const here = () => district()?.here ?? -1
   const selected = () => section() ?? here()
+  // An Investigate job gives the street plan. Marker, title and inspector
+  // all require evidence at the same district and section. Never use aim()
+  // or an interpolated leg as evidence of arrival.
+  const addresses = createMemo(() => {
+    const known = new Map<number, string>()
+    const d = district()
+    const o = offer()
+    if (!d || !o || o.at !== at()) return known
+    const book = c().horizon
+    const item = WAYMARKS.get(o.at)?.item
+    const postmark = item === "item.bel_air_stamp"
+    const clue = postmark ? 32 : d.sites[2]
+    for (const [rank, n] of d.sites.entries()) {
+      if (o.record.finds.includes(n)) known.set(n, t("Searched", "Fouillé"))
+      else if (book?.addresses?.includes(o.at * 64 + n)) known.set(n, t("On foot", "À pied"))
+      else if (n === d.here) known.set(n, t("Here", "Ici"))
+      else if (n === clue && item && o.record.solved && c().inventory.includes(item))
+        known.set(n, postmark ? t("Postmark", "Cachet postal") : t("Object", "Objet"))
+      else if (rank === 0 && o.record.searched) known.set(n, t("Exploration", "Exploration"))
+      else if (rank === 1 && book?.theory) known.set(n, t("Theory", "Théorie"))
+      else if (n === d.sites.at(-1) && o.record.traveller)
+        known.set(n, t("Road encounter", "Rencontre en route"))
+      else if (p.reveal()) known.set(n, "Admin")
+    }
+    return known
+  })
+  const namesFor = (n: number) => {
+    // Water landmarks have no walkable address. Exploring the district
+    // identifies them for inspection without creating a searchable site.
+    const o = offer()
+    const offshore = o?.at === at() && (o?.district?.water[n] ?? 0) >= 50 && (o?.record.searched || p.reveal())
+    return addresses().has(n) || offshore ? survey()?.localNames(at(), n) ?? [] : []
+  }
   const walk = () => c().horizon?.walk
   const destination = createMemo(() => walk()?.path[walk()!.index])
   const wanted = createMemo(() => destination() ?? target() ?? at())
@@ -90,7 +123,10 @@ export function useExpedition(p: Params) {
   const remembered = (i: number) => visited().has(i) || p.reveal() || i === at()
   const area = (i: number) => chart()?.grid[4 * i] ?? -1
   const terrain = (i: number) => lands[area(i)]?.[Number(p.fr())] ?? t("On the road", "Sur la route")
-  const names = (i: number) => chart()?.names.get(i) ?? []
+  // The regional index can guide travel to a waymark. Its raw geography
+  // also contains fine-grained address names, owned by the district instead.
+  const names = (i: number) =>
+    WAYMARKS.has(i) || i === FRONTIER_WORLD.sites.approach ? [] : chart()?.names.get(i) ?? []
   const name = (i: number) => WAYMARKS.get(i)?.name ?? names(i)[0] ?? terrain(i)
   const direction = (i: number) =>
     bearings[Number(p.fr())][[0, 1, 2, 3, 4, 5].find((n) => adjacent(at(), n) === i) ?? -1] ?? ""
@@ -129,7 +165,7 @@ export function useExpedition(p: Params) {
   })
   const title = () => {
     const i = target() ?? at()
-    if (i === at() && zoomed() && survey()) return survey()!.localNames(i, selected())[0] ?? name(i)
+    if (i === at() && zoomed() && survey()) return namesFor(selected())[0] ?? name(i)
     if (remembered(i) || postal()) return name(i)
     if (disk.has(i)) return t("Back to Touraine", "Retour en Touraine")
     return direction(i) + " · " + t("In the mist", "Dans la brume")
@@ -435,7 +471,7 @@ export function useExpedition(p: Params) {
       ctx.clearRect(0, 0, size(), size())
       const route = district()?.paths[selected()]?.path ?? []
       const leg = p.leg()?.local
-      m.paintLocal(ctx, at(), size(), here(), selected(), leg ?? route, leg ? p.fraction() : undefined)
+      m.paintLocal(ctx, at(), size(), here(), selected(), leg ?? route, leg ? p.fraction() : undefined, addresses())
     })
     return (
       <UI.Canvas
@@ -597,7 +633,8 @@ export function useExpedition(p: Params) {
       openDistrict={detail}
       selected={selected()}
       aim={aim}
-      namesFor={(n) => survey()?.localNames(at(), n) ?? []}
+      addresses={addresses()}
+      namesFor={namesFor}
       loading={zoomed() && !survey()}
       error={failed() || noLocal()}
       retry={() => {

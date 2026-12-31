@@ -4,6 +4,7 @@ import {
   DISCOVERY_SITES,
   loadSurveyNotes,
   FIELD_SCENES,
+  FIELD_SOURCES,
   STUDIO_LEADS,
   FIELD_VERBS,
   FIELD_LOCKS,
@@ -16,6 +17,7 @@ import {
   type FootCommand,
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
+import { knownAt, firstSource } from "./known"
 import { LandmarkArt } from "./landmark-art"
 import {
   sitePin,
@@ -90,15 +92,19 @@ export function Landmarks(p: {
   fr: boolean
   offset: Offset
   step?: number
+  reveal?: boolean
   surveyInk?: number
   selected?: number
   size: number
   here?: number
 }) {
   const step = () => p.step ?? p.offset(23)[0] - p.offset(22)[0]
+  const known = (n: number) => p.reveal || knownAt(p.book, p.parent, n)
   const points = createMemo(() => {
     const first = p.sites[0]
-    return p.atlas && first && first[2] !== 46 ? surveyPoints(p.atlas, first[0], first[1]) : []
+    return p.atlas && first && first[2] !== 46
+      ? surveyPoints(p.atlas, first[0], first[1]).filter((point) => known(point.index))
+      : []
   })
   return (
     <>
@@ -115,7 +121,7 @@ export function Landmarks(p: {
           </For>
         </UI.Layer>
       </Show>
-      <For each={p.sites}>
+      <For each={p.sites.filter((site) => known(site[2]))}>
         {(site) => {
           const n = site[2]
           const width = () => {
@@ -327,8 +333,8 @@ export function Discovery(p: PointProps) {
   }
   const hint = createMemo(() => {
     if (!p.aim || run() || p.index === 46) return
-    const list = stopsAt(h().q, h().r)
     const b = book()
+    const list = stopsAt(h().q, h().r).filter((row) => knownAt(b, p.parent, row[2]))
     const firstLock = quote()?.choices[0]?.[1]
     const needs: Partial<Record<string, FieldKind>> = {
       wire: "salvage",
@@ -446,6 +452,9 @@ export function Discovery(p: PointProps) {
       <Show when={!run() && !!(done() || quote()?.choices[0]?.[1]) && hint()}>
         {(next) => (
           <UI.Button class="lead-next" type="button" data-lead={next()[2]} onClick={() => p.aim?.(next()[2])}>
+            <Show when={firstSource(book(), p.parent, next()[2])}>
+              {(source) => <UI.Hint>{FIELD_SOURCES[source()][lang()]}</UI.Hint>}
+            </Show>
             {t("Locate ", "Repérer ")}
             {siteName(next(), p.atlas, p.fr)} ↗
           </UI.Button>

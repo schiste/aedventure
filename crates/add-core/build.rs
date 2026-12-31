@@ -5,10 +5,12 @@ use std::{collections::BTreeMap, env, fs, path::PathBuf};
 
 #[path = "src/simulation/campaign/town/practices_build.rs"]
 mod practices_build;
+mod build_discovery;
 mod build_frontier;
 mod build_policy;
 mod build_world;
 fn main() {
+    build_discovery::compile();
     build_world::compile();
     practices_build::compile();
     referrals();

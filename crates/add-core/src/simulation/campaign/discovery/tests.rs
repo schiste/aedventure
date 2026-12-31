@@ -331,3 +331,108 @@ fn a_lamp_opens_a_wild_vault_but_cannot_send_goods_across_unlit_ground() {
     assert!(apply(&mut s, door(Bank)));
     assert_eq!(campaign(&s).memory, memory + 1);
 }
+
+fn origin(s: &Simulation, parent: usize, k: usize) -> Option<super::Source> {
+    let rows = &campaign(s).discovery.located;
+    rows.binary_search_by_key(&super::address(parent, k), |r| r.0)
+        .ok()
+        .map(|at| rows[at].1)
+}
+
+#[test]
+fn first_evidence_survives_reload_retracing_and_spending() {
+    use super::Source::*;
+    let mut s = arrive();
+    let home = studio(&s);
+    let far = cell(&s, -1, 3);
+    let stale = walk_local(&s, 8);
+    assert!(!apply(&mut s, claim(home, 21, Strip)));
+    assert!(campaign(&s).discovery.empty());
+    visit(&mut s, 21);
+    assert!(!apply(&mut s, stale));
+    assert_eq!(origin(&s, home, 21), Some(Walk));
+    assert_eq!(origin(&s, home, 8), None);
+    assert_eq!(origin(&s, home, 14), None);
+    use_here(&mut s, Strip);
+    assert_eq!(origin(&s, home, 8), Some(Wire));
+    assert_eq!(origin(&s, far, 8), None);
+    assert!(!apply(&mut s, claim(home, 8, Repair)));
+    assert_eq!(origin(&s, home, 23), None);
+    let mut s = reload(&s);
+    for (at, action, next, source) in [
+        (8, Repair, 23, Lamp),
+        (23, Listen, 33, Ear),
+        (33, Coppice, 28, Timber),
+        (28, Share, 18, Traveller),
+        (18, Archive, 38, Register),
+    ] {
+        visit(&mut s, at);
+        assert_eq!(origin(&s, home, next), None);
+        use_here(&mut s, action);
+        assert_eq!(origin(&s, home, next), Some(source));
+    }
+    assert_eq!(origin(&s, home, 14), Some(Walk));
+    assert_eq!(origin(&s, home, 8), Some(Wire));
+    assert_eq!(origin(&s, home, 38), Some(Register));
+    assert_eq!(origin(&s, home, 42), None);
+    let records = &campaign(&s).discovery.located;
+    assert!(records.windows(2).all(|pair| pair[0].0 < pair[1].0));
+    assert_eq!(&campaign(&reload(&s)).discovery.located, records);
+}
+
+#[test]
+fn tracking_locates_a_vault_but_cannot_replace_bell_knowledge() {
+    let mut s = arrive();
+    let home = studio(&s);
+    for k in [15, 16, 17] {
+        assert_eq!(origin(&s, home, 38), None);
+        visit(&mut s, k);
+        use_here(&mut s, Chart);
+    }
+    assert_eq!(origin(&s, home, 38), Some(super::Source::Tracking));
+    visit(&mut s, 38);
+    assert!(!apply(&mut s, claim(home, 38, Enter)));
+    assert!(campaign(&s).discovery.run.is_none());
+}
+
+#[test]
+fn crew_arrival_marks_one_local_farm_without_giving_supplies() {
+    let mut s = arrive();
+    let home = studio(&s);
+    s.state.campaign.as_mut().unwrap().crew_arrival = 1.;
+    s.apply(GameCommand::Tick { seconds: 1. });
+    assert_eq!(origin(&s, home, 10), Some(super::Source::Crew));
+    assert_eq!(campaign(&s).discovery.located.len(), 1);
+    assert!(!apply(&mut s, claim(home, 10, Rescue)));
+    assert!(campaign(&s).discovery.done.is_empty());
+}
+
+#[test]
+fn the_scout_returns_with_one_spring_without_claiming_it() {
+    use crate::simulation::campaign::field::{self, Command as Job};
+    let mut s = arrive();
+    let target = cell(&s, -1, 3);
+    let mut c = s.state.campaign.take().unwrap();
+    c.scene = super::super::Scene::Departure;
+    c.field.endurance = 1000.;
+    let state = &mut s.state;
+    state.hero_survival.viral_load_ratio = 0.;
+    state.hexes[target].state = HexVisualState::Stabilized;
+    let job = Job::Walk {
+        cell: target,
+        exposed: false,
+    };
+    assert!(field::apply(state, &mut c, job));
+    assert!(field::apply(state, &mut c, Job::Recall));
+    assert!(c.discovery.empty());
+    assert!(field::apply(state, &mut c, job));
+    field::tick(state, &mut c, 60., false);
+    assert!(c.discovery.empty());
+    field::tick(state, &mut c, 60., false);
+    assert_eq!(
+        c.discovery.located,
+        [(super::address(target, 41), super::Source::Scout)]
+    );
+    assert!(c.discovery.done.is_empty());
+    assert!(!field::apply(state, &mut c, job));
+}

@@ -1057,6 +1057,10 @@ impl Simulation {
             if arrived {
                 let s = &mut self.state;
                 opening::arrived(s, &mut c);
+                if let Some((parent, h)) = s.hexes.iter().enumerate().find(|(_, h)| h.distance == 0)
+                {
+                    c.discovery.lead(parent, h.q, h.r, discovery::Source::Crew);
+                }
                 s.roster.total_crew = 2;
                 // The chamber is a workplace. It only draws power once
                 // the flywheel can sustain it without starving the choir.

@@ -3,20 +3,31 @@
 use super::{Campaign, GameState};
 use crate::state::HexVisualState;
 use serde::{Deserialize, Serialize};
-use std::sync::OnceLock;
 
 // The first 46 slots are clipped local cells. A world-only stop uses 46.
 // World indices are stable (also used for relays and the region).
 pub const WORLD: usize = 46;
-type Site = (i8, i8, usize, String, String);
-fn sites() -> &'static [Site] {
-    static DATA: OnceLock<Vec<Site>> = OnceLock::new();
-    DATA.get_or_init(|| {
-        serde_json::from_str(include_str!(
-            "../../../../../packages/add-content/src/content/discovery-sites.json"
-        ))
-        .expect("checked discovery data")
-    })
+include!(concat!(env!("OUT_DIR"), "/discovery.rs"));
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum Source {
+    Walk,
+    Wire,
+    Lamp,
+    Ear,
+    Timber,
+    Traveller,
+    Register,
+    Tracking,
+    Crew,
+    Scout,
+}
+
+pub(super) fn world_only(q: i8, r: i8) -> bool {
+    SITES
+        .iter()
+        .any(|site| site.0 == q && site.1 == r && site.2 as usize == WORLD)
 }
 fn address(parent: usize, section: usize) -> usize {
     parent * 64 + section
@@ -58,6 +69,9 @@ pub struct Run {
 #[serde(rename_all = "camelCase", default)]
 pub struct Journal {
     done: Vec<(usize, Verb)>,
+    // Sorted by address. Finding a site never completes it or grants entry.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    located: Vec<(usize, Source)>,
     pub(super) run: Option<Run>,
     wire: u32,
     timber: u32,
@@ -70,12 +84,35 @@ pub struct Journal {
     delivered: u32,
 }
 impl Journal {
+    pub(super) fn walk(&mut self, parent: usize, section: usize) {
+        self.record(address(parent, section), Source::Walk);
+    }
+    fn record(&mut self, id: usize, source: Source) {
+        if let Err(at) = self.located.binary_search_by_key(&id, |row| row.0) {
+            self.located.insert(at, (id, source));
+        }
+    }
+    // A trace belongs to this part of the landscape. It cannot mark every
+    // mill or vault in Touraine, or point to a site that was never authored.
+    pub(super) fn lead(&mut self, parent: usize, q: i8, r: i8, source: Source) {
+        let Some((_, kind)) = LEADS.iter().find(|r| r.0 == source) else {
+            return;
+        };
+        if let Some(row) = SITES
+            .iter()
+            .find(|site| site.0 == q && site.1 == r && site.2 < WORLD as u8 && site.3 == *kind)
+        {
+            self.record(address(parent, row.2 as usize), source);
+        }
+    }
+
     pub fn empty(&self) -> bool {
         self == &Self::default()
     }
     // A tuning keeps learned skills. Objects, supplies and sites start a new cycle.
     pub fn retune(&self) -> Self {
         Self {
+            located: self.located.clone(),
             ear: self.ear,
             charts: self.charts.min(3),
             ..Self::default()
@@ -155,10 +192,10 @@ pub fn offer(s: &GameState, parent: usize, section: usize) -> Offer {
         }
         add(Return, None);
     } else if !j.done.iter().any(|(i, _)| *i == id) {
-        let kind = sites()
+        let kind = SITES
             .iter()
-            .find(|(q, r, k, _, _)| (*q, *r, *k) == (h.q, h.r, section))
-            .map(|row| row.3.as_str());
+            .find(|(q, r, k, _)| (*q, *r, *k as usize) == (h.q, h.r, section))
+            .map(|row| row.3);
         match kind {
             Some("salvage") => add(Strip, None),
             Some("wood") => add(Coppice, None),
@@ -269,7 +306,22 @@ pub fn act(s: &mut GameState, parent: usize, section: usize, verb: Verb, offered
         }
     }
     c.town.supplies = c.town.supplies.saturating_add(supplies).min(999);
+    j.record(id, Source::Walk);
     j.done.push((id, verb));
+    // Only successful actions yield evidence. Consumables may later run out
+    // without erasing where the Hero learned to look.
+    let clue = match verb {
+        Strip => Source::Wire,
+        Repair => Source::Lamp,
+        Listen => Source::Ear,
+        Coppice => Source::Timber,
+        Share | Trade => Source::Traveller,
+        Archive => Source::Register,
+        Chart if j.charts >= 3 => Source::Tracking,
+        _ => return true,
+    };
+    let h = &s.hexes[parent];
+    j.lead(parent, h.q, h.r, clue);
     true
 }
 

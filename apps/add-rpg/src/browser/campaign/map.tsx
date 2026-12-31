@@ -34,7 +34,7 @@ import {
 import type { CrossingController } from "./crossing"
 import { ArrivalLight, takeImpression, type Passage } from "./terrain/arrival"
 import { Itinerary, RefusedHex } from "./terrain/itinerary"
-import { fieldDiary } from "@aedventure/add-runtime-client"
+import { fieldDiary, FIELD_SOURCES, STUDIO_TRACE } from "@aedventure/add-runtime-client"
 import { clues, sightPaths } from "./vision"
 import { roadArcs, alongRoad } from "./terrain/roads"
 import { arrowInput, type Bearing, type useJourney } from "./travel"
@@ -67,6 +67,7 @@ import { fieldSpan, pixelsPerStep, worldWidth, worldHeight } from "./terrain/lan
 import { compose } from "./terrain/landscape-background"
 import { readAtlas, areaOf, key, percent, osmCredit, type Atlas } from "./terrain/geography"
 import { animate, surveyMarks } from "./terrain/weather"
+import { knownAt, firstSource } from "./terrain/known"
 import { GroundMap } from "./terrain/ground"
 import "./design/field.css"
 import "./design/compass.css"
@@ -293,6 +294,13 @@ export function FieldMap(p: {
   const [detail, openDetail] = createSignal(false)
   const surveyData = () =>
     readable(picked()) ? atlas()?.terrain[key(land[picked()].q, land[picked()].r)] : undefined
+  const parentByCoord = new Map(land.map(({ q, r }, i) => [key(q, r), i]))
+  const known = (i: number, n: number) => reveal() || knownAt(c().discovery, i, n)
+  const knownPlace = (q: number, r: number, n: number) => {
+    const parent = parentByCoord.get(key(q, r))
+    if (parent == null) return false
+    return known(parent, stopsAt(q, r)[0]?.[2] === 46 ? 46 : n)
+  }
   const supports = (i: number) => !crossing() && readable(i) && canExplore(atlas(), land[i], siteOf(i))
   const detailed = createMemo(() => supports(picked()))
   const [section, selectSection] = createSignal<{ parent: number; index: number }>()
@@ -534,7 +542,8 @@ export function FieldMap(p: {
     if (i == null || !a || !t) return
     const sample = t.sections[i]
     if (!sample) return
-    const mark = surveyPlace(a, cell().q, cell().r, i)
+    const mark = known(picked(), i) ? surveyPlace(a, cell().q, cell().r, i) : undefined
+    const source = firstSource(c().discovery, picked(), i)
     const cover = [
       text("water", "d’eau"),
       text("woods", "de bois"),
@@ -545,9 +554,13 @@ export function FieldMap(p: {
     const sizes = sample.slice(3)
     const n = sizes.indexOf(Math.max(...sizes))
     const part = sizes[n] > 0 ? " · " + percent(sizes[n], sample[2], p.fr) + " " + cover[n] : ""
-    return (
-      (mark?.label ?? text("Cell ", "Case ") + (sample[0] + 4) + " · " + (sample[1] + 5)) + " · 500 m" + part
-    )
+    const title = mark && siteName(siteAt(cell().q, cell().r, i), a, p.fr)
+    const place = mark?.label ?? text("Cell ", "Case ") + (sample[0] + 4) + " · " + (sample[1] + 5)
+    return [
+      place === title ? "" : place,
+      "500 m" + part,
+      source && FIELD_SOURCES[source][p.fr ? 1 : 0],
+    ].filter(Boolean).join(" · ")
   })
   const mapBounds = createMemo(() => {
     const { x, y, px } = camera()
@@ -920,7 +933,7 @@ export function FieldMap(p: {
         : siteOf(i) >= 0
           ? [Math.min(5.2, world(38)), -Math.min(3.1, world(23))]
           : [0, 0]
-    if (local != null && zoomed() && siteAt(land[i].q, land[i].r, local))
+    if (local != null && zoomed() && known(i, local) && siteAt(land[i].q, land[i].r, local))
       return [x + u + world(17), y + v - world(9)]
     return [x + u, y + v]
   }
@@ -1050,6 +1063,7 @@ export function FieldMap(p: {
       if (!supports(index)) continue
       const [x, y] = h.xy
       for (const row of stopsAt(land[index].q, land[index].r)) {
+        if (!known(index, row[2])) continue
         const [u, v] = sitePin(row, atlas(), subOffset, pitch / 6)
         result.push([x + u, y + v])
       }
@@ -1126,7 +1140,11 @@ export function FieldMap(p: {
         fr: p.fr,
         commit: walk,
       })
-    if (localIndex() != null) return siteName(siteAt(cell().q, cell().r, localIndex()!), atlas(), p.fr)
+    const n = localIndex()
+    if (n != null) {
+      if (!known(picked(), n)) return text("Unexplored ground", "Terrain inexploré")
+      return siteName(siteAt(cell().q, cell().r, n), atlas(), p.fr)
+    }
     return undefined
   }
   // World arrivals give Lindquist the first word. The player can read the
@@ -1148,8 +1166,9 @@ export function FieldMap(p: {
     if (entered() === 46) p.onDismiss()
     else browse(picked())
   }
+  const knownSites = createMemo(() => choicesAt(picked()).filter((row) => known(picked(), row[2])))
   const guide = () => {
-    const list = choicesAt(picked())
+    const list = knownSites()
     return (
       list.find((s) => s[3] === "salvage" && !completed(c().discovery, picked(), s[2])) ??
       list.find((s) => !completed(c().discovery, picked(), s[2]))
@@ -1920,6 +1939,7 @@ export function FieldMap(p: {
                   bounds={mapBounds()}
                   avoid={clearSpots()}
                   markers={markerSpots()}
+                  known={knownPlace}
                   visible={visibleName}
                 />
               )}
@@ -1942,6 +1962,7 @@ export function FieldMap(p: {
                         parent={i}
                         fr={p.fr}
                         prefix="map-point-"
+                        reveal={reveal()}
                         surveyInk={surveyInk()}
                         sites={choicesAt(i)}
                         book={c().discovery}
@@ -2114,6 +2135,7 @@ export function FieldMap(p: {
       <Show when={detail() && atlas()} keyed>
         {(data) => (
           <GroundMap
+            reveal={reveal()}
             moving={trip()?.local ? { path: trip()!.path, progress: progress() } : undefined}
             atlas={data}
             game={p.game}
@@ -2335,6 +2357,11 @@ export function FieldMap(p: {
                     result().cargo === 1 ? "memory" : "memories",
                     result().cargo === 1 ? "souvenir" : "souvenirs",
                   )}
+                  <Show when={result().cargo > 0 && choicesAt(result().cell).find(
+                    (site) => firstSource(c().discovery, result().cell, site[2]) === "scout",
+                  )}>
+                    {(site) => <> · {siteName(site(), atlas(), p.fr)}</>}
+                  </Show>
                 </UI.Hint>
               )}
             </Show>
@@ -2515,6 +2542,9 @@ export function FieldMap(p: {
               )}
             </Show>
           </Show>
+          <Show when={!run() && hereNow() && picked() === home && zoomed() && localIndex() == null && !knownSites().some((row) => row[3] === "salvage")}>
+            <UI.Paragraph class="foot-intro">{STUDIO_TRACE[p.fr ? 1 : 0]}</UI.Paragraph>
+          </Show>
           <Show
             when={!run() && entered() == null && localIndex() == null && zoomed() && detailed() && guide()}
           >
@@ -2526,7 +2556,10 @@ export function FieldMap(p: {
                   data-guide={target()[2]}
                   onClick={() => focusSection(target()[2])}
                 >
-                  {choicesAt(picked()).length} {text("sites · Find ", "lieux · Repérer ")}
+                  <Show when={firstSource(c().discovery, picked(), target()[2])}>
+                    {(source) => <UI.Hint>{FIELD_SOURCES[source()][p.fr ? 1 : 0]}</UI.Hint>}
+                  </Show>
+                  {text("Find ", "Repérer ")}
                   {siteName(target(), atlas(), p.fr)} <UI.Inline>↗</UI.Inline>
                 </UI.Button>
               </UI.WalkPanel>

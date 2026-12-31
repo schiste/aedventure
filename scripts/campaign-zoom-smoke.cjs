@@ -88,6 +88,11 @@ async function check(browser, url, width, height, locale) {
   const before = await hero(0, 3)
   assert.equal(start.clockSeconds, before.clockSeconds)
   assert.equal(start.campaign.field.local, before.campaign.field.local)
+  // Admin reveals the illustration only. Neither zoom nor a preview
+  // should write the 25 parents or their known sites to this save.
+  assert.deepEqual(before.campaign.discovery, start.campaign.discovery)
+  const studioSites = (state) => state.campaign.discovery?.located?.filter(([address]) => address < 46) ?? []
+  assert.deepEqual(studioSites(before), [])
   await page.waitForTimeout(360)
   await capture("lane")
   await button("[data-local-move]")
@@ -98,6 +103,7 @@ async function check(browser, url, width, height, locale) {
   )
   const arrival = await hero(0, 3)
   assert.equal(arrival.clockSeconds - start.clockSeconds, 10)
+  assert.deepEqual(studioSites(arrival), [[21, "walk"], [22, "walk"]])
   await page.waitForTimeout(300)
   await capture("arrived")
   for (let i = 0; i < 6 && (await bounds()).width > 107; i++) await grid.press("-")

@@ -58,6 +58,7 @@ export function ExpeditionPanel(p: {
   openDistrict: () => void
   selected: number
   aim: (section: number) => void
+  addresses: ReadonlyMap<number, string>
   namesFor: (section: number) => string[]
   loading: boolean
   error: boolean
@@ -408,13 +409,10 @@ export function ExpeditionPanel(p: {
                     )}
                   </Index>
                   <Show when={district()}>
-                    {(d) => (
-                      <UI.PlaceLink data-local-survey="" onClick={p.openDistrict}>
-                        <Icon name="map" />
-                        {t("Local addresses", "Lieux du quartier")} · 500 m · {record().finds.length}/
-                        {d().sites.length}
-                      </UI.PlaceLink>
-                    )}
+                    <UI.PlaceLink data-local-survey="" onClick={p.openDistrict}>
+                      <Icon name="map" />
+                      {t("Walk the district", "Parcourir le quartier")} · 500 m
+                    </UI.PlaceLink>
                   </Show>
                 </>
               }
@@ -468,11 +466,14 @@ export function ExpeditionPanel(p: {
                 </Show>
                 <UI.Disclosure>
                   <UI.Summary>
-                    {t("All addresses", "Tous les lieux")} · {record().finds.length}/
-                    {district()?.sites.length}
+                    {t("Known addresses", "Lieux connus")} · {p.addresses.size}
                   </UI.Summary>
+                  <UI.Hint>
+                    {t("Walk a dry section or follow a clue to find places.",
+                       "Marche à pied sec ou suis un indice pour repérer les lieux.")}
+                  </UI.Hint>
                   <UI.Group class="local-addresses">
-                    <For each={district()?.sites}>
+                    <For each={Array.from(p.addresses.keys())}>
                       {(n) => (
                         <UI.Button
                           data-address={n}
@@ -483,6 +484,7 @@ export function ExpeditionPanel(p: {
                         >
                           {record().finds.includes(n) ? "✓ " : ""}
                           {p.namesFor(n)[0] ?? "#" + (1 + n)}
+                          <UI.Hint>{p.addresses.get(n)}</UI.Hint>
                         </UI.Button>
                       )}
                     </For>

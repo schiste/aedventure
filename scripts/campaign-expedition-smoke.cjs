@@ -235,6 +235,17 @@ async function check(browser, url, width, height, locale) {
     await page.locator('[data-expedition="24388"]').waitFor()
     await tick(4.1)
     await page.locator("[data-work=explore]").waitFor()
+    // Reload has reset the visual Admin reveal. Investigate opens terrain,
+    // but even the alternate names in the regional sheet are spoiler-free.
+    const book = page.locator(".atlas-card")
+    const hidden = /Château de Bel-Air|Manoir des Hamardières|Château de la Plaine/
+    assert.doesNotMatch(await book.textContent(), hidden)
+    await tap("[data-local-survey]")
+    await page.locator('[data-district="24388"]').waitFor()
+    await book.locator(".local-addresses").waitFor({ state: "attached" })
+    assert.equal(await book.locator("[data-address]").count(), 0)
+    assert.doesNotMatch(await book.textContent(), hidden)
+    await tap("[data-close]")
     await tap("[data-work=explore]")
     await page.waitForFunction(() => window.save().campaign.horizon.task)
     for (let i = 0; i < 3; i++) await tick(4.2)
@@ -283,6 +294,10 @@ async function check(browser, url, width, height, locale) {
     }
     await tap("[data-local-survey]")
     await page.locator('[data-district="24388"]').waitFor()
+    await book.locator("[data-address='32']").waitFor({ state: "attached" })
+    assert.match(await book.locator("[data-address='32']").textContent(), /Château de Bel-Air/)
+    assert.equal(await book.locator("[data-address='19']").count(), 0)
+    assert.doesNotMatch(await book.textContent(), /Château de la Plaine/)
     if (mobile && !process.env.CAMPAIGN_QUEUE) {
       // Tap the real Bel-Air dry anchors from the survey. Section 32 is
       // a partially clipped 500 m cell. Section 22 holds the traveller.
@@ -307,7 +322,7 @@ async function check(browser, url, width, height, locale) {
       assert.equal(after.clockSeconds, before.clockSeconds)
       assert.deepEqual(after.campaign.horizon.records, before.campaign.horizon.records)
     }
-    await tap(".atlas-card details:not([class]) summary")
+    await tap(".atlas-card details:has(.local-addresses) > summary")
     // A height change must not unload the district or close its address list.
     const localWidth = await scale()
     await page.setViewportSize({ width, height: height - 32 })
@@ -317,6 +332,10 @@ async function check(browser, url, width, height, locale) {
     await page.setViewportSize({ width, height })
     await capture("district")
     await tap('[data-local-walk="32"]')
+    await page.locator('[data-local-find="32"]').waitFor()
+    const arrived = (await saved()).campaign.horizon
+    assert(arrived.addresses.includes(24388 * 64 + 32))
+    assert(!arrived.records[0].finds.includes(32))
     await tap('[data-local-find="32"]')
     await page.waitForFunction(() => window.save().campaign.horizon.records[0].finds.includes(32))
     await capture("find")

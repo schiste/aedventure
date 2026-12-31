@@ -63,21 +63,45 @@ async function check(browser, url, width, height, locale) {
     await capture(n)
   }
   const studio = cell(0, 3).locator(":scope > path").first()
+  const pin = (n) => grid.locator(`[data-sites-for="0"] [data-section="${n}"] .site-hit`)
+  const location = async (n, source) => {
+    const matches = (await state())?.located?.filter(([address]) => address === n) ?? []
+    assert.deepEqual(matches, source ? [[n, source]] : [], "Studio section " + n)
+  }
+  const unknown = async (n) => {
+    await location(n)
+    assert.equal(await pin(n).count(), 0)
+    assert.equal(await page.locator(`[data-guide="${n}"], [data-lead="${n}"]`).count(), 0)
+  }
   for (let i = 0; i < 8 && (await studio.boundingBox()).width < 315; i++) await grid.press("=")
-  const stop = async (n) => {
-    const lead = page.locator('[data-lead="' + n + '"]')
-    if (await lead.count()) {
-      await tap(lead)
+  const stop = async (n, source) => {
+    const before = await saved()
+    if (source) {
+      // A clue is a place to walk to, never a free visit or a claim.
+      await location(n, source)
+      assert(!before.campaign.discovery.done.some(([address]) => address === n))
+      await tap(page.locator('[data-lead="' + n + '"]'))
       await grid.locator(".local-trail .trail-tip").first().waitFor()
       if (n === 8) await captureAt("trail")
+      // Re-query the hit surface after the lead has moved the camera.
+      await tap(pin(n))
+    } else {
+      // The unmarked cell immediately west of Studio is still selectable.
+      const box = await studio.boundingBox()
+      const x = box.x + box.width / 4,
+        y = box.y + box.height / 2
+      if (phone) await page.touchscreen.tap(x, y)
+      else await page.mouse.click(x, y)
     }
-    // A lead changes both the panel height and the camera. Tap the
-    // rendered hit surface after it settles. A screen coordinate sampled
-    // during the resize can belong to a different 500 m hex by touch-up.
-    const pin = grid.locator('[data-sites-for="0"] [data-section="' + n + '"] .site-hit').first()
-    await tap(pin)
     await page.locator("[data-local-move]").waitFor()
+    if (!source) {
+      await unknown(n)
+      assert.doesNotMatch(await page.locator(".here").innerText(), /Cable cart|Charrette à câbles|Garget/i)
+      await captureAt("unmarked")
+    }
     assert.equal(await page.locator(".journey").count(), 0)
+    assert.equal(await page.locator(`.within [data-address="${n}"]`).count(), 0)
+    assert.deepEqual(await saved(), before, "Preview changed the worker save")
     await button("[data-local-move]")
     await page.locator('.within [data-address="' + n + '"]').waitFor()
     await page.waitForFunction(
@@ -86,6 +110,8 @@ async function check(browser, url, width, height, locale) {
           .local === n,
       n,
     )
+    await location(n, source ?? "walk")
+    assert.equal(await pin(n).count(), 1)
   }
   const charted = async (q, r) => {
     assert(await cell(q, r).getAttribute("data-clue"))
@@ -99,10 +125,24 @@ async function check(browser, url, width, height, locale) {
     [2, 4],
   ])
     assert.equal(await cell(q, r).getAttribute("data-clue"), null)
+  await grid.locator('[data-neighbourhood="0"]').waitFor({ state: "attached" })
+  for (const n of [21, 8, 23, 33, 28, 18, 38]) await unknown(n)
+  assert.equal(await grid.locator('[data-sites-for="0"] [data-poi]').count(), 0)
+  assert.equal(await grid.locator('[data-osm="way/75992513"], [data-survey-source="way/75992513"]').count(), 0)
+  const departure = await saved()
   await captureAt("map")
   // A quick start skips the floorboard and earns its bag out in the field.
   assert.equal(await page.locator("[data-bag]").count(), 0)
   await stop(21)
+  assert.equal((await saved()).clockSeconds - departure.clockSeconds, 10)
+  await unknown(8)
+  const unclaimed = await state()
+  assert.equal(unclaimed.done.length, 0)
+  await page.reload()
+  await page.locator("canvas[data-terrain-art][data-ready=true]").waitFor()
+  await page.locator('[data-discover="strip"]').waitFor()
+  assert.deepEqual(await state(), unclaimed)
+  await unknown(8)
   await captureAt("cart")
   await action("strip")
   await page.locator('[data-lead="8"]').waitFor()
@@ -112,7 +152,9 @@ async function check(browser, url, width, height, locale) {
   await wire.waitFor()
   assert.match(await wire.innerText(), /× 2/)
   await button("[data-menu=back]")
-  await stop(8)
+  await unknown(23)
+  await stop(8, "wire")
+  await location(14, "walk") // The route crossed this 500 m cell between the cart and mill.
   await action("repair")
   assert.equal(await page.locator("[data-reveal]").count(), 2)
   await charted(0, 1) // lamp
@@ -120,15 +162,19 @@ async function check(browser, url, width, height, locale) {
   await page.locator("[data-mill]").waitFor()
   assert.equal((await state()).wire, 1)
   await captureAt("mill")
-  await stop(23)
+  await unknown(33)
+  await stop(23, "lamp")
   await action("listen")
   await charted(-1, 1) // trained ear
   await page.locator('[data-lead="33"]').waitFor()
   assert.equal((await state()).ear, true)
-  await stop(33)
+  await unknown(28)
+  await stop(33, "ear")
+  await location(21, "walk") // Retracing the path cannot duplicate its first source.
   await action("coppice")
   await page.locator('[data-lead="28"]').waitFor()
-  await stop(28)
+  await unknown(18)
+  await stop(28, "timber")
   await captureAt("traveller")
   await action("share")
   await charted(-3, 2) // key
@@ -140,11 +186,12 @@ async function check(browser, url, width, height, locale) {
   assert.doesNotMatch(await wire.innerText(), /× 2/)
   await captureAt("bag")
   await button("[data-menu=back]")
-  await stop(18)
+  await stop(18, "traveller")
+  await unknown(38)
   await action("archive")
   await charted(2, 4) // reading three charts
   await page.locator('[data-lead="38"]').waitFor()
-  await stop(38)
+  await stop(38, "register")
   const memory = (await saved()).campaign.memory
   await action("enter")
   await page.locator('[data-discover="steps"]').waitFor()

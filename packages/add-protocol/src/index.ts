@@ -533,7 +533,9 @@ export interface Chronicle {
 }
 export type FieldCommand = {relay:number} | {walk:{cell:number; exposed:boolean}} | "recall"
 export type DiscoveryVerb = 'chart'|'strip'|'coppice'|'draw'|'repair'|'listen'|'share'|'trade'|'rescue'|'archive'|'enter'|'steps'|'channel'|'brace'|'trace'|'sing'|'unwind'|'return'|'bank'|'send'
+export type LocationSource = 'walk'|'wire'|'lamp'|'ear'|'timber'|'traveller'|'register'|'tracking'|'crew'|'scout'
 export interface DiscoveryBook {
+  located?: [number,LocationSource][]
   done: [number,DiscoveryVerb][]
   run: {id:number;room:number;mirrored:boolean;cache:boolean}|null
   timber:number

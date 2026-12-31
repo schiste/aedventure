@@ -1,4 +1,4 @@
-import type { DiscoveryVerb } from "@aedventure/add-protocol"
+import type { DiscoveryVerb, LocationSource } from "@aedventure/add-protocol"
 import raw from "./discovery-sites.json"
 type Line = readonly [string, string]
 // Keep the diary out of the opening journey until the Hero charts a site.
@@ -80,6 +80,23 @@ export const FIELD_SCENES = {
 export type FieldKind = Exclude<keyof typeof FIELD_SCENES, "survey">
 export type DiscoverySite = readonly [number, number, number, FieldKind, string]
 export const DISCOVERY_SITES = raw as unknown as readonly DiscoverySite[]
+// A named lead is evidence about one address, never an action permission.
+export const FIELD_SOURCES: Record<LocationSource, Line> = {
+  walk: ["Found on foot", "Découvert à pied"],
+  wire: ["On the spool label", "Étiquette de la bobine"],
+  lamp: ["By lamplight", "À la lueur de la lampe"],
+  ear: ["Following the bells", "À l’oreille, grâce aux cloches"],
+  timber: ["A trail of cut branches", "Piste de branches coupées"],
+  traveller: ["The traveller’s directions", "Indication de la voyageuse"],
+  register: ["Evacuation register", "Registre d’évacuation"],
+  tracking: ["Tracks underground", "Pistes souterraines"],
+  crew: ["Word from the crew", "Indication de l’équipe"],
+  scout: ["Scouting report", "Rapport de reconnaissance"],
+}
+export const STUDIO_TRACE: Line = [
+  "Two ruts lead west. One wheel, apparently, had other plans.",
+  "Deux ornières filent à l’ouest. Une des roues avait visiblement d’autres projets.",
+]
 export const STUDIO_LEADS: Record<number, Line> = {
   21: [
     "A label on the spool reads ‘Garget’. Someone meant to mend the mill.",

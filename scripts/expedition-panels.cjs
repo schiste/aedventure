@@ -7,7 +7,7 @@ const fs = require("node:fs")
 const zlib = require("node:zlib")
 const ts = require("typescript")
 const { chromium, webkit } = require("playwright")
-const { WAYMARKS, REGION_PLACES } = require("@aedventure/add-runtime-client")
+const { WAYMARKS, REGION_PLACES, FRONTIER_WORLD } = require("@aedventure/add-runtime-client")
 const root = path.resolve(__dirname, "../apps/add-rpg")
 const terrain = path.join(root, "src/browser/campaign/terrain")
 const assets = path.join(root, "public/expedition")
@@ -87,11 +87,11 @@ async function run(browser) {
   })
   await p.goto("https://game.local/")
   const result = await p.evaluate(
-    async ({ files, pages, marks, places, shots, references, optional, profile }) => {
+    async ({ files, pages, marks, places, frontier, shots, references, optional, profile }) => {
       const modules = {}
       function require(id) {
         if (id === "@aedventure/add-runtime-client")
-          return { WAYMARKS: new Map(marks), REGION_PLACES: places }
+          return { WAYMARKS: new Map(marks), REGION_PLACES: places, FRONTIER_WORLD: frontier }
         if (id.endsWith(".webp")) return { default: "https://game.local/" + id.slice(2) }
         if (!modules[id]) {
           const exports = {}
@@ -368,6 +368,7 @@ async function run(browser) {
       pages,
       marks: [...WAYMARKS],
       places: REGION_PLACES,
+      frontier: FRONTIER_WORLD,
       shots: !!shots,
       references,
       optional,
