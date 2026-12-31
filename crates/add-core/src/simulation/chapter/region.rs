@@ -4,6 +4,8 @@ use super::{Action, Chapter, GameState, Orders, field::Routes};
 use crate::state::{BASE_Q, BASE_R, SURVIVOR_CAVE_Q, SURVIVOR_CAVE_R};
 use serde::{Deserialize, Serialize};
 
+use super::engine::Entity;
+
 mod branches;
 
 const N: usize = 11;
@@ -112,6 +114,10 @@ struct Offer {
 struct Site {
     charted: bool,
     holder: Holder,
+    // Allegiance determines routes. An office determines who can give
+    // orders. Neither a founder nor an ally has an implicit appointment.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    authority: Option<Entity>,
     rank: u8,
     // Snapshot projections. Neither commands nor production trust saved quotes.
     cell: Option<usize>,
@@ -176,6 +182,21 @@ pub struct Region {
     dispatches: Vec<Dispatch>,
 }
 
+impl Site {
+    fn transfer(&mut self, holder: Holder) {
+        self.holder = holder;
+        self.authority = match holder {
+            Free => None,
+            Studio | Relay => Some(Entity::Hero),
+            Ally | Rebel => Some(Entity::Council),
+        };
+    }
+
+    fn obeys(&self, actor: &Entity) -> bool {
+        self.authority.as_ref() == Some(actor)
+    }
+}
+
 impl Default for Region {
     fn default() -> Self {
         let mut r = Self {
@@ -198,6 +219,7 @@ impl Default for Region {
         r.sites[0] = Site {
             charted: true,
             holder: Studio,
+            authority: Some(Entity::Hero),
             ..Site::default()
         };
         r.project();
@@ -263,6 +285,18 @@ impl Region {
             })
             .collect();
         self.target = self.target.filter(|t| (1..N as u8).contains(t));
+        // Never redirect a standing order when its issuer loses office.
+        // Leave the target selected so that a later order is explicit.
+        if !self.sites[0].obeys(&Entity::Hero)
+            || (self.policy == Policy::Expand
+                && self.target.is_some_and(|id| {
+                    let site = &self.sites[id as usize];
+                    site.holder != Free && !site.obeys(&Entity::Hero)
+                }))
+        {
+            self.policy = Policy::Hold;
+        }
+        let governing = self.sites[0].obeys(&Entity::Hero);
         let mut reached = [false; N];
         reached[0] = true;
         // Flood from the Studio, never from an isolated cluster of allies.
@@ -295,6 +329,7 @@ impl Region {
                 _ => Goods::Chorus,
             };
             site.offers.clear();
+            let commands_here = site.obeys(&Entity::Hero);
             let mut quote = |command, bass, supplies, memory| {
                 site.offers.push(Offer {
                     command,
@@ -311,12 +346,15 @@ impl Region {
                 quote(Survey(id), 4, 0, 0);
                 continue;
             }
-            if !self.founded || !site.adjacent {
+            if !governing || !self.founded || !site.adjacent {
                 continue;
             }
             match site.holder {
                 Free => quote(Settle(id), 0, 4, 0),
                 Relay => {
+                    if !commands_here {
+                        continue;
+                    }
                     if site.rank < 3 {
                         quote(Fortify(id), 0, 2 + site.rank, 0)
                     }
@@ -383,7 +421,7 @@ fn place_branches(r: &mut Region) {
         branches::place(r, i, founding);
         let s = &mut r.sites[i];
         s.charted = true;
-        s.holder = if ally { Ally } else { Rebel };
+        s.transfer(if ally { Ally } else { Rebel });
         s.rank = if ally { 1 } else { 2 };
         r.report(i, if ally { Event::Pact } else { Event::Mutiny });
         r.project();
@@ -392,7 +430,8 @@ fn place_branches(r: &mut Region) {
 
 fn authorized(c: &Chapter, policy: Policy) -> bool {
     policy == Policy::Hold
-        || (c.region.founded
+        || (c.region.sites[0].obeys(&Entity::Hero)
+            && c.region.founded
             && c.decision.is_some()
             && c.automation
             && (policy != Policy::March || c.memory > 0))
@@ -434,6 +473,20 @@ pub fn retune(old: &Region) -> Region {
 
 fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bool {
     use Command::*;
+    // Manual and automated execution recheck current rights before payment.
+    if !matches!(offer.command, Survey(_)) && !c.region.sites[0].obeys(&Entity::Hero) {
+        return false;
+    }
+    if let Fortify(id) | Charter(id) = offer.command {
+        if !c
+            .region
+            .sites
+            .get(id as usize)
+            .is_some_and(|site| site.holder == Relay && site.obeys(&Entity::Hero))
+        {
+            return false;
+        }
+    }
     let cost = u32::from(offer.supplies);
     if c.town.supplies < cost + u32::from(reserve) || s.resources.bassline < f64::from(offer.bass) {
         return false;
@@ -446,7 +499,7 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
         }
         Settle(i) => {
             let site = &mut r.sites[i as usize];
-            site.holder = Relay;
+            site.transfer(Relay);
             site.rank = 1;
             (i, Event::Found)
         }
@@ -457,7 +510,7 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
         Charter(i) => {
             branches::independence(r, &c.town, i as usize, true);
             let site = &mut r.sites[i as usize];
-            site.holder = Ally;
+            site.transfer(Ally);
             site.rank = site.rank.max(1);
             c.allies = c.allies.saturating_add(1);
             (i, Event::Pact)
@@ -471,12 +524,12 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
                 (i, if peace { Event::Parley } else { Event::Siege })
             } else {
                 site.rank = 1;
-                site.holder = if peace {
+                site.transfer(if peace {
                     c.allies = c.allies.saturating_add(1);
                     Ally
                 } else {
                     Relay
-                };
+                });
                 (i, if peace { Event::Truce } else { Event::Capture })
             }
         }
@@ -493,7 +546,7 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
     s.resources.lifetime_spent += f64::from(offer.bass);
     c.memory = c.memory.saturating_add(u32::from(offer.memory));
     r.report(i as usize, event);
-    use super::engine::{Entity, Outcome};
+    use super::engine::Outcome;
     let site = Entity::Settlement(c.cycle, i);
     if matches!(event, Event::Truce | Event::Pact) {
         c.world
@@ -511,6 +564,9 @@ fn transact(s: &mut GameState, c: &mut Chapter, offer: Offer, reserve: u8) -> bo
 
 pub fn apply(s: &mut GameState, c: &mut Chapter, command: Command) -> bool {
     sync(s, c);
+    if !c.region.sites[0].obeys(&Entity::Hero) && !matches!(command, Command::Survey(_)) {
+        return false;
+    }
     if let Command::Branch(order) = command {
         return branches::issue(c, order);
     }
@@ -581,7 +637,7 @@ fn campaign(c: &mut Chapter) {
             site.rank -= 1;
             r.report(i, Event::Breach);
         } else {
-            site.holder = Rebel;
+            site.transfer(Rebel);
             site.rank = 2;
             branches::independence(r, &c.town, i, false);
             c.rebellions = c.rebellions.saturating_add(1);
@@ -605,6 +661,9 @@ fn advance(s: &mut GameState, c: &mut Chapter, offline: bool) {
             Goods::Chorus => res.chorus = (res.chorus + f64::from(n) * 2.).min(res.chorus_cap),
             Goods::None => {}
         }
+    }
+    if !r.sites[0].obeys(&Entity::Hero) {
+        return;
     }
     // A named delegation replaces the usual Trade action for this turn.
     // Even when paused it can never fall through into an unrelated exchange.

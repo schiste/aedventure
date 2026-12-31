@@ -96,6 +96,8 @@ Describe the mandate separately from its holder. Skills affect execution. Ambiti
 
 A governor’s mandate says what that person may do for the player. A policy tells them how to handle recurring situations. A constitution determines whether their decision stands locally. Someone empowered to allocate beds may still have to secure the consent of the household being moved.
 
+A founder can lose the last vote, veto or office they hold, including at the Studio. Their part in the founding remains true. Give the player a clear choice to accept this exposure before it can happen and show how support is shifting while they can still respond. An amendment by itself cannot expand the risk the player accepted. Losing every office leaves the same Hero in play.
+
 **Authoring method for a political change**
 
 1. Start with a practice people already use. Identify who teaches it, who benefits and whose account of its origins differs.

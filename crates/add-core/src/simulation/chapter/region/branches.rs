@@ -381,7 +381,11 @@ fn letter(c: &Chapter, i: usize) -> Option<Letter> {
     if hold == Some(Hold::Full) && s.holder == Ally {
         for j in partners(i) {
             let next = &r.sites[j];
-            if !(next.connected && next.protected && next.holder == Relay) {
+            if !(next.connected
+                && next.protected
+                && next.holder == Relay
+                && next.obeys(&super::Entity::Hero))
+            {
                 continue;
             }
             let n = Neighbour {

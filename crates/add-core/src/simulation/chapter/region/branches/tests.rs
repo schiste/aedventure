@@ -464,3 +464,84 @@ fn offline_permission_stays_with_the_delegation_that_received_it() {
     assert_eq!(job(&c).offline, 0);
     assert_eq!(c.town.supplies, supplies - 1);
 }
+
+#[test]
+fn independence_ends_command_but_preserves_the_hero_and_trade() {
+    use region::{Entity, Policy};
+    let (mut s, mut c) = world(Stay);
+    let hero = s.hero_map;
+    place_relay(&mut s, &mut c, 2);
+    assert!(region::apply(&mut s, &mut c, Regional::Target(Some(2))));
+    assert!(region::apply(
+        &mut s,
+        &mut c,
+        Regional::Policy(Policy::Expand)
+    ));
+    let stale = *c.region.sites[2]
+        .offers
+        .iter()
+        .find(|o| o.command == Regional::Fortify(2))
+        .unwrap();
+    assert!(region::apply(&mut s, &mut c, Regional::Charter(2)));
+    let mut c = save(&c);
+    assert_eq!(c.region.holdings(), 0);
+    assert!(c.region.sites[2].obeys(&Entity::Council));
+    assert_eq!(c.region.policy, Policy::Hold);
+    assert_eq!(c.region.target, Some(2));
+    let supplies = c.town.supplies;
+    assert!(!region::transact(&mut s, &mut c, stale, 0));
+    assert!(!region::apply(&mut s, &mut c, stale.command));
+    region::tick(&mut s, &mut c, 60., true);
+    assert_eq!(c.town.supplies, supplies);
+    assert!(region::apply(&mut s, &mut c, Regional::Exchange(2)));
+    assert_eq!(s.hero_map, hero);
+}
+
+#[test]
+fn losing_the_studio_office_does_not_change_founding_history_or_end_exploration() {
+    use region::{Entity, Policy};
+    let (mut s, mut c) = world(Stay);
+    place_relay(&mut s, &mut c, 2);
+    assert!(region::apply(
+        &mut s,
+        &mut c,
+        Regional::Policy(Policy::Expand)
+    ));
+    // Simulate removal by a local decision. No new risk is enabled by default.
+    c.region.sites[0].authority = Some(Entity::Council);
+    let mut c = save(&c);
+    let supplies = c.town.supplies;
+    assert!(!region::apply(&mut s, &mut c, Regional::Fortify(2)));
+    assert_eq!(c.region.policy, Policy::Hold);
+    assert!(c.region.founded);
+    region::tick(&mut s, &mut c, 60., true);
+    assert_eq!(c.region.sites[2].rank, 2);
+    assert!(c.town.supplies >= supplies);
+    assert!(region::apply(&mut s, &mut c, Regional::Survey(1)));
+}
+
+#[test]
+fn replacing_a_relay_officer_keeps_the_alliance_but_withdraws_orders() {
+    use region::{Entity, Policy};
+    let (mut s, mut c) = world(Stay);
+    place_relay(&mut s, &mut c, 2);
+    place_relay(&mut s, &mut c, 9);
+    assert!(region::apply(&mut s, &mut c, Regional::Target(Some(2))));
+    assert!(region::apply(
+        &mut s,
+        &mut c,
+        Regional::Policy(Policy::Expand)
+    ));
+    let officer = Entity::Resident(1, 2);
+    c.region.sites[2].authority = Some(officer.clone());
+    let mut c = save(&c);
+    region::sync(&s, &mut c);
+    assert!(c.region.sites[2].obeys(&officer));
+    assert!(c.region.sites[2].connected);
+    assert!(!region::apply(&mut s, &mut c, Regional::Charter(2)));
+    region::tick(&mut s, &mut c, 60., true);
+    assert_eq!(c.region.policy, Policy::Hold);
+    assert_eq!(c.region.sites[2].rank, 2);
+    assert_eq!(c.region.sites[9].rank, 2);
+    assert!(region::apply(&mut s, &mut c, Regional::Fortify(9)));
+}

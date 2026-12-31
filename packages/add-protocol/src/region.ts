@@ -1,3 +1,4 @@
+import type { WorldEntity } from "./index"
 import type { TownCreed, TownPolitics } from "./town"
 /** Numeric stop indices are stable save IDs, in the order of REGION_PLACES. */
 export type RegionPolicy = "hold" | "trade" | "expand" | "march"
@@ -24,6 +25,7 @@ export interface RegionSite {
   path: number[]
   charted: boolean
   holder: RegionHolder
+  authority?: WorldEntity
   rank: number
   connected: boolean
   adjacent: boolean
