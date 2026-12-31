@@ -8,6 +8,8 @@ settlement branches compete and trade across a continuous regional campaign.
 
 ## Chapter I · The First Resonance
 
+See the [game mechanics reference](docs/game-mechanics.md) for progression, costs, risks and worked examples.
+
 Choose **The First Resonance** on the title screen or open
 `/app/?chapter=1` after launching the ADD server. The first playable chapter
 has its own autosave. Choose **New game** or **Load game** for the original
