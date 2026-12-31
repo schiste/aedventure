@@ -22,7 +22,11 @@ fn camp() -> (GameState, Campaign) {
         assert!(town::apply(
             &mut s,
             &mut c,
-            town::Command::Assign { person, lot: None }
+            town::Command::Assign {
+                person,
+                generation: 1,
+                lot: None
+            }
         ));
     }
     c.town.supplies = 40;
@@ -93,6 +97,7 @@ fn a_negotiated_border_supplies_a_third_place_and_returns_escrow_if_cut() {
         &mut c,
         town::Command::Assign {
             person: 0,
+            generation: 1,
             lot: Some(5)
         }
     ));
@@ -258,4 +263,27 @@ fn a_branch_keeps_its_council_through_support_embargo_and_federation() {
     assert_eq!(c.region.sites[2].holder, Holder::Ally);
     assert_eq!(c.region.network.places[2].passage, u32::MAX);
     assert_eq!(c.region.dispatches[0].event, Event::Federation);
+}
+
+#[test]
+fn loss_of_studio_command_cancels_the_reserved_escort_once() {
+    use crate::simulation::campaign::engine::{Entity, Role};
+    let (mut s, mut c) = camp();
+    dissident(&s, &mut c, 2);
+    let initial = c.town.supplies;
+    assert!(start(&mut s, &mut c, 2, Scout, 0, false));
+    region::assignments(&c.region, &mut c.world);
+    assert_eq!(
+        c.world.target(&Entity::Resident(0, 1), Role::AssignedTo),
+        Some(&c.region.identity(2))
+    );
+    c.region.sites[0].authority = Some(Entity::Council);
+    let mut c = reload(&c);
+    region::tick(&mut s, &mut c, TURN, false);
+    assert!(c.region.network.jobs.is_empty());
+    assert_eq!(c.region.dispatches[0].event, Event::Withdraw);
+    assert_eq!(c.town.supplies, initial);
+    assert!(c.town.escort_available(0, 1));
+    assert!(!start(&mut s, &mut c, 2, Scout, 0, false));
+    assert_eq!(c.town.supplies, initial);
 }

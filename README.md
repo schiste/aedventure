@@ -6,6 +6,8 @@ sound keeps people alive. The game is primarily idle, with active play,
 optional danger and repeatable journeys. After the first council,
 settlement branches compete and trade across a continuous regional campaign.
 
+For the simulation rules and remaining work, see [campaign foundations](docs/campaign-foundations.md) and the [primitive register](docs/primitive-register.csv).
+
 To create content, see the [shared authoring guide](docs/world-authoring.md).
 
 Start with [the living world playtest](docs/world-implementation.md) for a walkthrough, private host setup and what still needs work.

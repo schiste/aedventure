@@ -70,6 +70,22 @@ pub fn export_save(state: &GameState) -> Result<String, serde_json::Error> {
 pub fn import_save(raw: &str) -> Result<GameState, SaveError> {
     let mut value: Value = serde_json::from_str(raw)?;
     migrate_value(&mut value)?;
+    // Before offices existed, allegiance alone supplied command rights.
+    // Never infer an appointment for a vacancy in a modern or mixed roster.
+    for path in ["/chapter/region/sites", "/campaign/region/sites"] {
+        if let Some(sites) = value.pointer_mut(path).and_then(Value::as_array_mut)
+            && sites.iter().all(|site| site.get("authority").is_none())
+        {
+            for site in sites {
+                let officer = match site.get("holder").and_then(Value::as_str) {
+                    Some("studio" | "relay") => "hero",
+                    Some("ally" | "rebel") => "council",
+                    _ => continue,
+                };
+                site["authority"] = Value::from(officer);
+            }
+        }
+    }
     let mut state: GameState = serde_json::from_value(value)?;
     crate::simulation::campaign::horizon::ledger::unfold(&mut state)?;
     // Turn what the save carried into cache entries and drop it, so a loaded

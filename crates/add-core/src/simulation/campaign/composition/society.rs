@@ -51,6 +51,24 @@ pub struct Report {
 
 impl Campaign {
     /// Travel, ordinary play, credited absence and Tuning all enter here.
+    pub(in crate::simulation::campaign) fn known_assignments(&mut self) {
+        use super::super::engine::{Entity, Role};
+        for site in COMMUNITIES {
+            if site.met.read(&self.authored) <= 0 {
+                continue;
+            }
+            let (q, r) = site.at;
+            let cell = horizon::grid::id(crate::state::HexCoordState { q, r }).unwrap();
+            for p in site.people {
+                self.world.assign(
+                    Entity::Inhabitant(cell, p.seed),
+                    Role::Employer,
+                    Entity::Cell(cell),
+                );
+            }
+        }
+    }
+
     pub(in crate::simulation::campaign) fn advance_world(&mut self, dt: f64) {
         self.world.advance(dt);
         let now = self.world.elapsed.floor() as i32;
@@ -410,7 +428,19 @@ mod tests {
         let hidden = site.report(&whole.authored, true);
         assert!(!hidden.met && hidden.people.is_empty() && hidden.habitats.is_empty());
         assert_eq!(hidden.status, [0; 12]);
+        whole.known_assignments();
+        let participants = |c: &Campaign| {
+            serde_json::to_value(&c.world).unwrap()["links"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|l| l["subject"].get("inhabitant").is_some())
+                .count()
+        };
+        assert_eq!(participants(&whole), 0);
         site.met.write(&mut whole.authored, 1);
+        whole.known_assignments();
+        assert_eq!(participants(&whole), site.people.len());
         assert_eq!(site.report(&whole.authored, true).status[5], 3);
         whole.advance_world(period / 2.);
         assert_eq!(site.cycles.read(&whole.authored), 4);

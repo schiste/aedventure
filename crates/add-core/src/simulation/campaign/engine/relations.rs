@@ -5,6 +5,8 @@ use super::{Deserialize, Serialize, World};
 #[serde(rename_all = "camelCase")]
 pub enum Entity {
     Hero,
+    Bag,
+    Inhabitant(u16, u32),
     Studio,
     Worker(u8, u32),
     Family(String),
@@ -30,6 +32,8 @@ pub enum Role {
     Employer,
     AssignedTo,
     Owner,
+    Governs,
+    Custodian,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Link {
@@ -38,6 +42,22 @@ pub struct Link {
     pub target: Entity,
 }
 impl World {
+    pub(in crate::simulation::campaign) fn transfer_gear(
+        &mut self,
+        serial: usize,
+        from: Entity,
+        to: Entity,
+    ) -> bool {
+        let item = Entity::Gear(serial);
+        if from == to
+            || self.target(&item, Role::Owner) != Some(&Entity::Hero)
+            || self.target(&item, Role::Custodian) != Some(&from)
+        {
+            return false;
+        }
+        self.relate(item, Role::Custodian, to);
+        true
+    }
     pub(in crate::simulation::campaign) fn relate(
         &mut self,
         subject: Entity,
@@ -62,7 +82,7 @@ impl World {
         self.links.retain(|l| {
             !matches!(
                 l.role,
-                Role::Partner | Role::AssignedTo | Role::Employer | Role::Family
+                Role::Governs | Role::Partner | Role::AssignedTo | Role::Employer | Role::Family
             )
         });
     }

@@ -154,9 +154,15 @@ pub(super) fn sync(c: &mut Campaign) {
     if let Some(g) = r.governor.as_mut() {
         let candidate = r.candidates.iter().find(|x| x.signer == g.signer);
         if let Some(person) = candidate.filter(|_| {
-            r.sites
-                .get(g.site as usize)
-                .is_some_and(|s| s.holder == Holder::Relay)
+            c.town
+                .person(
+                    (g.signer.household, g.generation),
+                    super::super::town::people::Duty::Office,
+                )
+                .is_some()
+                && r.sites
+                    .get(g.site as usize)
+                    .is_some_and(|s| s.holder == Holder::Relay && s.obeys(&Entity::Hero))
         }) {
             g.skill = person.skill;
             g.ambition = person.ambition;
@@ -175,6 +181,15 @@ pub(super) fn sync(c: &mut Campaign) {
     }
 }
 
+pub(super) fn assignments(r: &Region, world: &mut super::super::engine::World) {
+    if let Some(g) = r.governor {
+        world.assign(
+            Entity::Resident(g.signer.household, g.generation),
+            super::super::engine::Role::Governs,
+            r.identity(g.site),
+        );
+    }
+}
 pub(super) fn bonus(r: &Region, i: usize, away: Option<Orders>) -> u8 {
     r.governor
         .filter(|g| g.site as usize == i && !g.paused(r.policy, away))
@@ -207,17 +222,22 @@ fn issue_with(c: &mut Campaign, order: Command, rules: &GovernorRules) -> bool {
             if r.governor.is_some()
                 || r.policy == Policy::March
                 || r.network.escorting(household, generation)
-                || !r
-                    .sites
-                    .get(site as usize)
-                    .is_some_and(|s| s.connected && s.holder == Holder::Relay)
+                || !r.sites.get(site as usize).is_some_and(|s| {
+                    s.connected && s.holder == Holder::Relay && s.obeys(&Entity::Hero)
+                })
             {
                 return false;
             }
             let Some(candidate) = r.candidates.get(household as usize) else {
                 return false;
             };
-            if c.town.fair_generation(household as usize) != generation {
+            if c.town
+                .person(
+                    (household, generation),
+                    super::super::town::people::Duty::Office,
+                )
+                .is_none()
+            {
                 return false;
             }
             let signer = candidate.signer;
@@ -264,13 +284,13 @@ fn issue_with(c: &mut Campaign, order: Command, rules: &GovernorRules) -> bool {
                     limit_with(r, rules);
                     return true;
                 }
-                Action::Hear
-                    if live
-                        && g.heard != Some(r.turn)
-                        && c.town.supplies >= rules.hearing_cost
-                        && g.loyalty < 100 =>
-                {
-                    c.town.supplies -= rules.hearing_cost;
+                Action::Hear if live && g.heard != Some(r.turn) && g.loyalty < 100 => {
+                    let Some(ticket) =
+                        super::Charge::reserve(&mut c.town.supplies, rules.hearing_cost, 0)
+                    else {
+                        return false;
+                    };
+                    ticket.settle();
                     g.heard = Some(r.turn);
                     r.sequence = r.sequence.saturating_add(1);
                     g.serial = r.sequence;

@@ -359,21 +359,24 @@ impl Town {
     // Fixed addresses survive new arrivals, dispatches and sorting. Generation
     // prevents a pending command from accidentally targeting a successor.
     fn practitioner(&mut self, id: u8, year: u32) -> Option<&mut Practice> {
+        self.person((id, year), super::people::Duty::Learn)?;
         if let Some(member) = id.checked_sub(HOUSEHOLDS as u8) {
             let p = self.band.person_mut(member)?;
-            return (p.generation == year && p.can_attend()).then_some(&mut p.rehearsal);
+            return Some(&mut p.rehearsal);
         }
         let p = self.residents.get_mut(id as usize)?;
-        (!p.escort && p.generation == year && p.fatigue < rules().fatigue_limit)
-            .then_some(&mut p.practice)
+        Some(&mut p.practice)
     }
     fn teacher_methods(&self, id: u8, year: u32) -> Option<u32> {
+        let live = self
+            .person((id, year), super::people::Duty::Teach)
+            .is_some();
         if let Some(member) = id.checked_sub(HOUSEHOLDS as u8) {
             let p = self.band.person(member)?;
-            return (p.generation == year && p.can_attend()).then_some(p.rehearsal.methods);
+            return live.then_some(p.rehearsal.methods);
         }
         let p = self.residents.get(id as usize)?;
-        if !p.escort && p.generation == year {
+        if live {
             Some(p.practice.methods)
         } else if let Some((_, practice)) = self.retired.iter().find(|r| r.0 == (id, year)) {
             Some(practice.methods)

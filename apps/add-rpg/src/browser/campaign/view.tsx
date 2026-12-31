@@ -26,6 +26,7 @@ import { WORLD_RADIUS } from "./world-hex"
 import { render } from "solid-js/web"
 import {
   CAMPAIGN_ACTIONS,
+  TOWN_FAMILIES,
   REGION_PLACES,
   CAMPAIGN_SCENES,
   campaignHints,
@@ -1585,6 +1586,14 @@ function Campaign() {
               </UI.Heading>
               <UI.Paragraph class="credit">
                 {schedule(c().orders)} {text("away.", "d’absence.")}
+                <Show when={c().absence}>{interval =>
+                  <UI.Inline data-return="calendar">
+                    {" · "}{text("World time", "Temps du monde")} · {duration(interval().elapsed)}
+                    <Show when={interval().elapsed > interval().cap}>
+                      {text(" · Work limit reached. The world kept changing.", " · Limite de travail atteinte. Le monde a continué à évoluer.")}
+                    </Show>
+                  </UI.Inline>
+                }</Show>
               </UI.Paragraph>
               <UI.Group class="tally">
                 <Receipt />
@@ -1592,6 +1601,15 @@ function Campaign() {
               <UI.Paragraph class="resting">
                 {text("Paused while you read.", "Jeu en pause pendant ta lecture.")}
               </UI.Paragraph>
+              <Show when={c().region.governor}>{g => {
+                const family = () => TOWN_FAMILIES[g().signer.household]
+                const name = () => family().names[(g().signer.generation - 1) % family().names.length]
+                return <UI.Paragraph data-return="office">
+                  {REGION_PLACES[g().site].name} · {name()} {family().family} · {g().stage === "supervised"
+                    ? text("Supervised", "Sous contrôle")
+                    : text("Delegated authority", "Autorité déléguée")}
+                </UI.Paragraph>
+              }}</Show>
               <Show when={c().region.governor?.stage === "petition" || c().region.governor?.stage === "vote"}>
                 <UI.Paragraph class="warn" data-return="governor">
                   {c().region.governor?.stage === "petition"

@@ -2,8 +2,8 @@
 //! own Bubble, field jobs, 500 m sections and settlement roads. Outside it
 //! retain only actual visits and actions. One hero, one axial position.
 pub(super) mod archive;
-pub(super) mod grid;
 pub(super) mod frontier;
+pub(super) mod grid;
 mod investigations;
 pub mod itinerary;
 pub(crate) mod ledger;
@@ -409,7 +409,7 @@ impl Simulation {
         let kit = collection(c);
         let stock = stock(
             &current,
-            s.clock_seconds,
+            c.world.elapsed,
             kit[3] + u16::from(archive::active(c, at, 6)) * 3,
         );
         let mut find = None;
@@ -751,7 +751,9 @@ impl Simulation {
                 h.destination = destination;
             }
             Command::Frontier(cmd) => {
-                if !frontier::act(c, now, offer.frontier, cmd) { return false }
+                if !frontier::act(c, now, offer.frontier, cmd) {
+                    return false;
+                }
             }
             Command::Inquiry(inquiry) => {
                 if !investigations::act(c, offer.reading, inquiry) {
@@ -863,7 +865,7 @@ pub(super) fn tick(s: &mut GameState, c: &mut Campaign, dt: f64, offline: bool) 
     else {
         return;
     };
-    let now = s.clock_seconds;
+    let now = c.world.elapsed;
     match work {
         Work::Investigate => {
             if h.reading(at).surveyed {

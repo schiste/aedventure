@@ -12,6 +12,7 @@ export interface Checkpoint {
   payload: string
   until?: number
   receipt?: number
+  acknowledged?: number
 }
 
 export function readCheckpoint(raw: string): Checkpoint {
@@ -22,6 +23,9 @@ export function readCheckpoint(raw: string): Checkpoint {
     throw new Error("Unrecognized offline interval")
   if (record.receipt !== undefined && (!Number.isFinite(record.receipt) || record.receipt <= 0))
     throw new Error("Unrecognized return receipt")
+  if (record.acknowledged !== undefined &&
+      (record.receipt !== undefined || !Number.isSafeInteger(record.acknowledged) || record.acknowledged <= 0))
+    throw new Error("Unrecognized return acknowledgement")
   return record
 }
 

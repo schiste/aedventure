@@ -5,20 +5,60 @@ use super::{HOUSEHOLDS, Town, rules};
 pub type Key = (u8, u32);
 pub type Placement = (Key, bool);
 
+use super::Entity;
+
+/// Resolve once at the point of use. A slot identifies a seat. The generation
+/// specifies its occupant. Separate capabilities preserve teachers in retirement.
+pub(in crate::simulation::campaign) enum Duty {
+    Shift,
+    Teach,
+    Learn,
+    Office,
+    Escort,
+    Passage,
+}
+
 impl Town {
+    pub(in crate::simulation::campaign) fn person(
+        &self,
+        (slot, generation): Key,
+        duty: Duty,
+    ) -> Option<Entity> {
+        use Duty::*;
+        if generation == 0 {
+            return None;
+        }
+        if let Some(id) = slot.checked_sub(HOUSEHOLDS as u8) {
+            let p = self.band.person(id)?;
+            return (matches!(duty, Teach | Learn | Passage)
+                && p.generation == generation
+                && p.can_attend())
+            .then_some(Entity::Worker(id, generation));
+        }
+        let p = self.residents.get(slot as usize)?;
+        if p.generation != generation || p.escort {
+            return None;
+        }
+        let rested = p.fatigue < rules().fatigue_limit;
+        let allowed = match duty {
+            Shift | Teach | Office | Passage => true,
+            Learn => rested,
+            Escort => {
+                rested
+                    && p.post.is_none()
+                    && !self.evening.committed(slot)
+                    && p.exposure.saturating_add(rules().strain) < rules().exposure_cap
+            }
+        };
+        allowed.then_some(Entity::Resident(slot, generation))
+    }
+
     pub(in crate::simulation::campaign) fn escort_available(
         &self,
         slot: u8,
         generation: u32,
     ) -> bool {
-        self.residents.get(slot as usize).is_some_and(|p| {
-            generation == p.generation
-                && p.post.is_none()
-                && !p.escort
-                && !self.evening.committed(slot)
-                && p.exposure.saturating_add(rules().strain) < rules().exposure_cap
-                && p.fatigue < rules().fatigue_limit
-        })
+        self.person((slot, generation), Duty::Escort).is_some()
     }
     pub(in crate::simulation::campaign) fn reserve_escort(
         &mut self,
@@ -91,16 +131,17 @@ impl Town {
         exposed: u8,
         limit: u8,
     ) -> bool {
-        let exposure = if let Some(id) = key.0.checked_sub(HOUSEHOLDS as u8) {
-            let Some(p) = self.band.person(id) else {
+        let exposure = match self.person(key, Duty::Passage) {
+            Some(Entity::Worker(id, _)) => self.band.person(id).unwrap().exposure,
+            Some(Entity::Resident(i, _)) => self.residents[i as usize].exposure,
+            // Before the council there are founding chairs but no band records.
+            None if self.band.members.is_empty()
+                && (8..38).contains(&key.0)
+                && key.1 == crew_year(self, key.0 - HOUSEHOLDS as u8) =>
+            {
                 return false;
-            };
-            if !p.can_attend() {
-                return true;
             }
-            p.exposure
-        } else {
-            self.residents[key.0 as usize].exposure
+            _ => return true,
         };
         let cap = u16::from(rules().exposure_cap);
         let full = 1 + u16::from(limit);
@@ -149,6 +190,7 @@ fn crew_year(town: &Town, id: u8) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::super::{Action, Campaign, Command::*, GameState, SHIFT, apply, tick};
+    use super::Duty;
 
     #[test]
     fn one_escort_cannot_take_a_shift_while_they_are_gone() {
@@ -165,17 +207,30 @@ mod tests {
             &mut c,
             Assign {
                 person: 0,
+                generation: 1,
                 lot: None
             }
         ));
+        assert!(c.town.passage_risk((0, 2), 0, 3));
+        assert!(c.town.passage_risk((255, 1), 0, 3));
         assert!(!c.town.reserve_escort(0, 2));
         assert!(c.town.reserve_escort(0, 1));
+        for duty in [
+            Duty::Shift,
+            Duty::Teach,
+            Duty::Learn,
+            Duty::Office,
+            Duty::Passage,
+        ] {
+            assert!(c.town.person((0, 1), duty).is_none());
+        }
         assert!(!c.town.reserve_escort(0, 1));
         assert!(!apply(
             &mut s,
             &mut c,
             Assign {
                 person: 0,
+                generation: 1,
                 lot: Some(5)
             }
         ));
@@ -193,6 +248,7 @@ mod tests {
             &mut c,
             Assign {
                 person: 0,
+                generation: 1,
                 lot: Some(5)
             }
         ));

@@ -633,6 +633,7 @@ export interface FieldRecorder {
   ready:boolean
 }
 export type CampaignAction = CampaignKey
+  | { acknowledge: number }
   | {compose:[number,number]}
   | {recorder:RecorderCommand}
   | {fair:FairChoice}
@@ -787,7 +788,7 @@ export interface CareerOffer{
   endurance:number
   recovery:number
 }
-export type WorldEntity = "hero" | "studio" | "council" | { worker: [number, number] }
+export type WorldEntity = "bag" | { inhabitant: [number, number] } | "hero" | "studio" | "council" | { worker: [number, number] }
   | { workplace: [number, number] } | { family: string } | { resident: [number, number] } | { settlement: [number, number] }
   | { colony: number } | { cell: number } | { gear: number } | { expedition: [number, number] }
 export type HarvestSource = "specialist" | "regional" | "terrain" | "report" | "weather" | "season" | "daylight"
@@ -817,7 +818,7 @@ export interface CampaignSnapshot {
     archive?: WorldEvent[]
     links: {
       subject: WorldEntity
-      role: "family" | "predecessor" | "origin" | "ally" | "partner" | "employer" | "assignedTo" | "owner"
+      role: "family" | "predecessor" | "origin" | "ally" | "partner" | "employer" | "assignedTo" | "owner" | "governs" | "custodian"
       target: WorldEntity
     }[]
   }
@@ -889,6 +890,7 @@ export interface CampaignSnapshot {
   room: number
   cargo: number
   lastHaul: number
+  absence?: { id: number; elapsed: number; start: number; open: boolean; cap: number; rate: number }
   lastOffline: number
   lastPatrols: number
   patrolTime: number

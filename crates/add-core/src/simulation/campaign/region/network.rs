@@ -1,5 +1,6 @@
 //! Contracts reserve a traveller and supplies against a protected corridor.
 //! Topology and terms are rechecked at departure and at delivery.
+use super::Entity;
 use super::{Campaign, Event, Holder, N, Orders, Policy, Region, Site, TURN, branches, partners};
 use serde::{Deserialize, Serialize};
 
@@ -329,11 +330,13 @@ pub(super) fn issue(c: &mut Campaign, command: Command) -> bool {
                 return false;
             };
             let r = &mut c.region;
-            if seal != r.network.seal
-                || (offer.price > 0
-                    && c.town.supplies < u32::from(offer.price) + u32::from(r.reserve))
-                || (away && (action != Guard || c.orders != Orders::Patrol))
-            {
+            let floor = if offer.price == 0 { 0 } else { r.reserve };
+            let Some(after) =
+                super::Charge::balance(c.town.supplies, u32::from(offer.price), floor)
+            else {
+                return false;
+            };
+            if seal != r.network.seal || (away && (action != Guard || c.orders != Orders::Patrol)) {
                 return false;
             }
             if matches!(action, Claim | Sanction | Lift) {
@@ -364,7 +367,7 @@ pub(super) fn issue(c: &mut Campaign, command: Command) -> bool {
             if !c.town.reserve_escort(member[0] as u8, member[1]) {
                 return false;
             }
-            c.town.supplies -= u32::from(offer.price);
+            c.town.supplies = after;
             r.network.seal += 1;
             r.network.jobs.push(Job {
                 site,
@@ -415,11 +418,22 @@ pub(super) fn issue(c: &mut Campaign, command: Command) -> bool {
     true
 }
 
+pub(super) fn assignments(r: &Region, world: &mut super::super::engine::World) {
+    for job in &r.network.jobs {
+        world.assign(
+            Entity::Resident(job.member[0] as u8, job.member[1]),
+            super::super::engine::Role::AssignedTo,
+            r.identity(job.site),
+        );
+    }
+}
+
 fn reachable(r: &Region, job: &Job) -> bool {
     let i = usize::from(job.site);
-    r.sites
-        .get(i)
-        .is_some_and(|s| s.protected && s.holder == job.holder)
+    r.sites[0].obeys(&Entity::Hero)
+        && r.sites
+            .get(i)
+            .is_some_and(|s| s.protected && s.holder == job.holder)
         && job.dock < N as u8
         && partners(i).any(|p| p == usize::from(job.dock))
         && r.network.reach(r, i)[usize::from(job.dock)]
