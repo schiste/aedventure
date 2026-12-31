@@ -44,6 +44,8 @@ At the beginning of the prologue:
 
 These are the facts available to the community. Later revelations must not be retroactively placed in the Hero's knowledge before the expedition.
 
+Apply the [first contact rule](community-classification-framework.md#isolation-and-first-contact) to the Lindquist lead. Several relatives repeating one inherited description may all be quoting the same witness. The family has a reason to walk the road. It has no proof that anyone at the far end can answer. Leave Bresme’s knowledge of other communities open until their sources are established.
+
 ---
 
 ## 1. A day in the caves

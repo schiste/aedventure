@@ -41,6 +41,10 @@ The other 1.2 million people equal 600 groups the size of Bresme. That compariso
 
 The founding population is another constraint. For instance, 120,000 survivors grouped in sites averaging 120 people would give 1,000 sites in 1 AS. If half those sites subsequently closed or merged and no others opened, only 500 would remain. Residents could move between them. The 70% loss of life in year one does not establish a 70% loss of sites.
 
+## Isolation varies by relationship
+
+**Decision.** Geography, culture, technology and history determine who can communicate, whose testimony survives and who gets to hear it. Some communities may believe themselves alone, others have fragments of inherited knowledge, and some maintain intermittent contact. These conditions coexist. A message can travel in one direction only. See the [authoring examples](../lore/worldbuilding/community-classification-framework.md#isolation-and-first-contact).
+
 ## What the player could discover
 
 **Proposal for discussion.** Trace the founding group, how its descendants obtained food and protection, and where they lived when sites merged, failed or divided. Test the history against the map. Decide separately what the Hero can learn. A refuge can exist long before a visitor can reach it. A known address may be wrong. People with a reason to hide can refuse contact.

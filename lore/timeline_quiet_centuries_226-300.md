@@ -23,7 +23,7 @@
 >
 > **Tarn Siblings War (~245 AS):** The "Third Crystal War" — actually just a family dispute. See timeline.md for details.
 >
-> **Distribution at Year 300:**
+> **Superseded distribution at Year 300:** See the [311 AS population decision](the-truth.canon-draft.md#population).
 > - Underground: ~1,600,000 (80%)
 > - Sacrifice Cities: ~350,000 (17.5%)
 > - Crystal settlements: ~50,000 (2.5%)

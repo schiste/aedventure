@@ -119,6 +119,22 @@ This dimension describes how the community acts beyond its immediate refuge.
 | Conflict history | What unresolved losses still shape policy? | Feuds, memorials and revenge cycles |
 | Future horizon | Restoration, survival, expansion, transcendence, resignation? | Long-term projects and generational sacrifice |
 
+### Isolation and first contact
+
+Describe each relationship from each side. The same settlement can have a working courier route in one direction and only a family story about another community. These conditions can coexist and change in either direction.
+
+| Situation | What people might believe | Evidence available to the player |
+|---|---|---|
+| Extreme isolation | We may be the last people alive. | Local accounts end at the last expedition. Silence leaves the fate of others open. |
+| Fragmentary knowledge | Grandmother said someone lived beyond the sluice. | A copied route or a learned rhythm can survive its makers by centuries. |
+| Intermittent network | The last messenger expected to return in winter. | A dated reply confirms a past exchange. The way back may already be closed. |
+
+Record who learned what, from whom, when and by what means. Geography can close a passage, culture can restrict who reads a message, technology can carry a signal farther than a traveller and history can leave the wrong name on a map. Consider what a defector, an elder and the council each know.
+
+**A worked example from the Paris account.** [La Gare du Sud](../factions/paris_underground/README.md#year-234-the-last-mediterranean-expedition-la-gare-du-sud) records a final successful Mediterranean expedition in 234 AS. The findings were classified. In 311 AS the record is 77 years old. An archivist could know the expedition returned while a courier doubts it ever left. Neither can infer from that record alone who lives at the destination today.
+
+**Discovery checks for authors.** An inherited clue can open an investigation. It cannot alone reveal a living population on the map or grant trade. A fresh reply can establish communication while the physical journey remains dangerous. When a route fails, keep the previous testimony and its date. A later visitor can find a surviving community, ruins or evidence that its inhabitants moved. A player who unearths a useful technique can benefit even if nobody answers.
+
 ## Dimension 6: Technology and production
 
 Technology should be modelled as a maintained social capability, not as a list of artefacts.

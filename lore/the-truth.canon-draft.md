@@ -118,6 +118,10 @@ Inhabited settlements are very rare. [Bresme](worldbuilding/prologue-before-the-
 
 Population tables that assign large stable populations to Sacrifice Cities must therefore be treated as provisional until they are reconciled with the surface rule. No population breakdown should be copied into a reference page as fact before that reconciliation.
 
+## Isolation
+
+Extreme isolation, fragmentary inherited knowledge and intermittent communication all coexist. Geography, culture, technology and history shape who can reach whom and what people believe. A community can survive the loss of contact. The [community framework](worldbuilding/community-classification-framework.md#isolation-and-first-contact) distinguishes an old report from a living connection.
+
 ## Historical status of the Crystal Wars
 
 The Three Crystal Wars remain part of the reported history of the world, with a provisional date range around **200 to 250 AS**. Their scale, participants and consequences require source-by-source review.

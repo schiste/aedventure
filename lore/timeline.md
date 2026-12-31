@@ -1361,7 +1361,9 @@ The survivalism boom of 2028-2034 means more people were underground on Day 1 th
 | Year 290 AS | ~1,800,000 | First successful Crystal settlement (Austria) |
 | Year 311 AS | ~2,000,000 | Current (Hero emerges) |
 
-**Distribution (Year 311 AS):**
+**Distribution in 311 AS.** A handful of underground metropolises house 40% of humanity. See the [current estimate](the-truth.canon-draft.md#population).
+
+**Superseded draft retained for comparison**
 - Underground settlements: ~1,600,000 (80%)
 - Sacrifice Cities (limited surface): ~350,000 (17.5%)
 - Crystal settlements (full surface): ~50,000 (2.5%)
@@ -1616,14 +1618,16 @@ By 2301, technology has stabilized at roughly:
 
 **Total:** ~2 million humans (not 200 million — the old surface survival models were wrong)
 
-**Distribution (Year 311 AS):**
-| Category | Population | Notes |
-|----------|------------|-------|
-| Underground settlements | ~1,600,000 | 80% — still the majority |
-| Sacrifice Cities (surface) | ~350,000 | 17.5% — hard-won surface area |
-| Crystal settlements | ~50,000 | 2.5% — the newest, rarest form |
+**Distribution in 311 AS**
 
-**Regional Breakdown:**
+| Home | Population | Share |
+|---|---:|---:|
+| Underground metropolises | ~800,000 | 40% |
+| All other communities combined | ~1,200,000 | 60% |
+
+These are worldbuilding estimates. Most residents have no way to count distant communities. The [history of contact](worldbuilding/community-classification-framework.md#isolation-and-first-contact) determines which reports reach them.
+
+**Earlier regional estimates pending review**
 | Region | Population | Notes |
 |--------|------------|-------|
 | Europe | ~600,000 | Strongest — metro systems, caves, Unplugged legacy |

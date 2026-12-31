@@ -294,6 +294,12 @@ At this point:
 - The [Hush-2](thesaurus.md#the-hush--hush-2) virus is endemic — every human carries it
 - The 4-hour death window is universal... except for rare mutations
 
+### Who knows who survived?
+
+In 311 AS, some communities believe they are the last people alive. Others preserve names and routes whose owners died generations ago. A few still hear from neighbours through couriers, tunnels or maintained communications. Geography, culture, technology and history shape each relationship. A community that exchanges letters with one neighbour may have only a song about another.
+
+The worldwide figures are for authors. What the Hero knows depends on the [accounts that reach them](worldbuilding/community-classification-framework.md#isolation-and-first-contact).
+
 ### The Resistance Mutation
 
 **Prevalence:** Approximately 1 in 50,000 people
