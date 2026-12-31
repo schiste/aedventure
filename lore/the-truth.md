@@ -290,7 +290,7 @@ See [thesaurus.md](thesaurus.md#resilients) for quick reference.
 The game takes place **approximately 300 years** after [The Deadly Silent](thesaurus.md#the-silence--the-deadly-silent) (the initial die-off event, 2034-2035).
 
 At this point:
-- Humanity has stabilized at ~2 million people worldwide (underground-only survival model)
+- In 311 AS, about two million humans survive. A handful of underground metropolises house 40% of them, about 800,000 people. The other 1.2 million include the residents of smaller refuges such as Bresme.
 - The [Hush-2](thesaurus.md#the-hush--hush-2) virus is endemic — every human carries it
 - The 4-hour death window is universal... except for rare mutations
 

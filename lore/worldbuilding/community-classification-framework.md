@@ -49,6 +49,8 @@ This dimension describes the setting that constrains every later choice.
 
 ## Dimension 2: Population and demography
 
+In [311 AS](../the-truth.canon-draft.md#population), settlements are scarce. A successful refuge like Bresme can hold about 2,000 people. A few underground metropolises together hold 40% of humanity. Keep a resident's home distinct from their current expedition, work site and political allegiance. Several entrances, factions or work crews can belong to one occupied complex.
+
 Population variables should describe a distribution, not just a headcount.
 
 | Variable | Questions for the profile | Possible consequences |

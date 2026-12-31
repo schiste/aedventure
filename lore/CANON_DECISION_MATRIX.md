@@ -17,7 +17,7 @@
 | Crystal origin | Crystals are an emergent consequence of Filter standing-wave nodes, not part of Operation Lullaby | `the-truth.md`, `LORE_REVISION_v2.md` | Confirmed |
 | Crystal growth | Growth is progressive rather than instantaneous | `the-truth.md`, `LORE_REVISION_v2.md` | Confirmed in principle |
 | Resilients | A mutation gives extended surface tolerance, not full immunity | `the-truth.md`, `LORE_REVISION_v2.md` | Confirmed in principle |
-| Current population | Approximately two million humans | `the-truth.md`, `LORE_REVISION_v2.md` | Canonical working figure |
+| Current population | Approximately two million humans, 40% living in underground metropolises | `the-truth.md`, `LORE_REVISION_v2.md` | Canonical working figure |
 
 ## Decisions required before rewriting
 
@@ -28,7 +28,7 @@
 | D-03 | When do Crystals become materially present? | `the-truth.md` places a first discovery around 2041 CE, while the revision describes microscopic formations from Day 1 and viable Crystals much later | Crystals become materially present around 200 AS. Earlier formations are unknown or not observable. The 2041 event is removed from the structured chronology. | Decided |
 | D-04 | What does `surface = death` mean? | Absolute slogan versus later Crystal bubbles | Use the precise rule: unprotected surface is lethal; a functioning Crystal creates a bounded exception, not a general recolonization of the surface | Decided |
 | D-05 | How should sound and depth be separated? | Some passages make sound appear to protect from both Filter and Hush-2 | Depth protects from the Filter. Continuous sound protects against Hush-2. Neither mechanism replaces the other | Decided |
-| D-06 | Are the population distributions canonical? | Revision gives underground, Sacrifice City and Crystal settlement percentages that depend on D-02 | Keep approximately two million humans in 311 AS. Do not assign a canonical distribution between underground communities and Crystal bubbles yet. | Decided, distribution pending |
+| D-06 | Are the population distributions canonical? | Revision gives underground, Sacrifice City and Crystal settlement percentages that depend on D-02 | In 311 AS, 40% of approximately two million humans live in a handful of underground metropolises. Bresme at 2,000 is a typical successful refuge. Other underground residents and Bubble inhabitants share the remaining 60%. | Decided, precise locations and Bubble share open |
 | D-07 | What is the status of the three Crystal Wars? | Revision describes them as developed history, while some surrounding material remains proposal-like | Keep them as reported history until their sources and affected timeline pages are rewritten | Recommended |
 | D-08 | What is the status of the two survival groups? | Structured records mark both groups as `draft` | Keep both as `draft` until their sources, populations and founding events are fully documented | Confirmed by data |
 | D-09 | When can a Crystal sustain a surface bubble? | Earlier pages imply usable Crystals before the approved chronology | Use 290 AS as a working date only. The canonical bound remains after 250 AS until the first viable bubble is documented. | Working date, not canon |

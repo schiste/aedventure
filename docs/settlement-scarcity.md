@@ -1,0 +1,56 @@
+# How many communities survived?
+
+**Decision.** Very few settlements remain. At about 2,000 residents, Bresme is typical of a successful underground community. **In 311 AS, 40% of humanity lives in a handful of underground metropolises.** Of roughly two million people, 800,000 live in those cities and 1.2 million live elsewhere. Smaller, struggling refuges may also survive. Finding another living community must retain its weight late in the campaign. The number and locations of cities and other settlements, the definition of a settlement and conditions for first contact remain open.
+
+## What the population records tell us
+
+The [decision matrix, D-06](../lore/CANON_DECISION_MATRIX.md) and [population ruling](../lore/the-truth.canon-draft.md#population) retain about two million humans worldwide in 311 AS. D-06 leaves the split between underground living and Crystal Bubbles open. The 40% decision measures the population of large underground cities. Other underground refuges, including Bresme, also count toward the underground total. In particular, the old 350,000 people assigned to Sacrifice Cities have no settled allocation. The [structured checkpoints](../lore/data/population_model.json) are a working reconstruction. Their fertility, mortality, migration and carrying capacity parameters are unknown.
+
+| Time after the Silence | People worldwide | Annualised change since preceding row |
+|---|---:|---:|
+| First day in shelter | 400,000 | — |
+| 1 AS | 120,000 | −70% in the initial collapse |
+| 50 AS | 200,000 | +1.05% |
+| 200 AS | 800,000 | +0.93% |
+| 250 AS | 1,200,000 | +0.81% |
+| 290 AS | 1,800,000 | +1.02% |
+| 311 AS | 2,000,000 | +0.50% |
+
+From 1 to 311 AS the population grows 16.7 times, about 0.912% per year compounded. The annual rate is the final count divided by the initial count, raised to the reciprocal of elapsed years, minus one. At 0.5% for 310 years, only 563,000 people would remain. At 1%, the result is 2.62 million. These are sensitivity tests. A smooth curve hides epidemics, famines, discoveries and losses of entire communities.
+
+For comparison, [Our World in Data's historical series](https://ourworldindata.org/grapher/population) gives about 503 million in 1500 and 983 million in 1800, or 0.224% annual growth. From 1900 to 2000 the corresponding rate was 1.34%. These are comparisons of scale. Underground communities face different pressures. The draft already has 90% of the present headcount by the working date of the first viable Bubble, 290 AS. **The main demographic question is how the underground world supported this growth.** Food production, energy, fresh water, habitable chambers and succession matter before surface expansion.
+
+### Count people, places and political groups separately
+
+- [Bresme's prologue](../lore/worldbuilding/prologue-before-the-surface.md#canonical-starting-state) puts about 2,000 people near capacity in one cave community. Its internal dispute is about finding room for families. The [old cave account](../lore/locations/touraine/les_grottes_de_la_bresme.md) calls year ten the present. Its 120 residents do not describe the opening.
+- The [Paris account](../lore/factions/paris_underground/README.md) suggests roughly 125,000 people spread across ten territories in 300 AS. Treat the size as a claim to test against food and energy budgets. Counting every faction or entrance as a separate place would change density without changing where people live.
+- The [Toulouse census of 65 AS](../lore/timeline_quiet_centuries_26-75.md#year-65-as-the-toulouse-census) reports 23,000 people in 147 communities in former France. The same account extrapolates 800 million globally and reports functioning Crystals centuries early. Preserve it as a disputed source. A player might follow an old address and find a sealed hall, a branch of a larger refuge or descendants who moved away.
+- The [Paris regional model](../lore/data/regional_survivor_model.json) has 4,996 cells of 25 km. None has a 2034 population or refuge capacity assigned. The [regional envelope](../lore/data/macro_population_envelope.json) estimates the pre-disaster population. [INSEE for Indre-et-Loire](https://www.insee.fr/fr/statistiques/2011101?geo=DEP-37) records 437,866 residents in 1968 and 619,362 in 2023. [Tours](https://www.insee.fr/fr/statistiques/2011101?geo=COM-37261) held 29.3% then and 22.5% in 2023. This helps locate former activity and infrastructure. It cannot tell us which refuges survived 311 years.
+
+## What 40% means for the map
+
+Eight cities was the working example. Their actual number and sizes remain open. The same 800,000 people could be spread across cities of very different sizes.
+
+| Underground metropolises | Mean city population | People elsewhere |
+|---:|---:|---:|
+| 5 | 160,000 | 1,200,000 |
+| 8 | 100,000 | 1,200,000 |
+| 10 | 80,000 | 1,200,000 |
+
+The other 1.2 million people equal 600 groups the size of Bresme. That comparison leaves room for small refuges, larger centres and communities split across several sites. It sets no settlement count or spacing rule. The same global count can produce enormous empty regions and several neighbours in one limestone basin.
+
+The founding population is another constraint. For instance, 120,000 survivors grouped in sites averaging 120 people would give 1,000 sites in 1 AS. If half those sites subsequently closed or merged and no others opened, only 500 would remain. Residents could move between them. The 70% loss of life in year one does not establish a 70% loss of sites.
+
+## What the player could discover
+
+**Proposal for discussion.** Trace the founding group, how its descendants obtained food and protection, and where they lived when sites merged, failed or divided. Test the history against the map. Decide separately what the Hero can learn. A refuge can exist long before a visitor can reach it. A known address may be wrong. People with a reason to hide can refuse contact.
+
+1. Early on, Bresme and the new Studio give the player a reason to care about distance. Preserve the [six 3 km steps](hex-world.md) and the exposed return journey. A sealed intake, an abandoned watch or a piece of unfamiliar weaving can reward exploration immediately.
+2. Later, compare a family account to a physical trace. A living settlement might lie well beyond the find. A failed search can still reveal a technique, a dungeon or the fate of a previous expedition.
+3. With protected routes and trusted intermediaries, seek a reply. Establishing trade or moving residents requires its own viable route. A defector may carry a technique to people the player has never met. Player-founded branches and later rebellions have known origins and should be counted separately from discoveries of pre-existing communities.
+
+## Decision and test
+
+A single metropolis may contain several factions. Its existence, what Bresme knows about it and whether the Hero can get there are three separate questions. Decide what evidence of distant cities survives in Bresme, how reliable it is and what a player can verify independently.
+
+**Review scope.** This is a design record. The lore and starting state supply the evidence. No changes to the game, map, saves, authored IDs or population data. Future playtests should compare the same route and seed, record the first clue, verified encounter and viable exchange separately, and check that a player who stays close to home still has meaningful discoveries. Verify the documentation with `npm run docs:check`.
