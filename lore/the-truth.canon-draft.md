@@ -112,9 +112,15 @@ A Resilient may survive longer than an ordinary human in conditions that would o
 
 ## Population
 
-The current working estimate is approximately **two million humans** in 311 AS. The total is canonical at the level of a worldbuilding estimate; its distribution between underground communities, Crystal bubbles and exposed areas is not yet fixed.
+In 311 AS, approximately **two million humans** survive. A handful of underground metropolises house **40%**, about 800,000 people. The other 1.2 million include residents of smaller underground communities. The share living in Crystal bubbles remains open.
+
+Inhabited settlements are very rare. [Bresme](worldbuilding/prologue-before-the-surface.md#canonical-starting-state), with roughly 2,000 people, is typical of a successful underground refuge. The number of metropolises, their individual populations and their locations remain open. Political territories within one complex may share infrastructure. Count each resident once.
 
 Population tables that assign large stable populations to Sacrifice Cities must therefore be treated as provisional until they are reconciled with the surface rule. No population breakdown should be copied into a reference page as fact before that reconciliation.
+
+## Isolation
+
+Extreme isolation, fragmentary inherited knowledge and intermittent communication all coexist. Geography, culture, technology and history shape who can reach whom and what people believe. A community can survive the loss of contact. The [community framework](worldbuilding/community-classification-framework.md#isolation-and-first-contact) distinguishes an old report from a living connection.
 
 ## Historical status of the Crystal Wars
 

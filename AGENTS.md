@@ -61,6 +61,10 @@ verification, Rust scenarios, browser smoke, frame and asset budgets. The compat
 `agent:verify:gate`, and `verify:full` remain available, but the three levels
 above are the documented ladder.
 
+## Design decisions
+
+For each confirmed game design decision, update the affected lore, gameplay mechanics or both. Preserve the difference between confirmed rules and illustrative examples. Verify the affected paths, commit the focused change and open a pull request for review. Keep unrelated work separate. Include the decision, its impact, any open questions and verification results in the PR.
+
 ## Commit Discipline
 
 - Prefer focused checks for small commits.

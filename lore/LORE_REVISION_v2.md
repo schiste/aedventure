@@ -253,7 +253,7 @@ Pre-Silence boom means more people underground on Day 1 than baseline estimate.
 | Year 290 | ~1,800,000 | First Crystal settlement (Austria) |
 | Year 300 | ~2,000,000 | Current (Hero emerges) |
 
-**Distribution (Year 300):**
+**Superseded distribution (Year 300):** See the [311 AS population decision](the-truth.canon-draft.md#population).
 - Underground settlements: ~1,600,000 (80%)
 - Sacrifice Cities (surface): ~350,000 (17.5%)
 - Crystal settlements: ~50,000 (2.5%)
