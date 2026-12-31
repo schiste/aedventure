@@ -115,6 +115,20 @@ For 86 years, the Marchands remained neutral — influential behind the scenes, 
 **Political position:**
 Sylvain is officially neutral, but his actions favor the Diggers and Expansionists. The Earthbound distrust him. The Delacroix are waiting for him to fail.
 
+### The Empty Chair
+
+*Proposed story for two future branches. The Year 210 feud and family representation are the starting material. Neither outcome is established history.*
+
+When the Council met to decide who should move out of the west gallery, one family sent an empty chair. Their representative was on drum duty. The minutes record that the chair abstained.
+
+The clerk has since received three complaints. Two concern the vote. The third is from Furniture, which has been trying to recover the chair since Tuesday.
+
+**Where families remember the eviction threat.** Families raised on the story of the Marchand–Delacroix feud refuse to let absence count as consent. After a second disputed move, the Council recognises the right of each displaced household to name a substitute. When the next gallery floods, the governor can arrange temporary beds immediately. Permanent reassignment has to wait for the missing family's answer. Older households keep their rooms longer and new arrivals spend more nights in common quarters.
+
+**Where the drum crews kept the refuge alive.** A branch that survived a failed watch remembers the same chair as an insult to every worker on duty. The crews organise. After refusing a rota drawn up without them, they win the right to elect a night delegate. In the next housing dispute the delegate backs quieter sleeping quarters for the watch. The move passes sooner. A family that lost its room starts campaigning against people with both a family vote and a shift vote.
+
+A later traveller might hear that every settlement has a seat for the night shift. The clerk can prove only that one of them once had a chair.
+
 ### The Family System
 
 Families are the core social unit:

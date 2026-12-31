@@ -312,6 +312,12 @@ A distant council can fall while the Studio sleeps. The people who flee it may t
 
 What a governor can promise them on the Hero’s behalf depends on the powers the Hero entrusted to that governor. Two settlements under the same banner may give different answers. See [the limits of a mandate](worldbuilding/community-classification-framework.md#governor-mandates).
 
+### Who gets a say
+
+Settlements make their own law. People remember who fed them, who was left outside and who was allowed to speak when it mattered. A custom can become a right. A right can be challenged, amended or lost. Two branches of the same family can come to disagree about who counts as a citizen.
+
+These changes can happen without the Hero writing a decree or even knowing the settlement exists. See [how constitutions change](worldbuilding/community-classification-framework.md#living-constitutions) and the [dispute over the night shift](factions/the_unplugged/faction_id_card.md#the-empty-chair).
+
 ### The Resistance Mutation
 
 **Prevalence:** Approximately 1 in 50,000 people

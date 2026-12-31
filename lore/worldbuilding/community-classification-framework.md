@@ -90,6 +90,24 @@ Describe the mandate separately from its holder. Skills affect execution. Ambiti
 
 **Example for authors.** Two governors hear the same report of displaced families. One may collect names and offer directions. The other may spend a specified share of the granary and open a dormitory. The second gains a chance to recruit a skilled mason, risks a winter shortage and has to answer for both. The first cannot count on finding the families still waiting when the Hero returns. Their departure belongs to the wider world.
 
+### Living constitutions
+
+**Confirmed direction.** Each community can develop and revise its own constitution through its culture and history, including before discovery and during the Hero’s absence. A constitution can be oral. It determines who belongs, who can decide, whose consent is necessary and how those arrangements can change.
+
+A governor’s mandate says what that person may do for the player. A policy tells them how to handle recurring situations. A constitution determines whether their decision stands locally. Someone empowered to allocate beds may still have to secure the consent of the household being moved.
+
+**Authoring method for a political change**
+
+1. Start with a practice people already use. Identify who teaches it, who benefits and whose account of its origins differs.
+2. Let a concrete dispute test it. Give the losing side a reason to organise and the winning side a reason to resist change. Different families, professions and generations can disagree within a single culture.
+3. Identify who can propose, oppose and settle the dispute under the current rules. A council vote, a precedent accepted over time and a successful revolt change institutions in different ways. A proposal can also fail.
+4. Record what changed, when it took effect, whose authority changed and the evidence people retained. Preserve the old rule for earlier decisions. Local actors can complete this process without waiting for the Hero.
+5. Apply the result to the next comparable case. Let the consequences change who gains skills, earns loyalty, migrates, teaches the next generation or holds office. Those people shape the next dispute.
+
+A founding group can carry a custom to a daughter settlement. Later amendments depend on what each community experiences and learns. A parent’s new law reaches a distant branch only through a credible connection, and local institutions decide what to do with it. An account of a law can be outdated or false.
+
+The [limits of a governor’s mandate](#governor-mandates) still apply. Residents can restrict an office or petition for greater powers on their own. An amendment cannot silently expand the risks the player accepted while away. A breakaway remains possible within the political risks already authorised.
+
 ## Dimension 4: Culture, identity and meaning
 
 A community separated from the wider world for centuries will not merely preserve an old culture. It will reinterpret it.
