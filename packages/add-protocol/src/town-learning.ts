@@ -17,6 +17,7 @@ export interface TownPractice {
   available: boolean
   aptitudes: [number, number]
   methods: number
+  versions: [low: number, high: number]
   sources: (RehearsalSource | null)[]
   recordings: number[]
   claim: RehearsalTheory
@@ -27,6 +28,7 @@ export interface TownPractice {
   kin: RehearsalAuthor[] | null
 }
 export interface TownNotebook {
+  custom: number
   family: { carers: RehearsalAuthor[]; growth: number; promoted: boolean[] } | null
   visit: {
     teacher: RehearsalAuthor
@@ -43,6 +45,7 @@ export interface TownNotebook {
     parents: number[]
     successes: number
     reliable: number
+    approach: number
     variant: number
   } | null
   note: RehearsalTheory

@@ -170,6 +170,7 @@ enum Change {
     Set(Fact, Expr),
     After(Fact, Expr),
     Teach(u8, u32),
+    Adapt(u8, u32),
 }
 type Words = [&'static str; 2];
 struct Rule {
@@ -275,6 +276,13 @@ fn matches_all(s: &GameState, c: &Campaign, exprs: &[Expr]) -> bool {
 fn apply_changes(s: &mut GameState, c: &mut Campaign, rule: &Rule) -> Option<()> {
     use Fact::*;
     for step in rule.changes {
+        if let Change::Adapt(target, method) = *step {
+            let site = COMMUNITIES
+                .iter()
+                .find(|site| Some(site.at) == rule.location && site.method == method)?;
+            site.exchange(c, target)?;
+            continue;
+        }
         if let Change::Teach(i, m) = *step {
             if (i == u8::MAX || c.town.methods_at(i as usize) & m == 0)
                 && !c.town.story_lesson(i, m, rule.key)

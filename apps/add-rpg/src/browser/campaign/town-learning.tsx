@@ -60,23 +60,26 @@ export function Rehearsal(p: {
       ? txt("Teacher · ", "Cours de ") + name(src.teacher)
       : txt("At the feast with ", "Au banquet avec ") + name(src.party)
   }
+  const revision = (copy: Town["residents"][number]["practice"] | undefined, bit: number) =>
+    Number(!!((copy?.versions?.[0] ?? 0) & bit)) + 2 * Number(!!((copy?.versions?.[1] ?? 0) & bit))
   const lessons = () =>
-    people().flatMap(({ id: teacher, generation, practice: known }) =>
-      [
-        {
-          year: generation,
-          mask: p.town.residents[teacher]?.escort || (teacher >= chairs() && !known.available) ? 0 : known.methods,
-          retired: false,
-        },
-        ...(p.town.retired ?? []).filter(([[id,year]]) => id === teacher && year < generation-1)
-          .map(([[,year],p]) => ({ year,mask:p.methods,retired:true })),
-        { year: generation - 1, mask: ledger().elders[teacher] ?? 0, retired: true },
-      ].flatMap(({ year, mask, retired }) =>
+    people().flatMap(({ id: teacher, generation, practice: known }) => {
+      const elders = (p.town.retired ?? []).filter(([[id]]) => id === teacher)
+        .map(([[,year],p]) => ({ year,mask:p.methods,retired:true,record:p }))
+      if (!elders.some(row => row.year === generation-1) && ledger().elders[teacher])
+        elders.push({year:generation-1,mask:ledger().elders[teacher],retired:true,record:{...known,versions:[0,0]}})
+      return [{
+        year:generation, record:known, retired:false,
+        mask:p.town.residents[teacher]?.escort || (teacher >= chairs() && !known.available) ? 0 : known.methods,
+      }, ...elders].flatMap(({year,mask,retired,record}) =>
         book.methods
-          .filter(({ bit }) => mask & bit && !(practice().methods & bit))
-          .map(({ bit, title }) => ({ teacher, year, retired, bit, title })),
-      ),
-    )
+          .filter(({bit}) => (mask & bit) && (!(practice().methods & bit) || revision(record,bit)>revision(practice(),bit)))
+          .map(({bit,title}) => ({teacher,year,retired,bit,title,edition:revision(record,bit)})))
+    })
+  const custom = () => ledger().custom ?? 0
+  const tradition = () => custom() === 0 ? txt("Still undecided","Encore indécis")
+    : custom() < 0 ? txt("Polishing a familiar part","Soigner les gestes connus")
+    : txt("Trying another way","Chercher une autre voie")
   return (
     <Show when={people().length > 0 && ledger()}>
       <UI.Disclosure data-rehearsal="notebook">
@@ -193,12 +196,22 @@ export function Rehearsal(p: {
             {txt("Tell them the story", "Raconter l’histoire")} · {copy(book.claims[practice().claim])}
           </UI.Button>
           <UI.Paragraph>{copy(book.ensemble)}</UI.Paragraph>
-          <UI.Button class="tw-action" disabled={!pairReady() || !p.town.notes} onClick={() => send({ensemble:[me(),them()]})}>
+          <Show when={ledger().attempts || custom()}>
+            <UI.Hint data-school="custom">{txt("Studio habit", "Habitude du Studio")} · {tradition()}
+              {Math.abs(custom()) >= 2 ? txt(" · +1 chance in 6 for matching work"," · +1 chance sur 6 pour ce travail") : ""}
+            </UI.Hint>
+          </Show>
+          <UI.Button data-rehearsal="play" class="tw-action" disabled={!pairReady() || !p.town.notes} onClick={() => send({ensemble:[me(),them()]})}>
             {txt("Rehearse together · 1 note", "Répéter ensemble · 1 note")}
           </UI.Button>
           <Show when={ledger().session}>
             {(item) => <UI.Paragraph aria-live="polite">
               {item().pair.map(name).join(" × ")} · {txt("Chance","Chances")} {item().reliable}/6 · {txt("Good takes", "Prises réussies")} {item().successes}
+              <UI.Break />{item().approach === 2 ? txt("Different instincts suggested a variation.","Leurs gestes différents suggèrent une variante.")
+                : item().approach === 1 ? txt("Their other trades gave them an idea.","Leurs autres métiers leur donnent une idée.")
+                : item().approach === -2 ? txt("The same gesture comes naturally to both.","Le même geste leur vient naturellement.")
+                : item().approach === -1 ? txt("They worked on a familiar part.","Ils ont repris un geste connu.")
+                : txt("They need a method in common.","Il leur faut une méthode commune.")}
               <UI.Break />{txt("Total attempts","Essais au total")} {ledger().attempts}
               <Show when={item().variant}> · {methods(item().variant)}</Show>
             </UI.Paragraph>}
@@ -231,10 +244,27 @@ export function Rehearsal(p: {
         <Show when={i() >= chairs()}>
           <UI.Hint>
             {txt(
-              "Each musical method adds one percentage point to this musician’s work bonus.",
-              "Chaque méthode musicale ajoute un point au bonus de travail de ce musicien.",
+              "Each musical method adds one point to this musician’s bonus. Revised parts together add up to two more.",
+              "Chaque méthode musicale ajoute un point au bonus de ce musicien. Les variantes ajoutent ensemble jusqu’à deux points.",
             )}
           </UI.Hint>
+        </Show>
+        <Show when={p.town.editions?.length}>
+          <UI.Disclosure data-school="archive">
+            <UI.Summary>{txt("How the methods changed","Évolution des méthodes")} · {p.town.editions?.length}</UI.Summary>
+            <UI.Hint>{txt("An entry preserves the authors. To learn it, find a teacher who still knows that edition.","Le registre conserve les noms. Pour apprendre, trouve quelqu’un qui connaît encore cette version.")}</UI.Hint>
+            <Index each={p.town.editions}>{row =>
+              <UI.Paragraph>
+                <UI.Strong>{methods(row()[0])} · {txt("edition","version")} {row()[1]+1}</UI.Strong>
+                <UI.Break />
+                {row()[6] === 258
+                  ? txt("Visiting teacher · shift ","Cours sur place · quart ") + row()[8] + " → " + name([row()[2],row()[3]])
+                  : name([row()[2],row()[3]]) + " × " + name([row()[4],row()[5]]) +
+                  (row()[6] > 1 ? txt(" · returning lesson"," · transmission de retour")
+                    : row()[6] ? txt(" · variation"," · variation") : txt(" · refinement"," · perfectionnement"))}
+              </UI.Paragraph>}
+            </Index>
+          </UI.Disclosure>
         </Show>
         <UI.MinorHeading>{txt("What they can pass on", "À transmettre")}</UI.MinorHeading>
         <Show when={!practice().methods}>
@@ -251,6 +281,9 @@ export function Rehearsal(p: {
                     <UI.Strong class="tw-good">{copy(method().title)}</UI.Strong> · {copy(method().effect)}
                     <UI.Break />
                     {from(source())}
+                    <Show when={revision(practice(),method().bit)}>{version =>
+                      <UI.Hint>{txt("Edition","Version")} {version()+1} · {txt("work bonus","bonus de travail")} +{version()}</UI.Hint>}
+                    </Show>
                   </UI.Paragraph>
                 )}
               </Show>
@@ -278,7 +311,7 @@ export function Rehearsal(p: {
                     })
                   }
                 >
-                  <UI.Strong>{copy(lesson().title)}</UI.Strong>
+                  <UI.Strong>{copy(lesson().title)}{lesson().edition ? txt(" · edition "," · version ")+(lesson().edition+1) : ""}</UI.Strong>
                   <UI.Inline>
                     {name([lesson().teacher, lesson().year])}
                     {lesson().retired ? txt(" · retired", " · à la retraite") : ""}

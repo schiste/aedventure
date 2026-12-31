@@ -1,5 +1,6 @@
 //! Sparse state shared with the authored rule VM. A local day is settled in
 //! calendar order even when a single credit crosses several work boundaries.
+use super::super::town::traditions::{custom_after, resonance};
 use super::*;
 
 pub(super) fn draw(mut x: u32) -> u32 {
@@ -30,9 +31,9 @@ macro_rules! layout {
     }
 }
 layout!(Community{id:&'static str,name:Words,intro:Words,culture:Words,at:(i16,i16),period:i32,threshold:i32,pressure:i32,method:u32,habitats:&'static [Habitat],people:&'static [Person],vaults:&'static [Delve]};
-    met,stock,custom,mandate,dissent,reputation,cycles,ballot,research,innovation,festival,speaker,last);
+    met,stock,custom,mandate,dissent,reputation,cycles,ballot,research,innovation,festival,speaker,last,direction,edition,author,discovered);
 layout!(Habitat{name:Words,nursery:Option<usize>,growth:i32,seasons:[i32;4]}; population,capacity);
-layout!(Person{name:Words,land:usize,seed:u32}; age,ambition,loyalty,skill,knows,work,task,experience,teacher,forage,curiosity,social);
+layout!(Person{name:Words,land:usize,seed:u32}; age,ambition,loyalty,skill,knows,work,task,experience,teacher,forage,curiosity,social,copy);
 layout!(Delve{name:Words}; active,vigor,depth,health,runs,clears);
 
 #[derive(Serialize)]
@@ -44,7 +45,8 @@ pub struct Report {
     at: (i16, i16),
     met: bool,
     status: [i32; 12],
-    people: Vec<(Words, [i32; 9])>,
+    school: [i32; 4],
+    people: Vec<(Words, [i32; 10])>,
     habitats: Vec<(Words, i32, i32)>,
     vaults: Vec<(Words, [i32; 6])>,
 }
@@ -99,6 +101,27 @@ impl Campaign {
     }
 }
 impl Community {
+    // Only the holder of a local edition may demonstrate it. A visitor
+    // must have already practised the base method. Their first source survives.
+    pub(super) fn exchange(&self, c: &mut Campaign, target: u8) -> Option<()> {
+        let r = &c.authored;
+        let version = self.edition.read(r);
+        if self.met.read(r) == 0 || version <= 0 {
+            return None;
+        }
+        let teacher = self
+            .people
+            .iter()
+            .find(|p| p.knows.read(r) > 0 && p.copy.read(r) == version)?;
+        c.town
+            .adapt_copy(
+                target,
+                self.method,
+                teacher.seed,
+                self.discovered.read(r) as u32,
+            )
+            .then_some(())
+    }
     fn settle(&self, r: &mut Record, season: usize, birthdays: i32, exchange: bool) {
         self.cycles.add(r, 1, i32::MAX);
         let cycle = self.cycles.read(r);
@@ -193,7 +216,7 @@ impl Community {
                 }
                 2 => land.population.add(
                     r,
-                    1 + skill / 4 + i32::from(has) + self.innovation.read(r).min(2),
+                    1 + skill / 4 + i32::from(has) + p.copy.read(r).min(2),
                     land.capacity.read(r),
                 ),
                 3 => {
@@ -206,6 +229,7 @@ impl Community {
                                 + self.custom.read(r) / 4
                     {
                         student.knows.write(r, 1);
+                        student.copy.write(r, p.copy.read(r));
                         student.teacher.write(r, p.seed as i32);
                         self.custom.add(r, 2, 100);
                     }
@@ -240,19 +264,66 @@ impl Community {
         }
         self.stock.add(r, -group, 240);
         let stable = self.stock.read(r) >= group;
-        if stable && peers >= 2 {
+        if stable && !shortage && peers >= 2 {
+            let mixed = strongest - weakest >= 3;
+            let custom = self.direction.read(r) as i8;
+            let bonus = i32::from(resonance(custom, mixed));
             // Specialists refine an existing technique. Dissimilar teachers
             // also gain from comparing unlike ways to do it.
             self.research.add(
                 r,
-                notes + strongest - weakest + i32::from(exchange) * 2 + self.custom.read(r) / 25,
+                notes + strongest - weakest
+                    + i32::from(exchange) * 2
+                    + self.custom.read(r) / 25
+                    + bonus,
                 self.threshold,
             );
             if self.research.read(r) >= self.threshold {
                 self.innovation.add(r, 1, i32::MAX);
+                self.direction
+                    .write(r, i32::from(custom_after(custom, mixed)));
+                if self.edition.read(r) < 3 {
+                    // In a mixed school, the most curious pupil experiments.
+                    // In a specialist school, the most practised hand refines.
+                    if let Some((i, author)) = self
+                        .people
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, p)| p.knows.read(r) > 0)
+                        .max_by_key(|(_, p)| {
+                            if mixed {
+                                p.curiosity.read(r)
+                            } else {
+                                p.skill.read(r)
+                            }
+                        })
+                    {
+                        self.edition.add(r, 1, 3);
+                        self.author.write(r, i as i32 + 1);
+                        self.discovered.write(r, cycle);
+                        author.copy.write(r, self.edition.read(r));
+                    }
+                }
                 self.research.write(r, 0);
                 self.custom.add(r, 4, 100);
             }
+        }
+        // An established technique travels with a demonstration. Survival
+        // pauses elective study. An elder can still be the demonstrator.
+        if stable
+            && !shortage
+            && self.edition.read(r) > 0
+            && cycle % 3 == 0
+            && let Some(master) = self
+                .people
+                .iter()
+                .find(|p| p.copy.read(r) == self.edition.read(r))
+            && let Some(pupil) = self
+                .people
+                .iter()
+                .find(|p| p.knows.read(r) > 0 && p.copy.read(r) < master.copy.read(r))
+        {
+            pupil.copy.write(r, master.copy.read(r));
         }
         self.custom.add(
             r,
@@ -321,6 +392,16 @@ impl Community {
             } else {
                 [0; 12]
             },
+            school: if show {
+                [
+                    self.direction.read(r),
+                    self.edition.read(r),
+                    self.author.read(r),
+                    self.discovered.read(r),
+                ]
+            } else {
+                [0; 4]
+            },
             people: if show {
                 self.people
                     .iter()
@@ -342,6 +423,7 @@ impl Community {
                                 p.knows.read(r),
                                 teacher as i32,
                                 p.land as i32,
+                                p.copy.read(r),
                             ],
                         )
                     })
@@ -407,6 +489,37 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hardship_stops_research_but_a_fed_school_passes_on_a_specific_copy() {
+        let site = &COMMUNITIES[0];
+        let mut r = Record::default();
+        for p in site.people {
+            p.knows.write(&mut r, 1);
+        }
+        site.stock.write(&mut r, 0);
+        site.research.write(&mut r, site.threshold - 1);
+        site.settle(&mut r, 0, 0, false);
+        assert_eq!(site.edition.read(&r), 0);
+        assert_eq!(site.research.read(&r), site.threshold - 1);
+        site.stock.write(&mut r, 120);
+        site.settle(&mut r, 0, 0, false);
+        assert_eq!(site.edition.read(&r), 1);
+        assert_eq!(site.discovered.read(&r), 2);
+        let holders = |r: &Record| site.people.iter().filter(|p| p.copy.read(r) > 0).count();
+        assert_eq!(holders(&r), 1);
+        site.settle(&mut r, 0, 0, false);
+        assert_eq!(holders(&r), 2);
+        assert_eq!(site.report(&r, true).school, [0; 4]);
+        site.met.write(&mut r, 1);
+        assert_eq!(site.report(&r, false).school, [0; 4]);
+        assert_eq!(site.report(&r, true).school[1], 1);
+        let mut c = Campaign {
+            authored: r,
+            ..Campaign::default()
+        };
+        assert!(site.exchange(&mut c, 0).is_none());
+    }
 
     #[test]
     fn long_local_periods_keep_all_birthdays() {

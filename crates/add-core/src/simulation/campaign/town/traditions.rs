@@ -1,7 +1,19 @@
 //! Compact tables shared by individual practice, paired work, culture, trade
 //! and distant workshops. A saved bit identifies a single authored method.
 //! No relative or profession is born with a bit. Learning needs an event.
+#[path = "inheritance.rs"]
+mod inheritance;
 use super::Building;
+
+// A shared cultural direction, independent from any one practitioner's
+// aptitude. Repeated paid encounters move it one step at a time.
+pub(in crate::simulation::campaign) fn custom_after(old: i8, contrast: bool) -> i8 {
+    old.saturating_add(if contrast { 1 } else { -1 })
+        .clamp(-3, 3)
+}
+pub(in crate::simulation::campaign) fn resonance(custom: i8, contrast: bool) -> u8 {
+    u8::from(if contrast { custom >= 2 } else { custom <= -2 })
+}
 
 pub(super) const ARCHIVE: u8 = 1;
 pub(super) const GATHERING: u8 = 2;
@@ -56,9 +68,14 @@ impl Traditions {
     }
 
     pub(super) fn siblings(&self, a: [u8; 2], b: [u8; 2], seed: u64) -> [[u8; 2]; 2] {
-        let k = seed as usize & 1;
-        let x = [a[k], b[k ^ 1]];
-        let mut y = [a[k ^ 1], b[k]];
+        let seed = (seed as u32 ^ (seed >> 32) as u32).wrapping_mul(2654435761);
+        let x = inheritance::inherit([a, b], seed, 0, self.variation - 1);
+        let mut y = inheritance::inherit([b, a], seed, 0, self.variation - 1);
+        // Keep the siblings distinct even when both parents are alike.
+        let x = if a == b { a } else { x };
+        if a == b {
+            y = b;
+        }
         if x == y {
             y[1] = y[1].wrapping_add(1) % self.variation;
         }

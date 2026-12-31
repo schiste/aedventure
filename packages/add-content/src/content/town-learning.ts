@@ -38,8 +38,8 @@ export const REHEARSAL = {
     `Deux enfants grandissent chez leurs proches à Bresme. Les deux adultes doivent être présents et nourris. Envoie une ration au-delà de la réserve tous les ${rationEvery} quarts payés. Relève après ${adultAfter} quarts.`,
   ],
   ensemble: [
-    `A shared method lets you practise together. Specialists succeed more often. Combine different skills for ${takes} good takes to try an invention. A gardener might find a use for the heat of a forge.`,
-    `Une méthode commune permet de travailler ensemble. Les spécialistes réussissent plus souvent. Mêlez vos savoirs sur ${takes} essais réussis pour tenter une invention. Au potager, la chaleur de la forge peut servir.`,
+    `Start with one shared method. After ${takes} good takes, specialists can refine it. Different instincts or skills can suggest a new use. What you repeat becomes the Studio’s habit.`,
+    `Partez d’une méthode commune. Après ${takes} prises réussies, les spécialistes peuvent l’affiner. Des instincts ou talents différents suggèrent de nouveaux usages. La répétition crée les habitudes du Studio.`,
   ],
   legend: [
     "“The day Nève wore blue, the west wall went quiet. The council fined the hat.” The crier and the inscription at the well both cite the same witness.",

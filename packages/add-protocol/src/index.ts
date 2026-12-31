@@ -917,8 +917,9 @@ export interface CommunityReport {
   intro:LocalWords
   culture:LocalWords
   met:boolean
+  school:[direction:number,edition:number,author:number,cycle:number]
   status:[stock:number,custom:number,mandate:number,dissent:number,ballot:number,cycles:number,research:number,threshold:number,innovation:number,festival:number,speaker:number,reputation:number]
-  people:[LocalWords,[age:number,task:number,order:number,skill:number,loyalty:number,ambition:number,knows:number,teacher:number,land:number]][]
+  people:[LocalWords,[age:number,task:number,order:number,skill:number,loyalty:number,ambition:number,knows:number,teacher:number,land:number,edition:number]][]
   habitats:[LocalWords,number,number][]
   vaults:[LocalWords,[active:number,depth:number,vigor:number,health:number,runs:number,clears:number]][]
 }

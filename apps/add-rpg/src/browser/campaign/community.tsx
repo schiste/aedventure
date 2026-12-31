@@ -32,6 +32,13 @@ export function Community(p: { report: Report; fr: boolean }) {
         <UI.Story>{t(...site().culture)}</UI.Story>
         <UI.Note>{t("Cohesion","Cohésion")} {s()[1]} · {t("Dissent","Dissidence")} {s()[3]} · {t("Standing","Réputation")} {s()[11]}</UI.Note>
         <UI.Hint>{t("Work periods","Périodes de travail")} {s()[5]} · {t("Research","Recherche")} {s()[6]}/{s()[7]} · {t("Discoveries","Découvertes")} {s()[8]}</UI.Hint>
+        <Show when={site().school[1]}>
+          <UI.Paragraph data-school="local">
+            {site().school[0]>0 ? t("A new approach","Une autre approche") : t("A finer technique","Un geste plus fin")}
+            {" · "}{t("edition","version")} {site().school[1]+1}
+            <UI.Break />{name(site().school[2])} · {t("shift","quart")} {site().school[3]}
+          </UI.Paragraph>
+        </Show>
         <Index each={site().habitats}>{(h)=><UI.Paragraph>{t(...h()[0])} · {h()[1]}/{h()[2]}</UI.Paragraph>}</Index>
         <Index each={site().people}>{(person,index)=>{
           const a=()=>person()[1]
@@ -41,6 +48,7 @@ export function Community(p: { report: Report; fr: boolean }) {
             <UI.Paragraph>{t("Skill","Maîtrise")} {a()[3]} · {t("Loyalty","Loyauté")} {a()[4]} · {t("Ambition","Ambition")} {a()[5]}</UI.Paragraph>
             <UI.Hint>{t(...site().habitats[a()[8]][0])}
               <Show when={a()[6]}> · {a()[7]?t("Taught by ","Formé par ")+name(a()[7]):t("Can teach","Peut enseigner")}</Show>
+              <Show when={a()[9]}> · {t("edition","version")} {a()[9]+1}</Show>
               <Show when={a()[2]}> · {t("Requested work","Mission confiée")} · {job(a()[2])}</Show>
             </UI.Hint>
           </UI.Disclosure>

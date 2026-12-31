@@ -180,6 +180,10 @@ pub struct Town {
     sites: [Site; SITES],
     residents: Vec<Person>,
     notebook: learning::Notebook,
+    // Method, new revision, author id and generation, peer id and generation,
+    // school (0 practice, 1 variation, 2+ external), parent methods.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    editions: Vec<[u32; 9]>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     retired: Vec<(people::Key, learning::Practice)>,
     pub supplies: u32,

@@ -58,7 +58,7 @@ Aedventure draws its idle rhythm from competing returns on investment. There is 
 
 **Direction.** Let the strategies that make future growth faster also change who holds power. A better technique frees workers. An elder can teach it after retiring. A defector can take it to a rival who changes it and sells a variant back. A celebration can be the first credible sign that the settlement would rather govern itself. The player can rationally welcome that outcome.
 
-Read [the Common Yard](campaign-town.md), [its people and work](expedition-town.md), [settlement branches](expedition-region.md) and [simulation scale](simulation-scale.md) together. Households and named musicians share the rehearsal record and can teach each other. Their jobs, succession rules and eligibility for office still differ. The region also tracks branch signatories separately. Unifying them as one world population requires explicit identity and migration work.
+See [Living traditions](living-traditions.md) for the playable rules on inheritance, refinement, evidence and teaching. Read [the Common Yard](campaign-town.md), [its people and work](expedition-town.md), [settlement branches](expedition-region.md) and [simulation scale](simulation-scale.md) together. Households and named musicians share the rehearsal record and can teach each other. Their jobs, succession rules and eligibility for office still differ. The region also tracks branch signatories separately. Unifying them as one world population requires explicit identity and migration work.
 
 ## When the records disagree
 

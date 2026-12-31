@@ -85,6 +85,8 @@ async function run() {
   assert(whole.people.every((p) => p[1][1] > 0))
   assert(whole.people.some((p) => p[1][7] > 0))
   assert(whole.status[8] > 0)
+  assert(whole.school[1] > 0 && whole.school[2] > 0 && whole.school[3] <= whole.status[5])
+  assert.equal(whole.people[whole.school[2]-1][1][9],whole.school[1])
   assert.equal(whole.status[4], 0)
   assert(whole.habitats.every(([, n, cap]) => n >= 0 && n <= cap))
   g.importSave(town)
@@ -199,6 +201,19 @@ async function run() {
     pick("river.meet")
     pick("river.filter")
     const afterFilter = g.exportSave()
+    // A fork of the earned visit leaves time for a local school. One
+    // observed version comes home, without replacing the original teacher.
+    if (!row("river.second_weave")) g.tick(1200)
+    const stockBefore = state().campaign.town.supplies
+    const receipt = pick("river.second_weave")
+    g.importSave(g.exportSave())
+    const copy = state().campaign.town.residents.find(p => p.practice.methods & 256).practice
+    assert(copy.sources[8].story && copy.versions[0] & 256)
+    assert.equal(state().campaign.town.supplies,stockBefore-1)
+    assert.equal(state().campaign.town.editions.at(-1)[8],place().school[3])
+    send(receipt,false)
+    assert(!row("river.second_weave"))
+    g.importSave(afterFilter)
     move(0, 3)
     for (const id of ["knock", "stairs", "pump", "mulch"]) pick("seed." + id)
     g.tick(14)
