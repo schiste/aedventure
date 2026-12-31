@@ -23,7 +23,7 @@ export type TownCommand =
   | { pause: number }
   | { automate: number }
   | { move: { source: number; target: number } }
-  | { assign: { person: number; lot: number | null } }
+  | { assign: { person: number; generation: number; lot: number | null } }
   | { evening: TownEveningOrder }
   | { dispatch: TownDispatchOrder }
   | { crew: TownCrewOrder }

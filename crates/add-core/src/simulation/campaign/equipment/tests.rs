@@ -184,7 +184,20 @@ fn an_equipped_receiver_opens_one_ring_across_the_lip_and_stowing_never_erases_i
     assert_eq!(s.state.campaign.as_ref().unwrap().vision.hero_radius, 1);
     assert_eq!(s.state.bubble, before);
     assert!(kit(&mut s, Stow(0)));
+    let before = s.state.campaign.as_ref().unwrap().world.clone();
+    assert!(!kit(&mut s, Stow(0)));
+    assert_eq!(s.state.campaign.as_ref().unwrap().world, before);
     let s = Simulation::from_state(import_save(&export_save(&s.state).unwrap()).unwrap());
+    use super::super::engine::{Entity, Role};
+    let world = &s.state.campaign.as_ref().unwrap().world;
+    assert_eq!(
+        world.target(&Entity::Gear(0), Role::Custodian),
+        Some(&Entity::Bag)
+    );
+    assert_eq!(
+        world.target(&Entity::Gear(0), Role::Owner),
+        Some(&Entity::Hero)
+    );
     assert_eq!(s.state.campaign.as_ref().unwrap().vision.hero_radius, 0);
     assert!(s.state.discovered_cells.contains(&xy(far)));
     assert_eq!(s.state.campaign.as_ref().unwrap().horizon.records.len(), 1);

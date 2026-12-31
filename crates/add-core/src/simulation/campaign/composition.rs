@@ -292,7 +292,14 @@ fn apply_changes(s: &mut GameState, c: &mut Campaign, rule: &Rule) -> Option<()>
         match target {
             Local(k, _) => c.authored.put(k, value),
             Memory => c.memory = value as u32,
-            Supplies if value <= 240 => c.town.supplies = value as u32,
+            Supplies if value <= 240 => {
+                let next = value as u32;
+                if let Some(price) = c.town.supplies.checked_sub(next) {
+                    engine::Charge::reserve(&mut c.town.supplies, price, 0)?.settle();
+                } else {
+                    c.town.supplies = next;
+                }
+            }
             Trust if value <= 100 => c.town.trust = value as u8,
             Stone | Bass | Chorus => {
                 let r = &mut s.resources;

@@ -4,7 +4,7 @@ use super::{Action, Campaign, GameState, Orders, field::Routes};
 use crate::state::{BASE_Q, BASE_R, SURVIVOR_CAVE_Q, SURVIVOR_CAVE_R};
 use serde::{Deserialize, Serialize};
 
-use super::engine::Entity;
+use super::engine::{Charge, Entity};
 
 mod branches;
 mod governor;
@@ -120,7 +120,7 @@ struct Site {
     holder: Holder,
     // Allegiance determines routes. An office determines who can give
     // orders. Neither a founder nor an ally has an implicit appointment.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    // A vacant office must remain distinguishable from a pre-office save.
     authority: Option<Entity>,
     rank: u8,
     // Snapshot projections. Neither commands nor production trust saved quotes.
@@ -490,6 +490,10 @@ fn authorized(c: &Campaign, policy: Policy) -> bool {
             && (policy != Policy::March || c.memory > 0))
 }
 
+pub(super) fn assignments(r: &Region, world: &mut super::engine::World) {
+    governor::assignments(r, world);
+    network::assignments(r, world);
+}
 pub fn sync(s: &GameState, c: &mut Campaign) {
     c.region.mandate = c.hearings.mandate();
     c.region.paths(s);
@@ -545,7 +549,10 @@ fn transact(s: &mut GameState, c: &mut Campaign, offer: Offer, reserve: u8) -> b
         }
     }
     let cost = u32::from(offer.supplies);
-    if c.town.supplies < cost + u32::from(reserve) || s.resources.bassline < f64::from(offer.bass) {
+    let Some(after) = Charge::balance(c.town.supplies, cost, reserve) else {
+        return false;
+    };
+    if s.resources.bassline < f64::from(offer.bass) {
         return false;
     }
     let r = &mut c.region;
@@ -603,7 +610,7 @@ fn transact(s: &mut GameState, c: &mut Campaign, offer: Offer, reserve: u8) -> b
         }
         _ => return false,
     };
-    c.town.supplies -= cost;
+    c.town.supplies = after;
     s.resources.bassline -= f64::from(offer.bass);
     s.resources.lifetime_spent += f64::from(offer.bass);
     c.memory = c.memory.saturating_add(u32::from(offer.memory));
@@ -811,9 +818,10 @@ fn advance(s: &mut GameState, c: &mut Campaign, offline: bool) {
         && r.sites
             .iter()
             .any(|site| site.holder == Relay && site.connected)
-        && c.town.supplies >= u32::from(reserve) + 2
+        && r.sites[0].obeys(&Entity::Hero)
+        && let Some(ticket) = Charge::reserve(&mut c.town.supplies, 2, reserve)
     {
-        c.town.supplies -= 2;
+        ticket.settle();
         c.memory = c.memory.saturating_add(1);
         c.region.report(0, Event::Patrol);
     }

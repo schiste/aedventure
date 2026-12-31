@@ -87,7 +87,7 @@ D-16 allows the same playable Hero to lose every political right, including any 
 
 | Foundation | What runs today | What still needs to work before removal can ship |
 |---|---|---|
-| World time | The calendar advances through the bounded absence. Orders cap paid work separately. Watch can credit just 45 seconds while the calendar advances eight hours. | Local work, succession and knowledge must respect the same dates even outside contact. |
+| World time | The [calendar](campaign-foundations.md) advances through the accepted absence. Watch can credit 45 seconds while a day passes. Authored communities and harvest replenishment use the full day. | Local work, succession and knowledge must respect the same dates even outside contact. |
 | Identity and command | Regional sites store who holds command separately from allegiance. Independence transfers command to the local council. Targeted expansion stops. A stale fortification order cannot spend supplies. | Apply the same check to every civic action, pending delegation and offline order. Preserve personal movement, possessions and relationships without office. |
 | Consent and evidence | The player confirms a relay charter. A test can replace the Studio office directly. | Store the permitted risk per settlement, show escalating evidence, then test refusal and complete removal through normal play. There is no live constitutional removal trigger yet. |
 

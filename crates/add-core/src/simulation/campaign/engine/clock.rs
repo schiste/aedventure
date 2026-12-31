@@ -23,9 +23,24 @@ impl Clock {
         }
     }
 }
-pub(in crate::simulation::campaign) fn budget(c: &Campaign, dt: f64, offline: bool) -> (f64, f64) {
-    let p = &policy().clock;
-    let seconds = if offline {
+/// A return is one interval, even across a save/load or several deliveries.
+/// Only resumed play closes the interval. Keep the last receipt for the UI.
+/// Freezing the allowance prevents a reward earned during catch-up from
+/// changing the terms of the same absence.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Absence {
+    pub id: u64,
+    pub elapsed: f64,
+    pub start: f64,
+    pub open: bool,
+    cap: f64,
+    rate: f64,
+}
+
+impl Absence {
+    pub(in crate::simulation::campaign) fn begin(c: &Campaign) -> Self {
+        let p = &policy().clock;
         let [cap, rate] = match c.orders {
             Orders::Watch => [
                 p.watch[0] + f64::from(c.chronicle.springs) * p.spring,
@@ -34,13 +49,33 @@ pub(in crate::simulation::campaign) fn budget(c: &Campaign, dt: f64, offline: bo
             Orders::Gather => p.gather,
             Orders::Patrol => p.patrol_away,
         };
-        dt.min(cap) * rate
-    } else {
-        dt
-    };
-    // The calendar is independent of permission to work. Bound both by
-    // the same catch-up horizon, even for an implausibly old save.
-    (dt.min(p.limit), seconds.min(p.limit))
+        Self {
+            id: c.absence.id.saturating_add(1),
+            start: c.world.elapsed,
+            elapsed: 0.,
+            open: true,
+            cap,
+            rate,
+        }
+    }
+
+    pub(in crate::simulation::campaign) fn credit(&self) -> f64 {
+        (self.elapsed.min(self.cap) * self.rate).min(policy().clock.limit)
+    }
+}
+
+pub(in crate::simulation::campaign) fn budget(c: &mut Campaign, dt: f64, offline: bool) -> f64 {
+    if !offline {
+        c.absence.open = false;
+        return dt.min(policy().clock.limit);
+    }
+    if !c.absence.open {
+        c.absence = Absence::begin(c);
+        c.last_patrols = 0;
+    }
+    let before = c.absence.credit();
+    c.absence.elapsed += dt;
+    (c.absence.credit() - before).max(0.)
 }
 pub(in crate::simulation::campaign) fn patrol() -> f64 {
     policy().clock.patrol

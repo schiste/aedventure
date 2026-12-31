@@ -289,3 +289,22 @@ fn authored_governor_balance_changes_terms_and_keeps_ballot_consent() {
     advance_with(&mut c, false, &rules);
     assert_ne!(c.region.governor.map(|g| g.stage), Some(Vote));
 }
+
+#[test]
+fn local_office_is_required_even_while_the_relay_stays_friendly() {
+    use crate::simulation::campaign::engine::{Entity, Role};
+    let (mut s, mut c) = relay();
+    c.region.sites[2].authority = Some(Entity::Council);
+    assert!(!appoint(&mut s, &mut c));
+    c.region.sites[2].authority = Some(Entity::Hero);
+    assert!(appoint(&mut s, &mut c));
+    region::assignments(&c.region, &mut c.world);
+    assert_eq!(
+        c.world.target(&Entity::Resident(0, 1), Role::Governs),
+        Some(&c.region.identity(2))
+    );
+    c.region.sites[2].authority = None;
+    region::sync(&s, &mut c);
+    assert!(c.region.governor.is_none());
+    assert_eq!(c.region.sites[2].holder, Relay);
+}

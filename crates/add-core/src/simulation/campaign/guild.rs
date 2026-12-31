@@ -311,6 +311,11 @@ pub fn resolve(r: Request) -> Result<ResultState, String> {
     let elapsed = r.now.saturating_sub(r.previous) as f64 / 1000.;
     let member = guild.members.get_mut(&r.player).unwrap();
     if matches!(r.command, Operation::Dismiss) {
+        if member.receipt > 0.
+            && let Some(c) = sim.state.campaign.as_mut()
+        {
+            c.absence.open = false;
+        }
         member.receipt = 0.;
     }
     let mut absence = member.receipt;

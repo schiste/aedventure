@@ -2,6 +2,8 @@
 
 The [roadmap](core-mechanics-plan.md) describes the intended game. This page identifies what a player can actually try in the working tree. Some stages have a small playable example. Production release of those stages still requires the wider scope below. The [original audit](expedition-audit.md) and its counts describe the earlier baseline.
 
+See [campaign foundations](campaign-foundations.md) for the return protocol, approved time budgets, staffing commands, custody and the remaining cross-settlement tests.
+
 ## Play a local campaign
 
 Build with `npm run verify:game` and `npm --workspace @aedventure/add-rpg run bundle`. Serve `apps/add-rpg/dist-app` at `/app/`. The full game opens there directly. Classic uses `/app/?classic=1` with its separate saves. Use the existing save menu to create a checkpoint before taking a risk. No account or remote service is needed.

@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Acknowledge(u64),
     Compose(u32, u32),
     Crossing(crossing::Command),
     Opening(opening::Command),
@@ -144,6 +145,18 @@ impl Ledger {
             ..Self::default()
         }
     }
+    fn accumulate(&mut self, delta: Self) {
+        self.bass += delta.bass;
+        self.chorus += delta.chorus;
+        self.memories = self.memories.saturating_add(delta.memories);
+        self.shifts = self.shifts.saturating_add(delta.shifts);
+        self.turns = self.turns.saturating_add(delta.turns);
+        self.supplies += delta.supplies;
+        self.trust += delta.trust;
+        self.holdings += delta.holdings;
+        self.quarry = self.quarry.saturating_add(delta.quarry);
+        // Strikes and stand-down are recorded directly by regional orders.
+    }
     fn settle(&mut self, current: Self) {
         self.bass = current.bass - self.bass;
         self.chorus = current.chorus - self.chorus;
@@ -179,6 +192,7 @@ pub struct Campaign {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opening: Option<opening::Opening>,
     pub ledger: Ledger,
+    pub absence: engine::clock::Absence,
     pub chronicle: chronicle::Chronicle,
     pub field: field::Field,
     #[serde(skip_serializing_if = "horizon::Horizon::empty")]
@@ -597,6 +611,7 @@ impl Simulation {
         s.resources.lifetime_spent += f64::from(offer.bass);
         s.resources.chorus -= f64::from(offer.chorus);
         match action {
+            Acknowledge(_) => unreachable!("receipt handled at command boundary"),
             Begin
             | Compose(..)
             | Crossing(_)
@@ -829,6 +844,8 @@ impl Simulation {
         tenant::tick(&mut self.state, &mut c, 0., false);
         region::sync(&self.state, &mut c);
         c.town.assignments(&mut c.world, c.cycle);
+        region::assignments(&c.region, &mut c.world);
+        c.known_assignments();
         c.equipment.sync_ownership(&mut c.world);
         c.field.endurance = endurance;
         chronicle::sync(&self.state, &mut c);
@@ -875,7 +892,12 @@ impl Simulation {
     }
 
     pub(super) fn campaign_tick(&mut self, dt: f64, offline: bool) {
-        if !dt.is_finite() || dt <= 0. {
+        // The community scheduler stores absolute whole seconds in i32.
+        // Never iterate over an unrepresentable or corrupt wall-time delta.
+        if !dt.is_finite()
+            || dt <= 0.
+            || self.state.campaign.as_ref().unwrap().world.elapsed + dt >= f64::from(i32::MAX)
+        {
             self.reject(BlockerKind::Inaccessible);
             return;
         }
@@ -889,14 +911,13 @@ impl Simulation {
         let orders = self.state.campaign.as_ref().unwrap().orders;
         // Credit a bounded amount of actual production time. Defensive returns
         // never spend resources, advance a fight or commit a story choice.
-        let (calendar, seconds) =
-            engine::budget(self.state.campaign.as_ref().unwrap(), dt, offline);
-        // A single multi-hour tick would cap stores before applying the
-        // entire period's upkeep. Settle production at patrol boundaries,
-        // consuming upkeep from simultaneous inflow before storage overflow.
-        if offline {
-            let ledger = Ledger::before(&self.state, self.state.campaign.as_ref().unwrap());
-            self.state.campaign.as_mut().unwrap().ledger = ledger;
+        let continuing = offline && self.state.campaign.as_ref().unwrap().absence.open;
+        let before =
+            offline.then(|| Ledger::before(&self.state, self.state.campaign.as_ref().unwrap()));
+        let c = self.state.campaign.as_mut().unwrap();
+        let seconds = engine::budget(c, dt, offline);
+        if offline && !continuing {
+            c.ledger = Ledger::default();
         }
         let mut left = self.recover_tuning(seconds);
         let mut paid = 0;
@@ -1017,13 +1038,14 @@ impl Simulation {
         if offline {
             // The uncredited interval advances the world once, without
             // running player production, patrols, upkeep or travel again.
-            if calendar > seconds {
-                c.advance_world(calendar - seconds);
+            if dt > seconds {
+                c.advance_world(dt - seconds);
             }
-            let current = Ledger::before(&self.state, &c);
-            c.ledger.settle(current);
-            c.last_offline = seconds;
-            c.last_patrols = paid;
+            let mut delta = before.unwrap();
+            delta.settle(Ledger::before(&self.state, &c));
+            c.ledger.accumulate(delta);
+            c.last_offline = c.absence.credit();
+            c.last_patrols = c.last_patrols.saturating_add(paid);
         }
         let away = road::at_caves(&c);
         self.state.campaign = Some(c);
@@ -1071,6 +1093,25 @@ mod tests {
             elapsed_seconds: 86400.,
         });
     }
+    #[test]
+    fn pre_office_saves_recover_rights_but_no_modern_vacancy_does() {
+        let s = ready();
+        let raw = crate::save::export_save(&s.state).unwrap();
+        let mut v: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        let owner = |v: &serde_json::Value| {
+            let state = crate::save::import_save(&v.to_string()).unwrap();
+            serde_json::to_value(state).unwrap()["campaign"]["region"]["sites"][0]["authority"]
+                .clone()
+        };
+        assert_eq!(owner(&v), "hero");
+        v["campaign"]["region"]["sites"][0]["authority"] = serde_json::Value::Null;
+        assert!(owner(&v).is_null());
+        for site in v["campaign"]["region"]["sites"].as_array_mut().unwrap() {
+            site.as_object_mut().unwrap().remove("authority");
+        }
+        v["chapter"] = v.as_object_mut().unwrap().remove("campaign").unwrap();
+        assert_eq!(owner(&v), "hero");
+    }
     fn ready() -> Simulation {
         let mut s = crossing::arrive(crossing::Command::Start);
         act(&mut s, Play);
@@ -1095,7 +1136,7 @@ mod tests {
             away(&mut s);
             let restored = load(&s);
             let c = restored.state.campaign.as_ref().unwrap();
-            assert!((c.world.elapsed - initial - 28_800.).abs() < 1e-6);
+            assert!((c.world.elapsed - initial - 86_400.).abs() < 1e-6);
             assert!(
                 (restored.state.clock_seconds - start.state.clock_seconds - c.last_offline).abs()
                     < 1e-6
@@ -1106,6 +1147,57 @@ mod tests {
                 assert_eq!(c.last_patrols, 0);
             }
         }
+    }
+
+    #[test]
+    fn one_absence_keeps_one_allowance_across_reload_and_rejection() {
+        let original = ready();
+        let mut whole = load(&original);
+        away(&mut whole);
+        let mut split = load(&original);
+        for _ in 0..100 {
+            split = load(&split);
+            assert!(!split.apply(GameCommand::Campaign { action: Play }).accepted);
+            assert!(
+                split
+                    .apply(GameCommand::RunOfflineCatchup {
+                        elapsed_seconds: 864.
+                    })
+                    .accepted
+            );
+        }
+        let c = split.state.campaign.as_ref().unwrap();
+        let other = whole.state.campaign.as_ref().unwrap();
+        assert_eq!(c.absence, other.absence);
+        assert_eq!(c.last_offline, 45.);
+        assert_eq!(c.ledger, other.ledger);
+        assert_eq!(c.world.elapsed, other.world.elapsed);
+        assert_eq!(c.authored, other.authored);
+        assert_eq!(split.state.resources, whole.state.resources);
+        tick(&mut split, 1.);
+        away(&mut split);
+        assert_eq!(
+            split.state.campaign.unwrap().absence.id,
+            other.absence.id + 1
+        );
+    }
+
+    #[test]
+    fn partial_watch_intervals_do_not_refill_work() {
+        let mut s = ready();
+        let start = s.state.clock_seconds;
+        for dt in [60., 120., 3420.] {
+            assert!(
+                s.apply(GameCommand::RunOfflineCatchup {
+                    elapsed_seconds: dt
+                })
+                .accepted
+            );
+        }
+        let c = s.state.campaign.unwrap();
+        assert_eq!(s.state.clock_seconds - start, 45.);
+        assert_eq!(c.absence.elapsed, 3600.);
+        assert_eq!(c.last_offline, 45.);
     }
 
     #[test]

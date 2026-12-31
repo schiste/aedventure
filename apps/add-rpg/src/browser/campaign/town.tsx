@@ -149,6 +149,10 @@ export function TownPanel(props: {
     reset()
     go(p)
   }
+  function assign(person: number, lot: number | null) {
+    const resident = t().residents[person]
+    if (resident) send({ assign: { person, generation: resident.generation, lot } })
+  }
   const send = (cmd: TownCommand) => {
     confirm(null)
     props.send(cmd)
@@ -469,7 +473,7 @@ export function TownPanel(props: {
         <UI.Button
           class="tw-action tw-primary"
           data-town-staff={free()}
-          onClick={() => send({ assign: { person: free(), lot: selected() } })}
+          onClick={() => assign(free(), selected())}
         >
           <UI.Inline>
             {txt("Assign ", "Affecter ")}
@@ -488,9 +492,8 @@ export function TownPanel(props: {
         value={worker(selected())}
         onChange={(e) => {
           const i = Number(e.currentTarget.value)
-          send({
-            assign: i === -1 ? { person: worker(selected()), lot: null } : { person: i, lot: selected() },
-          })
+          if (i === -1) assign(worker(selected()), null)
+          else assign(i, selected())
         }}
       >
         <UI.Option value={-1}>{txt("Vacant", "Poste vacant")}</UI.Option>
@@ -939,7 +942,7 @@ export function TownPanel(props: {
                   value={assigned(i) ?? -1}
                   onChange={(e) => {
                     const lot = Number(e.currentTarget.value)
-                    send({ assign: { person: i, lot: lot === -1 ? null : lot } })
+                    assign(i, lot === -1 ? null : lot)
                   }}
                 >
                   <UI.Option value={-1}>{txt("Rest", "Repos")}</UI.Option>

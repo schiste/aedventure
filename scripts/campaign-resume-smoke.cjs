@@ -81,7 +81,12 @@ async function run() {
     if (large) assert.deepEqual(two.census, one.census)
     const resume = page.locator("[data-return=continue]")
     await resume.waitFor()
+    await page.locator("[data-return=calendar]").waitFor()
     await resume.click()
+    await page.reload()
+    await page.locator(".world .grid").waitFor()
+    assert.equal(await resume.count(), 0)
+    assert.equal((await read()).world.elapsed, one.world.elapsed)
     await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).receipt, key)
     // Corrupting the live slot must not let a stale worker overwrite it.
     await page.evaluate((k) => localStorage.setItem(k, "replacement"), key)

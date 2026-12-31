@@ -95,7 +95,7 @@ impl Parcel {
     fn hold(&self, t: &Town, reserve: u8) -> Option<Hold> {
         if self.supplies > t.supplies {
             Some(Hold::Packs)
-        } else if self.supplies + u32::from(reserve) > t.supplies {
+        } else if super::Charge::balance(t.supplies, self.supplies, reserve).is_none() {
             Some(Hold::Reserve)
         } else if self.food > t.food || self.scrap > t.scrap || self.notes > t.notes {
             Some(Hold::Stores)

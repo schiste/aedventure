@@ -143,6 +143,27 @@ fn a_mended_mill_works_while_the_hero_is_away_and_obeys_the_offline_cap() {
     assert_eq!(j.wire, 1);
     assert_eq!(j.mills, [home]);
     assert_eq!((j.delivered, j.elapsed), (0, 45.));
+    s.apply(away.clone());
+    assert_eq!(campaign(&s).discovery.delivered, 0);
+    let id = campaign(&s).absence.id;
+    assert!(
+        !s.apply(GameCommand::Campaign {
+            action: Action::Acknowledge(id + 1)
+        })
+        .accepted
+    );
+    assert!(
+        s.apply(GameCommand::Campaign {
+            action: Action::Acknowledge(id)
+        })
+        .accepted
+    );
+    assert!(
+        !s.apply(GameCommand::Campaign {
+            action: Action::Acknowledge(id)
+        })
+        .accepted
+    );
     s.apply(away);
     assert_eq!(campaign(&s).discovery.delivered, 1);
     assert_eq!(campaign(&s).town.supplies, supplies + 1);

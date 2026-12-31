@@ -135,10 +135,37 @@ pub struct Equipment {
 impl Equipment {
     pub(super) fn sync_ownership(&mut self, world: &mut super::engine::World) {
         use super::engine::{Entity, Role};
+        // Preserve the first claim on an existing serial. Old mixed saves may
+        // contain numbered and unnumbered pieces together.
+        let mut used = std::collections::BTreeSet::new();
+        for p in &mut self.pieces {
+            if let Some(id) = p.serial {
+                if id == usize::MAX || !used.insert(id) {
+                    p.serial = None
+                } else {
+                    self.next_serial = self.next_serial.max(id + 1)
+                }
+            }
+        }
         for (i, piece) in self.pieces.iter_mut().enumerate() {
-            let id = *piece.serial.get_or_insert(i);
+            let id = *piece.serial.get_or_insert_with(|| {
+                let mut id = i;
+                while !used.insert(id) {
+                    id += 1;
+                }
+                id
+            });
             self.next_serial = self.next_serial.max(id.saturating_add(1));
             world.relate(Entity::Gear(id), Role::Owner, Entity::Hero);
+            world.relate(
+                Entity::Gear(id),
+                Role::Custodian,
+                if piece.equipped {
+                    Entity::Hero
+                } else {
+                    Entity::Bag
+                },
+            );
             if let Some(cell) = piece.origin {
                 world.relate(Entity::Gear(id), Role::Origin, Entity::Cell(cell));
             }
@@ -428,7 +455,12 @@ impl Simulation {
                 else {
                     return false;
                 };
-                c.town.supplies -= piece.repair;
+                let Some(ticket) =
+                    super::engine::Charge::reserve(&mut c.town.supplies, piece.repair, 0)
+                else {
+                    return false;
+                };
+                ticket.settle();
                 eq.pieces[i as usize].wear = 0;
             }
             Wear(i) | Stow(i) if q.may_change => {
@@ -439,7 +471,20 @@ impl Simulation {
                 if p.worn == put_on || put_on && !p.can_equip {
                     return false;
                 }
-                eq.pieces[i as usize].equipped = put_on;
+                use super::engine::Entity;
+                let piece = &mut eq.pieces[i as usize];
+                let Some(serial) = piece.serial else {
+                    return false;
+                };
+                let (from, to) = if put_on {
+                    (Entity::Bag, Entity::Hero)
+                } else {
+                    (Entity::Hero, Entity::Bag)
+                };
+                if !c.world.transfer_gear(serial, from, to) {
+                    return false;
+                }
+                piece.equipped = put_on;
             }
             Forge(slot) if q.at_bench && q.scrap >= slot.scrap() && eq.add(slot, &e) => {
                 fee = slot.scrap()

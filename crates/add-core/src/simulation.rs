@@ -221,6 +221,20 @@ impl Simulation {
                 }
             );
         match command {
+            // Receipt acknowledgement spends no game time, even while
+            // travelling or rebuilding. It is never a narrative trigger.
+            GameCommand::Campaign {
+                action: campaign::Action::Acknowledge(id),
+            } if !on_road => {
+                if let Some(c) = &mut self.state.campaign
+                    && c.absence.open
+                    && c.absence.id == id
+                {
+                    c.absence.open = false;
+                } else {
+                    self.reject(BlockerKind::MissingRequirement);
+                }
+            }
             _ if self
                 .state
                 .campaign
@@ -242,6 +256,7 @@ impl Simulation {
                 if self.command_blocker.is_none()
                     && let Some(c) = &mut self.state.campaign
                 {
+                    c.absence.open = false;
                     c.tuning.heartbeat(action);
                 }
             }

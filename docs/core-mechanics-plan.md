@@ -95,6 +95,8 @@ Use the existing shared Chapter components. Keep the map mounted, the current de
 
 Extend `engine/clock.rs` in small steps. First record the existing tie order in tests. Advance to the earliest due event or budget boundary, integrate gains, settle ties in that order with stable IDs, invalidate affected quotes and continue. A pending decision stalls only its dependent work. Derive separate seeded draws for a person, region or encounter from stable IDs and counters. Persist fractional remainders. Compare one granted interval against many subdivisions including saves at boundaries.
 
+See [campaign foundations](campaign-foundations.md) for the current time contract and verification examples.
+
 Preserve three clocks. Real absence determines permitted catch-up. Credited production time drives paid shifts. Travel and world chronology record in-fiction time. Define an explicit conversion at each event. Prototype ageing with a calendar milestone per productive season, then test short, irregular and very long absences before binding a generation to elapsed time. A weekend away should never silently erase the first cast.
 
 ### The contract for leaving

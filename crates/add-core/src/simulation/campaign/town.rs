@@ -45,13 +45,23 @@ use Tech::*;
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Command {
-    Build { lot: u8, kind: Building },
+    Build {
+        lot: u8,
+        kind: Building,
+    },
     Improve(u8),
     Remove(u8),
     Pause(u8),
     Pack,
-    Move { source: u8, target: u8 },
-    Assign { person: u8, lot: Option<u8> },
+    Move {
+        source: u8,
+        target: u8,
+    },
+    Assign {
+        person: u8,
+        generation: u32,
+        lot: Option<u8>,
+    },
     Invite,
     Train(u8),
     Succeed(u8),
@@ -60,7 +70,10 @@ pub enum Command {
     Automate(u8),
     Festival,
     Record,
-    Vote { question: u8, first: bool },
+    Vote {
+        question: u8,
+        first: bool,
+    },
     Evening(evening::Order),
     Dispatch(dispatch::Command),
     Crew(crew::Command),
@@ -731,12 +744,19 @@ pub fn apply(s: &mut GameState, c: &mut Campaign, command: Command) -> bool {
                 }
             }
         }
-        Assign { person, lot } => {
+        Assign {
+            person,
+            generation,
+            lot,
+        } => {
             let Some(p) = t.residents.get(person as usize) else {
                 return false;
             };
             let old = p.post;
-            if old == lot || p.escort {
+            if old == lot
+                || t.person((person, generation), people::Duty::Shift)
+                    .is_none()
+            {
                 return false;
             }
             if let Some(i) = lot {
@@ -979,6 +999,7 @@ mod tests {
             Build { lot: 5, kind: Loft },
             Assign {
                 person: 2,
+                generation: 1,
                 lot: Some(1),
             },
             Move {
@@ -1046,6 +1067,7 @@ mod tests {
             &mut c,
             Assign {
                 person: 0,
+                generation: 1,
                 lot: Some(6),
             },
         );
@@ -1068,10 +1090,12 @@ mod tests {
             Invite,
             Assign {
                 person: 2,
+                generation: 1,
                 lot: Some(2),
             },
             Assign {
                 person: 3,
+                generation: 1,
                 lot: Some(1),
             },
         ] {
@@ -1147,6 +1171,7 @@ mod tests {
             Automate(5),
             Assign {
                 person: 0,
+                generation: 1,
                 lot: None,
             },
         ] {
@@ -1160,6 +1185,17 @@ mod tests {
         }
         issue(&mut s, &mut c, Succeed(0));
         assert_eq!(c.town.residents[0].generation, 2);
+        let before = c.town.clone();
+        assert!(!apply(
+            &mut s,
+            &mut c,
+            Assign {
+                person: 0,
+                generation: 1,
+                lot: Some(5)
+            }
+        ));
+        assert_eq!(c.town, before);
         assert_eq!(c.memory, 2);
         c.town.close_season();
         assert_eq!(c.town.population(), 2);

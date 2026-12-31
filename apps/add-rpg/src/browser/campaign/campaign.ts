@@ -52,6 +52,7 @@ export function useCampaign() {
   let arrival: (() => void) | undefined
   let nextReport = false
   let awaitingReport = false
+  let dismissing = false
   let ready = false
   let visible = !document.hidden
   let active = true
@@ -129,6 +130,8 @@ export function useCampaign() {
           setReturnTime(restoring.receipt)
           showReport(true)
         } else if (restoring && !s.campaign.crossing?.active) {
+          if (restoring.acknowledged && restoring.acknowledged === s.campaign.absence?.id && s.campaign.absence.open)
+            acknowledgeReceipt(restoring.acknowledged)
           const pending = stageAbsence(restoring, last)
           const march = s.campaign.region.policy === "march"
           if (pending.elapsed > 1 || (pending.elapsed > 0 && march)) {
@@ -148,7 +151,7 @@ export function useCampaign() {
           }
         }
         restoring = undefined
-        if (started()) save()
+        if (started() && !report()) save()
       }
       // Save paid mastery and homecoming at the phase boundary as well
       // as on the ordinary periodic autosave.
@@ -187,11 +190,16 @@ export function useCampaign() {
         localStorage.setItem(SLOT, raw)
         expected = raw
         markSaved(true)
+        if (item.receipt && awaitingReport) {
+          awaitingReport = false
+          showReport(true)
+        }
         finish?.(true)
       } catch (reason) {
         markSaved(false)
         finish?.(false)
-        fail(String(reason))
+        if (item.receipt) failed(String(reason))
+        else fail(String(reason))
       }
     },
     onTrace(entry) {
@@ -206,7 +214,6 @@ export function useCampaign() {
         setEvents((rows) => [row, ...rows.slice(0, 19)])
       }
       if (entry.dir === "event" && entry.request === "campaignAction") arrival = actions.shift()
-      if (entry.dir === "event" && entry.request === "offlineCatchup" && awaitingReport) nextReport = true
     },
     onError: failed,
   })
@@ -306,6 +313,9 @@ export function useCampaign() {
         "kit" in action ||
         ("horizon" in action &&
           ("train" in action.horizon || "inquiry" in action.horizon || "frontier" in action.horizon)))
+    const hold = typeof action === "object" && "region" in action &&
+      typeof action.region === "object" && "policy" in action.region && action.region.policy === "hold"
+    if (awaitingReport || dismissing || (report() && !hold)) return acknowledged?.()
     if (!ready || !active || menu() === "title" || (menu() && !profile)) return acknowledged?.()
     if (remote) {
       queueRemote(menu() ? { manage: action } : { play: action }, acknowledged)
@@ -315,12 +325,48 @@ export function useCampaign() {
     client.campaignAction(action)
     save()
   }
+  function acknowledgeReceipt(id: number) {
+    actions.push(undefined)
+    client.campaignAction({ acknowledge: id })
+  }
   function dismiss() {
-    // Don't convert time spent reading the report into an immediate tick.
-    last = Date.now()
-    if (remote) queueRemote("dismiss")
-    showReport(false)
-    save()
+    if (!active || !report() || dismissing) return
+    dismissing = true
+    function resumePlay() {
+      last = Date.now()
+      dismissing = false
+      showReport(false)
+    }
+    if (remote) return queueRemote("dismiss", resumePlay)
+    // Hold has to land before its warning can disappear. A crash while
+    // pending must leave a paid report with the actual policy in force.
+    if (exports.length) {
+      save((ok) => {
+        dismissing = false
+        if (ok) dismiss()
+      })
+      return
+    }
+    try {
+      if (!expected || readGameKey(SLOT) !== expected)
+        throw new Error("Another window saved this campaign. Reload before continuing.")
+      const paid = readCheckpoint(expected)
+      if (!paid.receipt) throw new Error("Missing paid return receipt")
+      const interval = snapshot()?.campaign?.absence
+      const acknowledged = interval?.open ? interval.id : undefined
+      // Commit the acknowledgement synchronously. An immediate reload
+      // replays it against the paid worker snapshot before the next order.
+      highWater = Math.max(highWater, Date.now())
+      const raw = JSON.stringify({ at: highWater, payload: paid.payload, acknowledged })
+      localStorage.setItem(SLOT, raw)
+      expected = raw
+      if (acknowledged) acknowledgeReceipt(acknowledged)
+      resumePlay()
+      save()
+    } catch (reason) {
+      dismissing = false
+      failed(String(reason))
+    }
   }
   client.init()
   document.addEventListener("visibilitychange", visibility)

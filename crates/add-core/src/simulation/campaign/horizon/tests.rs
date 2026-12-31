@@ -193,14 +193,15 @@ fn bel_air_search_pauses_on_close_and_relic_is_unique() {
     let before = s.state.campaign.as_ref().unwrap().world.clone();
     assert!(!apply(&mut s, Start { at, work: Harvest }));
     assert_eq!(s.state.campaign.as_ref().unwrap().world, before);
-    for _ in 0..8 {
-        assert!(
-            s.apply(GameCommand::RunOfflineCatchup {
-                elapsed_seconds: 86400.
-            })
-            .accepted
-        );
-    }
+    // Ecological growth uses the calendar, even when Watch grants
+    // less than a single harvest period of camp production.
+    assert!(
+        s.apply(GameCommand::RunOfflineCatchup {
+            elapsed_seconds: 86400.
+        })
+        .accepted
+    );
+    assert!(s.state.campaign.as_ref().unwrap().last_offline < 360.);
     assert!(s.horizon_offer().unwrap().stock > 0);
 }
 
