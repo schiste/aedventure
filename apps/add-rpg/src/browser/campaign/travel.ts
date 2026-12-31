@@ -3,8 +3,15 @@ import { createSignal, onCleanup } from "solid-js"
 
 // The simulation quotes a game hour as 60 clock units. This is the one
 // playback setting. It never multiplies production, cooldowns or offline time.
-export const hourMs = 1000
-export const travelMs = (cost: number) => (cost * hourMs * pace()) / 60
+type Walk = { local: boolean; path: number[]; external?: { local?: number[] } }
+function playback(route: Walk, minutes: number) {
+  const speed = pace()
+  const scaled = (minutes * 1000 * speed) / 60
+  // Test speed retains the exact 1 s/hour conversion. At reading speeds
+  // a half-kilometre leg needs time for the eye to follow the brush.
+  const path = route.local ? route.path : route.external?.local
+  return path && speed !== 1 ? Math.max(scaled, (path.length - 1) * 400 * speed) : scaled
+}
 
 export type Bearing = { x: number; y: number; alt: boolean; shift: boolean }
 const arrows = new Map([
@@ -68,7 +75,8 @@ export function arrowInput(step: (direction: Bearing) => void) {
 // The departure remains the last committed save until the quoted time
 // elapses. The worker rechecks risk and origin on arrival. Keep controls
 // locked until the worker replies, including with reduced motion enabled.
-export function useJourney<T>() {
+export function useJourney<T extends Walk>() {
+  const [durationMs, setDuration] = createSignal(0)
   const [trip, setTrip] = createSignal<T>()
   const [fraction, setFraction] = createSignal(0)
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -83,9 +91,10 @@ export function useJourney<T>() {
   onCleanup(clear)
   const start = (route: T, seconds: number, submit: (ack: () => void) => void) => {
     if (busy() || !(seconds > 0)) return
+    const duration = playback(route, seconds)
+    setDuration(duration)
     setFraction(0)
     setTrip(() => route)
-    const duration = travelMs(seconds)
     const departure = performance.now()
     const frame = (now: number) => {
       setFraction(Math.max(0, Math.min(1, (now - departure) / duration)))
@@ -98,7 +107,7 @@ export function useJourney<T>() {
       submit(() => setTrip(undefined))
     }, duration)
   }
-  return { start, trip, busy, progress: () => (still() ? 0 : fraction()) }
+  return { start, trip, busy, durationMs, progress: () => (still() ? 0 : fraction()) }
 }
 
 type Point = [number, number]

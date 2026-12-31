@@ -90,6 +90,7 @@ export function Landmarks(p: {
   fr: boolean
   offset: Offset
   step?: number
+  surveyInk?: number
   selected?: number
   size: number
   here?: number
@@ -101,17 +102,19 @@ export function Landmarks(p: {
   })
   return (
     <>
-      <UI.Layer pointer-events="none" transform={"scale(" + step() / (p.atlas?.local ?? 500) + ")"}>
-        <For each={points()}>
-          {(point) => (
-            <SurveySign
-              point={point}
-              selected={p.selected === point.index}
-              active={p.sites.some((site) => site[4] === point.source)}
-            />
-          )}
-        </For>
-      </UI.Layer>
+      <Show when={(p.surveyInk ?? 1) > 0}>
+        <UI.Layer pointer-events="none" opacity={p.surveyInk} transform={"scale(" + step() / (p.atlas?.local ?? 500) + ")"}>
+          <For each={points()}>
+            {(point) => (
+              <SurveySign
+                point={point}
+                selected={p.selected === point.index}
+                active={p.sites.some((site) => site[4] === point.source)}
+              />
+            )}
+          </For>
+        </UI.Layer>
+      </Show>
       <For each={p.sites}>
         {(site) => {
           const n = site[2]

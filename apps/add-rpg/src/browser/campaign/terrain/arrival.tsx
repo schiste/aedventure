@@ -3,6 +3,7 @@ import * as UI from "../design/elements"
 import * as geometry from "../design/geometry"
 import { createEffect, createMemo } from "solid-js"
 import { pixelsPerStep as pitch } from "./landscape"
+import { washEdge } from "./wash"
 import type { Point } from "../vision"
 
 // Just one 3 km crop. A higher camera zoom must never require a larger
@@ -70,9 +71,7 @@ export function ArrivalLight(p: {
     ctx.globalCompositeOperation = "destination-in"
     ctx.translate(pitch / 2, height / 2)
     ctx.rotate(Math.atan2(v - y, u - x))
-    // At halfway the leading edge goes through the centre. The shared
-    // side is -0.5 and the far side is +0.5 in the rotated coordinate.
-    const edge = (fraction - 0.5) * 1.4
+    const edge = washEdge(fraction)
     ctx.drawImage(mask, (edge - 1.5) * pitch, -0.75 * pitch, 3 * pitch, 1.5 * pitch)
     ctx.restore()
   })

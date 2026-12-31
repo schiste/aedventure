@@ -1,4 +1,4 @@
-const { quickStart, walkToStudio } = require("./campaign-open.cjs")
+const { quickStart, useTestPace, walkToStudio } = require("./campaign-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium, webkit } = require("playwright")
@@ -88,6 +88,7 @@ async function run() {
         locale: "en-US",
       })
       page.setDefaultTimeout(12000)
+      await useTestPace(page)
       page.on("pageerror", (e) => errors.push(e.message))
       await page.addInitScript(
         ({ slot, record }) => {

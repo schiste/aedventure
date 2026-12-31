@@ -3,6 +3,7 @@ import * as UI from "../design/elements"
 import * as geometry from "../design/geometry"
 import { createMemo, Index } from "solid-js"
 import type { Atlas } from "./geography"
+import { fadeAt, labelPitch, localPitch, townPitch } from "./zoom"
 
 type Bounds = { left: number; top: number; right: number; bottom: number }
 type Point = readonly [number, number]
@@ -46,17 +47,7 @@ function prepare(atlas: Atlas): Label[] {
       const hamlet = kind === "hamlet"
       const water = kind === "spring" || kind === "watermill"
       const face = centre ? faces.commune : hamlet ? faces.hamlet : water ? faces.water : faces.landmark
-      // Give a few dispersed hamlets a chance at medium zoom. Keep the order
-      // fixed as the camera moves so only labels at the edge need to shift.
-      const minPitch = centre
-        ? 125
-        : hamlet
-          ? 125 + ((i * 13) % 4) * 83
-          : kind === "castle" || kind === "watermill" || kind === "windmill"
-            ? 150
-            : kind.startsWith("wayside")
-              ? 460
-              : 265
+      const minPitch = labelPitch(kind, i)
       if (meter) meter.font = face.font
       const width = Math.ceil(meter?.measureText(name).width ?? name.length * 8) + 4
       return { x: u * scale, y: v * scale, name, source, kind, minPitch, face, width }
@@ -96,7 +87,7 @@ function layout(
     // Settlement roofs, flags and Hero, plus the names above or below them.
     // At 500 m the section signs replace the old names and occupy their
     // own measured positions below. Leave space for the walker.
-    if (px >= 245) {
+    if (px >= localPitch) {
       occupied.push({ left: x - 48, right: x + 44, top: y - 30, bottom: y + 30 })
       continue
     }
@@ -122,7 +113,7 @@ function layout(
     occupied.push({ left: x - radius, top: y - radius, right: x + radius, bottom: y + radius })
   }
   const names = new Set<string>()
-  const spacing = Math.max(0, Math.min(1, (435 - px) / 310))
+  const spacing = 1 - fadeAt(px, townPitch, 315)
   for (const point of points) {
     if (point.minPitch > px) break
     const x = point.x * k
@@ -196,7 +187,7 @@ export function PlaceNames(p: {
   markers: readonly Point[]
 }) {
   const visible = createMemo(() =>
-    p.px < 125
+    p.px < townPitch
       ? []
       : layout(
           prepare(p.atlas).filter(({ x, y }) => p.visible?.(x, y) ?? true),
@@ -222,6 +213,7 @@ export function PlaceNames(p: {
             <UI.Layer
               data-osm={point().source}
               data-kind={point().kind}
+              opacity={fadeAt(p.px, point().minPitch, 35)}
               transform={"translate(" + (point().x * p.px) / 20 + " " + (point().y * p.px) / 20 + ")"}
             >
               <UI.Circle

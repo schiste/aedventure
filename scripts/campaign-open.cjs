@@ -20,6 +20,13 @@ async function quickStart(page, entry, atlas = false) {
   await page.locator('.road[data-at="0"][data-inside=true]').waitFor()
 }
 
+// These longer story fixtures make several uninterrupted six-hour trips.
+// Use the player's one-second setting to leave time within their existing
+// 12 s action deadlines. Default-speed tests use quickStart directly.
+async function useTestPace(page) {
+  await page.addInitScript(() => localStorage.setItem("aedventure.game.pace", "1"))
+}
+
 // Canonical stop IDs, in order from Bresme to the Studio. The grotto exit
 // is a separate choice on Bresme, never a seventh 3 km journey.
 const road = [0, 1, 8, 3, 9, 10, 6]
@@ -117,4 +124,4 @@ async function trackMap(page) {
   }
 }
 
-module.exports = { quickStart, road, walkToStudio, atStudio, restAtStudio, beforeMossCleared, trackMap }
+module.exports = { quickStart, useTestPace, road, walkToStudio, atStudio, restAtStudio, beforeMossCleared, trackMap }

@@ -100,10 +100,11 @@ async function check(browser, url, width, height, locale) {
   assert.equal((await prefs()).reducedMotion, true)
   await menu("reading")
   assert.equal((await prefs()).textScale, 1.1)
-  await menu("pace")
-  assert.equal(await el("[data-menu=pace] b").textContent(), "2 s")
-  await menu("pace")
-  await menu("pace")
+  for (const seconds of [2, 4, 1]) {
+    assert.equal(await el("[data-menu=pace] b").textContent(), seconds + " s")
+    await menu("pace")
+  }
+  assert.equal(await page.evaluate(() => localStorage.getItem("aedventure.game.pace")), "2")
   await tap(".menu-mix summary")
   await el("[data-mix=musicVolume]").press("Home")
   assert.equal((await prefs()).musicVolume, 0)

@@ -41,6 +41,7 @@ import { arrowInput, type Bearing, type useJourney } from "./travel"
 import { Settlement, Waterside } from "./terrain/settlements"
 import { directStep, WalkPanel } from "./terrain/on-foot"
 import { PlaceNames } from "./terrain/placenames"
+import { fadeAt, localPitch, townPitch, wheelZoom, zoomStep } from "./terrain/zoom"
 import { FineGround, sectionLayout, canExplore } from "./terrain/close-up"
 import {
   REGION_HOLDERS,
@@ -123,8 +124,8 @@ export function FieldMap(p: {
   reveal: boolean
   fr: boolean
   selected: number
-  onSelect: (index: number) => void
-  onSurvey: (index: number) => void
+  onSelect: (index: number, readable: (i: number) => boolean) => void
+  onSurvey: (index: number, readable: (i: number) => boolean) => void
   surveying: boolean
   narrative: boolean
   regional?: boolean
@@ -166,7 +167,6 @@ export function FieldMap(p: {
   const cave = p.game.hexes.findIndex((h) => h.tileId === "tile.survivor_cave")
   const picked = createMemo(() => p.selected)
   const siteOf = (i: number) => c().region.sites.findIndex((s) => s.cell === i)
-  const selectedSite = createMemo(() => siteOf(picked()))
   const cell = () => p.game.hexes[picked()]
   const plan = () => p.game.fieldPlans?.[picked()]
   const wild = () => !!plan()?.exposed
@@ -187,7 +187,7 @@ export function FieldMap(p: {
     if (following()) return f().walk!.path
     if (showRoad()) return access().path
     if (f().position != null) return p.game.footRoutes?.routes[picked()]?.path ?? []
-    const site = c().region.sites[selectedSite()]
+    const site = c().region.sites[siteOf(picked())]
     return p.regional && site?.protected && site.path.length
       ? site.path
       : (p.game.footRoutes?.routes[picked()]?.path ?? plan()?.path ?? [])
@@ -260,20 +260,25 @@ export function FieldMap(p: {
     for (const site of c().region.sites) if (site.charted && site.cell != null) chart.add(site.cell)
     return chart
   })
-  const sight = createMemo(() => {
+  const discovered = createMemo(() => new Set(p.game.discoveredCells.map((m) => m.q + "," + m.r)))
+  const sightFrom = (origin: number) => {
     const { heroRadius, studioRadius } = c().vision
-    const h = c().horizon?.trail.length ? p.game.heroMap : p.game.hexes[eye()]
-    const discovered = new Set(p.game.discoveredCells.map((m) => m.q + "," + m.r))
+    const h = c().horizon?.trail.length ? p.game.heroMap : p.game.hexes[origin]
     return p.game.hexes.map(({ q, r, distance }, i) => {
       const d = h ? Math.max(Math.abs(h.q - q), Math.abs(h.r - r), Math.abs(h.q + h.r - q - r)) : Infinity
-      if (inside()) return i === eye() ? "clear" : "hidden"
+      if (inside()) return i === origin ? "clear" : "hidden"
       if (reveal() || d <= heroRadius || (studioRadius != null && distance <= studioRadius)) return "clear"
-      if (discovered.has(q + "," + r)) return "memory"
+      if (discovered().has(q + "," + r)) return "memory"
       if (!crossing() && (notes().has(i) || records().has(i))) return "charted"
       return d === heroRadius + 1 ? "near" : "hidden"
     })
-  })
+  }
+  // On a multi-leg order only the paint follows intermediate waypoints.
+  // Place names, local details and interaction stay on confirmed ground.
+  const sight = createMemo(() => sightFrom(hero()))
+  const terrainSight = createMemo(() => (eye() === hero() ? sight() : sightFrom(eye())))
   const readable = (i: number) => ["clear", "memory", "charted"].includes(sight()[i])
+  const selectedSite = createMemo(() => (readable(picked()) ? siteOf(picked()) : -1))
   const land = paintPlan(p.game.hexes)
   let painting!: HTMLCanvasElement
   let impression!: HTMLCanvasElement
@@ -328,6 +333,7 @@ export function FieldMap(p: {
   const home = cells.findIndex((h) => !h.distance)
 
   const place = (i: number) => {
+    if (!readable(i)) return text("Mist", "Brume")
     const h = cells[i]
     if (h.kind === "base_core") return "Studio Echo"
     if (h.kind === "survivor_cave") return "Bresme"
@@ -504,8 +510,8 @@ export function FieldMap(p: {
     playing:()=>p.playing, fraction:progress,leg:()=>trip()?.external,
     track,
     pick:(cam)=>{setOverview(false);setPan(cam)},
-    surface:()=>{p.onSurvey(hero())},fold:p.onDismiss,
-    release:i=>{if(i!=null){p.onSelect(i)}else if(beyond.outside()) p.onDismiss();else p.onSelect(hero())},
+    surface:()=>{p.onSurvey(hero(), readable)},fold:p.onDismiss,
+    release:i=>{if(i!=null){p.onSelect(i, readable)}else if(beyond.outside()) p.onDismiss();else p.onSelect(hero(), readable)},
     kit:p.onKit,
     commit:(cmd,external,seconds)=>{
       if(!external||!seconds){p.onHorizon(cmd);return}
@@ -518,7 +524,9 @@ export function FieldMap(p: {
   })
   const {Plate:SurveyPlate,Detail:SurveyDetail,Overlay:SurveyOverlay,Panel:SurveyPanel}=beyond
   const turnoff = cells.findIndex((_,i)=>p.game.hexes[i].q===2 && p.game.hexes[i].r===4)
-  const zoomed = createMemo(() => !inside() && camera().px >= 245)
+  const zoomed = createMemo(() => !inside() && camera().px >= localPitch)
+  const gridInk = createMemo(() => 0.6 + 0.4 * fadeAt(camera().px, localPitch, 50))
+  const surveyInk = createMemo(() => fadeAt(camera().px, 315, 90))
   const localInfo = createMemo(() => {
     const i = localIndex(),
       a = atlas(),
@@ -569,7 +577,7 @@ export function FieldMap(p: {
     const clear: [number, number][] = [],
       near: [number, number][] = [],
       memory: [number, number][] = []
-    sight().forEach((state, i) => {
+    terrainSight().forEach((state, i) => {
       if (state === "clear") clear.push(screen(i))
       else if (state === "near") near.push(screen(i))
       else if (state !== "hidden") memory.push(screen(i))
@@ -640,10 +648,11 @@ export function FieldMap(p: {
   }
   const zoomBy = (factor: number, sx = frame().x, sy = frame().y) => move(camera(), sx, sy, sx, sy, factor)
   const zoomIn = () => {
-    if (beyond.outside()) zoomBy(1.35)
-    else if (!pan() || overview()) focus(crossing() ? hero() : picked(), camera().px * 1.35)
-    else zoomBy(1.35)
+    if (!beyond.outside() && (!pan() || overview())) focus(crossing() ? hero() : picked(), camera().px * zoomStep)
+    else zoomBy(zoomStep)
   }
+  const zoomOut = () => zoomBy(1 / zoomStep)
+  let lastZoomKey = 0
   const showOverview = () => {
     if (crossing()) return reset()
     p.onDismiss()
@@ -721,11 +730,12 @@ export function FieldMap(p: {
     // synthetic follow-up until the next press, just as for a drag.
     moved = Math.hypot(start.x - e.clientX, start.y - e.clientY) >= 6 || outerPoint(e)
   }
+  const scrollFactor = wheelZoom()
   const wheel = (e: WheelEvent) => {
     e.preventDefault()
     if (busy() || inside()) return
-    const delta = e.deltaY * (e.deltaMode ? 16 : 1)
-    zoomBy(Math.exp(-delta * 0.0025), e.clientX, e.clientY)
+    const factor = scrollFactor(e)
+    if (factor !== 1) zoomBy(factor, e.clientX, e.clientY)
   }
   onMount(() => {
     void compose(
@@ -919,7 +929,7 @@ export function FieldMap(p: {
   const entering = createMemo(() => {
     const step = leg()
     if (!step || !painted() || still() || reveal() || !step.fraction) return
-    const state = sight()[step.to]
+    const state = terrainSight()[step.to]
     if (state === "near" || state === "memory" || state === "charted") return step
   })
   const road = createMemo(() => {
@@ -1006,6 +1016,10 @@ export function FieldMap(p: {
       quote.seconds,
       (ack) => {
         p.onFoot(cmd, () => {
+          // An acknowledgement can also mean the quote expired or the
+          // command was refused. Only follow a confirmed arrival.
+          const arrived = local ? hero() === routes.from && f().local === end : hero() === end
+          if (!arrived) return ack()
           if (local) {
             selectSection({ parent: routes.from, index: end })
             if (!detail()) browse(routes.from)
@@ -1067,13 +1081,13 @@ export function FieldMap(p: {
     if (crossing()) return
     if (i < 0 || !cells[i] || sight()[i] === "hidden") return
     showScout(false)
-    p.onSelect(i)
+    p.onSelect(i, readable)
   }
   const survey = (i: number) => {
     if (crossing()) return
     if (i < 0 || !cells[i]) return
     showScout(false)
-    p.onSurvey(i)
+    p.onSurvey(i, readable)
   }
   const run = () => c().discovery?.run
   const choicesAt = (i: number) => stopsAt(land[i].q, land[i].r)
@@ -1115,6 +1129,20 @@ export function FieldMap(p: {
     if (localIndex() != null) return siteName(siteAt(cell().q, cell().r, localIndex()!), atlas(), p.fr)
     return undefined
   }
+  // World arrivals give Lindquist the first word. The player can read the
+  // site on demand. A selected local site or active vault stays in full view.
+  const Finding = () => (
+    <Discovery
+      game={p.game}
+      fr={p.fr}
+      index={entered()!}
+      parent={picked()}
+      atlas={atlas()}
+      commit={walk}
+      aim={focusSection}
+      terrain={localInfo()}
+    />
+  )
   const clearFind = () => {
     selectSection(undefined)
     if (entered() === 46) p.onDismiss()
@@ -1287,9 +1315,9 @@ export function FieldMap(p: {
       return
     }
     const commands: Record<string, () => void> = {
-      "+": () => zoomIn(),
-      "=": () => zoomIn(),
-      "-": () => zoomBy(1 / 1.35),
+      "+": zoomIn,
+      "=": zoomIn,
+      "-": zoomOut,
       "0": showOverview,
       Enter: () => {
         if (!e.repeat) visit(picked(), localIndex(), false)
@@ -1301,6 +1329,10 @@ export function FieldMap(p: {
     const action = commands[e.key]
     if (action) {
       e.preventDefault()
+      if (action === zoomIn || action === zoomOut) {
+        if (e.repeat && e.timeStamp - lastZoomKey < 160) return
+        lastZoomKey = e.timeStamp
+      }
       action()
       return
     }
@@ -1536,7 +1568,7 @@ export function FieldMap(p: {
               data-field="farther"
               aria-label={shrinkTitle()}
               title={shrinkTitle()}
-              onClick={() => zoomBy(1 / 1.35)}
+              onClick={zoomOut}
             >
               <UI.Drawing aria-hidden="true" viewBox="0 0 24 24">
                 <UI.Path d="M4 12H20" />
@@ -1755,7 +1787,7 @@ export function FieldMap(p: {
                   </Show>
                   <Show when={zoomed() && supports(i)}>
                     <UI.Layer clip-path="url(#world-cell)" pointer-events="none">
-                      <UI.Path data-neighbourhood={i} class="minor-grid" d={sections()?.grid} />
+                      <UI.Path data-neighbourhood={i} class="minor-grid" opacity={gridInk()} d={sections()?.grid} />
                       <Show when={picked() === i && localIndex() != null}>
                         <UI.Path
                           class="sub-selected"
@@ -1880,7 +1912,7 @@ export function FieldMap(p: {
                 </UI.Layer>
               )}
             </Index>
-            <Show when={!inside() && (!crossing() || zoomed()) && camera().px >= 125 && atlas()} keyed>
+            <Show when={!crossing() && camera().px >= townPitch && atlas()} keyed>
               {(a) => (
                 <PlaceNames
                   atlas={a}
@@ -1910,6 +1942,7 @@ export function FieldMap(p: {
                         parent={i}
                         fr={p.fr}
                         prefix="map-point-"
+                        surveyInk={surveyInk()}
                         sites={choicesAt(i)}
                         book={c().discovery}
                         offset={subOffset}
@@ -2148,7 +2181,7 @@ export function FieldMap(p: {
                     {(_, i) => (
                       <UI.Option value={i} hidden={sight()[i] === "hidden"} selected={picked() === i}>
                         ({p.game.hexes[i].q}, {p.game.hexes[i].r}){" "}
-                        {readable(i) ? place(i) : text("Mist", "Brume")}
+                        {place(i)}
                         {f().finds.includes(i) ? " ✓" : ""}
                       </UI.Option>
                     )}
@@ -2184,7 +2217,7 @@ export function FieldMap(p: {
                     {(route) => (
                       <UI.Group class="field-route" classList={{ exposed: route().exposed }}>
                         <UI.Inline class="field-place-read">
-                          {readable(picked()) ? place(picked()) : text("Mist", "Brume")} ·{" "}
+                          {place(picked())} ·{" "}
                         </UI.Inline>
                         {f().layers[picked()] === 255 ? coverage(picked()) + " · " : ""}
                         {route().exposed ? text("Exposed", "Exposé") : text("Covered", "À l’abri")} ·{" "}
@@ -2466,17 +2499,21 @@ export function FieldMap(p: {
           </UI.Disclosure>
         </>,
         <Show when={!beyond.showing()} fallback={<SurveyPanel/>}>
+          <Show when={hereNow() && !run() && localIndex() == null && c().diary.includes(picked())}>
+            <UI.Paragraph class="field-diary" data-diary-line={picked()} aria-live="polite">
+              {fieldDiary(cell().q, cell().r)[p.fr ? 1 : 0]}
+            </UI.Paragraph>
+          </Show>
           <Show when={entered() != null}>
-            <Discovery
-              game={p.game}
-              fr={p.fr}
-              index={entered()!}
-              parent={picked()}
-              atlas={atlas()}
-              commit={walk}
-              aim={focusSection}
-              terrain={localInfo()}
-            />
+            <Show when={entered() === 46 && !run() && c().diary.includes(picked()) && (picked() + 1)}
+              keyed fallback={<Finding />}>
+              {(_place) => (
+                <UI.Disclosure data-look-closer="">
+                  <UI.Summary>{text("Look closer", "Examiner les lieux")}</UI.Summary>
+                  <Finding />
+                </UI.Disclosure>
+              )}
+            </Show>
           </Show>
           <Show
             when={!run() && entered() == null && localIndex() == null && zoomed() && detailed() && guide()}
@@ -2517,11 +2554,6 @@ export function FieldMap(p: {
                 )}
               </Index>
             </UI.Group>
-          </Show>
-          <Show when={hereNow() && !run() && localIndex() == null && c().diary.includes(picked())}>
-            <UI.Paragraph class="field-diary" data-diary-line={picked()} aria-live="polite">
-              {fieldDiary(cell().q, cell().r)[p.fr ? 1 : 0]}
-            </UI.Paragraph>
           </Show>
           <Show when={!run()}>
             <WalkPanel

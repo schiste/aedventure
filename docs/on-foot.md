@@ -14,7 +14,7 @@
 
 ## First walk
 
-After the first crossing, select (0, 2) just north of Studio Echo. **Walk here** shows the distance, time and exposure status before confirmation. A tap only selects, even if repeated. Each world step takes one hour in the game and one second of playback by default. The Hero stays at the destination. Refresh, walk east to (1, 2) and choose **Return to Studio**. When the crew joins, a field search remains a separate timed order with cargo, recall and a return trip.
+After the first crossing, select (0, 2) just north of Studio Echo. **Walk here** shows the distance, time and exposure status before confirmation. A tap only selects, even if repeated. Each world step takes one hour in the game and two seconds of playback by default, with a one-second test speed available in settings. The Hero stays at the destination. Refresh, walk east to (1, 2) and choose **Return to Studio**. When the crew joins, a field search remains a separate timed order with cargo, recall and a return trip.
 
 The original build let the player inspect this route but only offered a search after recruitment. It also kept the 500 m survey separate. Two regressions to test are the Hero arriving at the Studio already tired and the camera losing sight of Bresme after a drag. The six-step crossing leaves about 85% exposure. Departure from the sheltered Studio gives recovery before outdoor costs apply. Compare the projected return against the actual trip.
 
@@ -29,7 +29,11 @@ The original build let the player inspect this route but only offered a search a
 
 Pinch, scroll, use the larger screen’s zoom buttons or focus the map and press + or −. The frame button toggles the overview. At ordinary scale the target brings the opening road back into view. At close range it finds the Hero’s hex without zooming out.
 
-The first additional place names appear at 125 screen pixels per world step. A padded, bounded canvas blends in larger-scale field and street geometry between 135 and 230 pixels. It shares the pan and pinch transform and refreshes after a gesture settles. The label layout uses the bundled OpenStreetMap landmarks. The first map stays visible during a repaint. Moving the camera alone spends no turns.
+Each zoom button changes scale by a factor of 1.25. Holding a key allows one repeat every 160 ms. A wheel or trackpad gesture can magnify the map by up to 18% immediately and another factor of 1.18 per 120 ms of continued input. Reversing direction responds immediately. Pinch still follows both fingertips. Moving the camera alone spends no turns.
+
+On the opening road, keep the itinerary legible even when the player zooms in. After arrival the bundled OpenStreetMap names fade in by scale. The field and street painting blends in between 135 and 230 screen pixels per world step. Towns and villages start at 165, mills and castles at 215. The detailed canvas follows the same camera and refreshes after the gesture settles. The previous painting stays visible during a repaint.
+
+At 245 pixels the grid and all available interactive site markers arrive together. The grid strengthens over the next 50 pixels. Hamlet names start in four groups between 270 and 435 pixels. Smaller survey signs fade in from 315 to 405, other landmark names start at 355 and wayside names at 480. The dedicated magnifier always opens at full detail. These display thresholds never reveal hidden ground or grant movement rights.
 
 At 245 pixels a 500 m step spans about 41 pixels. The [25 eligible hexes](living-touraine.md) reveal the same clipped grid in place as in the magnifier. Both use the compiled section coordinates. Walk within the current parent or walk to the new parent first. Entry uses the nearest dry section to the centre, preferring the west on a tie. A section at least half covered by water blocks passage. This is a conservative movement rule based on mapped cover. It cannot establish individual bridge or footpath access. Local steps do not change the Bubble, yield field cargo or cross the world boundary.
 

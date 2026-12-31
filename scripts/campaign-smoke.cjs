@@ -1,4 +1,4 @@
-const { quickStart, walkToStudio } = require("./campaign-open.cjs")
+const { quickStart, useTestPace, walkToStudio } = require("./campaign-open.cjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const { chromium } = require("playwright")
@@ -21,6 +21,7 @@ async function main() {
       console.error(e.message)
     })
     page.setDefaultTimeout(12000)
+    await useTestPace(page)
     await page.addInitScript(() => {
       const now = Date.now.bind(Date)
       window.advanceTime = (ms) => {
