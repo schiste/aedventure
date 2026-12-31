@@ -781,3 +781,64 @@ fn one_named_drummer_teaches_at_bresme_or_stays_in_the_cellar() {
     assert!(band(&guest).person(4).is_none());
     assert!(band(&guest).referral.is_none());
 }
+
+#[test]
+fn offline_level_uses_the_same_instant_across_a_reload() {
+    let mut s = staffed(Stay);
+    s.state.resources.bassline = 22.;
+    s.state.resources.chorus = 6.;
+    s.state.resources.vibes = 80.;
+    let c = s.state.campaign.as_mut().unwrap();
+    c.orders = Orders::Gather;
+    let drummer = c.town.band.person_mut(0).unwrap();
+    drummer.xp[0] = 49.8;
+    drummer.earned = 49.8;
+    s.campaign_sync();
+    let mut split = reload(&s);
+    let advance = |s: &mut Simulation, elapsed_seconds: f64| {
+        assert!(
+            s.apply(GameCommand::RunOfflineCatchup { elapsed_seconds })
+                .accepted
+        );
+    };
+    advance(&mut s, 24.);
+    for dt in [4., 8., 12.] {
+        advance(&mut split, dt);
+        split = reload(&split);
+    }
+    assert!(person(&s, 0).levels[0] > 0);
+    for (a, b) in band(&s).members.iter().zip(&band(&split).members) {
+        assert_eq!(a.levels, b.levels);
+        assert!(
+            (a.earned - b.earned).abs() < 1e-6,
+            "{} earned {} or {}",
+            a.id,
+            a.earned,
+            b.earned
+        );
+    }
+    assert!((s.state.resources.bassline - split.state.resources.bassline).abs() < 1e-6);
+}
+
+#[test]
+fn patrol_settles_the_last_fractional_deadline_once() {
+    let mut s = staffed(Stay);
+    s.state.resources.bassline = s.state.resources.bassline_cap;
+    let c = s.state.campaign.as_mut().unwrap();
+    c.orders = Orders::Patrol;
+    c.reserve = 0;
+    // Reproduce accumulated roundoff at the end of one paid period.
+    c.patrol_time = crate::simulation::campaign::engine::patrol() - 0.85 - 4.5e-13;
+    s.campaign_sync();
+    for dt in [1., 0.01] {
+        assert!(
+            s.apply(GameCommand::RunOfflineCatchup {
+                elapsed_seconds: dt
+            })
+            .accepted
+        );
+        assert_eq!(state(&s).last_patrols, 1);
+        s = reload(&s);
+    }
+    assert!((state(&s).patrol_time - 0.0085).abs() < 1e-8);
+}

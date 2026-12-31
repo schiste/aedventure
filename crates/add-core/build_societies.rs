@@ -54,7 +54,7 @@ fn genes(row: &Value, residents: &[Value]) -> [i32; 3] {
     }
 }
 pub(super) fn expand(packs: &mut [Value]) {
-    let mut places = BTreeSet::new();
+    let mut places = BTreeSet::from([(0, 3), (6, 0)]);
     for p in packs {
         let Some(s) = p.get("settlement").cloned() else {
             continue;
@@ -77,6 +77,8 @@ pub(super) fn expand(packs: &mut [Value]) {
                 "threshold",
                 "pressure",
                 "motto",
+                "headcount",
+                "populationPool",
             ],
         );
         let loc = &s["location"];

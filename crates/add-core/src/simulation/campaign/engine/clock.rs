@@ -34,6 +34,10 @@ pub struct Absence {
     pub elapsed: f64,
     pub start: f64,
     pub open: bool,
+    /// Order, regional policy and last journal entry at departure.
+    /// Older receipts have no trustworthy event boundary.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mandate: Option<(Orders, super::super::region::Policy, u64)>,
     cap: f64,
     rate: f64,
 }
@@ -54,8 +58,19 @@ impl Absence {
             start: c.world.elapsed,
             elapsed: 0.,
             open: true,
+            mandate: Some((c.orders, c.region.policy, c.world.sequence)),
             cap,
             rate,
+        }
+    }
+
+    // Clock time at the instant a production deadline is reached. The
+    // post-cap tail still advances the calendar, but earns no work.
+    pub(in crate::simulation::campaign) fn wall_for(&self, work: f64) -> f64 {
+        if self.open && self.rate > 0. {
+            work / self.rate
+        } else {
+            work
         }
     }
 

@@ -909,6 +909,59 @@ impl Simulation {
             self.reject(BlockerKind::Inaccessible);
             return;
         }
+        // Interleave only the short, consented part of an itinerary with
+        // paid work. A stopped walk must never turn a long return into a
+        // per-second loop. The open receipt owns the fractional second.
+        let mut left = dt;
+        if offline {
+            for _ in 0..horizon::itinerary::LENGTH {
+                let c = self.state.campaign.as_ref().unwrap();
+                if c.orders != Orders::Patrol
+                    || !c
+                        .horizon
+                        .walk
+                        .as_ref()
+                        .is_some_and(|w| w.active && w.night && w.pause.is_none())
+                {
+                    break;
+                }
+                // Count a boundary once even when ten tenths add up a
+                // fraction short. Never increase the actual time credited.
+                let elapsed = if c.absence.open {
+                    c.absence.elapsed
+                } else {
+                    0.
+                };
+                let until = (elapsed + 1e-9).floor() + 1. - elapsed;
+                if left + 1e-9 < until {
+                    break;
+                }
+                let span = until.min(left);
+                self.campaign_interval(span, true, true);
+                left -= span;
+            }
+        }
+        if left > 0. {
+            self.campaign_interval(left, offline, false);
+        }
+    }
+
+    // Only an explicit field deployment may draw down reserves while
+    // away. Watch suspends the posts and their upkeep.
+    pub(super) fn absence_chorus_rate(&self) -> f64 {
+        let c = self.state.campaign.as_ref().unwrap();
+        let p = &self.state.power;
+        let net = p.chorus_generation_per_second * p.chorus_output_multiplier
+            - p.active_upkeep_per_second;
+        let upkeep = c.town.outpost_upkeep();
+        if c.orders == Orders::Watch {
+            (net + upkeep).max(0.)
+        } else {
+            net.max(-upkeep)
+        }
+    }
+
+    fn campaign_interval(&mut self, dt: f64, offline: bool, walk_due: bool) {
         let was_away = road::at_caves(self.state.campaign.as_ref().unwrap());
         self.state
             .campaign
@@ -924,6 +977,7 @@ impl Simulation {
             offline.then(|| Ledger::before(&self.state, self.state.campaign.as_ref().unwrap()));
         let c = self.state.campaign.as_mut().unwrap();
         let seconds = engine::budget(c, dt, offline);
+        let calendar_tail = dt - c.absence.wall_for(seconds);
         if offline && !continuing {
             c.ledger = Ledger::default();
         }
@@ -949,29 +1003,23 @@ impl Simulation {
                     .map(|r| r.remaining_seconds),
                 self.state.active_combat.as_ref().map(|b| b.round_timer),
             );
-            self.state.campaign.as_mut().unwrap().advance_world(step);
+            let step = self.training_boundary(step);
+            let c = self.state.campaign.as_mut().unwrap();
+            c.advance_world(c.absence.wall_for(step));
             let before = self.state.resources.chorus;
-            let income = self.state.power.chorus_generation_per_second
-                * self.state.power.chorus_output_multiplier;
+            let rate = offline.then(|| self.absence_chorus_rate());
             self.tick_internal(step, offline);
             let r = &mut self.state.resources;
-            if offline {
-                let net = income - self.state.power.active_upkeep_per_second;
-                // Only an explicit field deployment may draw down reserves
-                // while away. Watch suspends the posts and their upkeep.
-                let upkeep = self.state.campaign.as_ref().unwrap().town.outpost_upkeep();
-                let net = if orders == Orders::Watch {
-                    (net + upkeep).max(0.)
-                } else {
-                    net.max(-upkeep)
-                };
+            if let Some(net) = rate {
                 r.chorus = (before + step * net).clamp(0., r.chorus_cap);
             }
             if orders == Orders::Patrol {
                 let c = self.state.campaign.as_mut().unwrap();
                 c.patrol_time += step;
-                if c.patrol_time >= engine::patrol() {
-                    c.patrol_time %= engine::patrol();
+                // Fractional level deadlines can leave a completed period
+                // a few ulps short. Settle the tie once, retaining overshoot.
+                if c.patrol_time + 1e-9 >= engine::patrol() {
+                    c.patrol_time = (c.patrol_time - engine::patrol()).max(0.);
                     if r.bassline >= f64::from(c.reserve) + 8. {
                         r.bassline -= 8.;
                         r.lifetime_spent += 8.;
@@ -1031,14 +1079,8 @@ impl Simulation {
             }
             left -= step;
         }
-        if offline
-            && self
-                .state
-                .campaign
-                .as_ref()
-                .is_some_and(|c| c.horizon.walk.is_some())
-        {
-            self.away_walk(dt);
+        if walk_due {
+            self.advance_walk(true);
             self.refresh_hero_survival_state();
         }
         let mut c = self.state.campaign.take().unwrap();
@@ -1046,8 +1088,8 @@ impl Simulation {
         if offline {
             // The uncredited interval advances the world once, without
             // running player production, patrols, upkeep or travel again.
-            if dt > seconds {
-                c.advance_world(dt - seconds);
+            if calendar_tail > 0. {
+                c.advance_world(calendar_tail);
             }
             let mut delta = before.unwrap();
             delta.settle(Ledger::before(&self.state, &c));

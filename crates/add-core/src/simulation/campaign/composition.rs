@@ -80,23 +80,32 @@ pub(super) fn prices(
 #[serde(default, rename_all = "camelCase")]
 pub struct Record {
     pub revision: u32,
+    #[serde(deserialize_with = "Record::read_values")]
     values: Vec<(u32, i32)>,
 }
 impl Record {
+    // Pack order and the number of catch-up deliveries must not leak into
+    // save bytes. Accept the old insertion order, but never ambiguous keys.
+    fn read_values<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(u32, i32)>, D::Error> {
+        let mut rows = Vec::<(u32, i32)>::deserialize(d)?;
+        rows.sort_unstable_by_key(|r| r.0);
+        if rows.windows(2).any(|p| p[0].0 == p[1].0) {
+            return Err(serde::de::Error::custom("duplicate world fact"));
+        }
+        Ok(rows)
+    }
     pub(super) fn empty(&self) -> bool {
         self.revision == 0 && self.values.is_empty()
     }
     fn get(&self, key: u32, default: i32) -> i32 {
         self.values
-            .iter()
-            .find(|p| p.0 == key)
-            .map_or(default, |p| p.1)
+            .binary_search_by_key(&key, |r| r.0)
+            .map_or(default, |i| self.values[i].1)
     }
     fn put(&mut self, key: u32, v: i32) {
-        if let Some(slot) = self.values.iter_mut().find(|p| p.0 == key) {
-            slot.1 = v
-        } else {
-            self.values.push((key, v))
+        match self.values.binary_search_by_key(&key, |r| r.0) {
+            Ok(i) => self.values[i].1 = v,
+            Err(i) => self.values.insert(i, (key, v)),
         }
     }
 }
@@ -459,6 +468,17 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn world_facts_are_order_independent_even_when_loading_an_old_record() {
+        let mut r: Record = serde_json::from_str(r#"{"values":[[9,17],[2,-1]]}"#).unwrap();
+        assert_eq!(r.get(2, 0), -1);
+        assert_eq!(r.get(7, 14), 14);
+        r.put(9, 18);
+        r.put(4, 3);
+        assert_eq!(r.values, [(2, -1), (4, 3), (9, 18)]);
+        assert!(serde_json::from_str::<Record>(r#"{"values":[[7,1],[9,0],[7,2]]}"#).is_err());
+    }
+
     #[test]
     fn every_native_binding_deserializes() {
         for raw in RULES

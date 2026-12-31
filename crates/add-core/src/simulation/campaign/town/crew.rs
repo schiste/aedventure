@@ -571,8 +571,12 @@ impl Band {
             let repertoire = p.rehearsal.repertoire();
             changed |= p.repertoire != repertoire;
             p.repertoire = repertoire;
-            p.factor =
+            let factor =
                 p.base * (1. + f64::from(p.trade + bond + traits + repertoire) / 100.).max(0.1);
+            // A new level or trait reprices the whole mix, even if nobody
+            // moved seats. Refresh cached power before the next slice.
+            changed |= p.factor != factor;
+            p.factor = factor;
         }
         changed
     }
@@ -757,6 +761,59 @@ impl Simulation {
         }
         weight
     }
+    /// Prices are constant only until the next level or revealed work
+    /// trait. Stop the slice there, then publish the new weights. Overflow
+    /// cannot grant XP, so an already full store has no such deadline.
+    pub(in crate::simulation::campaign) fn training_boundary(&self, mut step: f64) -> f64 {
+        let s = &self.state;
+        let Some(c) = s.campaign.as_ref().filter(|c| c.decision.is_some()) else {
+            return step;
+        };
+        let r = &s.resources;
+        let room = [
+            r.bassline_cap - r.bassline,
+            r.chorus_cap - r.chorus,
+            r.harmonics_cap - r.harmonics,
+        ];
+        let power = &s.power;
+        let efficiency = self.crew_efficiency_multiplier();
+        let rates = [
+            self.bassline_output_per_worker() * efficiency * power.bassline_output_multiplier,
+            self.chorus_output_per_worker() * efficiency * power.chorus_output_multiplier,
+            self.harmonics_output_per_worker() * efficiency * power.harmonics_output_multiplier,
+        ];
+        let mut due = |i: usize, needed: f64, factor: f64| {
+            let rate = rates[i] * factor;
+            if rate > 0. && room[i] > 1e-8 && needed > 0. {
+                step = step.min((needed / rate).max(1e-6));
+            }
+        };
+        for p in &c.town.band.members {
+            if p.free() && p.post == Post::Crystal {
+                let i = p.track as usize;
+                let mut needed = p.needed - p.xp[i];
+                if p.earned < 50. {
+                    needed = needed.min(50. - p.earned)
+                }
+                due(i, needed, p.factor * (1. + f64::from(p.practice) / 100.));
+            }
+        }
+        let hero = &s.hero_progress;
+        for (i, xp) in [hero.drummer_xp, hero.vocalist_xp, hero.synth_xp]
+            .into_iter()
+            .enumerate()
+        {
+            if self.hero_on_role(ROLES[i]) {
+                due(
+                    i,
+                    self.xp_to_next_level(self.hero_total_level()) - xp,
+                    self.hero_band_multiplier() * s.hero_survival.work_efficiency_multiplier,
+                );
+            }
+        }
+        step
+    }
+
     pub(in crate::simulation) fn crew_xp(&mut self, shares: [f64; 3]) {
         if self
             .state

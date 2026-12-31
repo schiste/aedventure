@@ -55,6 +55,7 @@ import "./design/world.css"
 
 // Following the Hero doesn't need to parse the supply plan, the village
 // workshop, a tactical board or the reel reader. Load each on first visit.
+const ReturnHistory = lazy(async () => ({ default: (await import("./reels")).WorldHistory }))
 const ReelsPanel = lazy(async () => ({
   default: (await import("./reels")).ReelsPanel,
 }))
@@ -808,6 +809,21 @@ function Campaign() {
         </Show>
       </UI.Section>
     )
+  }
+
+  const ReturnDetails = () => {
+    const [expanded, expand] = createSignal(false)
+    const after = () => c().absence?.mandate?.[2]
+    return <Show when={after() != null && c().world?.events.some(e => e.id > after()!)}>
+      <UI.Disclosure class="note" data-return="history" onToggle={e => expand(e.currentTarget.open)}>
+        <UI.Summary>{text("What happened while I was away?", "Que s’est-il passé en mon absence ?")}</UI.Summary>
+        <Show when={expanded()}>
+          <Suspense fallback={<UI.Note>{text("Reading the journal…", "Lecture du journal…")}</UI.Note>}>
+            <ReturnHistory game={game()} fr={fr()} receipt />
+          </Suspense>
+        </Show>
+      </UI.Disclosure>
+    </Show>
   }
 
   const Receipt = () => {
@@ -1580,13 +1596,15 @@ function Campaign() {
           <Show when={campaign.report()}>
             <Prompt close={campaign.dismiss} explicit={marching()}>
               <UI.Group class="eyebrow">
-                {label(c().orders)} · {duration(campaign.returnTime())} {text("away", "d’absence")}
+                {label(c().absence?.mandate?.[0] ?? c().orders)} · {duration(c().absence?.elapsed ?? campaign.returnTime())} {text("away", "d’absence")}
               </UI.Group>
               <UI.Heading>
                 {duration(c().lastOffline)} {text("of production", "de production")}
               </UI.Heading>
               <UI.Paragraph class="credit">
-                {schedule(c().orders)} {text("away.", "d’absence.")}
+                <Show when={c().absence?.mandate && c().absence} fallback={schedule(c().orders)}>{terms =>
+                  Math.round(100 * terms().rate) + text("% for up to ", " % pendant au plus ") + duration(terms().cap)
+                }</Show>{" "}{text("away.", "d’absence.")}
                 <Show when={c().absence}>{interval =>
                   <UI.Inline data-return="calendar">
                     {" · "}{text("World time", "Temps du monde")} · {duration(interval().elapsed)}
@@ -1605,6 +1623,7 @@ function Campaign() {
               <Show when={c().absence && game().tuning?.plan.lesson?.absence === c().absence?.id}>
                 <TuningReceipt game={game()} fr={fr()} />
               </Show>
+              <ReturnDetails />
               <Show when={c().region.governor}>{g => {
                 const family = () => TOWN_FAMILIES[g().signer.household]
                 const name = () => family().names[(g().signer.generation - 1) % family().names.length]

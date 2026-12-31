@@ -84,26 +84,22 @@ impl Campaign {
             if now.saturating_sub(last) < site.period {
                 continue;
             }
-            let (q, r0) = site.at;
-            let cell = horizon::grid::id(crate::state::HexCoordState { q, r: r0 }).unwrap();
+            let mut year = engine::World::season_at(last) / 4;
             let known = site.met.read(r) > 0
                 && (0..self.town.population()).any(|i| self.town.methods_at(i) & site.method != 0);
             while now.saturating_sub(last) >= site.period {
                 last += site.period;
-                let date = self
-                    .world
-                    .forecast(cell, f64::from(last) - self.world.elapsed);
-                let before = self
-                    .world
-                    .forecast(cell, f64::from(last - site.period) - self.world.elapsed);
-                site.settle(r, date.season as usize, date.year > before.year, known);
-                site.last.write(r, last);
+                let season = engine::World::season_at(last);
+                let current = season / 4;
+                site.settle(r, (season % 4) as usize, (current - year) as i32, known);
+                year = current;
             }
+            site.last.write(r, last);
         }
     }
 }
 impl Community {
-    fn settle(&self, r: &mut Record, season: usize, birthday: bool, exchange: bool) {
+    fn settle(&self, r: &mut Record, season: usize, birthdays: i32, exchange: bool) {
         self.cycles.add(r, 1, i32::MAX);
         let cycle = self.cycles.read(r);
         let group = self.people.len() as i32;
@@ -145,8 +141,8 @@ impl Community {
                 p.skill.read(r) + p.social.read(r) + i32::from(p.age.read(r) >= 60) * 4
             });
         for (i, p) in self.people.iter().enumerate() {
-            if birthday {
-                p.age.add(r, 1, 120)
+            if birthdays > 0 {
+                p.age.add(r, birthdays, 120)
             }
             let senior = p.age.read(r) >= 65;
             let roll = (draw(p.seed ^ (cycle as u32)) % 100) as i32;
@@ -411,6 +407,15 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_local_periods_keep_all_birthdays() {
+        let site = &COMMUNITIES[0];
+        let mut r = Record::default();
+        let initial = site.people[0].age.read(&r);
+        site.settle(&mut r, 0, 2, false);
+        assert_eq!(site.people[0].age.read(&r), (initial + 2).min(120));
+    }
 
     #[test]
     fn hidden_communities_work_before_contact_and_keep_their_phase() {

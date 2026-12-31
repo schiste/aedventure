@@ -72,11 +72,13 @@ Example from the opening Watch save after recruitment, using the compiled runtim
 
 ## Remaining acceptance work
 
+For the shared calendar, journal and census implementation, read [Following a night in Touraine](absence-and-population.md).
+
 The [Bresme exchange](musician-passage.md) now carries a named musician and a stowed piece through Tuning and back, with an onward lesson. These stages establish shared rules where there are live consumers. Track the wider targets by the IDs in the register.
 
 | IDs | Current boundary | Next proof |
 |---|---|---|
-| A04, G1a | Totals, work cutoffs, office, political warnings and local receipts are available. The workforce and local calendar still have distinct schedules. | Trace an individual action, its permission and the news reaching the player. Compare interleaved political decisions across long segmented returns. |
+| A04, G1a | The departure mandate, timed public events, household and relay history survive reload. Work and calendar deadlines share a conversion. | Extend the governor trace to independent governments and compare long segmented returns across concurrent decisions. |
 | A05, G1b, G1c | Household, musician and office checks share a resolver. Foreign inhabitants still have a local simulation. | Extend the Bresme result to independent expeditions with arbitrary hosts. Recheck the weakest traveller on both legs, including rescue. |
 | G1e, G3b | The Hero persists independently of command rights. Regional and authored transactions check live stock. | Exercise complete loss of authority while travelling and quote expiry under changed conditions across every activity. |
 | G4g, G5a | Personal gear has custody. Existing authored rules and tasks still use the common dispatcher. | Extend the Tuning loan to independent expeditions and foreign recipients. Add a two-camp teaching and recovery scenario entirely as data. |

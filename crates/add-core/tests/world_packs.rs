@@ -113,3 +113,34 @@ fn reject_twin_addresses_unsafe_mandates_and_impossible_genealogies() {
     packs.push(younger);
     assert!(std::panic::catch_unwind(|| compiler::compile_packs(&packs)).is_err());
 }
+
+#[test]
+fn reserve_cities_founders_and_the_survey_before_admitting_new_homes() {
+    let packs = compiler::load_packs();
+    let mut example = cooperative();
+    let compile = |example: Value| {
+        let mut input = packs.clone();
+        input.retain(|p| p["id"] != example["id"]);
+        input.push(example);
+        compiler::compile_packs(&input)
+    };
+    for (field, bad) in [
+        ("location", json!([6, 0])),
+        ("location", json!([0, 3])),
+        ("headcount", json!(0)),
+        ("headcount", json!(680000)),
+        ("populationPool", json!("relay")),
+    ] {
+        let mut invalid = example.clone();
+        invalid["settlement"][field] = bad;
+        assert!(
+            std::panic::catch_unwind(|| compile(invalid)).is_err(),
+            "{field}"
+        );
+    }
+    example["settlement"]["populationPool"] = json!("metropolis");
+    example["settlement"]["headcount"] = json!(800000);
+    assert!(compile(example.clone()).contains("SURVEY_CAPACITY:u32=524288;"));
+    example["settlement"]["headcount"] = json!(800001);
+    assert!(std::panic::catch_unwind(|| compile(example)).is_err());
+}

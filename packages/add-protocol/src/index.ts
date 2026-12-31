@@ -801,7 +801,7 @@ export type HarvestSource = "specialist" | "regional" | "terrain" | "report" | "
 export type WorldOutcome = "survey" | "report" | "challenge" | "victory" | "retreat" | "rescue"
   | { council: ["stay" | "charter" | "seize", number] } | { recording: [number, number, number] }
   | { retuned: number } | { exchange: number }
-  | "succession" | "patrol" | { hearing: number } | { region: [string, number] }
+  | "succession" | "patrol" | { hearing: number } | { region: [import("./region").RegionDispatch["event"], number] }
   | { return: number } | { rest: number }
   | { harvest: { base: number; terms: [HarvestSource, number][]; result: number } }
 export interface WorldEvent {
@@ -815,7 +815,7 @@ export interface WorldEvent {
 
 export interface CampaignSnapshot {
   census?: {
-    count:number; waves:number[][]; contacts:number[][]; selected:number; period:number; partial:number
+    count:number; waves:number[][]; contacts:number[][]; lessons?: [number,number,number][]; selected:number; period:number; partial:number
     shift:number; wear:number; vein:number; stone:number; produced:number; tutored:number; skills:number[]; delivered:number; letters:number; due:number; accounts:number; copy:boolean
   }
   world?: {
@@ -896,7 +896,10 @@ export interface CampaignSnapshot {
   room: number
   cargo: number
   lastHaul: number
-  absence?: { id: number; elapsed: number; start: number; open: boolean; cap: number; rate: number }
+  absence?: {
+    id: number; elapsed: number; start: number; open: boolean; cap: number; rate: number
+    mandate?: [CampaignSnapshot["orders"], Region["policy"], number]
+  }
   lastOffline: number
   lastPatrols: number
   patrolTime: number

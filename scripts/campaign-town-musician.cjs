@@ -105,6 +105,7 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   assert(await confirm.isEnabled(), await page.locator("[data-tune-preview]").innerText())
   await confirm.click()
   await page.locator("[data-retuning=evacuating] [data-exchange-travel]").waitFor()
+  const outboundSave = (await saved()).payload
   await checkpoint("depart")
   await page.reload()
   await page.locator("[data-retuning=silence]").waitFor()
@@ -117,6 +118,12 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
     await resume.waitFor()
     if ((await campaign()).tuning.lesson) {
       await report.filter({hasText:/Solène.*Echo roll call/}).waitFor()
+      const paid = await campaign()
+      assert.equal(paid.absence.mandate[0],"watch")
+      const entry = paid.world.events.find(e => e.outcome.exchange === paid.cycle)
+      assert(entry.id > paid.absence.mandate[2])
+      await page.locator("[data-return=history] summary").click()
+      await page.locator('[data-return-event="'+entry.id+'"]').filter({hasText:/game min.*Solène/}).waitFor()
       await checkpoint("report")
     }
     await resume.click()
@@ -129,6 +136,7 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   await next.waitFor()
   assert.notEqual((await campaign()).absence.id, paid)
   assert.equal(await report.count(), 0)
+  assert.equal(await page.locator("[data-return=history]").count(), 0)
   await next.click()
   await page.reload()
   await visit()
@@ -183,5 +191,9 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   await page.waitForFunction(() => window.town().residents[1].practice.sources[10]?.teacher?.[0] === 8)
   assert.deepEqual((await campaign()).town.residents[1].practice.sources[10].teacher,[8,1])
   await checkpoint("controlled-trial")
+  const Game = await require("./campaign-depths-outposts.cjs").loadRuntime()
+  const replay = require("./campaign-replay-matrix.cjs")
+  replay(Game, outboundSave, ["watch"])
+  replay(Game, (await saved()).payload)
   await require("./campaign-musician-loan.cjs")(page.context().browser(),page.url(),reservation)
 }

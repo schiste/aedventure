@@ -7,6 +7,8 @@ family, runtime state, and first verification command. Update it when a new
 command, content family, runtime boundary, smoke flow, or known gap appears.
 Run `npm run docs:check` after changing this map or the routing documents.
 
+For dated offline events, regional mandates, population limits and sparse teaching records, see [a night in Touraine](absence-and-population.md) and its [acceptance brief](../tasks/add/world-clock-and-population.md).
+
 For communities with their own residents, culture, seasons and underground expeditions, start with [settlement authoring](settlement-authoring.md), [vaults](vault-authoring.md) and [the acceptance brief](../tasks/add/river-engine.md). Check with `node scripts/settlement-smoke.cjs`.
 
 For data-only stories, household methods, equipment and ecology, start with the [shared authoring guide](world-authoring.md) and [brief](../tasks/add/shared-mechanics.md).

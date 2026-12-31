@@ -425,3 +425,41 @@ fn the_unassisted_lesson_belongs_to_one_return_and_never_to_a_successor() {
     assert_ne!(next["tuning"]["lesson"]["absence"], next["absence"]["id"]);
     assert_eq!(next["tuning"]["lesson"], paid["tuning"]["lesson"]);
 }
+
+#[test]
+fn interrupted_wall_clock_dates_bresme_events_when_the_party_arrives() {
+    let mut game = drummer();
+    assert!(exchange(&mut game, (8, 1), None));
+    let plan = game.tuning_offer().unwrap().plan;
+    assert!(act(&mut game, Action::Tune));
+    let start = game.state.campaign.as_ref().unwrap().world.elapsed;
+    tick(&mut game, plan.duration - plan.travel);
+    let mut whole = reload(&game);
+    let advance = |s: &mut Simulation, elapsed_seconds| {
+        assert!(
+            s.apply(GameCommand::RunOfflineCatchup { elapsed_seconds })
+                .accepted
+        )
+    };
+    advance(&mut whole, 3600.);
+    for dt in [4., 7., 8., 21., 3560.] {
+        advance(&mut game, dt);
+        game = reload(&game);
+    }
+    let event = |s: &Simulation| {
+        s.state
+            .campaign
+            .as_ref()
+            .unwrap()
+            .world
+            .events
+            .iter()
+            .find(|e| matches!(e.outcome, engine::Outcome::Exchange(_)))
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(event(&whole), event(&game));
+    let expected = start + plan.duration - plan.travel + plan.travel / 0.25;
+    assert!((event(&whole).at - expected).abs() < 1e-7);
+    assert_eq!(whole.state.campaign.unwrap().last_offline, 45.);
+}

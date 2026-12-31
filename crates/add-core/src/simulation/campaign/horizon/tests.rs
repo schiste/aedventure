@@ -640,3 +640,37 @@ fn a_fresh_report_prices_and_explains_the_same_harvest_across_reload() {
             .any(|e| Some(e.id) == event.cause && e.outcome == Outcome::Report)
     );
 }
+
+#[test]
+fn interrupted_wall_clock_keeps_earned_night_steps() {
+    use itinerary::Command::*;
+    let (mut s, to) = order_fixture(false);
+    let at = 24388;
+    s.state.campaign.as_mut().unwrap().orders = super::super::Orders::Patrol;
+    assert!(apply(&mut s, Itinerary(Go { at, night: true })));
+    let advance = |s: &mut Simulation, dt| {
+        assert!(
+            s.apply(GameCommand::RunOfflineCatchup {
+                elapsed_seconds: dt
+            })
+            .accepted
+        )
+    };
+    let mut whole = reload(&s);
+    advance(&mut whole, 1.);
+    let mut tenths = reload(&s);
+    for _ in 0..10 {
+        advance(&mut tenths, 0.1);
+    }
+    assert_eq!(id(tenths.state.hero_map), Some(to));
+    assert_eq!(horizon(&tenths).receipt, horizon(&whole).receipt);
+    for _ in 0..3 {
+        advance(&mut s, 0.25);
+        s = reload(&s);
+        assert_eq!(id(s.state.hero_map), Some(at));
+    }
+    advance(&mut s, 0.25);
+    assert_eq!(id(s.state.hero_map), Some(to));
+    assert_eq!(horizon(&s).receipt, horizon(&whole).receipt);
+    assert!((s.state.clock_seconds - whole.state.clock_seconds).abs() < 1e-7);
+}

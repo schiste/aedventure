@@ -89,7 +89,10 @@ fn legal(s: &GameState, a: Cell, b: Cell) -> bool {
         && grid::distance(a, b) == 1
         && grid::local(s, b).is_none()
         && grid::walkable(s, b)
-        && !s.campaign.as_ref().is_some_and(|c| super::frontier::flooded(c, a, b))
+        && !s
+            .campaign
+            .as_ref()
+            .is_some_and(|c| super::frontier::flooded(c, a, b))
 }
 fn paved(a: Cell, b: Cell) -> bool {
     (0..6)
@@ -364,7 +367,7 @@ impl Simulation {
         }
         true
     }
-    fn advance_walk(&mut self, away: bool) -> bool {
+    pub(in crate::simulation::campaign) fn advance_walk(&mut self, away: bool) -> bool {
         let Some(from) = id(self.state.hero_map) else {
             return false;
         };
@@ -441,15 +444,6 @@ impl Simulation {
             h.walk = Some(w);
         }
         true
-    }
-    pub(in crate::simulation::campaign) fn away_walk(&mut self, dt: f64) {
-        // No acceleration from opening many tiny saves. A one-second
-        // real absence credits at most one standard 3 km crossing.
-        for _ in 0..(dt.floor() as usize).min(LENGTH) {
-            if !self.advance_walk(true) {
-                break;
-            }
-        }
     }
 }
 
