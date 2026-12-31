@@ -306,6 +306,12 @@ The people of 311 AS have plans of their own. While the Hero is still at Studio 
 
 The date on a letter matters. The person who signed it may have left office before it arrives. Preserve [what happened and what each witness can know](worldbuilding/community-classification-framework.md#life-before-discovery) separately.
 
+### In the Hero’s absence
+
+A distant council can fall while the Studio sleeps. The people who flee it may travel, turn back or settle elsewhere. They need no permission from the Hero to have a history.
+
+What a governor can promise them on the Hero’s behalf depends on the powers the Hero entrusted to that governor. Two settlements under the same banner may give different answers. See [the limits of a mandate](worldbuilding/community-classification-framework.md#governor-mandates).
+
 ### The Resistance Mutation
 
 **Prevalence:** Approximately 1 in 50,000 people

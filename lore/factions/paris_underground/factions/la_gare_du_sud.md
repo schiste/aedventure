@@ -682,6 +682,17 @@ The clerk sends a question back along the same chain. Who is winding the strings
 
 The requisition must have a credible source and the messenger needs a viable journey. If no such report reaches the clerk, she has no reason to ask about the Studio. The [last Mediterranean expedition](../README.md#year-234-the-last-mediterranean-expedition-la-gare-du-sud) remains a separate mystery.
 
+### The price of a reply
+
+*Proposed variation on The Return Address. The two outcomes illustrate different mandates for the same visit.*
+
+The intermediary asks the duty clerk for a spool of wire as proof that the Studio still operates. The clerk has three forms for receiving proof of life. Nobody has ever requested one for sending it.
+
+- **Leave decisions to the Hero.** The clerk keeps the request. When the messenger leaves, the opportunity to send a reply on this journey goes with them. The wire stays in stores.
+- **Authorise a small exchange.** A governor permitted to trade a spare spool can send it back, provided the reserve remains intact. A receipt may later establish that the reply reached Paris. The governor still needs separate authority to promise regular deliveries.
+
+On returning, the Hero can find the clerk’s copy. Until an answer comes back, the copy proves only what happened at this end.
+
 ## Cross-References
 
 - **[les_ossuaires.md](les_ossuaires.md)** — Southern neighbors

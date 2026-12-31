@@ -49,7 +49,20 @@ The founding population is another constraint. For instance, 120,000 survivors g
 
 **Confirmed design rule.** Other communities live on the same timeline as the Hero. They can act first. A player who visits early might meet a teacher. A late visitor might meet the pupil elsewhere and find the school deserted. The first map reveal never rolls a fresh history. See the [community framework](../lore/worldbuilding/community-classification-framework.md#life-before-discovery) and [La Gare du Sud example](../lore/factions/paris_underground/factions/la_gare_du_sud.md#the-return-address).
 
-**Implications for implementation.** Keep local world state separate from each observer's knowledge. Distant populations can advance in batches or at events. Resolve any effect that can reach another community at its due time, even if neither place has been visited. Preserve the existing offline time budget, defensive defaults and explicit permissions for consequential actions affecting the player's camp. A visitor can bring an offer without accepting it on the player's behalf.
+**Implications for implementation.** Keep local world state separate from each observer's knowledge. Distant populations can advance in batches or at events. Resolve any effect that can reach another community at its due time, even if neither place has been visited. Apply production allowances to the work they govern. An exhausted local allowance cannot freeze independent events elsewhere. A visitor can bring an offer without accepting it on the player's behalf.
+
+### Offline protection follows each governor’s mandate
+
+**Confirmed design rule.** During an absence the wider world keeps evolving. A settlement under player control retains protection according to the autonomy explicitly granted to its own governor. Wider authority increases both opportunity and exposure in the delegated area. The player can keep one camp defensive while entrusting another to an ambitious governor.
+
+**Proposed resolution order**
+
+1. Resolve external events on their own dates. A destroyed bridge, a discovery or a travelling family can change what will be available on return. A neighbouring crisis alone cannot charge the player's stores or accept a treaty.
+2. Check which governor held office there when a decision fell due. Apply the powers in force then, the current offline orders, spending limits, reserves and route constraints together. Keep the defensive default when authority is absent. A replacement inherits no dangerous powers automatically. A later grant cannot approve past actions.
+3. Before expanding a mandate, show the benefit, the worst credible loss, the warnings to expect, how to limit or recall authority and what staying safe forgoes. Trading discretion alone cannot authorise a war or a binding independence vote. Political escalation must leave dated evidence, including positive signs, even if several stages pass during one absence.
+4. On return, distinguish news received from decisions taken. Show who acted, where, when, under which permission and with what result. Keep an unresolved request separate from an expired opportunity. Reloading must never charge a second time.
+
+See [the clerk’s account](../lore/factions/paris_underground/factions/la_gare_du_sud.md#the-price-of-a-reply). Exact powers, protection levels and the conversion from long real absences to world dates remain open. The existing regional orders and delivery checks cover parts of this design. Independent world advancement and multiple simultaneous governors remain implementation work.
 
 ### Acceptance cases for the simulation
 
@@ -58,7 +71,10 @@ The founding population is another constraint. For instance, 120,000 survivors g
 | Run the same seed and orders to the same date. In one run inspect a revealed location repeatedly. | Opening a view never changes local history, rolls a new outcome or resets the next work period. |
 | Let a village teach a pupil before contact. Arrive on either side of the lesson. | The early visitor can see the teacher at work. The late visitor finds the trained pupil. Both histories agree until somebody intervenes. |
 | Deliver a letter from an unseen community while the Hero stays home. Repeat with the route broken before departure. | Only a delivered report grants knowledge. Receiving it gives no free path, alliance, trade or reciprocal map reveal. |
-| Split the same credited time across active play, a save and reload, and offline catch-up under equivalent orders. | The same events occur once at the same dates. No extra production, lost history or unearned news. |
+| The camp reaches its production cap before a migration starts. | The migrants still travel. An unmandated camp stays defensive. No extra production or unearned knowledge. |
+| Two camps face the same request. Only one governor has permission to spend. | Only that governor may spend and only within limits. An empty reserve margin blocks the exchange. The other camp may miss the offer. |
+| A governor is recalled before a decision falls due. Another is appointed. | The old mandate cannot authorise the replacement. Decisions already resolved remain part of history. |
+| Compare one absence with the same absence resumed from a checkpoint, preserving world dates, orders and local credit. | Each event and authorised debit occurs once. A report reveals only evidence that reached the camp. |
 | A family migrates, then the original refuge closes before discovery. | Count each survivor once at the correct location. Preserve knowledge carried away and old clues. Visiting the ruins cannot restore the departed residents. |
 
 The rates of upheaval, exact simulation cadence, scope of world generation and which specific communities know of Bresme remain open. These cases describe intended behaviour for future verification.
