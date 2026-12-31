@@ -125,6 +125,15 @@ impl Town {
         keys
     }
 
+    pub(in crate::simulation::campaign) fn strain_fits(&self, key: Key, strain: u8) -> bool {
+        let Some(Entity::Worker(id, _)) = self.person(key, Duty::Passage) else {
+            return false;
+        };
+        self.band
+            .person(id)
+            .is_some_and(|p| p.exposure.saturating_add(strain) < rules().exposure_cap)
+    }
+
     pub(in crate::simulation::campaign) fn passage_risk(
         &self,
         key: Key,

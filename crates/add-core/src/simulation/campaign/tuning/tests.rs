@@ -208,3 +208,220 @@ fn the_strongest_matching_calibration_tool_only_changes_restart() {
     assert!((quote.plan.rate - base.plan.rate * 1.15).abs() < 1e-8);
     assert!(quote.plan.duration < base.plan.duration);
 }
+
+fn drummer() -> Simulation {
+    let mut s = ready();
+    s.state.campaign.as_mut().unwrap().decision = Some(Action::Stay);
+    s.campaign_sync();
+    // Give the existing reservation fixture one taught drummer and one
+    // stowed, worn field find. The browser test earns its own first lesson.
+    let mut state = serde_json::to_value(s.state.campaign.as_ref().unwrap()).unwrap();
+    let player = &mut state["town"]["band"]["members"][0]["rehearsal"];
+    player["methods"] = 1.into();
+    player["sources"][0] = serde_json::json!({"teacher":[0,1]});
+    state["equipment"] = serde_json::json!({"pieces":[{"serial":42,"slot":"arms","origin":417,"equipped":false,"wear":1}]});
+    s.state.campaign = Some(serde_json::from_value(state).unwrap());
+    s.campaign_sync();
+    let key = (8, 1);
+    assert!(act(
+        &mut s,
+        Action::Mastering(Command::Place(key, Some(true)))
+    ));
+    s
+}
+fn exchange(s: &mut Simulation, who: Key, item: Option<usize>) -> bool {
+    act(s, Action::Mastering(Command::Exchange(Some((who, item)))))
+}
+#[test]
+fn drummer_keeps_identity_health_and_provenance_across_both_legs() {
+    use engine::{Entity, Outcome, Role};
+    let mut s = drummer();
+    let person = Entity::Worker(0, 1);
+    let custody = |s: &Simulation| {
+        s.state
+            .campaign
+            .as_ref()
+            .unwrap()
+            .world
+            .target(&Entity::Gear(42), Role::Custodian)
+            .cloned()
+    };
+    let snapshot =
+        |s: &Simulation| serde_json::to_value(s.state.campaign.as_ref().unwrap()).unwrap();
+    assert!(exchange(&mut s, (8, 1), Some(42)));
+    assert_eq!(custody(&s), Some(Entity::Bag));
+    let plan = s.tuning_offer().unwrap().plan;
+    assert!(plan.block.is_none(), "{:?}", plan.block);
+    assert!(act(&mut s, Action::Tune));
+    assert!(!act(&mut s, Action::Tune));
+    let mut whole = reload(&s);
+    tick(&mut whole, plan.duration);
+    let mut s = reload(&s);
+    assert_eq!(custody(&s), Some(person.clone()));
+    assert!(!act(
+        &mut s,
+        Action::Kit(super::super::equipment::Command::Wear(0))
+    ));
+    tick(&mut s, plan.travel);
+    let mut s = reload(&s);
+    let c = s.state.campaign.as_ref().unwrap();
+    assert!(matches!(
+        c.world.target(&person, Role::AssignedTo),
+        Some(Entity::Cell(_))
+    ));
+    assert_eq!(
+        snapshot(&s)["town"]["notebook"]["visit"]["teacher"],
+        serde_json::json!([8, 1])
+    );
+    assert_eq!(
+        snapshot(&s)["town"]["band"]["members"][0]["rehearsal"]["methods"],
+        1
+    );
+    // Split Watch deliveries across the silence, restart and return.
+    for _ in 0..2 {
+        let left = s.tuning_offer().unwrap().plan.left;
+        assert!(
+            s.apply(GameCommand::RunOfflineCatchup {
+                elapsed_seconds: 4. * left
+            })
+            .accepted
+        );
+        s = reload(&s);
+        assert_eq!(custody(&s), Some(person.clone()));
+    }
+    // The restart outlasts the first Watch allowance. Replaying a chunk
+    // must not finish the loan or hand out the lesson while still away.
+    let restart = s.tuning_offer().unwrap().plan;
+    assert_eq!(restart.phase, Some(recovery::Phase::Restart));
+    assert!(restart.lesson.is_none());
+    assert_eq!(s.state.campaign.as_ref().unwrap().last_offline, 45.);
+    tick(&mut s, restart.left);
+    let mut s = reload(&s);
+    assert_eq!(
+        s.tuning_offer().unwrap().plan.phase,
+        Some(recovery::Phase::Returning)
+    );
+    assert_eq!(custody(&s), Some(person.clone()));
+    tick(&mut s, plan.travel);
+    let mut s = reload(&s);
+    assert_eq!(custody(&s), Some(Entity::Bag));
+    let after = snapshot(&s);
+    let player = &after["town"]["band"]["members"][0];
+    assert_eq!(player["rehearsal"]["methods"], 1025);
+    assert_eq!(player["rehearsal"]["sources"][10], "bresme");
+    assert_eq!(
+        player["rehearsal"]["sources"][0],
+        serde_json::json!({"teacher":[0,1]})
+    );
+    assert_eq!(player["exposure"], plan.strain);
+    assert_eq!(
+        player["recovery"].as_f64(),
+        Some(f64::from(plan.recovery_seconds))
+    );
+    assert_eq!(
+        after["tuning"]["lesson"],
+        snapshot(&whole)["tuning"]["lesson"]
+    );
+    assert_eq!(after["equipment"]["pieces"][0]["wear"], 2);
+    assert_eq!(after["equipment"]["pieces"][0]["origin"], 417);
+    assert_eq!(after["equipment"]["pieces"].as_array().unwrap().len(), 1);
+    assert!(!exchange(&mut s, (8, 1), None));
+    tick(&mut s, 100.);
+    let c = s.state.campaign.as_ref().unwrap();
+    assert!(c.world.target(&person, Role::AssignedTo).is_none());
+    let events: Vec<_> = c
+        .world
+        .events
+        .iter()
+        .chain(&c.world.archive)
+        .filter(|e| matches!(e.outcome, Outcome::Exchange(_)))
+        .collect();
+    assert_eq!(events.len(), 1);
+    assert!(events[0].cause.is_some());
+    assert!(events[0].participants.contains(&Entity::Gear(42)));
+    assert_eq!(snapshot(&s)["equipment"]["pieces"][0]["wear"], 2);
+}
+
+#[test]
+fn exchange_rechecks_generation_route_equipment_and_consent() {
+    let mut s = drummer();
+    let before = s.state.campaign.clone();
+    assert!(!exchange(&mut s, (8, 2), None));
+    assert!(!exchange(&mut s, (9, 1), None));
+    assert!(!exchange(&mut s, (8, 1), Some(404)));
+    assert_eq!(before, s.state.campaign);
+    assert!(exchange(&mut s, (8, 1), Some(42)));
+    assert!(!exchange(&mut s, (8, 1), Some(42)));
+    assert!(act(
+        &mut s,
+        Action::Kit(super::super::equipment::Command::Wear(0))
+    ));
+    let mut s = reload(&s);
+    assert!(matches!(
+        s.tuning_offer().unwrap().plan.block,
+        Some(recovery::Block::Exchange)
+    ));
+    let before = s.state.campaign.clone();
+    assert!(!act(&mut s, Action::Tune));
+    assert_eq!(before, s.state.campaign);
+    assert!(act(&mut s, Action::Mastering(Command::Exchange(None))));
+    assert!(act(
+        &mut s,
+        Action::Mastering(Command::Place((8, 1), Some(false)))
+    ));
+    assert!(!exchange(&mut s, (8, 1), None));
+    assert!(act(
+        &mut s,
+        Action::Mastering(Command::Place((8, 1), Some(true)))
+    ));
+    assert!(exchange(&mut s, (8, 1), None));
+    let plan = s.tuning_offer().unwrap().plan;
+    assert_eq!(plan.extra_strain, engine::rules().strain);
+    s.state.resources.bassline = 0.;
+    assert!(!act(&mut s, Action::Tune));
+    assert!(s.tuning_offer().unwrap().plan.lesson.is_none());
+}
+
+#[test]
+fn the_unassisted_lesson_belongs_to_one_return_and_never_to_a_successor() {
+    let mut s = drummer();
+    let mut damaged = serde_json::to_value(s.state.campaign.as_ref().unwrap()).unwrap();
+    damaged["equipment"]["pieces"][0]["wear"] = 99.into();
+    s.state.campaign = Some(serde_json::from_value(damaged).unwrap());
+    assert!(!exchange(&mut s, (8, 1), Some(42)));
+    assert!(exchange(&mut s, (8, 1), None));
+    let plan = s.tuning_offer().unwrap().plan;
+    assert!(act(&mut s, Action::Tune));
+    tick(&mut s, plan.duration - plan.travel);
+    let mut replaced = reload(&s);
+    let mut row = serde_json::to_value(replaced.state.campaign.as_ref().unwrap()).unwrap();
+    row["town"]["band"]["members"][0]["generation"] = 2.into();
+    replaced.state.campaign = Some(serde_json::from_value(row).unwrap());
+    tick(&mut replaced, plan.travel);
+    assert!(replaced.tuning_offer().unwrap().plan.lesson.is_none());
+    let other = serde_json::to_value(&replaced.state.campaign).unwrap();
+    assert_eq!(other["town"]["band"]["members"][0]["exposure"], 0);
+    assert_eq!(
+        other["town"]["band"]["members"][0]["rehearsal"]["methods"],
+        1
+    );
+    let away = GameCommand::RunOfflineCatchup {
+        elapsed_seconds: plan.travel * 4.,
+    };
+    assert!(s.apply(away.clone()).accepted);
+    let mut s = reload(&s);
+    let paid = serde_json::to_value(&s.state.campaign).unwrap();
+    let expected = plan.strain + plan.extra_strain;
+    assert_eq!(paid["tuning"]["lesson"]["absence"], paid["absence"]["id"]);
+    assert_eq!(paid["tuning"]["lesson"]["strain"], expected);
+    assert_eq!(paid["town"]["band"]["members"][0]["exposure"], expected);
+    assert_eq!(paid["equipment"]["pieces"][0]["wear"], 99);
+    assert!(act(
+        &mut s,
+        Action::Acknowledge(paid["absence"]["id"].as_u64().unwrap())
+    ));
+    assert!(s.apply(away).accepted);
+    let next = serde_json::to_value(&s.state.campaign).unwrap();
+    assert_ne!(next["tuning"]["lesson"]["absence"], next["absence"]["id"]);
+    assert_eq!(next["tuning"]["lesson"], paid["tuning"]["lesson"]);
+}

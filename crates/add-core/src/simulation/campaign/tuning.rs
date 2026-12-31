@@ -8,7 +8,9 @@ use super::{
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 use workshop::Room;
+mod exchange;
 mod recovery;
+pub type Exchange = (Key, Option<usize>);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -97,6 +99,10 @@ pub struct Tuning {
     standing: i8,
     last_exchange: i8,
     returns: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    exchange: Option<Exchange>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lesson: Option<exchange::Lesson>,
     mode: Mode,
     selected: Mode,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -112,6 +118,7 @@ pub enum Command {
     Provisions,
     KeepLocal,
     Place(Key, Option<bool>),
+    Exchange(Option<Exchange>),
     SendFirst,
     Focus(Mode),
 }
@@ -321,7 +328,13 @@ impl Simulation {
             return false;
         };
         let s = &mut self.state;
-        let a = &mut s.campaign.as_mut().unwrap().tuning;
+        let campaign = s.campaign.as_mut().unwrap();
+        if let Command::Exchange(Some(request)) = cmd
+            && !campaign.valid_exchange(request)
+        {
+            return false;
+        }
+        let a = &mut campaign.tuning;
         match cmd {
             Command::Shelter
                 if o.plan.can_build && s.resources.stone >= f64::from(o.plan.shelter_cost) =>
@@ -336,12 +349,16 @@ impl Simulation {
                 s.resources.chorus -= f64::from(o.plan.provisions_cost);
                 a.places += 1;
             }
+            Command::Exchange(next) if a.exchange != next => a.exchange = next,
             Command::Place(key, next) => {
                 let Some(&(_, _, pinned)) = o.plan.manifest.iter().find(|row| row.0 == key) else {
                     return false;
                 };
                 if pinned == next {
                     return false;
+                }
+                if a.exchange.is_some_and(|(who, _)| who == key) {
+                    a.exchange = None;
                 }
                 a.placements.retain(|(who, _)| {
                     *who != key && o.plan.manifest.iter().any(|row| row.0 == *who)

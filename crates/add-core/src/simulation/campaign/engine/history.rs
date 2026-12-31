@@ -8,6 +8,7 @@ pub enum Outcome {
     Council(CouncilChoice, u32),
     Recording(u8, u8, u32),
     Retuned(u32),
+    Exchange(u32),
     Survey,
     Report,
     Harvest(Calculation),
@@ -50,6 +51,7 @@ impl Event {
             Outcome::Council(..)
                 | Outcome::Recording(..)
                 | Outcome::Retuned(_)
+                | Outcome::Exchange(_)
                 | Outcome::Hearing(_)
                 | Outcome::Succession
                 | Outcome::Region(Found | Pact | Truce | Capture, _)

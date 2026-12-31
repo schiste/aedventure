@@ -13,7 +13,7 @@ pub enum Phase {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Recovery {
-    phase: Phase,
+    pub(super) phase: Phase,
     left: f64,
     travel: f64,
     shutdown: f64,
@@ -24,6 +24,8 @@ pub(super) struct Recovery {
     earned: u64,
     #[serde(default)]
     strain: u8,
+    #[serde(default)]
+    exchanged: bool,
 }
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +34,7 @@ pub enum Block {
     Party,
     Places,
     Traveller,
+    Exchange,
     Road,
     Reserve,
     Wait,
@@ -44,6 +47,11 @@ pub struct Plan {
     pub people: u8,
     pub manifest: Vec<(Key, bool, Option<bool>)>,
     pub vulnerable: Option<Key>,
+    pub teachers: Vec<Key>,
+    pub exchange: Option<Exchange>,
+    pub lesson: Option<exchange::Lesson>,
+    pub extra_strain: u8,
+    pub recovery_seconds: u16,
     pub strain: u8,
     pub away: u8,
     pub sheltered: u8,
@@ -193,6 +201,18 @@ impl Simulation {
         } else {
             next_costs[0]
         };
+        let extra_strain = if t.exchange.is_some_and(|(_, piece)| piece.is_none()) {
+            engine::rules().strain
+        } else {
+            0
+        };
+        let burden = strain.saturating_add(extra_strain);
+        let teachers = manifest
+            .iter()
+            .filter_map(|&(key, away, pin)| {
+                (away && pin == Some(true) && c.town.can_exchange(key)).then_some(key)
+            })
+            .collect::<Vec<_>>();
         let block = if !open || c.scene != Scene::Home || c.horizon.busy() {
             Some(Block::Work)
         } else if teams > 0
@@ -212,6 +232,12 @@ impl Simulation {
             && (!road.recruit_ready || s.resources.bassline + 1e-8 < road.recruitment_bass)
         {
             Some(Block::Road)
+        } else if t.exchange.is_some_and(|order| {
+            !teachers.contains(&order.0)
+                || !c.valid_exchange(order)
+                || !c.town.strain_fits(order.0, burden)
+        }) {
+            Some(Block::Exchange)
         } else if vulnerable.is_some() {
             Some(Block::Traveller)
         } else if target > s.resources.bassline_cap + 1e-8 {
@@ -238,6 +264,11 @@ impl Simulation {
             block,
             people,
             manifest,
+            teachers,
+            exchange: t.exchange,
+            lesson: t.lesson,
+            extra_strain,
+            recovery_seconds: engine::rules().recovery(burden, false),
             vulnerable,
             strain: active.map_or(strain, |p| p.strain),
             away: active.map_or(away, |p| p.away),
@@ -289,7 +320,14 @@ impl Simulation {
                     .map(|&(who, away, _)| (who, away)),
             );
         }
+        if let Some((key, _)) = t.exchange {
+            // The chosen teacher must meet the pupil before any auto-assigned visitor.
+            if let Some(index) = t.placements.iter().position(|row| row.0 == key) {
+                t.placements.swap(0, index);
+            }
+        }
         t.recovery = Some(Recovery {
+            exchanged: false,
             phase: Phase::Evacuating,
             left: p.travel,
             travel: p.travel,
@@ -391,6 +429,10 @@ impl Simulation {
             match p.phase {
                 Phase::Evacuating => {
                     self.enter_silence(p);
+                    let c = self.state.campaign.as_mut().unwrap();
+                    if let Some((key, _)) = c.tuning.exchange {
+                        p.exchanged = c.town.teach_at_bresme(key);
+                    }
                     p.phase = Phase::Silence;
                     p.left = p.shutdown;
                 }
@@ -406,6 +448,7 @@ impl Simulation {
                 Phase::Returning => {
                     c.tuning.returns = c.tuning.returns.saturating_add(1);
                     c.town.close_season();
+                    c.finish_exchange(p.strain, p.exchanged);
                     c.town.return_passengers(&c.tuning.placements, p.strain);
                     c.tuning.placements.clear();
                     c.tuning.recovery = None;

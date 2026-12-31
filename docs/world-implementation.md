@@ -4,6 +4,8 @@ The [roadmap](core-mechanics-plan.md) describes the intended game. This page ide
 
 See [campaign foundations](campaign-foundations.md) for the return protocol, approved time budgets, staffing commands, custody and the remaining cross-settlement tests.
 
+Follow [A musician returns from Bresme](musician-passage.md) to compare a loan against extra strain and teach the recovered practice at home.
+
 ## Play a local campaign
 
 Build with `npm run verify:game` and `npm --workspace @aedventure/add-rpg run bundle`. Serve `apps/add-rpg/dist-app` at `/app/`. The full game opens there directly. Classic uses `/app/?classic=1` with its separate saves. Use the existing save menu to create a checkpoint before taking a risk. No account or remote service is needed.

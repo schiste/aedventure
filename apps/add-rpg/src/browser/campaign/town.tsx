@@ -995,7 +995,7 @@ export function TownPanel(props: {
           {txt("Forge · gears", "Forge · rouages")} →
         </UI.Button>
       </UI.Group>
-      <Rehearsal town={t()} covered={props.game.bubble.reachFromBase >= 1} fr={props.fr} send={send} />
+      <Rehearsal lesson={props.game.tuning?.plan.lesson} town={t()} covered={props.game.bubble.reachFromBase >= 1} fr={props.fr} send={send} />
       <UI.Group class="tw-cards tw-research">
         <Index each={techs}>
           {(tech) => {

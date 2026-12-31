@@ -133,6 +133,31 @@ pub struct Equipment {
     pub released: bool,
 }
 impl Equipment {
+    pub(super) fn lendable(&self, serial: usize) -> bool {
+        self.pieces
+            .iter()
+            .any(|p| p.serial == Some(serial) && !p.equipped && p.wear < p.slot.capacity())
+    }
+    pub(super) fn return_loan(
+        &mut self,
+        world: &mut super::engine::World,
+        serial: usize,
+        from: super::engine::Entity,
+    ) -> bool {
+        let Some(piece) = self
+            .pieces
+            .iter_mut()
+            .find(|p| p.serial == Some(serial) && !p.equipped && p.wear < p.slot.capacity())
+        else {
+            return false;
+        };
+        if !world.transfer_gear(serial, from, super::engine::Entity::Bag) {
+            return false;
+        }
+        piece.wear += 1;
+        true
+    }
+
     pub(super) fn sync_ownership(&mut self, world: &mut super::engine::World) {
         use super::engine::{Entity, Role};
         // Preserve the first claim on an existing serial. Old mixed saves may
@@ -315,6 +340,7 @@ pub enum Find {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
+    serial: Option<usize>,
     slot: Slot,
     capacity: u16,
     worn: bool,
@@ -360,7 +386,8 @@ impl Simulation {
             || self.hero_locked_by_survival()
             || s.hero_survival.return_journey_seconds > 0.;
         let present = career::on_site(s, c);
-        let may_change = !trapped
+        let may_change = !c.tuning.busy()
+            && !trapped
             && !eq.active()
             && !c.depths.active()
             && !c.tenant.busy()
@@ -377,6 +404,7 @@ impl Simulation {
             .pieces
             .iter()
             .map(|p| Entry {
+                serial: p.serial,
                 slot: p.slot,
                 capacity: p.slot.capacity(),
                 worn: p.equipped,

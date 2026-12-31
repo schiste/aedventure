@@ -37,6 +37,7 @@ pub(in crate::simulation::campaign) struct Traditions {
     pub(super) pupil: u32,
     pub(in crate::simulation::campaign) outbound: u32,
     pub(super) correspondence: u32,
+    pub(super) exchange: u32,
 }
 
 pub(in crate::simulation::campaign) static BOOK: Traditions =

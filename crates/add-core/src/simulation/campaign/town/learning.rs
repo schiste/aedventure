@@ -347,6 +347,33 @@ impl Town {
         self.residents[i].practice = p;
     }
 
+    // A guest trades a real technique. Claims and the pupil's exclusive
+    // variation remain separate from the Grotto's answering practice.
+    pub(in crate::simulation::campaign) fn can_exchange(&self, key: Key) -> bool {
+        matches!(
+            self.person(key, super::people::Duty::Passage),
+            Some(super::Entity::Worker(..))
+        ) && self
+            .known(key)
+            .is_some_and(|p| p.methods & (BOOK.training | BOOK.exchange) == BOOK.training)
+    }
+
+    pub(in crate::simulation::campaign) fn receive_lesson(&mut self, key: Key) -> bool {
+        if self.notebook.grotto & BOOK.exchange == 0 || !self.can_exchange(key) {
+            return false;
+        }
+        self.practitioner(key.0, key.1)
+            .is_some_and(|p| p.learn(BOOK.exchange, Source::Bresme))
+    }
+
+    pub(in crate::simulation::campaign) fn teach_at_bresme(&mut self, key: Key) -> bool {
+        if !self.can_exchange(key) {
+            return false;
+        }
+        self.notebook.grotto |= BOOK.exchange;
+        true
+    }
+
     fn known(&self, (id, year): Key) -> Option<Practice> {
         if let Some(member) = id.checked_sub(HOUSEHOLDS as u8) {
             let p = self.band.person(member)?;

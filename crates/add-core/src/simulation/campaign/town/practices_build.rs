@@ -161,6 +161,7 @@ pub fn table(data: &Value) -> String {
             "pupil",
             "outbound",
             "correspondence",
+            "exchange",
         ],
     );
     let training = bit(&lesson["training"]);
@@ -172,8 +173,10 @@ pub fn table(data: &Value) -> String {
         quarry[outbound.trailing_zeros() as usize] > 0,
         "The quarry requires a useful outbound practice"
     );
+    let exchange = bit(&lesson["exchange"]);
+    assert!(exchange & performance != 0 && exchange != pupil && exchange != training);
     let correspondence = bit(&lesson["correspondence"]);
     format!(
-        "Traditions{{ all:{all}, performance:{performance}, work:&{work:?}, quarry:&{quarry:?}, recipes:&[{recipes}], founders:&{founders:?}, variation:{variation}, adults:{adults}, ration:{ration}, trust:{trust}, reserve:{reserve}, idle:{idle}, mixed:{mixed}, shared:{shared}, takes:{takes}, training:{training}, evidence:{evidence}, pupil:{pupil}, outbound:{outbound}, correspondence:{correspondence} }}"
+        "Traditions{{ all:{all}, performance:{performance}, work:&{work:?}, quarry:&{quarry:?}, recipes:&[{recipes}], founders:&{founders:?}, variation:{variation}, adults:{adults}, ration:{ration}, trust:{trust}, reserve:{reserve}, idle:{idle}, mixed:{mixed}, shared:{shared}, takes:{takes}, training:{training}, evidence:{evidence}, pupil:{pupil}, outbound:{outbound}, correspondence:{correspondence}, exchange:{exchange} }}"
     )
 }

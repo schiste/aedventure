@@ -60,6 +60,7 @@ const ReelsPanel = lazy(async () => ({
 }))
 const Workshop = lazy(() => import("./workshop"))
 const RelayCensus = lazy(async () => ({default:(await import("./census")).RelayCensus}))
+const TuningReceipt = lazy(async () => ({default:(await import("./tuning")).TuningReceipt}))
 const TuningReview = lazy(async () => ({default:(await import("./tuning")).TuningReview}))
 const TuningProgress = lazy(async () => ({default:(await import("./tuning")).TuningProgress}))
 const CrewBook = lazy(() => import("./town-crew"))
@@ -1601,6 +1602,9 @@ function Campaign() {
               <UI.Paragraph class="resting">
                 {text("Paused while you read.", "Jeu en pause pendant ta lecture.")}
               </UI.Paragraph>
+              <Show when={c().absence && game().tuning?.plan.lesson?.absence === c().absence?.id}>
+                <TuningReceipt game={game()} fr={fr()} />
+              </Show>
               <Show when={c().region.governor}>{g => {
                 const family = () => TOWN_FAMILIES[g().signer.household]
                 const name = () => family().names[(g().signer.generation - 1) % family().names.length]
