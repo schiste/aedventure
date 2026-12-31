@@ -24,7 +24,7 @@ On the original build, active March under Gather advanced from 4.841 to 17.941 s
 
 The browser now withholds live ticks from the moment a report is due until dismissal. It resets the live clock on dismissal, preserving the original Rust catch-up calculation. Time spent reading earns no production. Leaving the app starts another absence under the saved policy. March has explicit choices to resume or switch to Hold in Touraine. Other reports retain one Continue action. Orders distinguishes regional Hold from the economic plan. The next question is whether a player can safely leave and re-enter a destination when its first download fails.
 
-One French replay advanced time by 16 increments of 3.75 seconds with the report open. The old countdown went from 175 to 107 seconds and pressure climbed from zero to one. The new countdown and turn stayed fixed. Hold preserved the relay. Resuming instead under Patrol allowed the one approved attack. Two envoys restored the alliance. See [Touraine](chapter-region.md) for the controls and stale authorization tests.
+One French replay advanced time by 16 increments of 3.75 seconds with the report open. The old countdown went from 175 to 107 seconds and pressure climbed from zero to one. The new countdown and turn stayed fixed. Hold preserved the relay. Resuming instead under Patrol allowed the one approved attack. Two envoys restored the alliance. See [Touraine](campaign-region.md) for the controls and stale authorization tests.
 
 ## Pass 3 · The entrance fails to load
 
@@ -36,14 +36,14 @@ Repeating that experiment with a missing Touraine stylesheet revealed a second f
 
 | Question | Observed result | Remaining question |
 | --- | --- | --- |
-| Can a player see and undo a settlement move? | [Village](chapter-town.md) labels partners and displaced bonuses. Escape kept all 12 lots open. Confirming and reversing moved a worker from 2 to 4 to 2. At 320×640 French, revolt confirmation ended at y=624 before scrolling. | Can a player predict loss of Bubble support during a shift? |
-| Does scouting justify its cost? | In 1,000 matched two-leg plans, routing through known space reduced snare crossings from 1,000 to 110. Hidden bypasses give no advantage. [Bresme](chapter-depths.md) also tests actual paid movement and relic acquisition. | How often will a new player deliberately spend Chorus to discover a bypass? |
+| Can a player see and undo a settlement move? | [Village](campaign-town.md) labels partners and displaced bonuses. Escape kept all 12 lots open. Confirming and reversing moved a worker from 2 to 4 to 2. At 320×640 French, revolt confirmation ended at y=624 before scrolling. | Can a player predict loss of Bubble support during a shift? |
+| Does scouting justify its cost? | In 1,000 matched two-leg plans, routing through known space reduced snare crossings from 1,000 to 110. Hidden bypasses give no advantage. [Bresme](campaign-depths.md) also tests actual paid movement and relic acquisition. | How often will a new player deliberately spend Chorus to discover a bypass? |
 | Does Auto waste tools? | In 1,000 rank-three flask runs, losses with unused tonics fell from 141 to zero. All still failed by floor six. The mantle led the scripted fifth-clear comparison. | Compare acquisition costs and manual detours over a long campaign before adjusting armor. |
 | Can an experiment change live orders? | Previewing March used to redirect an active convoy and lower its reserve. The active settings are protected during the preview. | Can players distinguish the regional Hold from economic Watch when both are called Veille in French? |
 
 ## Reproduce
 
-Run from the repository root with its browser, Node, Rust and WASM tooling installed. The recovery and design tests also accept `CHAPTER_BUILD` pointing to an existing Vite output. Set `CHAPTER_SHOTS` to an existing directory outside the checkout for the phone trace. The browser scripts run against local production assets. Simulation progress uses the real worker. Time, storage write failures and unavailable network responses are controlled in the tests.
+Run from the repository root with its browser, Node, Rust and WASM tooling installed. The recovery and design tests also accept `CAMPAIGN_BUILD` pointing to an existing Vite output. Set `CAMPAIGN_SHOTS` to an existing directory outside the checkout for the phone trace. The browser scripts run against local production assets. Simulation progress uses the real worker. Time, storage write failures and unavailable network responses are controlled in the tests.
 
 ```sh
 npm run docs:check
@@ -73,7 +73,7 @@ Reproduce with `npm run smoke:pace:built`, `npm run smoke:input:built`, `npm run
 
 ## Diary and pointer review
 
-1. **Enter.** In the 1866 × 900 French layout, zoom tools occupied the middle of the distance readout. The story was on the right, and desktop tests used Enter for confirmation. Separate the tools and header, center the story below the map and offer Walk beside a selected hex. The [mouse test](../scripts/chapter-mouse-smoke.cjs) uses actual pointer coordinates and checks the hit targets, overlap and the stored position.
+1. **Enter.** In the 1866 × 900 French layout, zoom tools occupied the middle of the distance readout. The story was on the right, and desktop tests used Enter for confirmation. Separate the tools and header, center the story below the map and offer Walk beside a selected hex. The [mouse test](../scripts/campaign-mouse-smoke.cjs) uses actual pointer coordinates and checks the hit targets, overlap and the stored position.
 2. **Interrupt.** A first prototype could lose the quoted cost when confirming removed the preview. Keep the click bound to the displayed quote. Reopen the diary after the ford and try turning a page. Neither reading nor reselecting a destination should spend an hour.
 3. **Recover.** On arrival, the Studio sees seven cells. Only the road belongs in the diary. Walk north, return and reload. The same extra page must appear once in the pocket diary and the old map. The French desktop test passed that route. Whether players understand the link between the two expeditions still needs observation.
 

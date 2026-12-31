@@ -603,7 +603,7 @@ async function main(argv = process.argv.slice(2)) {
       },
     )
 
-    await page.goto(`${url}/app`, { waitUntil: "domcontentloaded" })
+    await page.goto(`${url}/app/?classic=1`, { waitUntil: "domcontentloaded" })
     await openLiveMap(page)
     // Drop the first frames: shader/font warm-up, the arrival transition, and
     // the first full projection of every cell.

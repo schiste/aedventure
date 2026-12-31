@@ -1,0 +1,26 @@
+{
+  "scale": 100,
+  "frontier": 7,
+  "depth": 6,
+  "journey": 10,
+  "master": 14,
+  "fragment": 6,
+  "refinement": 4,
+  "method": 8,
+  "stableSeconds": 300,
+  "stablePoints": 3,
+  "shelterStone": 8,
+  "shelterBeds": 2,
+  "rooms": 20,
+  "bresmeBeds": 4,
+  "provisionsChorus": 8,
+  "shutdown": 12,
+  "restart": 1.5,
+  "affinities": [
+    ["item.tours_fork", "natural", 15],
+    ["item.needle_gauge", "reach", 12],
+    ["item.brass_spring", "reprise", 10],
+    ["item.depths_needle", "natural", 8]
+  ],
+  "focus": 0.1
+}

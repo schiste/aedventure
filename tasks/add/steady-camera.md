@@ -13,7 +13,7 @@ No content changes. Exercise the six Bresme stops and the transition from Fondet
 Story length cannot move the opening route. Ordinary expedition steps retain zoom and follow the walker only at the edge. Height changes leave the 500 m address list usable. An explicit Hero command can recenter.
 
 ## Focused verification
-Run `npm run smoke:crossing:built` and `node scripts/chapter-expedition-smoke.cjs`. Compare screen transforms, quoted travel time and restored location.
+Run `npm run smoke:crossing:built` and `node scripts/campaign-expedition-smoke.cjs`. Compare screen transforms, quoted travel time and restored location.
 
 ## Likely follow-up
 Check browser toolbar changes on a physical phone.

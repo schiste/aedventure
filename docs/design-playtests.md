@@ -6,9 +6,9 @@ These measurements describe release 523cdcb and its predecessors. See the [subse
 
 **Player outcome.** On a phone, find a meaningful action before scrolling, understand the idle alternative, read the terrain and cost of a commitment, and return to the same hero after an absence. Make late strategy easy to find without presenting every system at arrival.
 
-**Authority.** Chapter state, offers, procedural floors and time belong to `crates/add-core/src/simulation/chapter*`. The UI reads worker snapshots in `apps/add-rpg/src/browser/chapter`. Bilingual story and hints belong in `packages/add-content/src/content/chapter.ts`. Preserve the existing save keys, IDs and lore. No new engine or archive dependency.
+**Authority.** Chapter state, offers, procedural floors and time belong to `crates/add-core/src/simulation/campaign*`. The UI reads worker snapshots in `apps/add-rpg/src/browser/campaign`. Bilingual story and hints belong in `packages/add-content/src/content/campaign.ts`. Preserve the existing save keys, IDs and lore. No new engine or archive dependency.
 
-**IDs and references.** Chapter I, arrival through home, play, restore, recruit, travel, cross, descend, tune, watch, gather, patrol. Field, town, depths, region and chronicle command families. Consult [routing](add-capability-map.md), [canon and proposals](first-resonance.md) and [campaign](chapter-campaign.md).
+**IDs and references.** Chapter I, arrival through home, play, restore, recruit, travel, cross, descend, tune, watch, gather, patrol. Field, town, depths, region and chronicle command families. Consult [routing](add-capability-map.md), [canon and proposals](first-resonance.md) and [campaign](campaign-overview.md).
 
 **Scenarios.** Start empty at 375×667, in English and French. Verify a tap changes a resource, then restore and reload. Test a route with and without combat. Check the relationship between the local six-hex journey, the cave runs and the wider map. Verify pause, offline production, opt-outs, repeat play, saving and pointer access.
 
@@ -46,13 +46,13 @@ With the same hour away, the worker credited 2,340 s on Gather, then 45 s after 
 
 | System | Evidence from the three local passes | Unresolved question |
 | --- | --- | --- |
-| [Common Yard](chapter-town.md) | At 350 px the yard went from 1,098 to 671 px tall. The third assignment's lower edge moved from 1,299 to 535 px within the village. Placement preview costs nothing. | Can a newcomer discover the partner star and explain a change in faction loyalty? |
-| [Bresme](chapter-depths.md) | All 1,000 final Drift samples had a bypass cache. On identical routes, the fourth clear rose from 208 to 544 with scripted tactics. | Rank-three cloak plus active turns reached 919 fifth clears. Compare the time to earn it with other relics before changing armor. |
-| [Touraine](chapter-region.md) | At 375×667 the French March confirmation moved from y=1,030 to 529 with warning and cap visible. The next important stop toward Tours changed after the charter. | Do players understand that choosing Patrol also permits a separately authorized March to execute offline? |
+| [Common Yard](campaign-town.md) | At 350 px the yard went from 1,098 to 671 px tall. The third assignment's lower edge moved from 1,299 to 535 px within the village. Placement preview costs nothing. | Can a newcomer discover the partner star and explain a change in faction loyalty? |
+| [Bresme](campaign-depths.md) | All 1,000 final Drift samples had a bypass cache. On identical routes, the fourth clear rose from 208 to 544 with scripted tactics. | Rank-three cloak plus active turns reached 919 fifth clears. Compare the time to earn it with other relics before changing armor. |
+| [Touraine](campaign-region.md) | At 375×667 the French March confirmation moved from y=1,030 to 529 with warning and cap visible. The next important stop toward Tours changed after the charter. | Do players understand that choosing Patrol also permits a separately authorized March to execute offline? |
 
 ### Reproduction and limits
 
-Use the repository's normal setup and browser dependencies. Build before measuring. To compare with an earlier production tree, point `CHAPTER_BUILD` at its Vite output and pass `--measure`. Set `CHAPTER_SHOTS` to an existing directory outside the checkout for screenshots. Measurements include a local browser, real WASM and simulated touch. Seed tests model explicit policies. They cannot establish enjoyment, thumb accuracy, accessibility conformance, iOS memory behavior or the long-term balance of a live strategy campaign.
+Use the repository's normal setup and browser dependencies. Build before measuring. To compare with an earlier production tree, point `CAMPAIGN_BUILD` at its Vite output and pass `--measure`. Set `CAMPAIGN_SHOTS` to an existing directory outside the checkout for screenshots. Measurements include a local browser, real WASM and simulated touch. Seed tests model explicit policies. They cannot establish enjoyment, thumb accuracy, accessibility conformance, iOS memory behavior or the long-term balance of a live strategy campaign.
 
 ```sh
 npm --workspace @aedventure/add-rpg run build:browser

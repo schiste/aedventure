@@ -15,8 +15,17 @@ async function startStaticAppServer(options) {
   )
 
   const server = http.createServer((request, response) => {
-    const url = new URL(request.url ?? "/", `http://${hostname}`)
-    const relativePath = staticPathFor(url.pathname, basePath)
+    let relativePath
+    try {
+      const url = new URL(request.url ?? "/", `http://${hostname}`)
+      if (options.handle?.(request, response, url.pathname)) return
+      relativePath = staticPathFor(url.pathname, basePath)
+      if (relativePath?.includes("\0")) throw new URIError()
+    } catch {
+      response.writeHead(400)
+      response.end("Invalid URL")
+      return
+    }
 
     if (!relativePath) {
       response.writeHead(404)

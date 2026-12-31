@@ -9,3 +9,6 @@ bladeink = "2.0.0"
 serde.workspace = true
 # Preserve travel prices and depletion timestamps exactly across reloads.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[build-dependencies]
+serde_json.workspace = true

@@ -12,6 +12,8 @@ export type RegionCommand =
   | { budget: number }
   | { reserve: number }
   | { branch: RegionBranchCommand }
+  | { governor: GovernorCommand }
+  | { network: RegionNetworkCommand }
 
 export interface RegionOffer {
   command: RegionCommand
@@ -52,6 +54,23 @@ export interface RegionDispatch {
     | "parcel"
     | "archive"
     | "daughter"
+    | "appointed"
+    | "dance"
+    | "petition"
+    | "ballot"
+    | "renewed"
+    | "hearing"
+    | "recall"
+    | "secession"
+    | "lesson"
+    | "scout"
+    | "claim"
+    | "corridor"
+    | "convoy"
+    | "withdraw"
+    | "station"
+    | "embargo"
+    | "federation"
 }
 export interface Region {
   sites: RegionSite[]
@@ -69,9 +88,63 @@ export interface Region {
   dispatches: RegionDispatch[]
   pending?: RegionFounding[]
   delegation?: RegionDelegation
+  candidates?: GovernorCandidate[]
+  governor?: RelayGovernor
+  network?: RegionNetwork
 }
 
-export type RegionOrigin = "loft" | "bell" | "ballot" | "charter" | "mutiny" | "daughter"
+export type RegionNetworkAction =
+  | "scout" | "claim" | "found" | "treaty" | "convoy" | "research" | "guard" | "neutral" | "allied"
+  | "federate" | "support" | "spy" | "sanction" | "lift"
+export type RegionTactic =
+  | "take" | "delegate" | "move" | "hold" | "screen" | "column" | "defend" | "focus" | "rally" | "retreat"
+export type RegionMember = [household: number, generation: number]
+export type RegionNetworkCommand =
+  | { start: { site: number; seal: number; action: RegionNetworkAction; member: RegionMember; away: boolean } }
+  | { order: { site: number; seal: number; stance: RegionTactic } }
+export interface RegionNetworkOffer {
+  action: RegionNetworkAction
+  price: number
+  turns: number
+}
+export interface RegionNetworkJob {
+  site: number
+  seal: number
+  action: RegionNetworkAction
+  member: RegionMember
+  price: number
+  left: number
+  expiry: number
+  away: boolean
+  front?: {
+    live: boolean
+    elapsed: number
+    position: number
+    guard: number
+    threat: number
+    screen: boolean
+    stance: RegionTactic
+  }
+}
+export interface RegionNetwork {
+  places: {
+    seen: number | null
+    claim: boolean
+    blocked: boolean
+    passage: number
+    stores: number
+    studied: boolean
+    embargo: number
+  }[]
+  jobs: RegionNetworkJob[]
+  seal: number
+  returned: number
+  stations: ("neutral" | "allied")[]
+  offers?: RegionNetworkOffer[][]
+  residents?: RegionMember[]
+}
+
+export type RegionOrigin = "loft" | "bell" | "ballot" | "charter" | "mutiny" | "daughter" | "governor"
 export type RegionNeed = "bread" | "roof" | "letter"
 export type RegionHold =
   | "road"
@@ -136,6 +209,7 @@ export interface RegionDelegation {
 }
 export interface RegionFounding {
   duo?: [string, string]
+  methods: number
   ally: boolean
   cause: RegionOrigin
   signer: {
@@ -159,7 +233,29 @@ export interface RegionBranch {
   delivered: number
   credit: number
   records: number
+  methods: number
   labour: number
   daughters: number
   letter: RegionLetter | null
+}
+
+export type GovernorAction = "empower" | "hear" | "limit" | "recall" | { ballot: { away: boolean } }
+export type GovernorCommand =
+  | { appoint: { site: number; household: number; generation: number } }
+  | { order: { site: number; serial: number; action: GovernorAction } }
+
+export interface GovernorCandidate {
+  signer: NonNullable<RegionFounding["signer"]>
+  skill: number
+  ambition: number
+}
+export interface RelayGovernor extends GovernorCandidate {
+  serial: number
+  site: number
+  stage: "supervised" | "free" | "dance" | "petition" | "vote"
+  turns: number
+  loyalty: number
+  bonus: number
+  away: boolean
+  heard: number | null
 }

@@ -1,0 +1,99 @@
+{
+  "sites": {
+    "approach": 25846,
+    "keeper": 25847,
+    "heel": 24388,
+    "ford": 24389
+  },
+  "outposts": {
+    "faluns": {
+      "cell": 26526,
+      "key": "item.fossil"
+    },
+    "beauval": {
+      "cell": 25847,
+      "key": "item.keeper_key"
+    },
+    "quay": {
+      "cell": 9312,
+      "key": "item.platform_a"
+    }
+  },
+  "habitat": {
+    "survey": 37,
+    "periodHours": 6,
+    "animals": [
+      3,
+      2
+    ],
+    "capacity": 2,
+    "fedCapacity": 6,
+    "riverRadius": 10,
+    "openPage": "frontier.tracks",
+    "title": [
+      "Beauval census",
+      "Recensement de Beauval"
+    ],
+    "stations": [
+      [
+        "Approach",
+        "Accès"
+      ],
+      [
+        "Keeper’s station",
+        "Loge"
+      ]
+    ]
+  },
+  "archive": {
+    "item": "item.yard_trial",
+    "durability": 3,
+    "copy": 2,
+    "recut": 3,
+    "copyDiscount": "archive.callers",
+    "recutDiscount": "archive.mechanics",
+    "election": "vinyl.guardian",
+    "alpha": 3
+  },
+  "incidents": [
+    {
+      "text": [
+        "Fresh tracks under the feed trough. Leave a ration for the breeding pair or let them cross to the other bank.",
+        "Des traces fraîches sous la mangeoire. Laisse une ration au couple ou laisse-le gagner l’autre rive."
+      ],
+      "assist": "feed",
+      "decline": "migrate",
+      "cost": 1,
+      "action": [
+        "Feed",
+        "Nourrir"
+      ]
+    },
+    {
+      "text": [
+        "A Last Humans tracker offers to draw the crossing in your book.",
+        "Une pisteuse des Derniers Humains propose de dessiner le passage dans ton carnet."
+      ],
+      "assist": "note",
+      "decline": "ignore",
+      "cost": 0,
+      "action": [
+        "Copy the tracks · +1 note",
+        "Copier les traces · +1 note"
+      ]
+    },
+    {
+      "text": [
+        "Floods lift the narrow bridge between the feeding grounds. The keeper can shore it up with a pack of rope.",
+        "Les crues soulèvent la passerelle entre les mangeoires. Avec une ration de cordage, le gardien peut la consolider."
+      ],
+      "assist": "repair",
+      "decline": "ignore",
+      "cost": 1,
+      "action": [
+        "Repair the bridge",
+        "Réparer la passerelle"
+      ]
+    }
+  ]
+}

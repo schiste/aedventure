@@ -508,7 +508,7 @@ export interface CinematicSnapshot {
   seen: readonly string[]
 }
 
-export type ChapterScene = "arrival" | "reply" | "departure" | "threshold" | "cistern" |
+export type CampaignScene = "arrival" | "reply" | "departure" | "threshold" | "cistern" |
   "gallery" | "fight" | "archive" | "home" | "retreat" | "council"
 export * from "./town"
 export * from "./depths"
@@ -632,7 +632,8 @@ export interface FieldRecorder {
   safe:boolean
   ready:boolean
 }
-export type ChapterAction = ChapterKey
+export type CampaignAction = CampaignKey
+  | {compose:[number,number]}
   | {recorder:RecorderCommand}
   | {fair:FairChoice}
   | {hearing:HearingChoice}
@@ -652,12 +653,13 @@ export type ChapterAction = ChapterKey
   | { kit: KitCommand }
   | { tenant: "attack" | "observe" | "offer" | "challenge" | "parry" | "yield" | "dress" }
   | { region: RegionCommand }
-export type ChapterKey = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
+  | { census: {compare:[number,boolean]} | {survey:number} | {visit:number} | {send:number} | {quarry:number} | "pause" | "repair" | "collect" }
+export type CampaignKey = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
   "flywheel" | "storage" | "polish" | "watch" | "gather" | "patrol" | "reserveMore" |
   "reserveLess" | "travel" | "cross" | "descend" | "listen" | "salvage" | "return" |
   "strike" | "echo" | "auto" | "manual" | "share" | "keep" | "tune" | "repeat" | "loft" | "stay" | "charter" | "seize"
-export interface ChapterOffer {
-  action: ChapterKey
+export interface CampaignOffer {
+  action: CampaignKey
   enabled: boolean
   bass: number
   chorus: number
@@ -694,11 +696,55 @@ export interface WorkshopMachine {
   path: StationSpecializationPath
   paths: StationSpecializationPath[]
 }
-export type MasteringCommand = "master" | "refine" | { restore: WorkshopRoom }
+export type TuningMode = "natural" | "reach" | "reprise"
+export type MasteringCommand = "master" | "refine" | { restore: WorkshopRoom } |
+  "shelter" | "provisions" | "keepLocal" | "sendFirst" | { focus: TuningMode }
+  | { place: [[number, number], boolean | null] }
+export interface TuningPlan {
+  manifest: [[number, number], boolean, boolean | null][]
+  vulnerable: [number, number] | null
+  strain: number
+  block: "work" | "party" | "traveller" | "places" | "road" | "reserve" | "wait" | "empty" | null
+  people: number
+  sheltered: number
+  away: number
+  missing: number
+  places: number
+  beds: number
+  bedGain: number
+  shelterCost: number
+  canBuild: boolean
+  provisionsCost: number
+  canProvision: boolean
+  sendFirst: boolean
+  standing: number
+  lastExchange: number
+  food: number
+  returns: number
+  mode: TuningMode
+  selected: TuningMode
+  reach: boolean
+  reachBonus: number
+  affinity: [string,number] | null
+  reprise: boolean
+  road: number
+  target: number
+  costs: number[]
+  nextCosts: number[]
+  phase: "evacuating" | "silence" | "restart" | "returning" | null
+  left: number
+  duration: number
+  shutdown: number
+  travel: number
+  rate: number
+}
 export interface TuningOffer {
   current:number
   next:number
-  weights:number[]
+  mastery:number
+  earned:number
+  points:number[]
+  plan:TuningPlan
   attendance:number
   elapsed:number
   wait:number
@@ -760,7 +806,11 @@ export interface WorldEvent {
   cause?: number
 }
 
-export interface ChapterSnapshot {
+export interface CampaignSnapshot {
+  census?: {
+    count:number; waves:number[][]; contacts:number[][]; selected:number; period:number; partial:number
+    shift:number; wear:number; vein:number; stone:number; produced:number; tutored:number; skills:number[]; delivered:number; letters:number; due:number; accounts:number; copy:boolean
+  }
   world?: {
     elapsed: number
     events: WorldEvent[]
@@ -790,6 +840,7 @@ export interface ChapterSnapshot {
     memories: number
     trust: number
     holdings: number
+    quarry: number
     strikes: number
     stoodDown: boolean
   }
@@ -821,7 +872,7 @@ export interface ChapterSnapshot {
     tradition:boolean
   }
   region: Region
-  scene: ChapterScene
+  scene: CampaignScene
   cycle: number
   journeys: number
   memory: number
@@ -834,7 +885,7 @@ export interface ChapterSnapshot {
   overtone: boolean
   auto: boolean
   deep: boolean
-  route: ChapterScene[]
+  route: CampaignScene[]
   room: number
   cargo: number
   lastHaul: number
@@ -847,9 +898,25 @@ export interface ChapterSnapshot {
   decision: "stay" | "charter" | "seize" | null
 }
 
+type LocalWords = [string, string]
+export interface CommunityReport {
+  id:string
+  at:[number,number]
+  name:LocalWords
+  intro:LocalWords
+  culture:LocalWords
+  met:boolean
+  status:[stock:number,custom:number,mandate:number,dissent:number,ballot:number,cycles:number,research:number,threshold:number,innovation:number,festival:number,speaker:number,reputation:number]
+  people:[LocalWords,[age:number,task:number,order:number,skill:number,loyalty:number,ambition:number,knows:number,teacher:number,land:number]][]
+  habitats:[LocalWords,number,number][]
+  vaults:[LocalWords,[active:number,depth:number,vigor:number,health:number,runs:number,clears:number]][]
+}
+
 export interface SimulationSnapshot {
-  chapter?: ChapterSnapshot
-  chapterActions?: ChapterOffer[]
+  communities?: CommunityReport[]
+  campaign?: CampaignSnapshot
+  storyChoices?: {id:string; key:number; revision:number; title:[string,string]; story:[string,string]; label:[string,string]; enabled:boolean}[]
+  campaignActions?: CampaignOffer[]
   /** Round trip before a disruption. Indexed by destination hex, absent in legacy games. */
   bresmeAccess?: {
     path: number[]
@@ -1650,7 +1717,7 @@ export interface RecruitmentBalance {
 }
 
 export type WorkerRequest =
-  | { type: 'chapterAction'; action: ChapterAction }
+  | { type: 'campaignAction'; action: CampaignAction }
   | { type: 'init' }
   | { type: 'reset' }
   | { type: 'tick'; seconds: number }

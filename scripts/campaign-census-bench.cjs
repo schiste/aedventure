@@ -1,0 +1,117 @@
+// Run against a private copy of the playable, post-charter browser fixture.
+// No player slot is opened. Repeated surveys use in-game elapsed time and
+// the same worker's pricing, tool wear, teaching, save and admission rules.
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const { loadRuntime } = require("./campaign-depths-outposts.cjs")
+const path = process.argv[2] || process.env.CENSUS_FIXTURE
+if (!path)
+  throw new Error(
+    "Run CENSUS_FIXTURE=/tmp/census.json node scripts/campaign-region-smoke.cjs first, then supply that path.",
+  )
+
+async function run() {
+  const Game = await loadRuntime()
+  const g = new Game()
+  const source = JSON.parse(fs.readFileSync(path, "utf8"))
+  // Fund repeated transactions in the benchmark copy only.
+  source.campaign.memory = 100
+  source.campaign.town.supplies = 220
+  const get = () => g.snapshot().campaign.census
+  function act(census, expected = true) {
+    const reply = g.campaignAction({ census })
+    assert.equal(reply.accepted, expected, JSON.stringify([census, reply.blocker]))
+  }
+  try {
+    g.importSave(JSON.stringify(source))
+    const id = get().selected
+    act({ send: id })
+    act({ send: id }, false)
+    act({ visit: get().count }, false)
+    if (get().stone) act("collect")
+    while (get().count < 524288) {
+      const first = get().count
+      if (get().period === get().waves.at(-1)[1]) g.tick(120)
+      act({ survey: first })
+      act({ survey: first }, false)
+      assert.equal(get().count, first * 2)
+      const learned = get().contacts.find((r) => r[0] === first)
+      assert.equal(learned[2], 1)
+      if (first === 128) assert.equal(learned[3], id + 1)
+    }
+    const last = get().count - 1
+    act({ visit: last })
+    const saved = g.exportSave()
+    if (process.argv[3]) fs.writeFileSync(process.argv[3], saved, { mode: 0o600, flag: "wx" })
+    const stats = []
+    let result
+    for (let i = 0; i < 9; i++) {
+      const before = performance.now()
+      g.importSave(saved)
+      const loaded = performance.now()
+      assert.equal(get().selected, last)
+      g.runOfflineCatchup(28800)
+      const caught = performance.now()
+      const current = g.exportSave()
+      stats.push([loaded - before, caught - loaded, performance.now() - caught])
+      if (result) assert.equal(current === result, true, "non-reproducible catchup")
+      result = current
+    }
+    const state = JSON.parse(result)
+    const people = state.campaign.census
+    assert.equal(people.count, 524288)
+    assert(people.produced > JSON.parse(saved).campaign.census.produced)
+    assert.equal(
+      people.skills.reduce((a, b) => a + b),
+      people.count,
+    )
+    assert.equal(people.contacts.find((r) => r[0] === last)[2], 1)
+    // Check disputes on a separate branch, after measuring the original save.
+    assert(people.delivered > 0)
+    act({ compare: [0, false] }, false)
+    const memory = state.campaign.memory
+    act({ compare: [0, true] })
+    assert.equal(g.snapshot().campaign.memory, memory - 1)
+    assert.equal(get().wear, 0)
+    act({ compare: [0, true] }, false)
+    act({ compare: [1, true] }, false)
+    const answered = g.exportSave()
+    g.importSave(answered)
+    g.tick(480)
+    act({ compare: [0, true] }, false)
+    act({ compare: [1, false] }, false)
+    act({ quarry: 1 })
+    g.tick(240)
+    act({ compare: [1, false] }, false)
+    act("pause")
+    const cargo = get().stone
+    assert(cargo >= 3)
+    act({ compare: [1, false] })
+    assert.equal(get().stone, cargo - 3)
+    assert.equal(get().accounts, 10)
+    assert.equal(get().vein, 30)
+    assert.equal(get().letters, 2)
+    const timings = Array.from({ length: 3 }, (_, col) => {
+      const times = stats.map((row) => row[col]).sort((a, b) => a - b)
+      return [times[4], times[8]].map((x) => Number(x.toFixed(2)))
+    })
+    console.log(
+      JSON.stringify({
+        people: people.count,
+        promoted: people.contacts.length,
+        shifts: people.period,
+        order: state.campaign.orders,
+        credit: state.campaign.lastOffline,
+        saveBytes: Buffer.byteLength(result),
+        censusBytes: Buffer.byteLength(JSON.stringify(people)),
+        medianAndMaxMs: { load: timings[0], advance: timings[1], export: timings[2] },
+      }),
+    )
+  } finally {
+    g.free()
+  }
+}
+run().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

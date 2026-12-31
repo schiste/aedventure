@@ -41,8 +41,8 @@ try {
       "--skipLibCheck",
       "--outDir",
       out,
-      "apps/add-rpg/src/browser/chapter/terrain/atlas-routing.ts",
-      "apps/add-rpg/src/browser/chapter/terrain/atlas-vectors.ts",
+      "apps/add-rpg/src/browser/campaign/terrain/atlas-routing.ts",
+      "apps/add-rpg/src/browser/campaign/terrain/atlas-vectors.ts",
     ],
     { cwd: root, stdio: "inherit" },
   )
@@ -183,6 +183,12 @@ function check({ xy, nearest, adjacent, indexOf, axial, range }, { itinerary, it
     assert.equal(itineraryCost(grid, []), Infinity)
   }
   console.table(proofs)
+  const detour = itinerary(grid, 25846, 25847, disk, 25847)
+  assert.ok(detour.length > 2)
+  assert.equal(detour[0], 25846)
+  assert.equal(detour.at(-1), 25847)
+  assert.notEqual(detour[1], 25847)
+  assert.equal(itineraryCost(grid, detour), detour.length - 1)
   const edge = indexOf(2, 4)
   assert.deepEqual(itinerary(grid, 24388, edge, disk), [24388, edge])
   assert.deepEqual(itinerary(grid, edge, 24388, disk), [edge, 24388])

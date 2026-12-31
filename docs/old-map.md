@@ -4,7 +4,7 @@
 Leave Bresme with a reason to follow the road. Learn what is within sight, follow the folded map through the fog, and wake Studio Echo through the original first session. Save a branch locally and return to it.
 
 ## Authoritative layer
-The [routing guide](add-capability-map.md) assigns road edges, walking, costs, early production and durable discoveries to add-core. The ADD worker hands the chapter projection to the browser. The browser owns presentation, camera, menu and storage slots. Add-content owns bilingual copy, map clues and their conditions.
+The [routing guide](add-capability-map.md) assigns road edges, walking, costs, early production and durable discoveries to add-core. The ADD worker hands the campaign projection to the browser. The browser owns presentation, camera, menu and storage slots. Add-content owns bilingual copy, map clues and their conditions.
 
 ## Affected content IDs
 Chapter I, crossing, Studio Echo (0,3), Bresme (6,0), the mill, orchard, Crystal bands, fire pit, and first recruits. Follow [the world](hex-world.md), [first crossing](first-crossing.md), [discoveries](discoveries.md), the original opening cinematic and [legacy first session](../legacy/add/documentation/first-session-balance.md). The paper route, exact wording and new sight rules are chapter proposals.
@@ -16,7 +16,7 @@ Chapter I, crossing, Studio Echo (0,3), Bresme (6,0), the mill, orchard, Crystal
 4. Save, leave, load, and resume the current journey. Run the new opening through recruitment. Check a small phone, a rotated screen, keyboard input and reduced motion.
 
 ## Focused verification
-Run `cargo test -p add-core --lib chapter`, `node scripts/chapter-prologue-smoke.cjs`, `npm run docs:check` and `npm run verify`. Follow up with physical iPhone checks, first-time player pacing and dev-only admin gating.
+Run `cargo test -p add-core --lib campaign`, `node scripts/campaign-prologue-smoke.cjs`, `npm run docs:check` and `npm run verify`. Follow up with physical iPhone checks, first-time player pacing and dev-only admin gating.
 
 ## Playing the release
 

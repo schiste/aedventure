@@ -38,4 +38,4 @@ Before retiring a renderer fixture, trace its map types to the playable scenes. 
 
 ## Keep terrain stable during a turn
 
-Measure the grid’s screen transform across stops with different story lengths. A persistent SVG can still jump. At a survey boundary, choose a non-default zoom, walk, and compare the viewBox width before and after the worker commits. Resize with a district address list open and select a real destination. Camera updates must not reload the district. Run `npm run smoke:crossing:built` and `node scripts/chapter-expedition-smoke.cjs` on the same bundle.
+Measure the grid’s screen transform across stops with different story lengths. A persistent SVG can still jump. At a survey boundary, choose a non-default zoom, walk, and compare the viewBox width before and after the worker commits. Resize with a district address list open and select a real destination. Camera updates must not reload the district. Run `npm run smoke:crossing:built` and `node scripts/campaign-expedition-smoke.cjs` on the same bundle.

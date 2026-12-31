@@ -95,8 +95,8 @@ export class AddRuntimeBridge {
       case "tick":
         this.client.tick(request.seconds)
         return true
-      case "chapterAction":
-        this.client.chapterAction(request.action)
+      case "campaignAction":
+        this.client.campaignAction(request.action)
         return true
       case "offlineCatchup":
         this.client.runOfflineCatchup(request.elapsedSeconds)

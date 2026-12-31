@@ -239,6 +239,8 @@ The Unplugged caves contain items that could reveal the truth — if anyone knew
 
 See [thesaurus.md](thesaurus.md#crystals--resonance-anomalies) for quick reference. See [timeline.md](timeline.md#the-crystal-discovery-era-2039-2100) for discovery history.
 
+> **Authority note.** Use the [current working chronology](the-truth.canon-draft.md#crystals) and the [structured record](data/events.json) for dating. This file preserves the original technical account and its uncertainties. Early observations, worldwide counts and claims about transport remain provisional.
+
 ### Origin
 
 The [Crystals](thesaurus.md#crystals--resonance-anomalies) were **not part of the conspiracy**. They are an unintended emergent phenomenon.
@@ -255,7 +257,9 @@ The [Crystals](thesaurus.md#crystals--resonance-anomalies) were **not part of th
 
 ### Crystal Formation
 
-- Crystals formed at standing wave nodes over 50-200 years post-Silence
+The first material Crystals appear around 200 AS in the revised chronology. Effective surface protection comes later. The following estimates and reports belong to the earlier reconstruction.
+
+- The earlier reconstruction assumed a growth interval of 50–200 years
 - They are **rare** — perhaps 200-400 worldwide
 - They cannot be artificially created (the conditions are too specific)
 - They *can* be moved, but this is extremely dangerous (the Crystal must be kept vibrating during transport or its field collapses)
@@ -270,6 +274,12 @@ The [Crystals](thesaurus.md#crystals--resonance-anomalies) were **not part of th
 | **Undiscovered** | ~100+ | In remote locations, underground, underwater |
 | **Dormant/damaged** | ~40 | Crystals that stopped resonating (cause unknown) |
 | **Destroyed** | ~20 | Shattered in wars, accidents, or by "[The Silent](thesaurus.md#the-silent)" faction |
+
+### What a Tuning changes
+
+**Working interpretation.** The mineral body, its surrounding rock and its position in the Filter field give each site a history. Tending feeds the existing response. A Tuning changes the phase at which the Crystal resonates. A working assembly of instruments and relays may need adjustment before it can sustain the altered field. During a complete interruption an ordinary surface building loses protection. A properly shielded underground refuge still needs an independent source of continuous sound.
+
+**Open questions.** Do repeated performances leave measurable changes in the material? Can local conditions favour different modes? How much apparent specialization comes from the performers learning the room? A family may pass down a practice alongside a mistaken explanation. A performance can be reproducible without proving the explanation. Keep the distinction between the [accounts people believe](characters/post_silence_traits/view_of_crystals.md) and what a controlled comparison shows.
 
 ### The Crystal Network Theory
 

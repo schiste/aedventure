@@ -15,16 +15,15 @@
 | Field | Value |
 |-------|-------|
 | **Name** | Studio Echo (originally *Studio Écho*) |
-| **Game ID** | `tile.base_core` |
-| **Hex** | **(0, 0)** — grid origin |
+| **Hex** | **(0, 3)** — centre of the home district |
 | **Type** | Former recording studio / Current settlement base |
 | **Region** | Touraine, Loire Valley, France |
-| **Coordinates** | ~47.40°N, 0.65°E (rural commune near Pernay) |
+| **Coordinates** | Fictional site near Pernay. The modern commune centre is approximately 47.444°N, 0.499°E. |
 | **Crystal** | Class-3 (Large regional Crystal) |
 | **Status (Year 311 AS)** | Newly claimed by the Hero |
-| **Prior Status** | Abandoned (266 years) |
+| **Prior Status** | Abandoned for over three centuries |
 | **Population** | 1 (Hero) + Dweller Bane |
-| **Distance to Survivors Cave** | 6 tiles / 24 km east |
+| **Distance to Survivors Cave** | 6 steps / 18 km along the authored road |
 
 ---
 
@@ -124,12 +123,14 @@ The Sounding Five deployed more satellites over France and Europe than other reg
 | Attribute | Value |
 |-----------|-------|
 | **Classification** | Class-3 (Large Regional) |
-| **Estimated Formation** | Year 1-10 AS |
+| **Estimated Formation** | Exact date unknown. The Year 1–10 AS estimate belongs to an earlier account. |
 | **Physical Size** | ~4 meters tall, ~2 meters diameter (estimated) |
 | **Bubble Radius** | ~800 meters (expandable with proper tending) |
 | **Comparative Size** | Largest within 100km; nearest equivalent size in Tarn (~400km southwest) |
 | **Accessibility** | Via collapsed cellar and cave system |
 | **Resonance Frequency** | ~127 Hz |
+
+The physical measurements and unclaimed status are local details from this account. The proposed 800 m extent describes a local observation, not guaranteed safety throughout a 3 km area. A signal in a room and a functioning regional Bubble are different observations.
 
 ### Why This Crystal Was Unclaimed
 
@@ -150,23 +151,24 @@ The Hero is the first Resilient to reach it and recognize its value.
 
 Studio Echo was empty. The last booking had been months earlier. A caretaker lived nearby but died on the first day, like most of humanity.
 
-The studio survived because:
-- The Crystal was already forming beneath it (creating a partial bubble even before full formation)
+The reason for the building’s survival is uncertain. Several observations survive in local accounts.
 - The thick stone walls provided some acoustic insulation
 - The natural "Loire hum" never fully stopped
 - Local wildlife found refuge in the structures
 
 ### The Long Abandonment (Year 1 - Year 311 AS)
 
-**Year 1-10:** The roof begins to fail in sections. Water damage starts. Wildlife moves in — including the ancestors of Dweller Bane. The Crystal grows beneath the cellar.
+> **Chronology under review.** The following early dates for Crystal growth and protection conflict with the [revised formation chronology](../../the-truth.canon-draft.md#crystals). Keep the building history as source material. Do not use these dates to establish a viable early surface settlement.
 
-**Year 10-50:** Some attic sections collapse. Ground floor floods seasonally. Vegetation reclaims the exterior. The Crystal bubble stabilizes, creating a pocket of relative safety.
+**Year 1-10:** The roof begins to fail in sections. Water damage starts. Wildlife moves in — including the ancestors of Dweller Bane. Later chroniclers put the beginning of Crystal growth here.
 
-**Year 50-100:** Survivors from Les Grottes de la Bresme occasionally pass within kilometers during expeditions but don't investigate the "ruined farm." The Crystal continues growing.
+**Year 10-50:** Some attic sections collapse. Ground floor floods seasonally. Vegetation reclaims the exterior. An older account places a pocket of protection here, far earlier than the accepted chronology.
 
-**Year 100-200:** The property is forgotten by most. Fauna establish permanent territories within the bubble. Documents in waterproof filing cabinets remain readable. The piano survives (somehow).
+**Year 50-100:** Survivors from Les Grottes de la Bresme occasionally pass within kilometers during expeditions but don't investigate the "ruined farm." There is no verified report of a Crystal from these expeditions.
 
-**Year 200-300:** Regional scouts note "something strange" about the area but don't explore. The Crystal reaches its current size. Dweller Bane becomes ancient.
+**Year 100-200:** The property is forgotten by most. Fauna establish permanent territories within the ruins. Documents in waterproof filing cabinets remain readable. The piano survives (somehow).
+
+**Year 200-300:** Regional scouts note "something strange" about the area but don't explore. The date the Crystal reaches its current size is unknown. Dweller Bane becomes ancient.
 
 **Year 311 AS:** The Hero arrives.
 
@@ -323,13 +325,13 @@ The booking records mention sessions by "M. Delacroix" in 2031. The session note
 
 Marc Delacroix — @NapTimeNinja, architect of Operation Lullaby — visited Studio Echo three years before The Silence. He was testing something. The Crystal formed in the exact location of his experiments.
 
-Did Marc know what would happen? Did he deliberately seed this Crystal? Or was it coincidence?
+Did Marc understand the location’s potential? Why did he choose this cellar? A calibration record establishes that he visited. It cannot establish that he knew what would grow there.
 
 The truth is buried in fragmentary records. The player can investigate — or not.
 
 ### The Piano That Survived
 
-An upright piano has survived 266 years of abandonment. It shouldn't have. The wood should have rotted. The strings should have rusted.
+An upright piano has survived centuries of abandonment. It shouldn't have. The wood should have rotted. The strings should have rusted.
 
 But the piano — a 2018 Pleyel — is intact. Needs tuning, but plays.
 
@@ -371,71 +373,30 @@ He's not telling. He can't hear the question.
 
 ---
 
+## Loose pages from the first inspection
+
+**Draft · undated observations.** These scraps can surface in the rebuilt Studio. Their authors disagree. Neither has a specimen to settle the matter.
+
+> One rat in the cable duct. Ordinary. Paid no rent. Stole a length of felt.
+>
+> One giant rat in the very same duct. I measured the distance between its eyes in the dark.
+>
+> You measured the distance between two rats.
+
+The last line is in a third hand. Someone has underlined *two* and requested a second ration of felt. The local nickname says little about what went through the duct. Even an experienced scout can mistake a [ratroach](../../creatures/species/ratroaches.md) for a rat in poor light.
+
+A paper envelope marked *Éclat d’écho* contains a bright chip from beneath the piano. A note on the flap says it rang after the last key went quiet. On the back someone has drawn a plan for a research bench behind a pair of heavy booth doors. The proposed first test is to try the same key with the chip in the room next door.
+
+The envelope gives no evidence that anyone cut the Studio Crystal or grew another one. Keep the question of what rang open until someone can repeat the test.
+
+---
+
 ## Appendix: Location Data
 
-> **Cross-references:** [../README.md](../README.md) (world scale & hex mapping) | [../../../legacy/add/mechanics/specifications.md](../../../legacy/add/mechanics/specifications.md) sections 2.1, 3.0 | `crates/core/src/state.rs` | `crates/core/src/game_data.rs`
+The [Bresme road](README.md#canon-hex-assignments) connects (0, 3) to (6, 0). The ruined eighteenth-century farmhouse has hillside isolation rooms, a working well, analog recording equipment and a collapsed cellar. The presence of a cellar alone cannot establish that its depth protects a whole household.
 
-```
-LOCATION: Studio Echo
-GAME_ID: tile.base_core
-HEX: (0, 0) — Origin of hex grid
-TILE_FEATURE: Base
-TYPE: Settlement (Hero Base)
-REGION: Touraine, Loire Valley, France
+See [the distinction between the two threats](../../the-truth.canon-draft.md#the-filter). A musician can keep a protected underground refuge audible during a shutdown. A loudspeaker alone cannot keep an exposed surface settlement safe.
 
-REAL_WORLD:
-  Commune: Pernay, Indre-et-Loire, France
-  Coordinates: ~47.40°N, 0.65°E
-  Geology: Tuffeau limestone farmstead with hillside caves
-
-CRYSTAL:
-  Class: 3 (Large Regional)
-  Bubble: ~800m radius (expandable with Bassline production)
-  Frequency: 127 Hz
-  Status: Unclaimed → Hero's
-  Base Slots: 3 (DEFAULT_BASE_SLOTS)
-
-DISTANCES:
-  To Survivors Cave: 6 tiles / 24 km / 6s travel (hex 6,0)
-  To Tours (ruins): ~5 tiles / 20 km (beyond grid edge)
-  To Marchand Farm: ~2 tiles / 8 km (ruins)
-
-GRID:
-  Radius: 6 rings (GRID_RADIUS=6), 127 total hexes
-  Bubble Expansion Axis: East toward Survivors Cave (6,0)
-  Recruitment Gate: Opens at reach >= 3 rings
-
-STRUCTURE:
-  Main Building: 18th-century farmhouse (damaged but salvageable)
-  Hillside Rooms: Intact (former isolation booths)
-  Outbuildings: Mixed condition
-  Water: Well (functional)
-  Power: None (potential for repair)
-
-INHABITANTS:
-  Hero: 1 (Resilient)
-  Dweller Bane: 1 (ratroach)
-  Wildlife: Various
-
-RESOURCES:
-  Salvage: Recording equipment, copper, tools
-  Documents: Paper records (readable after 300 years)
-  Special: Piano (functional), hillside shelter
-
-THREATS:
-  Internal: Dweller Bane (low)
-  External: Mutated fauna at bubble edge
-  Future: Faction interest in Class-3 Crystal
-
-GAME_CONSTANTS:
-  DEFAULT_BASE_SLOTS: 3
-  DEFAULT_TOTAL_CREW: 2
-  GRID_RADIUS: 6
-  REACH_OBJECTIVE_TARGET: 3
-  RECRUITMENT_RANGE_TILES: 3
-  SURVIVOR_CAVE_Q: 6
-  SURVIVOR_CAVE_R: 0
-```
 
 ---
 

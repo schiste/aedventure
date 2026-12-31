@@ -76,7 +76,7 @@ async function main() {
       window.sessionStorage.setItem("add-rpg-smoke-storage-ready", "1")
     }, { autosaveStorageKey: ADD_AUTOSAVE_STORAGE_KEY, settingsStorageKey: ADD_SETTINGS_STORAGE_KEY })
 
-    await page.goto(`${url}/app`, { waitUntil: "domcontentloaded" })
+    await page.goto(`${url}/app/?classic=1`, { waitUntil: "domcontentloaded" })
     // The title screen is the first view now: exercise its subviews, then
     // start a new game, which is also how a player reaches the opening.
     await assertStartScreenOptionsLayout(page)
@@ -2069,7 +2069,7 @@ async function assertMobilePresentation(browser, url) {
     }, ADD_AUTOSAVE_STORAGE_KEY)
 
     try {
-      await page.goto(`${url}/app`, { waitUntil: "domcontentloaded" })
+      await page.goto(`${url}/app/?classic=1`, { waitUntil: "domcontentloaded" })
       // Start a real run. The classic renderer is no longer behind the title.
       await page.locator("#start-new-game:enabled").waitFor()
       assert.equal((await renderGameToText(page)).map?.ready, false)
@@ -2713,7 +2713,7 @@ async function assertStudioAdjacentTravelContinuity(browser, url) {
   })
 
   try {
-    await page.goto(url + "/app", { waitUntil: "domcontentloaded" })
+    await page.goto(url + "/app/?classic=1", { waitUntil: "domcontentloaded" })
     await page.waitForFunction(
       () => typeof window.render_game_to_text === "function",
       undefined,

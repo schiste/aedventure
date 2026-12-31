@@ -1,5 +1,5 @@
 // Proposed Studio Echo households and their petitions. The adjudicator in
-// chapter/town.rs owns every outcome, price, limit and work report.
+// campaign/town.rs owns every outcome, price, limit and work report.
 import { TOWN_KEEPSAKES } from "./town-keepsakes"
 import type {
   TownBuilding,
@@ -504,6 +504,7 @@ export const TOWN_EXPEDITIONS: Record<TownTarget, ExpeditionStory> = {
   },
 }
 export const TOWN_DISPATCH_HOLDS: Record<TownDispatchHold, Copy> = {
+  exposure: ["Let the most exposed traveller recover or change the party.", "Laisse la personne la plus exposée récupérer ou change le groupe."],
   crew: ["Wait for the Crystal crew to return.", "Attends le retour de l’équipe du Cristal."],
   slots: [
     "No free route. Clockwork opens a second slot.",
@@ -559,3 +560,4 @@ export const TOWN_CARGO: Record<keyof TownPostPrice | "clues" | "dungeonLeads" |
 export * from "./town-crew-book"
 export * from "./town-duets"
 export * from "./town-stoppage"
+export { REHEARSAL, RELAY_LETTERS } from "./town-learning"

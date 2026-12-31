@@ -1,0 +1,123 @@
+{
+  "inheritance": {
+    "founders": [[0, 2], [1, 0], [2, 2], [3, 0]],
+    "variation": 4,
+    "adultAfter": 16,
+    "rationEvery": 4
+  },
+  "culture": {
+    "minimumTrust": 60,
+    "reservePerPerson": 2,
+    "idleShifts": 8,
+    "mixedReliability": 2,
+    "sharedReliability": 5,
+    "takes": 2
+  },
+  "lessons": {
+    "training": "method.turns",
+    "evidence": "method.brass",
+    "pupil": "method.return",
+    "outbound": "method.turns",
+    "correspondence": "method.tempering"
+  },
+  "methods": [
+    {
+      "id": "method.turns",
+      "bit": 1,
+      "title": ["Staggered turns", "Relève décalée"],
+      "work": {"belfry": 1},
+      "performance": true,
+      "quarry": 1
+    },
+    {
+      "id": "method.brass",
+      "bit": 2,
+      "title": ["Floating brass", "Laiton suspendu"],
+      "work": {"school": 1},
+      "performance": true
+    },
+    {
+      "id": "method.rest",
+      "bit": 4,
+      "title": ["Rest beats", "Temps de repos"],
+      "work": {"belfry": 1, "school": 1},
+      "performance": true
+    },
+    {
+      "id": "method.return",
+      "bit": 8,
+      "title": ["Soft return", "Reprise douce"],
+      "work": {"belfry": 2},
+      "performance": true
+    },
+    {
+      "id": "method.mulch",
+      "bit": 16,
+      "title": ["Straw mulch", "Paillage de paille"],
+      "work": {"garden": 1}
+    },
+    {
+      "id": "method.tempering",
+      "bit": 32,
+      "title": ["Residual heat", "Chaleur résiduelle"],
+      "work": {"forge": 1}
+    },
+    {
+      "id": "method.warm_bed",
+      "bit": 64,
+      "title": ["Heated nursery", "Pépinière sur couche chaude"],
+      "work": {"garden": 1, "yard": 1}
+    },
+    {
+      "id": "method.seed_bank",
+      "bit": 128,
+      "title": ["Seed library", "Grainothèque"],
+      "work": {"depot": 2}
+    },
+    {
+      "id": "method.reed_filter",
+      "bit": 256,
+      "title": ["Reed filter", "Filtre à roseaux"],
+      "work": {"garden": 1},
+      "quarry": 1
+    },
+    {
+      "id": "method.wicking_bed",
+      "bit": 512,
+      "title": ["Wicking bed", "Potager à réserve d’eau"],
+      "work": {"garden": 1, "depot": 1}
+    }
+  ],
+  "combinations": [
+    {
+      "requires": ["method.turns", "method.brass"],
+      "channels": ["archive", "gathering", "ensemble"],
+      "diversity": "mixed",
+      "result": "method.rest"
+    },
+    {
+      "requires": ["method.turns", "method.brass"],
+      "channels": ["gathering", "ensemble"],
+      "diversity": "shared",
+      "result": "method.return"
+    },
+    {
+      "requires": ["method.mulch", "method.tempering"],
+      "channels": ["archive", "gathering", "ensemble"],
+      "diversity": "mixed",
+      "result": "method.warm_bed"
+    },
+    {
+      "requires": ["method.mulch", "method.warm_bed"],
+      "channels": ["archive", "gathering", "ensemble"],
+      "diversity": "shared",
+      "result": "method.seed_bank"
+    },
+    {
+      "requires": ["method.reed_filter", "method.mulch"],
+      "channels": ["archive", "gathering", "ensemble"],
+      "diversity": "mixed",
+      "result": "method.wicking_bed"
+    }
+  ]
+}

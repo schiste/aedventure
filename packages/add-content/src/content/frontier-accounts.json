@@ -1,0 +1,517 @@
+[
+  {
+    "slot": 0,
+    "id": "frontier.tracks",
+    "requires": [],
+    "source": "lore/creatures/nests/beauval.md",
+    "title": [
+      "Two sets of tracks",
+      "Deux pistes"
+    ],
+    "action": [
+      "Copy the tracks",
+      "Relever les empreintes"
+    ],
+    "account": [
+      "The scout sketches tracks crossing the keeper’s road. The night watch circled two feeding places near the Saint-Aignan approach.",
+      "La pisteuse dessine les empreintes qui traversent la route du gardien. La veille de nuit a entouré deux mangeoires près de Saint-Aignan."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "scout"
+      ],
+      [
+        "local:approach"
+      ]
+    ],
+    "grant": {
+      "notes": 1
+    }
+  },
+  {
+    "slot": 1,
+    "id": "frontier.keeper",
+    "requires": [
+      "frontier.tracks"
+    ],
+    "source": "lore/creatures/nests/beauval.md",
+    "title": [
+      "Under the keeper’s station",
+      "Sous la loge du gardien"
+    ],
+    "action": [
+      "Deliver the keeper’s report · +3 supplies",
+      "Remettre le rapport du gardien · +3 provisions"
+    ],
+    "account": [
+      "A torn feed chart came out of Beauval with us. At the Studio they measure three sacks for the next party.",
+      "Nous avons rapporté de Beauval une fiche de nourrissage déchirée. Au Studio, on prépare trois sacs pour la prochaine sortie."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "returned"
+      ]
+    ],
+    "grant": {
+      "supplies": 3
+    }
+  },
+  {
+    "slot": 2,
+    "id": "origin.julien",
+    "requires": [],
+    "source": "lore/worldbuilding/prologue-before-the-surface.md",
+    "title": [
+      "Julien at the ford",
+      "Julien au gué"
+    ],
+    "action": [
+      "Copy the ferryman’s recollection",
+      "Copier le souvenir du passeur"
+    ],
+    "account": [
+      "“Julien stood in the water and asked if it was cold enough.” The ferryman drew the height of the water on his boot. He heard the greeting from someone else.",
+      "« Julien était dans l’eau et demandait s’il faisait assez froid. » Le passeur indique le niveau sur sa botte. Quelqu’un d’autre lui a raconté ce salut."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "survey:ford"
+      ],
+      [
+        "home",
+        "threshold"
+      ]
+    ],
+    "grant": {
+      "notes": 1
+    }
+  },
+  {
+    "slot": 3,
+    "id": "origin.marie",
+    "requires": [],
+    "source": "lore/worldbuilding/prologue-before-the-surface.md",
+    "title": [
+      "Marie’s crooked heel",
+      "Le talon de Marie"
+    ],
+    "action": [
+      "Keep the rubbing",
+      "Garder le frottis"
+    ],
+    "account": [
+      "The uneven heel in my rubbing is how I remember Marie. It belongs to the earlier journey with Julien. I walked the six hours to the Studio alone.",
+      "Sur mon frottis, le talon inégal me rappelle Marie. Il date du premier voyage avec Julien. Les six heures jusqu’au Studio, je les ai faites seul."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "local:heel"
+      ],
+      [
+        "cave",
+        "threshold"
+      ]
+    ],
+    "grant": {
+      "notes": 1
+    }
+  },
+  {
+    "slot": 4,
+    "id": "origin.dadi",
+    "requires": [
+      "origin.julien",
+      "origin.marie"
+    ],
+    "source": "lore/worldbuilding/prologue-before-the-surface.md",
+    "title": [
+      "The Dadi’s question",
+      "La question du Dadi"
+    ],
+    "action": [
+      "Read both accounts · +1 memory",
+      "Lire les deux récits · +1 souvenir"
+    ],
+    "account": [
+      "Sylvain Marchand had backed the search before anyone knew what stood at the Studio. I file the two recollections under the names of the people who told them.",
+      "Sylvain Marchand avait soutenu les recherches avant que personne ne sache ce qui restait du Studio. Je classe les deux souvenirs aux noms de leurs témoins."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home"
+      ]
+    ],
+    "grant": {
+      "memory": 1
+    }
+  },
+  {
+    "slot": 5,
+    "id": "archive.crank",
+    "requires": [],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "The crank operator",
+      "La manivelle"
+    ],
+    "action": [
+      "Copy the maintenance slip",
+      "Copier la fiche d’entretien"
+    ],
+    "account": [
+      "The first breakdown lasted 47 minutes. The maintenance account names Marc at the crank. The shift book lists the drummers who kept playing while he worked.",
+      "La première panne a duré 47 minutes. La fiche d’entretien nomme Marc à la manivelle. Le registre cite les tambours qui jouaient pendant son intervention."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "archive"
+      ]
+    ],
+    "grant": {
+      "notes": 1
+    }
+  },
+  {
+    "slot": 6,
+    "id": "archive.witness",
+    "requires": [],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "The night operator",
+      "La veilleuse"
+    ],
+    "action": [
+      "File the recorded testimony",
+      "Classer le témoignage enregistré"
+    ],
+    "account": [
+      "The night operator remembers the drums carrying through the failure. Her recording dates an evacuation. It cannot tell us who decided the order of the repairs.",
+      "La veilleuse se souvient des tambours pendant la panne. Son enregistrement date une évacuation. Il ne dit pas qui a fixé l’ordre des réparations."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "alpha"
+      ]
+    ],
+    "grant": {
+      "notes": 1
+    }
+  },
+  {
+    "slot": 7,
+    "id": "archive.publish",
+    "requires": [
+      "archive.crank",
+      "archive.witness"
+    ],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "Two columns in the shift book",
+      "Deux colonnes dans le registre"
+    ],
+    "action": [
+      "Display both accounts · +1 memory",
+      "Afficher les deux récits · +1 souvenir"
+    ],
+    "account": [
+      "The new shift sheet has two columns, maintenance and continuous sound. Marc’s name stays in one. The drummers keep their own column.",
+      "La nouvelle feuille de service a deux colonnes, entretien et son continu. Le nom de Marc reste dans la première. Les tambours ont leur propre colonne."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home"
+      ]
+    ],
+    "grant": {
+      "memory": 1
+    }
+  },
+  {
+    "slot": 8,
+    "id": "vinyl.sleeve",
+    "requires": [],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "A sleeve without a number",
+      "Une pochette sans numéro"
+    ],
+    "action": [
+      "Press a trial disc · 2 supplies",
+      "Presser un disque d’essai · 2 provisions"
+    ],
+    "account": [
+      "We cut the ford recording on one face and the hand crank on the other. The sleeve says “yard trial”. There is one disc.",
+      "On grave le gué sur une face et la manivelle sur l’autre. La pochette porte « essai de la cour ». Il existe un seul disque."
+    ],
+    "cost": 2,
+    "when": [
+      [
+        "home",
+        "tour"
+      ]
+    ],
+    "grant": {
+      "record": true
+    }
+  },
+  {
+    "slot": 9,
+    "id": "vinyl.gift",
+    "requires": [
+      "vinyl.sleeve"
+    ],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "The listening shelf",
+      "L’étagère d’écoute"
+    ],
+    "action": [
+      "Give the only disc to the yard",
+      "Confier l’unique disque à la cour"
+    ],
+    "account": [
+      "I slid the disc across the counter. The yard now keeps the only pressing. My field notes and the original venue takes are still mine.",
+      "J’ai poussé le disque sur le comptoir. La cour conserve maintenant l’unique exemplaire. Je garde mes notes et les prises originales."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "disc"
+      ]
+    ],
+    "grant": {
+      "gift": true
+    }
+  },
+  {
+    "slot": 10,
+    "id": "vinyl.guardian",
+    "requires": [
+      "vinyl.gift"
+    ],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "Guardian of the yard copies",
+      "Gardien des copies de la cour"
+    ],
+    "action": [
+      "Open the yard ballot",
+      "Ouvrir le vote dans la cour"
+    ],
+    "account": [
+      "The yard has one working sleeve and two volunteers. One will cover the ford recording, the other the crank. Put the deciding mark beside a recording.",
+      "La cour dispose d’une pochette et de deux volontaires. L’un protégera le gué, l’autre la manivelle. Trace la voix décisive à côté d’une prise."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "needle"
+      ]
+    ],
+    "grant": {}
+  },
+  {
+    "slot": 11,
+    "id": "music.unmasking",
+    "requires": [
+      "vinyl.guardian",
+      "archive.publish"
+    ],
+    "source": "lore/worldbuilding/music/voltage_cathedral.md",
+    "title": [
+      "An unsigned introduction",
+      "Une introduction anonyme"
+    ],
+    "action": [
+      "Compare the introductions · +1 memory",
+      "Comparer les introductions · +1 souvenir"
+    ],
+    "account": [
+      "At the premiere two people recognise the voice behind a mask. They name different singers. We put both names on the programme with a question mark.",
+      "À la première, deux personnes reconnaissent la voix derrière un masque. Elles nomment deux chanteurs différents. Le programme garde les deux noms et un point d’interrogation."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "premiere",
+        "guardian"
+      ]
+    ],
+    "grant": {
+      "memory": 1
+    }
+  },
+  {
+    "slot": 12,
+    "id": "music.lost",
+    "requires": [
+      "music.unmasking"
+    ],
+    "source": "lore/worldbuilding/music/voltage_cathedral.md",
+    "title": [
+      "The missing side",
+      "La face manquante"
+    ],
+    "action": [
+      "Catalogue the empty sleeve",
+      "Cataloguer la pochette vide"
+    ],
+    "account": [
+      "There is room on the shelf for an album nobody has heard. We play our field arrangement beside the empty sleeve. The label still reads “recording sought”.",
+      "L’étagère a une place pour un album que personne n’a entendu. Nous jouons notre arrangement à côté de la pochette vide. L’étiquette dit toujours « enregistrement recherché »."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "rehearsed"
+      ]
+    ],
+    "grant": {
+      "notes": 1
+    }
+  },
+  {
+    "slot": 13,
+    "id": "archive.mechanics",
+    "group": "archive.school",
+    "requires": [
+      "archive.publish"
+    ],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "Workshop copy",
+      "Copie de l’atelier"
+    ],
+    "action": [
+      "Give the bench 1 supply · recuts then cost 2",
+      "Donner 1 provision à l’établi · regravure ensuite à 2"
+    ],
+    "account": [
+      "The shift book hangs over the repair bench. Someone has marked the crank bearings in red. The mechanics can now recut a worn take with two supplies.",
+      "Le registre est accroché au-dessus de l’établi. Les paliers de la manivelle sont soulignés en rouge. L’atelier peut désormais regraver une prise usée avec deux provisions."
+    ],
+    "cost": 1,
+    "when": [
+      [
+        "home"
+      ]
+    ],
+    "grant": {}
+  },
+  {
+    "slot": 14,
+    "id": "archive.callers",
+    "group": "archive.school",
+    "requires": [
+      "archive.publish"
+    ],
+    "source": "lore/factions/the_unplugged/vinyl_guardian.md",
+    "title": [
+      "Chorus copy",
+      "Copie du chœur"
+    ],
+    "action": [
+      "Give the chorus 1 supply · copies then cost 1",
+      "Donner 1 provision au chœur · copies ensuite à 1"
+    ],
+    "account": [
+      "The shift book hangs by the chorus door. The callers rehearse the handover until a single spare reel is enough for each backup.",
+      "Le registre est accroché à la porte du chœur. Les chanteurs répètent la relève jusqu’à ce qu’une seule bobine suffise pour chaque copie."
+    ],
+    "cost": 1,
+    "when": [
+      [
+        "home"
+      ]
+    ],
+    "grant": {}
+  },
+  {
+    "slot": 15,
+    "id": "frontier.paper",
+    "group": "frontier.timetable",
+    "requires": [
+      "frontier.keeper"
+    ],
+    "source": "lore/creatures/nests/beauval.md",
+    "title": [
+      "The feeding bell",
+      "La cloche du nourrissage"
+    ],
+    "action": [
+      "Keep the timetable · 1 memory and 1 note",
+      "Garder les horaires · 1 souvenir et 1 note"
+    ],
+    "account": [
+      "The keeper’s timetable says ‘feed the pandas at six’. In the margin a second hand has added ‘leave by five’. I copy both lines into our field book. The second hand is missing two fingers.",
+      "La fiche du gardien dit « nourrir les pandas à six heures ». Une autre main a ajouté en marge « partir avant cinq heures ». Je recopie les deux lignes dans le carnet. Il manque deux doigts à la seconde main."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "scout"
+      ],
+      [
+        "home",
+        "archive"
+      ]
+    ],
+    "grant": {
+      "memory": 1,
+      "notes": 1
+    }
+  },
+  {
+    "slot": 16,
+    "id": "frontier.pantry",
+    "group": "frontier.timetable",
+    "requires": [
+      "frontier.keeper"
+    ],
+    "source": "lore/creatures/nests/beauval.md",
+    "title": [
+      "Two tins for the road",
+      "Deux boîtes pour la route"
+    ],
+    "action": [
+      "Trade the timetable · 2 supplies and 1 note",
+      "Échanger les horaires · 2 provisions et 1 note"
+    ],
+    "account": [
+      "The cook trades two tins for the keeper’s timetable. Our new pantry hours are six to six past six. At seven, a delegation of three very large pandas files a grievance. I record it from the roof.",
+      "La cuisinière échange deux boîtes contre les horaires du gardien. Le garde-manger ouvre désormais de six heures à six heures six. À sept heures, trois très grands pandas viennent déposer une réclamation. Je prends note depuis le toit."
+    ],
+    "cost": 0,
+    "when": [
+      [
+        "home",
+        "scout"
+      ],
+      [
+        "home",
+        "archive"
+      ]
+    ],
+    "grant": {
+      "supplies": 2,
+      "notes": 1
+    }
+  }
+]

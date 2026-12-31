@@ -70,4 +70,18 @@ for (let q = -6; q <= 6; q++) {
 }
 assert.strictEqual(lines.size, 254)
 
+const { FRONTIER_ACCOUNTS, SILENCE_DRILLS, FRONTIER_INCIDENTS } = require(path.join(ROOT, "dist/content/frontier.js"))
+const knownPages = new Set()
+for (const [slot, page] of FRONTIER_ACCOUNTS.entries()) {
+  assert.strictEqual(slot, page.slot)
+  assert(!knownPages.has(page.id))
+  assert(page.requires.every(id => knownPages.has(id)))
+  knownPages.add(page.id)
+  for (const pair of [page.title, page.action, page.account]) {
+    assert.strictEqual(pair.length, 2)
+    assert(pair.every(s => s.trim()) && pair[0] !== pair[1])
+  }
+}
+assert.strictEqual(SILENCE_DRILLS.length, 5)
+assert.strictEqual(FRONTIER_INCIDENTS.length, 3)
 console.log("add-content: all assertions passed")

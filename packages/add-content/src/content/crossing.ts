@@ -1,6 +1,6 @@
 // The first expedition is a memory. The playable journey is Lindquist's
 // return to the Studio, alone. Rust decides when each step is available.
-import type { ChapterSnapshot } from "@aedventure/add-protocol"
+import type { CampaignSnapshot } from "@aedventure/add-protocol"
 
 type Text = readonly [english: string, french: string]
 
@@ -110,7 +110,7 @@ export const BRESME_ROAD: Readonly<Record<number, Stop>> = {
   },
 } satisfies Record<(typeof BRESME_ROUTE)[number], Stop>
 
-export function crossingArrival(c: ChapterSnapshot): Text | undefined {
+export function crossingArrival(c: CampaignSnapshot): Text | undefined {
   const trip = c.crossing
   if (c.scene === "arrival" && c.cycle === 1 && trip && !trip.active && trip.visited.includes(6))
     return BRESME_ROAD[6].scene

@@ -1,0 +1,231 @@
+{
+  "combat": {
+    "warren": [
+      9,
+      5
+    ],
+    "nest": [
+      7,
+      4
+    ],
+    "nestTerrain": [
+      3,
+      4,
+      6
+    ],
+    "frequency": 11,
+    "offset": 3,
+    "maxColony": 4,
+    "baseRating": 10,
+    "advantage": 1.15,
+    "cooldown": 3,
+    "tempo": 0.08,
+    "minCooldown": 0.35
+  },
+  "formation": {
+    "threshold": 9320,
+    "terrainBonus": [
+      0,
+      0,
+      310,
+      650,
+      310,
+      1650,
+      1650,
+      1650
+    ],
+    "roadOrRiver": 180,
+    "both": 420,
+    "terrain": [
+      "Burrow",
+      "Roots",
+      "Pipes",
+      "Quarry",
+      "Reed",
+      "Cove",
+      "Press"
+    ],
+    "river": "Ferry",
+    "road": "Relay",
+    "bothFamily": "Span"
+  },
+  "families": [
+    {
+      "family": "Burrow",
+      "item": "item.seed_bag",
+      "skill": "Tempo",
+      "rank": 1,
+      "risk": 1,
+      "subject": "Hare",
+      "pattern": [
+        2,
+        11,
+        5
+      ],
+      "deep": "sealed",
+      "transform": {}
+    },
+    {
+      "family": "Roots",
+      "item": "item.pigeon_ring",
+      "skill": "Stamina",
+      "rank": 2,
+      "risk": 2,
+      "subject": "Hare",
+      "pattern": [
+        6,
+        4,
+        9
+      ],
+      "deep": "normal",
+      "transform": {
+        "Trap": "Spores",
+        "Spring.deep": "Spores"
+      }
+    },
+    {
+      "family": "Pipes",
+      "item": "item.punch_pliers",
+      "skill": "Theory",
+      "rank": 2,
+      "risk": 2,
+      "subject": "Chitin",
+      "pattern": [
+        7,
+        3,
+        8
+      ],
+      "deep": "normal",
+      "transform": {
+        "Trap": "Glass",
+        "Bat.deep": "Ratroach",
+        "Rat": "Ratroach"
+      }
+    },
+    {
+      "family": "Quarry",
+      "item": "item.plumb",
+      "skill": "Stamina",
+      "rank": 2,
+      "risk": 2,
+      "subject": "Vulture",
+      "pattern": [
+        10,
+        2,
+        6
+      ],
+      "deep": "normal",
+      "transform": {
+        "Trap": "Rubble",
+        "Rat.deep": "Reverb"
+      }
+    },
+    {
+      "family": "Reed",
+      "item": "item.twin_bowl",
+      "skill": "Stamina",
+      "rank": 1,
+      "risk": 2,
+      "subject": "River",
+      "pattern": [
+        3,
+        8,
+        7
+      ],
+      "deep": "exposed",
+      "transform": {
+        "Trap": "Spores",
+        "Bat": "Reverb"
+      }
+    },
+    {
+      "family": "Cove",
+      "item": "item.tide_table",
+      "skill": "Stamina",
+      "rank": 3,
+      "risk": 3,
+      "subject": "Vulture",
+      "pattern": [
+        3,
+        5,
+        11
+      ],
+      "deep": "surge",
+      "transform": {
+        "Trap": "Rubble",
+        "Rat": "Ratroach"
+      }
+    },
+    {
+      "family": "Press",
+      "item": "item.champagne_cage",
+      "skill": "Theory",
+      "rank": 1,
+      "risk": 2,
+      "subject": "Chitin",
+      "pattern": [
+        6,
+        9,
+        3
+      ],
+      "deep": "loud",
+      "transform": {
+        "Trap": "Glass",
+        "Bat": "Reverb"
+      }
+    },
+    {
+      "family": "Ferry",
+      "item": "item.ferry_token",
+      "skill": "Tempo",
+      "rank": 2,
+      "risk": 2,
+      "subject": "River",
+      "pattern": [
+        4,
+        5,
+        9
+      ],
+      "deep": "normal",
+      "transform": {
+        "Spring.deep": "Cache",
+        "Bat": "Reverb"
+      }
+    },
+    {
+      "family": "Span",
+      "item": "item.span_rule",
+      "skill": "Theory",
+      "rank": 3,
+      "risk": 3,
+      "subject": "River",
+      "pattern": [
+        9,
+        6,
+        5
+      ],
+      "deep": "alert",
+      "transform": {
+        "Trap": "Rubble",
+        "Bat": "Reverb"
+      }
+    },
+    {
+      "family": "Relay",
+      "item": "item.lap_watch",
+      "skill": "Tempo",
+      "rank": 1,
+      "risk": 1,
+      "subject": "Road",
+      "pattern": [
+        5,
+        8,
+        4
+      ],
+      "deep": "shortcut",
+      "transform": {
+        "Rat": "Ratroach"
+      }
+    }
+  ]
+}

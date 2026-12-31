@@ -37,7 +37,7 @@ export function compactTouraine() {
     apply: "build",
     enforce: "pre",
     transform(source, id) {
-      if (!id.replaceAll("\\", "/").endsWith("/chapter/terrain/geography.ts")) return
+      if (!id.replaceAll("\\", "/").endsWith("/campaign/terrain/geography.ts")) return
       if (!source.includes(original)) this.error("Missing Touraine import in geography.ts")
       const filename = resolve(dirname(id), "touraine.geo.gz")
       this.addWatchFile(filename)

@@ -46,7 +46,7 @@ Record one table per change. Compare the same seed, languages and views. Include
 | First input that changes position and first lasting difference between routes | Detects a slideshow masquerading as navigation |
 | Visible terrain height and width, tap targets, label overlap and camera framing after rotation | Protects physical scale even if a page fits |
 | Time and decisions to useful idle income on direct and curious routes | Detects a cinematic tax on repeated play |
-| Saved state at a fork, during absence, after reload, replay and Tuning | Separates personal history from a fresh economy |
+| Saved state at a fork, during absence, after reload, replay and Tuning | Preserves discoveries, people and lineage while the field recovers |
 | Cost of the initial scene and optional art, raw and compressed | Protects the first visit on a poor connection |
 
 ### Observation protocol
@@ -66,7 +66,7 @@ A simpler phone view once removed the crossing. Then one-click travel played the
 3. At the gate check the Studio before and during the final walk. Reveal its full watch radius only at arrival. Test immediate freedom to walk off the road, then check permanent discovery and the journal after reloading.
 4. Rotate a 320 px French phone before selecting a step and while reading a refusal. Keep the action reachable and the Hero visible. Test the same choices if the painting fails to load.
 
-Run `npm run smoke:crossing:built` and `npm run smoke:crossing:built -- --webkit` on a production build. Set `CHAPTER_SHOTS` to an existing directory to inspect the threshold, the six stops and the return. The tests verify regular-sized text on simulated displays. Retain a human check for the meaning of the silence, recognition of the cousins and comprehension of the detour.
+Run `npm run smoke:crossing:built` and `npm run smoke:crossing:built -- --webkit` on a production build. Set `CAMPAIGN_SHOTS` to an existing directory to inspect the threshold, the six stops and the return. The tests verify regular-sized text on simulated displays. Retain a human check for the meaning of the silence, recognition of the cousins and comprehension of the detour.
 
 ## Read the diary and walk with the mouse
 

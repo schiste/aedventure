@@ -8,7 +8,7 @@
 
 **IDs and references.** First arrival, Studio Echo, Bresme, Hero Lindquist, Julien, Marie, field walks and Tuning. Follow the [original prologue](../packages/add-content/src/content/cinematics.ts), [Hero's origin](../lore/characters/the_hero_origin.md), [geography](../lore/locations/touraine/README.md) and [creative direction](add-creative-direction-interface.md). Year 311 AS. The current journey follows the Hero's eight-hour return and commissions them to go alone. Follow [the playable world](hex-world.md) and its original game scale for travel and access. The earlier geographic prototype has a different origin and scale. Intermediate stops, carried objects and dialogue are proposals.
 
-**Scenarios.** Begin fresh in both languages. Try a detour, save at the ford and resume. Reach the Studio, check the map, step off the road and return. Run `cargo test -p add-core --lib chapter`, `npm run smoke:crossing:built`, `npm run smoke:prologue:built` and `npm run verify`. Follow up with player observation of how the mission changes after arrival.
+**Scenarios.** Begin fresh in both languages. Try a detour, save at the ford and resume. Reach the Studio, check the map, step off the road and return. Run `cargo test -p add-core --lib campaign`, `npm run smoke:crossing:built`, `npm run smoke:prologue:built` and `npm run verify`. Follow up with player observation of how the mission changes after arrival.
 
 ## Playing the opening
 
@@ -30,14 +30,14 @@ Each step covers 3 km and costs 60 clock units. The Hero objects to leaving this
 
 See [One world](one-world.md) for the current opening and the checks that replaced the separate crossing view.
 
-- `cargo test -p add-core --lib chapter::crossing` covers the original six steps, automatic and manual exposure parity, a blocked road, stale and illegal steps, the last viable retreat, one-time finds and migration from the old journal.
+- `cargo test -p add-core --lib campaign::crossing` covers the original six steps, automatic and manual exposure parity, a blocked road, stale and illegal steps, the last viable retreat, one-time finds and migration from the old journal.
 - `npm run smoke:crossing:built` and the same check with `-- --webkit` exercise touch, keyboard, French and English. They compare each recorded move to the Hero’s saved axial coordinates, the one-hour clock charge and the true neighbor distance. They also check regular hex pitch, 127 underlying world cells, 13 authored stops, a missing background, a rotated fork and a return from the read-only atlas.
 - In a same-origin Chromium upgrade from version 5, the old mill visit resumed at (2, 1). The old jump to Studio Echo was unavailable. The Hero stepped to (1, 2), reloaded and entered (0, 3). The journal retained the old four positions and the two new steps. Those steps cost 120 seconds of game clock and the mill paid two Chorus once.
 - These checks exercise the opening corridor. The full world is available on the subsequent field map. Character silhouettes and the clarity of the first choice on a physical phone still need observation.
 
 ## Historical review of revisions 4 and 5
 
-The measurements and routes below describe the retired landmark graph. Use the current rules above and [the new replay](../scripts/chapter-crossing-smoke.cjs) for development.
+The measurements and routes below describe the retired landmark graph. Use the current rules above and [the new replay](../scripts/campaign-crossing-smoke.cjs) for development.
 
 ## Review 1 · What went missing
 

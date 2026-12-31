@@ -1,0 +1,51 @@
+.report:has(.tuning-review) {
+  max-height: 90dvh;
+  overflow: auto;
+  padding: var(--space-5);
+}
+.tuning-review,
+.tuning-review details > div,
+.tuning-progress {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--type-14);
+  overflow-wrap: anywhere;
+}
+.tuning-review {
+  margin-block: var(--space-3);
+}
+.tuning-review summary,
+.tuning-review button {
+  min-height: var(--target);
+  padding: var(--space-3);
+  border: var(--hair) solid var(--rule);
+  border-radius: var(--corner);
+  color: var(--tone-wheat);
+  cursor: pointer;
+}
+.tuning-review button[aria-pressed="true"] {
+  background: var(--tone-moss);
+  opacity: 1;
+}
+.tuning-review small,
+.tuning-progress small {
+  color: var(--tone-faint);
+}
+.tuning-progress {
+  padding: var(--space-4);
+}
+.tuning-progress progress {
+  width: 100%;
+  accent-color: var(--tone-wheat);
+}
+.tuning-review label {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tuning-review select {
+  min-height: var(--target);
+  max-width: 100%;
+  color: var(--tone-wheat);
+  background: var(--tone-moss);
+}

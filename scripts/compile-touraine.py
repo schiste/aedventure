@@ -19,10 +19,10 @@ RADIUS = 6
 LAT, LON = 47.4436697, 0.4991485
 METRES_EAST, METRES_NORTH = 75300, 111300
 STUDIO_Y = 3 * sqrt(3) / 2 * PITCH
-OUT = Path(__file__).resolve().parents[1] / "apps/add-rpg/src/browser/chapter/terrain/touraine.geo.gz"
+OUT = Path(__file__).resolve().parents[1] / "apps/add-rpg/src/browser/campaign/terrain/touraine.geo.gz"
 
 # Metres in the browser's east / south coordinate frame. The existing
-# chapter places the Pernay administrative centre on the Studio cell.
+# campaign places the Pernay administrative centre on the Studio cell.
 def xy(p):
     return ((p["lon"] - LON) * METRES_EAST + 1.5 * PITCH,
             (LAT - p["lat"]) * METRES_NORTH + STUDIO_Y)
@@ -198,7 +198,7 @@ def mobility(terrain):
             q, r = key.split(",")
             lines.append(f"    (({q}, {r}), {mask}),")
     lines += ["];", ""]
-    file = Path(__file__).resolve().parents[1] / "crates/add-core/src/simulation/chapter/shore.rs"
+    file = Path(__file__).resolve().parents[1] / "crates/add-core/src/simulation/campaign/shore.rs"
     file.write_text("\n".join(lines))
 
 

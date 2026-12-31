@@ -9,6 +9,25 @@ const {
 
 const content = loadContent()
 const registry = content.registry
+for (const [id, family] of [
+  ["river.town", "entity"],
+  ["river.lou", "entity"],
+  ["river.sluice", "vault"],
+  ["river.sluice.grate", "tileProfile"],
+  ["seed.school", "rule"],
+  ["seed.guild", "entity"],
+  ["pleats.lesson", "rule"],
+  ["method.mulch", "method"],
+  ["frontier.paper", "account"],
+  ["offer.Reply.Recruit", "offer"],
+]) {
+  const view = JSON.parse(printExplainGeneric(content, id, "json"))
+  assert.equal(view.family, family)
+}
+assert(registry.reverse.get("method.reed_filter").some((edge) => edge.from.id === "method.wicking_bed"))
+assert(registry.reverse.get("method.reed_filter").some((edge) => edge.from.id === "river.filter"))
+assert(registry.reverse.get("method.mulch").some((edge) => edge.from.id === "seed.school"))
+assert(registry.reverse.get("pleats.lou").some((edge) => edge.from.id === "pleats.lesson"))
 
 for (const id of [
   "resource.bassline",
@@ -38,8 +57,14 @@ for (const [id, family] of [
 }
 
 const resourceUsers = registry.reverse.get("resource.stone") ?? []
-assert.ok(resourceUsers.some((edge) => edge.from.id === "project.restore_studio"), "reverse lookup should include construction costs")
-assert.ok(resourceUsers.some((edge) => edge.from.id === "objective.reach_ring_3") === false, "reverse lookup should not invent references")
+assert.ok(
+  resourceUsers.some((edge) => edge.from.id === "project.restore_studio"),
+  "reverse lookup should include construction costs",
+)
+assert.ok(
+  resourceUsers.some((edge) => edge.from.id === "objective.reach_ring_3") === false,
+  "reverse lookup should not invent references",
+)
 
 const graph = JSON.parse(printGraph(content, { format: "json" }))
 assert.equal(graph.schemaVersion, 1)
@@ -86,7 +111,10 @@ function linkedDefinition(id, family) {
   assert.ok(view.loreNote, id)
   assert.ok(printExplainGeneric(content, id).includes(view.loreRef))
   assert.equal(registry.nodesById.get(id).length, 1)
-  assert.equal(links.unlinkedContent.some((row) => row.id === id), false)
+  assert.equal(
+    links.unlinkedContent.some((row) => row.id === id),
+    false,
+  )
   assert.equal(view.definition.loreRef, undefined) // citations stay in the sidecar
   return view
 }
@@ -127,7 +155,7 @@ const revised = (loreRef) =>
     loreRefs: content.loreRefs.map((entry) => (entry.contentId === first ? { ...entry, loreRef } : entry)),
   })
 assert.match(revised("lore/../README.md").errors.join(" "), /outside lore/)
-assert.match(revised("lore/README.md#nonexistent-chapter-heading").errors.join(" "), /no heading/)
+assert.match(revised("lore/README.md#nonexistent-campaign-heading").errors.join(" "), /no heading/)
 const missing = inspectLoreRefs({
   ...content,
   loreRefs: content.loreRefs.filter((entry) => entry.contentId !== first),

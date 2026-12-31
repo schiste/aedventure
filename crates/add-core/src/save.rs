@@ -55,8 +55,8 @@ pub fn export_save(state: &GameState) -> Result<String, serde_json::Error> {
     // Saving happens on a boundary; loading happens while someone waits.
     let now = state.clock_seconds;
     state.narrative.log.warm_for_save(now);
-    if state.chapter.is_some() {
-        crate::simulation::chapter::horizon::ledger::fold(&mut state);
+    if state.campaign.is_some() {
+        crate::simulation::campaign::horizon::ledger::fold(&mut state);
         serde_json::to_string(&state)
     } else {
         serde_json::to_string_pretty(&state)
@@ -71,7 +71,7 @@ pub fn import_save(raw: &str) -> Result<GameState, SaveError> {
     let mut value: Value = serde_json::from_str(raw)?;
     migrate_value(&mut value)?;
     let mut state: GameState = serde_json::from_value(value)?;
-    crate::simulation::chapter::horizon::ledger::unfold(&mut state)?;
+    crate::simulation::campaign::horizon::ledger::unfold(&mut state)?;
     // Turn what the save carried into cache entries and drop it, so a loaded
     // state is indistinguishable from one that was never saved.
     state.narrative.log.hydrate_from_save();

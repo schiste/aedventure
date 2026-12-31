@@ -5,4 +5,4 @@ export interface Recording {
   story: string[]
   takes: { label: string[]; kind: string; amount: number; after: string[] }[]
 }
-export const CHAPTER_REELS: readonly Recording[] = recordings
+export const CAMPAIGN_REELS: readonly Recording[] = recordings

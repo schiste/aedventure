@@ -12,7 +12,7 @@ Rust add-core owns chapter inventory, the opening investigation and field reward
 3. Inspect and organise possessions, read the map from the bag, close it and reload. Keep the saved possessions. A new journey starts with only the folded leaflet.
 
 ## Focused verification
-Run `cargo test -p add-core --lib chapter`, `npm run design:check`, the chapter browser replays and `npm run verify`. Check the paper on narrow and wide screens.
+Run `cargo test -p add-core --lib campaign`, `npm run design:check`, the chapter browser replays and `npm run verify`. Check the paper on narrow and wide screens.
 
 ## Quick slot and inventory
 The quick slot resolves a held ID. It starts with Old map and can be reassigned in the bag after the first crew arrives. That unlock point is a design choice for this build. Selection is a local interface preference. A new playthrough or an unavailable item falls back to the map. A non-map shortcut opens its entry for inspection. Sorting affects only this view and never spends materials.
@@ -23,7 +23,7 @@ The standard opening awards the tag when the five-second investigation commits, 
 Tap the paper once to enlarge the handwriting. Pan with native scrolling and tap again to fit. The home studio sketch still requires arrival. The six red marks follow the same road projection in both languages and the ring identifies the current stop. The membership of Voltage Cathedral, the recording and the offer on the coupon confer no gameplay benefits. The discount and the exact handwriting are fictional. [Caveat](https://github.com/googlefonts/caveat) 600, Latin subset, comes from Google Fonts v23. The game serves the font and [SIL Open Font License](../apps/add-rpg/public/fonts/Caveat-OFL.txt) locally.
 
 ## Acceptance evidence
-Run `npm run smoke:bag:built` and `node scripts/chapter-bag-smoke.cjs --webkit` with the built app. The replay visits the grotto, checks the loaded typeface and four viewport sizes, enlarges the paper, saves four seconds into the investigation, and folds the map back into the open bag. The Studio replay reassigns the slot after recruitment and reloads. The field replay verifies the quick start, mill and key. Use `CHAPTER_SHOTS` for screenshots.
+Run `npm run smoke:bag:built` and `node scripts/campaign-bag-smoke.cjs --webkit` with the built app. The replay visits the grotto, checks the loaded typeface and four viewport sizes, enlarges the paper, saves four seconds into the investigation, and folds the map back into the open bag. The Studio replay reassigns the slot after recruitment and reloads. The field replay verifies the quick start, mill and key. Use `CAMPAIGN_SHOTS` for screenshots.
 
 ## Likely follow-up
 Decide how to handle equipping, consuming or discarding items and whether a loadout should travel with a portable save. Test the zoom gesture on a physical phone.

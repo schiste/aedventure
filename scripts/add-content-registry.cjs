@@ -1,12 +1,12 @@
 const path = require("node:path")
+const fs = require("node:fs")
 
 const ROOT = path.resolve(__dirname, "..")
 
 /**
  * The registry is the inspection/tooling view of authored content. It does
  * not become a second runtime catalog: every entry is loaded from the
- * `packages/add-content` build output and carries its authored source and Rust
- * consumer.
+ * ADD build output or a compiler input and carries its source and Rust consumer.
  */
 const CATALOG_SPECS = [
   spec("resources", "resource", "content/resources.js", "RESOURCES", "packages/add-content/src/content/resources.ts", "crates/add-core/src/game_data/catalog/resources.rs"),
@@ -32,9 +32,9 @@ const CATALOG_SPECS = [
   spec("lootTables", "loot_table", "content/loot-tables.js", "LOOT_TABLES", "packages/add-content/src/content/loot-tables.ts", null, { generated: false }),
   spec("dungeons", "dungeon", "dungeons/registry.js", "ADD_DUNGEON_REGISTRY", "packages/add-content/src/dungeons/registry.ts", null, { generated: false }),
   spec("areas", "area", "areas/registry.js", "ADD_AREA_REGISTRY", "packages/add-content/src/areas/registry.ts", null, { generated: false }),
-  // JSON consumed directly by Chapter. Keep these out of the generated Rust item definitions.
-  spec("horizonItems", "item", "content/chapter-sources.js", "HORIZON_ITEMS", "packages/add-content/src/content/horizon-sites.json", "crates/add-core/src/simulation/chapter/horizon.rs", { generated: false }),
-  spec("recorderEpisodes", "recorder", "content/chapter-sources.js", "RECORDER_EPISODES", "packages/add-content/src/content/recorder.json", "crates/add-core/src/simulation/chapter/recorder.rs", { generated: false }),
+  // JSON consumed directly by Campaign. Keep these out of the generated Rust item definitions.
+  spec("horizonItems", "item", "content/campaign-sources.js", "HORIZON_ITEMS", "packages/add-content/src/content/horizon-sites.json", "crates/add-core/src/simulation/campaign/horizon.rs", { generated: false }),
+  spec("recorderEpisodes", "recorder", "content/campaign-sources.js", "RECORDER_EPISODES", "packages/add-content/src/content/recorder.json", "crates/add-core/src/simulation/campaign/recorder.rs", { generated: false }),
 ]
 
 function spec(key, family, distPath, exportName, sourcePath, rustPath, options = {}) {
@@ -75,11 +75,53 @@ function loadContent(root = ROOT) {
   return content
 }
 
+// Include the original compiler inputs, preserving authored IDs, file paths
+// and reference edges. Adding a pack requires no second JS registration.
+function worldCatalogs(root) {
+  const dir = "packages/add-content/src/content"
+  const input = (relative) => JSON.parse(fs.readFileSync(path.join(root,dir,relative),"utf8"))
+  const catalog = (key, family, source, module, entries) => ({
+    ...spec(key, family, null, null, dir + "/" + source,
+      "crates/add-core/src/simulation/campaign/" + module + ".rs", {generated:false}),
+    entries,
+  })
+  // Attribute each discovery to its result so reverse lookup also shows
+  // which techniques can grow out of an imported practice.
+  const practices = input("practices.json")
+  const methods = practices.methods.map(method => ({
+    ...method,
+    combinations: practices.combinations.filter(recipe => recipe.result === method.id),
+  }))
+  const catalogs = [
+    catalog("practices", "method", "practices.json", "town/learning", methods),
+    catalog("frontierAccounts", "account", "frontier-accounts.json", "horizon/frontier", input("frontier-accounts.json")),
+    catalog("offers","offer","world/offers.json","composition",
+      input("world/offers.json").map(([scene,action,bass,chorus,reach,gate,step=0])=>({
+        id:"offer."+scene+"."+action,scene,action,bass,chorus,reach,gate,step
+      }))),
+  ]
+  for (const file of fs.readdirSync(path.join(root,dir,"world")).sort()) {
+    if (!file.endsWith(".pack.json")) continue
+    const source = "world/" + file
+    const pack = input(source)
+    const community = pack.settlement
+    const here = community ? [community, ...community.residents, ...community.habitats] : []
+    const vaults = pack.vaults ?? []
+    const tiles = vaults.flatMap(v => v.tiles.filter(t => typeof t === "object").map(t => ({...t,id:v.id+"."+t.id})))
+    for (const [family, entries] of [["entity",[...pack.entities, ...here]], ["rule",pack.rules], ["vault",vaults], ["tileProfile",tiles]]) {
+      if (!entries.length) continue
+      catalogs.push(catalog(pack.id+"."+family,family,source,"composition",entries))
+    }
+  }
+  return catalogs
+}
+
 function buildRegistry(content, root = ROOT) {
   const catalogs = CATALOG_SPECS.map((catalog) => ({
     ...catalog,
     entries: Array.isArray(content[catalog.key]) ? content[catalog.key] : [],
   }))
+  catalogs.push(...worldCatalogs(root))
   const nodes = []
 
   for (const catalog of catalogs) {

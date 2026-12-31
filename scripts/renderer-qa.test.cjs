@@ -41,7 +41,7 @@ async function verifyAddRendererTopologyFixtures(browser, report) {
   const page = await newQaPage(browser, { width: 1180, height: 760 })
 
   try {
-    await page.goto(`${url}/app`, { waitUntil: "domcontentloaded" })
+    await page.goto(`${url}/app/?classic=1`, { waitUntil: "domcontentloaded" })
     // Two modals stand between a fresh load and the map: the title screen and
     // then the opening. Both have to go, in that order, or every click below
     // lands on a dialog.

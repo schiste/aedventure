@@ -1248,6 +1248,8 @@ New diseases emerge in the cramped, noisy survival camps. Cholera. Typhus. The s
 
 ## The Crystal Discovery Era (2039-2100)
 
+> **Superseded chronology.** Preserve this reconstruction as an account. The [revised rule](the-truth.canon-draft.md#crystals) places material Crystals around 200 AS, with viable Bubbles later. The 2041 attribution, early rush, early network accounts and their population estimates cannot establish first discovery or settlement dates.
+
 ### The First Crystal (~2041) {#the-first-crystal-2041}
 
 **Location:** A deep mining complex in South Africa, Mponeng mine (formerly the world's deepest gold mine).
@@ -1754,7 +1756,7 @@ They have no idea what those stories really mean.
 
 | Name | Era | Role |
 |------|-----|------|
-| Thabo Ndlovu | c. 2041 | Discovered first Crystal |
+| Thabo Ndlovu | Date disputed | Attributed first discovery in the superseded account |
 | Erasmus Vane | c. 2101 | Founded The Silent |
 | Ayo Okonkwo | c. 2201 | First documented Resilient |
 | **Matthieu Chen-Vidal** | ~245 AS | Elder brother in Tarn Crystal War — died in scuffle |

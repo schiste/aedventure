@@ -98,6 +98,17 @@ export const REGION_ROOTS: Record<RegionOrigin, { title: Copy; free: Copy; rebel
       "Un mur est tombé pendant ta garde. Les survivants ont empilé les pierres pour en faire une table de conseil.",
     ],
   },
+  governor: {
+    title: ["The governor’s seal", "Le sceau du gouverneur"],
+    free: [
+      "You backed their independence. They returned the Studio flag, washed and two sizes smaller.",
+      "Tu as soutenu leur indépendance. Le drapeau du Studio revient propre, deux tailles en moins.",
+    ],
+    rebel: [
+      "They counted the votes, cut the line and elected the accordion player to guard the gate.",
+      "Ils ont compté les voix, coupé la ligne et confié la porte à l’accordéoniste.",
+    ],
+  },
   daughter: {
     title: ["The travelling charter", "La charte voyageuse"],
     free: [

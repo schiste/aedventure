@@ -16,4 +16,4 @@ Chapter I, Hero Lindquist, item.lindquist_map, Scared of everything, the seven s
 4. Open, close and reopen the same menu on the road and at Studio. Check local saves, player preferences and tools on a phone.
 
 ## Focused verification
-Run `cargo test -p add-core --lib chapter`, `npm run smoke:prologue:built`, `npm run smoke:menu:built`, `npm run docs:check` and `npm run verify`. Check Chromium and WebKit. Future tools and buildings will use the sight radius owned by the worker.
+Run `cargo test -p add-core --lib campaign`, `npm run smoke:prologue:built`, `npm run smoke:menu:built`, `npm run docs:check` and `npm run verify`. Check Chromium and WebKit. Future tools and buildings will use the sight radius owned by the worker.

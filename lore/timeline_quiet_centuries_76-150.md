@@ -570,6 +570,8 @@ The coordination proves The Silent are organized, not just scattered zealots.
 
 **Year 92: The First Crystal Network Test**
 
+> **Reported history, date disputed.** This date precedes the [working window for material Crystals](the-truth.canon-draft.md#crystals). The reported excess coverage has no independent confirmation. Keep it as a lead for investigators.
+
 Engineers at The Resonance (Switzerland) successfully link two nearby Crystals using mechanical resonators — a chain of tuned metal bars that conduct vibration between sites.
 
 Result: The combined bubble is 40% larger than individual bubbles summed. This is impossible according to their models. It works anyway.

@@ -4,13 +4,13 @@
 
 **Outcome.** The player can walk from Bresme to the Studio, grow a Bubble over the same ground, see when the survivors can make it home and plan protected expansion. Zoom and screen rotation must never change distances, protection or access.
 
-**Authority.** The original playable scale governs Chapter I. Studio Echo (0, 3) and Bresme (6, 0) lie six 3 km steps apart. The published lore table describes a different prototype. Follow [the capability map](add-capability-map.md), the existing Rust map, travel balance, exposure and objective constants and the [existing scale selector](../packages/add-presentation/src/adapters/map-scale.ts). World state and permissions belong to add-core. The ADD worker projects routes and offers. The ADD app draws them. Keep modern geography and source attribution separate from gameplay distance.
+**Authority.** The original playable scale governs Chapter I. Studio Echo (0, 3) and Bresme (6, 0) lie six 3 km steps apart. The [lore guide](../lore/locations/README.md) separates the 3 km game grid from the historical 4 km survey. Follow [the capability map](add-capability-map.md), the existing Rust map, travel balance, exposure and objective constants and the [existing scale selector](../packages/add-presentation/src/adapters/map-scale.ts). World state and permissions belong to add-core. The ADD worker projects routes and offers. The ADD app draws them. Keep modern geography and source attribution separate from gameplay distance.
 
 **IDs and references.** Preserve chapter and classic saves, Hero, tile.base_core, tile.survivor_cave, all 127 cell indices, field relays and finds, crossing stops, region sites and the restore, recruit, travel, repeat and return actions. Consult lore/locations, lore/data/survival_rules.json, original ADD scenario tests and the prior chapter build 44f6760. Earlier descriptions of four-kilometre cells, zero-based Studio or a schematic node route do not govern this release.
 
 **Acceptance.** Walk adjacent cells. Verify six hours and 18 km on the short crossing. Spend a turn, save and reload. Reject recruitment at 12 Bassline, at ring two, and with an isolated patch of light. Accept after a connected three-step corridor. Verify contraction, historic saves, coverage-dependent sites, one-turn exposure and offline policy. Inspect the map before and after the first crew, on a small phone, rotated phone and desktop.
 
-**Verification.** Start with `cargo test -p add-core --lib chapter`. Rebuild WASM and the browser. Run the chapter journey, map and campaign checks, docs check and full verify. Follow up with player tests of first contact timing and of the proposed placement of modern settlements. No new services or generic engine dependencies.
+**Verification.** Start with `cargo test -p add-core --lib campaign`. Rebuild WASM and the browser. Run the chapter journey, map and campaign checks, docs check and full verify. Follow up with player tests of first contact timing and of the proposed placement of modern settlements. No new services or generic engine dependencies.
 
 ## Geography and time
 
@@ -34,7 +34,7 @@ The Studio starts at the same origin as the original playable build. Grow the Bu
 
 - **First contact.** The ordinary crew has four hours of endurance. Three uncovered steps leave a margin before the lethal fourth. Count the unbroken stretch from Studio Echo along the actual road. A disconnected bright patch cannot qualify. The call costs 12 Bassline, so a ready Bubble can start shrinking. The existing six-second crew travel timer runs inside the normal ten-second hold. Reloading resumes the countdown. This timer is separate from the Hero’s travel clock.
 - **Story and Depths.** The route must still be open. The Hero needs enough endurance to get back even if protection recedes. Entering and leaving move the Hero between the actual coordinates and charge the journey once. Loading a save restores position without adding a trip. Waiting inside the caves cannot expose the Hero to outdoor conditions.
-- **Regional strategy.** Survey, settlement, trade and automated actions require actual access all the way to the site. A connected path can route around obstructions. Regional agreements still govern supply and diplomacy. Discoveries survive disconnection. Branches without a valid site wait. See [Touraine](chapter-region.md) for proposed place assignments, including the three approaches. Tours lies beyond the current disk.
+- **Regional strategy.** Survey, settlement, trade and automated actions require actual access all the way to the site. A connected path can route around obstructions. Regional agreements still govern supply and diplomacy. Discoveries survive disconnection. Branches without a valid site wait. See [Touraine](campaign-region.md) for proposed place assignments, including the three approaches. Tours lies beyond the current disk.
 
 ## Checking a change
 

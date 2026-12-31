@@ -12,11 +12,11 @@ const {
   signWidth,
   sitePin,
   surveyPoints,
-} = require("../apps/add-rpg/src/browser/chapter/terrain/geography.ts")
+} = require("../apps/add-rpg/src/browser/campaign/terrain/geography.ts")
 const sites = require("../packages/add-content/src/content/discovery-sites.json")
 const atlas = JSON.parse(
   zlib.gunzipSync(
-    fs.readFileSync(path.join(__dirname, "../apps/add-rpg/src/browser/chapter/terrain/touraine.geo.gz")),
+    fs.readFileSync(path.join(__dirname, "../apps/add-rpg/src/browser/campaign/terrain/touraine.geo.gz")),
   ),
 )
 const { pitch, local } = atlas

@@ -2584,10 +2584,10 @@ function startScreenMarkup() {
                     yourself in what comes next.
                   </p>
                   <nav class="start-menu" aria-label="Main menu">
-                    <a class="start-menu-button primary" style="text-decoration:none" href="?chapter=1">
+                    <a class="start-menu-button primary" style="text-decoration:none" href="?">
                       <span>
-                        <strong>The First Resonance</strong>
-                        <small>Chapter I · Idle campaign · Separate save</small>
+                        <strong>Aedventure</strong>
+                        <small>Full game · Separate save</small>
                       </span>
                       <i aria-hidden="true">Play</i>
                     </a>
@@ -4255,7 +4255,7 @@ function activeInkScene(): InkSceneSnapshot | null {
 function storyMomentBlock(): unknown {
   const moment = storyMoment()
   // Show the active beat as the always-on narrative driver: the body for every
-  // beat (the current story chapter / ongoing goal), with choices only when the
+  // beat (the current story campaign / ongoing goal), with choices only when the
   // beat is actually a decision. (Previously gated to awaitingChoice, which left
   // the surface blank for the 7 no-choice spine beats.)
   if (!moment) return null

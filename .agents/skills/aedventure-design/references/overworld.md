@@ -4,9 +4,9 @@ Use this when adding a route, deciding where the first reveal belongs, auditing 
 
 ## Find the authority
 
-- Read `docs/chapter-region.md`, the Studio and cave pages under `lore/locations/touraine/`, and `crates/add-core/src/simulation/chapter/region.rs`. Check the funding source in `town.rs` and the time budget in `chapter.rs` before proposing rates.
+- Read `docs/campaign-region.md`, the Studio and cave pages under `lore/locations/touraine/`, and `crates/add-core/src/simulation/campaign/region.rs`. Check the funding source in `town.rs` and the time budget in `campaign.rs` before proposing rates.
 - Preserve the numeric order of `REGION_PLACES` in `packages/add-content/src/content/region.ts`. Check matching routes, resources and localization in add-protocol and Rust. Reordering two villages silently changes the meaning of old saves. An intentional change needs migration and a replay.
-- Render projected offers, owners, connectivity and price in `apps/add-rpg/src/browser/chapter/region*.tsx`. A UI hint may select a legal site. A server-owned command still checks every transaction. Keep a second click or tap between inspecting and spending.
+- Render projected offers, owners, connectivity and price in `apps/add-rpg/src/browser/campaign/region*.tsx`. A UI hint may select a legal site. A server-owned command still checks every transaction. Keep a second click or tap between inspecting and spending.
 - Separate a canonical event, a modern fact, a proposed story and a tuning value. The original Studio and caves anchor the story. Modern commune references, roads, water and woodland anchor the drawing. A branch founding a relay at a junction is authored fiction. Record the distinction when proposing another chapter.
 
 ## Sketch the route before the artwork
@@ -64,7 +64,7 @@ These are comparisons of mechanics. Build new maps, images, writing and characte
 
 Capture the same save, language, viewport and motion setting on both sides of each change. Start with a 375 × 667 CSS-pixel phone. Repeat at 320 × 568, a larger phone and desktop. At scroll position zero, measure the bottom of the first useful action, visible outcome and price, panel height, warning and confirmation positions, number of obscured pins and horizontal overflow. Measure relative to the panel top too, to separate shared navigation changes from map changes. Use 44 CSS pixels as a working touch target for primary actions. For dense pins inspect centers, actual hit regions and the availability of full-size alternate controls. Verify keyboard, focus, zoom, French text and reduced motion. A screenshot cannot establish player comprehension. Ask a first-time player to name the next legal move and the maximum unattended loss before calling the design learnable.
 
-Use `cargo test -p add-core --lib chapter::region` for transactions and `node scripts/chapter-region-smoke.cjs` after a browser build for the supported journey. Read the assertions and supply any missing negative cases. Save test captures outside the worktree. Record the missed decision, the change, measurement, remaining uncertainty and next prompt for each pass.
+Use `cargo test -p add-core --lib campaign::region` for transactions and `node scripts/campaign-region-smoke.cjs` after a browser build for the supported journey. Read the assertions and supply any missing negative cases. Save test captures outside the worktree. Record the missed decision, the change, measurement, remaining uncertainty and next prompt for each pass.
 
 ### Correct the first false positive
 

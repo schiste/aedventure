@@ -119,31 +119,31 @@ Use Node 24, the project dependencies and Playwright engines. The local renderer
 
 ```sh
 node scripts/expedition-home.cjs
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-render.cjs
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-render.cjs --webkit
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-render.cjs
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-render.cjs --webkit
 ```
 
-The live pass uses the built game, a clean profile and a temporary loopback HTTP server. It takes the six-step route, waits at the Studio, zooms in, pans twice and enters and exits the local survey. Its worker trace stores message timing only. Each phase records animation-frame intervals, visible and hidden canvas sizes and, when available, browser task timings. Preserve each run under a separate output directory. Set `CHAPTER_BUILD` to test an isolated build. The default is `apps/add-rpg/dist-app`.
+The live pass uses the built game, a clean profile and a temporary loopback HTTP server. It takes the six-step route, waits at the Studio, zooms in, pans twice and enters and exits the local survey. Its worker trace stores message timing only. Each phase records animation-frame intervals, visible and hidden canvas sizes and, when available, browser task timings. Preserve each run under a separate output directory. Set `CAMPAIGN_BUILD` to test an isolated build. The default is `apps/add-rpg/dist-app`.
 
 ```sh
 npm --workspace @aedventure/add-rpg run build:browser
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-worker.cjs
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-worker.cjs --webkit
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs --webkit
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs --fallback
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs --webkit --fallback
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-worker.cjs
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-worker.cjs --webkit
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs --webkit
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs --fallback
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/expedition-panels.cjs --webkit --fallback
 node scripts/expedition-panels.cjs --profile
 node scripts/expedition-panels.cjs --profile --webkit
 node scripts/expedition-panels.cjs --profile --fallback
 node scripts/expedition-panels.cjs --profile --webkit --fallback
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/chapter-expedition-smoke.cjs
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/chapter-expedition-smoke.cjs --webkit
-CHAPTER_TAPE=1 CHAPTER_QUEUE=1 CHAPTER_LOST=1 node scripts/chapter-expedition-smoke.cjs --webkit
-CHAPTER_SHOTS=/tmp/touraine-render node scripts/chapter-design-smoke.cjs --webkit
-CHAPTER_SHOTS=/tmp/touraine-live PROFILE_CPU=3 node scripts/expedition-mobile.cjs
-CHAPTER_SHOTS=/tmp/touraine-live node scripts/expedition-mobile.cjs --webkit
-CHAPTER_SHOTS=/tmp/touraine-live node scripts/expedition-mobile.cjs --webkit --still
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/campaign-expedition-smoke.cjs
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/campaign-expedition-smoke.cjs --webkit
+CHAPTER_TAPE=1 CHAPTER_QUEUE=1 CHAPTER_LOST=1 node scripts/campaign-expedition-smoke.cjs --webkit
+CAMPAIGN_SHOTS=/tmp/touraine-render node scripts/campaign-design-smoke.cjs --webkit
+CAMPAIGN_SHOTS=/tmp/touraine-live PROFILE_CPU=3 node scripts/expedition-mobile.cjs
+CAMPAIGN_SHOTS=/tmp/touraine-live node scripts/expedition-mobile.cjs --webkit
+CAMPAIGN_SHOTS=/tmp/touraine-live node scripts/expedition-mobile.cjs --webkit --still
 ```
 
 The software WebKit port cannot represent GPU compositing or battery use on an actual iPhone. The Chromium multiplier affects its CPU scheduler. Re-run on the target hardware before setting a shipping frame budget.

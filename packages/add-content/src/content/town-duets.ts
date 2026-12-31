@@ -44,7 +44,7 @@ export const CREW_DUETS: Record<TownDuetStory, Duet> = {
   spoons: {
     title: ["The seven missing spoons", "Les sept cuillères disparues"],
     question: [
-      "The Martinet case report is already at chapter twelve. One spoon is missing. The other six were added for suspense.",
+      "The Martinet case report is already at campaign twelve. One spoon is missing. The other six were added for suspense.",
       "Le rapport Martinet en est déjà au chapitre douze. Une cuillère manque. On a ajouté les six autres pour le suspense.",
     ],
     meal: [
@@ -52,7 +52,7 @@ export const CREW_DUETS: Record<TownDuetStory, Duet> = {
       "La cuillère était dans le ragoût. Le Guet a inculpé le ragoût pour recel.",
     ],
     lesson: [
-      "The pupils voted to keep chapter twelve. Their first act of literary criticism.",
+      "The pupils voted to keep campaign twelve. Their first act of literary criticism.",
       "Les élèves ont voté le maintien du chapitre douze. Leur premier acte de critique littéraire.",
     ],
   },

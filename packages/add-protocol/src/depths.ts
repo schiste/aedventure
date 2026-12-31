@@ -1,4 +1,4 @@
-/** A chapter side expedition. Positions use row-major indices on a 9 × 7 grid. */
+/** A campaign side expedition. Positions use row-major indices on a 9 × 7 grid. */
 export type GalleryRoute = "cellar" | "garden" | "piaf" | "refuge" | "echo"
 export type OutpostRoute = "faluns" | "beauval" | "quay"
 export type DepthsRoute = "drift" | "bells" | "well" | GalleryRoute | OutpostRoute

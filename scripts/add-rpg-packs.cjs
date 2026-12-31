@@ -8,7 +8,7 @@ const path = require("node:path")
 const { buildReport, checkSize } = require("./add-rpg-size-report.cjs")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 const root = path.resolve(__dirname, "..")
-const directory = path.resolve(process.env.CHAPTER_BUILD || path.join(root, "apps/add-rpg/dist-app"))
+const directory = path.resolve(process.env.CAMPAIGN_BUILD || path.join(root, "apps/add-rpg/dist-app"))
 const contract = require("../performance/add-budgets.json")
 
 const rules = {
@@ -16,12 +16,12 @@ const rules = {
   classic: /^assets\/((boot|music-director|tuning-dashboard|main)\.js|main\.css|menu-background\.webp)$/,
   music: /^audio\//,
   renderer: /^assets\/(vendor-phaser|phaser-add-map)\.js$/,
-  chapter: /^assets\/(hero\.avif|(view|world-hex|conditions|elements|geometry|region|atlas-grid|town-keepsakes|depths-relics|horizon-treasures|remnants)\.(js|css))$/,
+  campaign: /^assets\/(hero\.avif|(view|world-hex|campaign-policy|conditions|elements|geometry|region|atlas-grid|town-keepsakes|depths-relics|horizon-treasures|remnants)\.(js|css))$/,
   play: /^assets\/play\.wasm$/,
   road: /^assets\/(bresme\.avif|bresme-road\.webp|touraine\.geo\.gz)$/,
   landscape: /^assets\/((escarpment|fields|limestone|meadows|reflections|sanctuaries)\.webp|landscape\.worker\.js)$/,
-  studio: /^(fonts\/|assets\/((loft|studio)\.avif|dweller\.webp|(workshop|reels|hero-sheet|equipment)\.(css|js))$)/,
-  settlement: /^assets\/((town|town-art|town-crew|hearings)\.(js|css)|town\.avif|voices-\d+\.avif)$/,
+  studio: /^(fonts\/|assets\/((loft|studio)\.avif|dweller\.webp|(tuning|workshop|reels|hero-sheet|equipment)\.(css|js))$)/,
+  settlement: /^assets\/((guild|census|person-name|town|town-art|town-crew|hearings)\.(js|css)|town\.avif|voices-\d+\.avif)$/,
   depths: /^assets\/(depths\.(avif|js|css)|remnants\.webp)$/,
   field: /^assets\/((investigations|fair|venues)\.(js|css)|(fair-\d+|field-guides)\.webp)$/,
   atlas: /^(expedition\/(atlas\.geo\.gz|ecology\.geo\.gz|sources\.txt)|assets\/expedition(-paint)?\.js)$/,
@@ -55,11 +55,11 @@ function partition(files) {
   return [...groups].map(([id, members]) => measure(id, members, id === "opening" || id === "play"))
 }
 
-async function startup(browser, url, chapter, files) {
+async function startup(browser, url, campaign, files) {
   const context = await browser.newContext({
     viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true,
   })
-  const label = chapter ? "chapter" : "classic"
+  const label = campaign ? "campaign" : "classic"
   const page = await context.newPage()
   const requested = new Set()
   const errors = []
@@ -75,11 +75,11 @@ async function startup(browser, url, chapter, files) {
   })
   context.on("requestfailed", (request) => errors.push(request.url()))
   try {
-    await page.goto(url + "/app/" + (chapter ? "?chapter=1" : ""))
-    await page.locator(chapter ? "[data-menu=new]:enabled" : "#start-new-game:enabled").waitFor()
+    await page.goto(url + "/app/" + (campaign ? "" : "?classic=1"))
+    await page.locator(campaign ? "[data-menu=new]:enabled" : "#start-new-game:enabled").waitFor()
     await page.waitForLoadState("networkidle")
     assert.deepEqual(errors, [], label + " startup errors: " + errors.join(", "))
-    const allowed = chapter ? ["opening", "chapter"] : ["opening", "classic", "music"]
+    const allowed = campaign ? ["opening", "campaign"] : ["opening", "classic", "music"]
     const observed = files.filter((f) => requested.has(f.path))
     assert.equal(observed.length, requested.size, "Unmeasured startup request")
     assert(requested.has("index.html") && observed.some((f) => packFor(f.path) === label))
@@ -123,7 +123,7 @@ async function main() {
     browser = process.argv.includes("--webkit")
       ? await webkit.launch()
       : await chromium.launch({ executablePath: process.env.CHROMIUM })
-    for (const chapter of [true, false]) starts.push(await startup(browser, url, chapter, files))
+    for (const campaign of [true, false]) starts.push(await startup(browser, url, campaign, files))
   } finally {
     await browser?.close()
     server.close()
