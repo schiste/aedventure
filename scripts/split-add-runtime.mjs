@@ -132,8 +132,9 @@ async function split() {
   const fits = bytes=>bytes.length<=size.wasmBytes.max && gzipSync(bytes,{level:9}).length<=size.wasmGzipBytes.max
   // Profile order changes when new content is compiled. Search over whole
   // functions and check actual encoded bytes, preserving both phase ceilings.
-  let lo=0, hi=possible.length, count=0, initial=0
-  while(count<hi && initial<1_500_000)initial+=possible[count++].length
+  // The last measured campaign and the previous build both fit with
+  // five shared callbacks. Start there, then search as usual if it moves.
+  let lo=0, hi=possible.length, count=Math.min(5, hi)
   function place(n){
     const used=new Set([...required,...possible.slice(0,n)])
     const early = [...used]

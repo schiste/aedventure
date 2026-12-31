@@ -187,6 +187,13 @@ impl Registry {
         let a = v.as_array().unwrap();
         assert_eq!(a.len(), 3);
         let mode = token(&a[0]);
+        if mode == "adapt" {
+            return format!(
+                "Change::Adapt({},{}),",
+                household(&a[1]),
+                self.method(&a[2])
+            );
+        }
         if mode == "teach" {
             return format!(
                 "Change::Teach({},{}),",

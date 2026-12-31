@@ -195,5 +195,29 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   const replay = require("./campaign-replay-matrix.cjs")
   replay(Game, outboundSave, ["watch"])
   replay(Game, (await saved()).payload)
+  // Two people with only Staggered turns can refine it. The original
+  // teacher need not be the author of the edition a pupil performs.
+  await performer.selectOption("9")
+  const firstLesson = notebook.locator('[data-lesson="1"]').first()
+  if (!(await firstLesson.isVisible())) await notebook.locator("details").filter({has:firstLesson}).locator("summary").click()
+  await firstLesson.click()
+  await page.waitForFunction(() => window.town().band.members[1].rehearsal.methods === 1)
+  if (!(await pair.locator("select").isVisible())) await pair.locator("summary").click()
+  await pair.locator("select").selectOption("0")
+  for (let n=0;n<4 && !(await campaign()).town.editions?.length;n++) {
+    const attempt = (await campaign()).town.notebook.attempts
+    await pair.locator("[data-rehearsal=play]").click()
+    await page.waitForFunction(n => window.town().notebook.attempts > n,attempt)
+  }
+  const register = notebook.locator("[data-school=archive]")
+  await register.locator("summary").click()
+  await register.getByText(/version 2/i).first().waitFor()
+  const authors = (await campaign()).town.editions[0]
+  assert.deepEqual(authors.slice(0,7),[1,1,9,1,0,1,0])
+  assert.equal((await campaign()).town.notebook.custom,-1)
+  await register.scrollIntoViewIfNeeded()
+  await check("edition")
+  await checkpoint("edition")
+  replay(Game, (await saved()).payload)
   await require("./campaign-musician-loan.cjs")(page.context().browser(),page.url(),reservation)
 }

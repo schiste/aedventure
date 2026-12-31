@@ -1,6 +1,7 @@
 //! Rehearsals use the household and Crystal registers. Only a
 //! succession creates new aptitudes. A method, its teacher and a belief about
 //! why it works travel independently. All time-based work is on paid shifts.
+mod editions;
 use super::people::{Key, Placement};
 use super::traditions::{ARCHIVE, BOOK, ENSEMBLE, GATHERING};
 use super::{Building, GameState, HOUSEHOLDS, Town, rules};
@@ -82,11 +83,13 @@ fn sources<'de, D: serde::Deserializer<'de>>(data: D) -> Result<[Option<Source>;
 
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-pub(super) struct Practice {
+pub(in crate::simulation::campaign) struct Practice {
     // Two small inherited dispositions. An individual's learning is separate.
     aptitudes: [u8; 2],
     pub(super) available: bool,
     methods: u32,
+    // Two bit planes store up to three improvements per known method.
+    versions: [u32; 2],
     #[serde(deserialize_with = "sources")]
     sources: [Option<Source>; SLOTS],
     recordings: [u8; 4],
@@ -106,6 +109,7 @@ pub(super) struct Notebook {
     visit: Option<Visit>,
     session: Option<Session>,
     attempts: u32,
+    custom: i8,
 
     note: Theory,
     free: u8,
@@ -144,6 +148,10 @@ struct Session {
     pair: [Key; 2],
     parents: [u32; 2],
     reliable: u8,
+    // Observed approach at rehearsal. Later changes of partner or culture
+    // must not change the report of this take.
+    #[serde(default)]
+    approach: i8,
     successes: u8,
     variant: u32,
 }
@@ -173,7 +181,11 @@ impl Notebook {
 
 impl Practice {
     pub(super) fn repertoire(self) -> i16 {
-        (self.methods & BOOK.performance).count_ones() as i16 + i16::from(self.proficiency / 3)
+        let music = self.methods & BOOK.performance;
+        music.count_ones() as i16
+            + i16::from(self.proficiency / 3)
+            + i16::from(music & (self.versions[0] | self.versions[1]) != 0)
+            + i16::from(music & self.versions[1] != 0)
     }
 
     fn founder(row: usize) -> Self {
@@ -221,7 +233,14 @@ impl Practice {
     }
 
     pub(super) fn bonus(self, job: Building) -> u32 {
-        BOOK.work(self.methods, job)
+        let [lo, hi] = self.versions;
+        // A better edition helps only the corresponding occupation.
+        let extra = if BOOK.work(self.methods & hi, job) > 0 {
+            2 + u32::from(BOOK.work(self.methods & lo & hi, job) > 0)
+        } else {
+            u32::from(BOOK.work(self.methods & lo, job) > 0)
+        };
+        BOOK.work(self.methods, job) + extra
     }
 }
 
@@ -267,7 +286,7 @@ impl Town {
     ) -> bool {
         self.residents
             .get_mut(household)
-            .is_some_and(|p| p.practice.lesson(code, Source::Branch))
+            .is_some_and(|p| !p.escort && p.practice.lesson(code, Source::Branch))
     }
     // Evacuate households from the last arrival first. The remaining places
     // are taken by named musicians. Never count either register twice.
@@ -562,13 +581,20 @@ impl Town {
                     return false;
                 };
                 let common = a.methods & b.methods;
-                let mixed = a.methods != b.methods;
+                let contrast = a.aptitudes[0] != b.aptitudes[0] && a.aptitudes[1] != b.aptitudes[1];
+                // Even with the same repertoire, two contrasting performers
+                // can interpret a combination differently.
+                let mixed = a.methods != b.methods || (contrast && common.count_ones() > 1);
+                let support = super::traditions::resonance(self.custom(), mixed);
                 let reliable = if common == 0 {
                     0
                 } else {
                     (if mixed { BOOK.mixed } else { BOOK.shared })
                         + a.proficiency.saturating_add(b.proficiency).min(1)
+                        + support
+                        + u8::from(a.aptitudes == b.aptitudes && !mixed)
                 };
+                let reliable = reliable.min(6);
                 self.notes -= 1;
                 let n = self.notebook.attempts;
                 self.notebook.attempts = n.saturating_add(1);
@@ -597,10 +623,22 @@ impl Town {
                         }
                     }
                 }
+                if success && successes > 0 && successes.is_multiple_of(BOOK.takes) {
+                    self.revise(pair, parents, mixed, variant);
+                }
                 self.notebook.session = Some(Session {
                     pair,
                     parents,
                     reliable,
+                    approach: if common == 0 {
+                        0
+                    } else if mixed {
+                        if contrast { 2 } else { 1 }
+                    } else if a.aptitudes == b.aptitudes {
+                        -2
+                    } else {
+                        -1
+                    },
                     successes,
                     variant,
                 });
@@ -624,11 +662,12 @@ impl Town {
                 let Some(known) = self.teacher_methods(teacher, year) else {
                     return false;
                 };
+                let revision = self.teacher_version((teacher, year), method);
                 if self.notes == 0
                     || known & method == 0
                     || !self
                         .practitioner(pupil, generation)
-                        .is_some_and(|p| p.learn(method, Source::Teacher(teacher, year)))
+                        .is_some_and(|p| p.study(method, revision, Source::Teacher(teacher, year)))
                 {
                     return false;
                 }
@@ -676,9 +715,15 @@ impl Town {
                 let bit = BOOK.discover(GATHERING, mixed, a.methods, b.practice.methods);
                 changed |= p.learn(bit, partner);
                 if !changed {
-                    changed = p.lesson(b.practice.methods, partner);
+                    let missing = b.practice.methods & !a.methods & BOOK.all;
+                    let first = missing & missing.wrapping_neg();
+                    changed = p.study(first, b.practice.version(first), partner);
                 }
                 if changed {
+                    if p.methods != a.methods {
+                        self.notebook.custom =
+                            super::traditions::custom_after(self.notebook.custom, mixed);
+                    }
                     self.notebook.cursor = ((i + 1) % n) as u8;
                     return;
                 }

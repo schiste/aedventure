@@ -487,6 +487,7 @@ export type TownChairLine = {
 }
 export interface Town {
   notebook: TownNotebook
+  editions?: [method: number, revision: number, first: number, year: number, partner: number, generation: number, school: number, source: number, context: number][]
   retired?: [[number,number],TownPractice][]
   chairLines?: TownChairLine[]
   band?: TownBand

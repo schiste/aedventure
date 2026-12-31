@@ -1,5 +1,7 @@
 //! Expand an authored community into the exact same slots used by story rules.
 //! Defaults stay in the immutable pack. Only changed traits go to a save.
+#[path = "src/simulation/campaign/town/inheritance.rs"]
+mod inheritance;
 use super::{Registry, fields, key, number, text, token};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -17,7 +19,7 @@ fn bounded_list<'a>(v: &'a Value, name: &str, limit: usize) -> &'a [Value] {
     assert!((1..=limit).contains(&list.len()), "invalid {name} count");
     list
 }
-fn genes(row: &Value, residents: &[Value]) -> [i32; 3] {
+fn genes(row: &Value, residents: &[Value]) -> [u8; 3] {
     if let Some(parents) = row.get("parents") {
         assert!(row.get("genes").is_none(), "declare genes or parents");
         let p = parents.as_array().unwrap();
@@ -37,20 +39,10 @@ fn genes(row: &Value, residents: &[Value]) -> [i32; 3] {
             })
             .collect();
         let seed = key(token(&row["id"]));
-        // Independent assortment with occasional one-step variation at birth.
-        std::array::from_fn(|i| {
-            let draw = (seed.rotate_left((i * 9) as u32)) & 255;
-            (inherited[draw as usize % 2][i]
-                + match draw >> 4 {
-                    0 => -1,
-                    15 => 1,
-                    _ => 0,
-                })
-            .clamp(1, 10)
-        })
+        inheritance::inherit([inherited[0], inherited[1]], seed, 1, 10)
     } else {
         assert_eq!(row["genes"].as_array().expect("resident genes").len(), 3);
-        std::array::from_fn(|i| range(&row["genes"][i], 1, 10))
+        std::array::from_fn(|i| range(&row["genes"][i], 1, 10) as u8)
     }
 }
 pub(super) fn expand(packs: &mut [Value]) {
@@ -103,7 +95,7 @@ pub(super) fn expand(packs: &mut [Value]) {
             json!({
                 "met":0,"stock":range(&s["stock"],0,240),"custom":range(&s["custom"],0,100),
                 "mandate":0,"dissent":0,"reputation":0,"cycles":0,"ballot":0,
-                "research":0,"innovation":0,"festival":0,"speaker":0,"last":0
+                "research":0,"innovation":0,"direction":0,"edition":0,"author":0,"discovered":0,"festival":0,"speaker":0,"last":0
             }),
         );
         let habitats = bounded_list(&s, "habitats", 32);
@@ -147,7 +139,7 @@ pub(super) fn expand(packs: &mut [Value]) {
                     "age":age,"ambition":range(&person["ambition"],0,100),
                     "loyalty":range(&person["loyalty"],0,100),"skill":range(&person["skill"],1,10),
                     "knows":i32::from(person["knows"].as_bool().expect("knows")),
-                    "work":0,"task":0,"experience":0,"teacher":0,
+                    "copy":0,"work":0,"task":0,"experience":0,"teacher":0,
                     "forage":g[0],"curiosity":g[1],"social":g[2]
                 }),
             );
@@ -186,7 +178,7 @@ pub(super) fn definitions(reg: &Registry, packs: &[Value]) -> String {
         let id = token(&s["id"]);
         out+=&format!("Community{{id:{id:?},name:{},intro:{},culture:{},at:({},{}),method:{method},period:{period},pressure:{pressure},threshold:{threshold},{}
             habitats:&[",text(&s["name"]),text(&s["intro"]),text(&s["culture"]),number(&location[0]),number(&location[1]),
-            slots(reg,s,"met stock custom mandate dissent reputation cycles ballot research innovation festival speaker last"));
+            slots(reg,s,"met stock custom mandate dissent reputation cycles ballot research innovation festival speaker last direction edition author discovered"));
         let habitats = s["habitats"].as_array().unwrap();
         for h in habitats {
             let seasons = h.get("seasonality").map_or([0; 4], |a| {
@@ -220,7 +212,7 @@ pub(super) fn definitions(reg: &Registry, packs: &[Value]) -> String {
                 slots(
                     reg,
                     r,
-                    "age ambition loyalty skill knows work task experience teacher forage curiosity social"
+                    "age ambition loyalty skill knows work task experience teacher forage curiosity social copy"
                 )
             );
         }
