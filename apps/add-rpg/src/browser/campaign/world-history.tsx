@@ -1,13 +1,13 @@
 import { personName } from "./person-name"
 import { Conditions } from "./conditions"
-import type { SimulationSnapshot } from "@aedventure/add-runtime-client"
+import { REGION_EVENTS, REGION_PLACES, REGION_POLICIES, type SimulationSnapshot } from "@aedventure/add-runtime-client"
 import { Index, Show, createSignal } from "solid-js"
 import * as UI from "./design/elements"
 
 type Campaign = NonNullable<SimulationSnapshot["campaign"]>
 type Entry = NonNullable<Campaign["world"]>["events"][number]
 
-export function WorldHistory(p: { game: SimulationSnapshot; fr: boolean }) {
+export function WorldHistory(p: { game: SimulationSnapshot; fr: boolean; receipt?: boolean }) {
   const archive = () => p.game.campaign?.world?.archive ?? []
   const [limit, setLimit] = createSignal(12)
   const events = () => p.game.campaign?.world?.events ?? []
@@ -54,28 +54,53 @@ export function WorldHistory(p: { game: SimulationSnapshot; fr: boolean }) {
     if ("return" in outcome) return tr("Expedition returned · wounds", "Expédition de retour · blessures") + " " + outcome.return
     if ("hearing" in outcome) return tr("Hearing", "Audience") + " № " + outcome.hearing
     const [action, packs] = outcome.region
-    const labels: Record<string, string> = {
-      chart: tr("Survey", "Relevé"), found: tr("Settlement", "Fondation"),
-      guard: tr("Fortification", "Fortification"), pact: tr("Pact", "Pacte"),
-      truce: tr("Truce", "Trêve"), parley: tr("Parley", "Pourparlers"),
-      deal: tr("Trade", "Commerce"), siege: tr("Siege", "Siège"), capture: tr("Capture", "Prise"),
-    }
-    return (labels[action] ?? tr("Region", "Région")) + " · −" + packs + tr(" supplies", " provisions")
+    const label = REGION_EVENTS[action]?.[+p.fr] ?? tr("Region", "Région")
+    return packs ? label + " · −" + packs + tr(" supplies", " provisions") : label
   }
   function line(e: Entry) {
     const exchange = typeof e.outcome === "object" && "exchange" in e.outcome
-    const worker = exchange && e.participants.find(a => typeof a === "object" && "worker" in a)
+    const resident = e.participants.find(a => typeof a === "object" && "resident" in a)
+    const siteActor = e.participants.find(a => typeof a === "object" && "settlement" in a)
+    const worker = e.participants.find(a => typeof a === "object" && "worker" in a)
     const gear = exchange && e.participants.find(a => typeof a === "object" && "gear" in a)
     const cell = e.participants.find(a => typeof a === "object" && ("cell" in a || "colony" in a))
     const site = cell && typeof cell === "object" && ("cell" in cell ? cell.cell : "colony" in cell ? cell.colony : null)
     return [
-      "#" + e.id, explain(e.outcome),
+      "#" + e.id,
+      p.receipt && "+" + Math.floor(e.at - (p.game.campaign?.absence?.start ?? 0)) + tr(" game min", " min de jeu"),
+      explain(e.outcome),
+      siteActor && typeof siteActor === "object" && "settlement" in siteActor && REGION_PLACES[siteActor.settlement[1]]?.name,
+      resident && typeof resident === "object" && "resident" in resident && personName(p.game.campaign!.town, resident.resident, p.fr),
       worker && typeof worker === "object" && "worker" in worker && personName(p.game.campaign!.town,
         [worker.worker[0] + p.game.campaign!.town.notebook.elders.length, worker.worker[1]], p.fr),
       gear && typeof gear === "object" && "gear" in gear && tr("Loan #", "Prêt nº ") + (gear.gear + 1),
       typeof site === "number" && tr("Cell ", "Case ") + site,
       e.cause && tr("from #", "suite au nº ") + e.cause,
     ].filter(Boolean).join(" · ")
+  }
+  if (p.receipt) {
+    const terms = () => p.game.campaign?.absence?.mandate
+    // Archived milestones precede the bounded live tail. Only walk back
+    // through this absence, even after many years of history.
+    const recent = () => {
+      const after = terms()?.[2] ?? Infinity
+      const rows = events().filter(e => e.id > after).reverse()
+      for (let i = archive().length - 1; i >= 0 && archive()[i].id > after; i--) {
+        rows.push(archive()[i])
+      }
+      return rows
+    }
+    return <Show when={terms()}>{order => <>
+      <Show when={p.game.campaign?.decision}>
+        <UI.Note>{tr("Regional orders on departure", "Ordres régionaux au départ")} · {REGION_POLICIES[order()[1]].title[+p.fr]}</UI.Note>
+      </Show>
+      <Show when={recent().length && recent()[0].id - order()[2] > recent().length}>
+        <UI.Note>{tr("Older routine entries have faded. Milestones remain.", "Les anciennes notes de routine se sont effacées. Les faits marquants restent.")}</UI.Note>
+      </Show>
+      <Index each={recent()}>{event =>
+        <UI.Paragraph data-return-event={event().id}>{line(event())}</UI.Paragraph>
+      }</Index>
+    </>}</Show>
   }
   return (
     <>

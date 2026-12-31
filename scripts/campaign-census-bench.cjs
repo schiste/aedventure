@@ -14,6 +14,7 @@ async function run() {
   const Game = await loadRuntime()
   const g = new Game()
   const source = JSON.parse(fs.readFileSync(path, "utf8"))
+  require("./campaign-replay-matrix.cjs")(Game, JSON.stringify(source))
   // Fund repeated transactions in the benchmark copy only.
   source.campaign.memory = 100
   source.campaign.town.supplies = 220
@@ -43,6 +44,23 @@ async function run() {
     act({ visit: last })
     const saved = g.exportSave()
     if (process.argv[3]) fs.writeFileSync(process.argv[3], saved, { mode: 0o600, flag: "wx" })
+    // Fill two contact lists using the real visit command. The first
+    // directly taught neighbour must be recoverable from a compact page,
+    // including across export, and must never pay a duplicate lesson.
+    for (let person = 0; person < 256; person++) act({visit: person})
+    const evicted = get()
+    assert(evicted.contacts.length <= 128 && !evicted.contacts.some(r => r[0] === id))
+    assert(evicted.lessons.some(([page,method,mask]) =>
+      page === Math.floor(id/32) && method === 1 && (mask >>> (id%32) & 1)))
+    g.importSave(g.exportSave())
+    act({visit: id})
+    const recovered = get().contacts.find(r => r[0] === id)
+    assert.deepEqual(recovered.slice(2), [1,0])
+    const price = g.snapshot().campaign.memory
+    act({send: id}, false)
+    assert.equal(g.snapshot().campaign.memory, price)
+    act({visit: 128})
+    assert.equal(get().contacts.find(r => r[0] === 128)[3], id+1)
     const stats = []
     let result
     for (let i = 0; i < 9; i++) {

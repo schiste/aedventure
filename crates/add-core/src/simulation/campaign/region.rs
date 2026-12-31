@@ -154,6 +154,9 @@ pub enum Event {
     Archive,
     Daughter,
     Appointed,
+    Empowered,
+    Limited,
+    AwayBallot,
     Dance,
     Petition,
     Ballot,
@@ -170,6 +173,25 @@ pub enum Event {
     Station,
     Embargo,
     Federation,
+}
+
+impl Event {
+    pub(super) fn governance(self) -> bool {
+        matches!(
+            self,
+            Self::Appointed
+                | Self::Empowered
+                | Self::Limited
+                | Self::Dance
+                | Self::Petition
+                | Self::Ballot
+                | Self::AwayBallot
+                | Self::Renewed
+                | Self::Hearing
+                | Self::Recall
+                | Self::Secession
+        )
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -200,7 +222,7 @@ pub struct Region {
     founded: bool,
     #[serde(default)]
     mandate: bool,
-    policy: Policy,
+    pub(super) policy: Policy,
     target: Option<u8>,
     reserve: u8,
     pub(super) turn: u32,

@@ -7,6 +7,7 @@ import {
   type SimulationSnapshot,
 } from "@aedventure/add-runtime-client"
 import { WorldHistory } from "./world-history"
+export { WorldHistory }
 import { PortableSave } from "./portable"
 import { CrossingLog } from "./crossing-log"
 import { Icon } from "./glyph"

@@ -90,8 +90,7 @@ fn significant_causes_survive_rotation_and_reload() {
     for _ in 0..policy().history + 2 {
         world.record(Outcome::Patrol, vec![], vec![], None);
     }
-    let mut saved: World =
-        serde_json::from_slice(&serde_json::to_vec(&world).unwrap()).unwrap();
+    let mut saved: World = serde_json::from_slice(&serde_json::to_vec(&world).unwrap()).unwrap();
     assert_eq!(saved.archive.len(), 1);
     assert_eq!(
         saved.latest(|e| e.outcome == Outcome::Hearing(45)),
@@ -113,6 +112,19 @@ fn modifiers_have_stable_phases_and_stacking() {
     assert_eq!(price.clone().resolve(0, 40).result, 8);
     price.apply(Source::Guard, Override(99), Replace);
     assert_eq!(price.resolve(0, 40).result, 40);
+}
+
+#[test]
+fn community_calendar_matches_weather_through_long_absences() {
+    let w = World::default();
+    for at in (0..=172800).step_by(60).chain([i32::MAX - 1]) {
+        let date = w.forecast(0, f64::from(at));
+        let season = World::season_at(at);
+        assert_eq!(
+            (date.year, date.season as u64),
+            (season / 4 + 1, season % 4)
+        );
+    }
 }
 
 #[test]

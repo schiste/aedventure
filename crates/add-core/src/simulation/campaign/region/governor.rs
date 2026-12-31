@@ -203,8 +203,17 @@ fn report(c: &mut Campaign, officer: Office, event: Event, price: u32) {
         Entity::Resident(officer.signer.household, officer.generation),
         c.region.identity(i),
     ];
+    // The appointment starts a new term, even if the same person returns.
+    let cause = if event == Event::Appointed {
+        None
+    } else {
+        c.world.latest(|e| {
+            matches!(e.outcome, Outcome::Region(action, _) if action.governance())
+                && e.participants == actors
+        })
+    };
     c.world
-        .record(Outcome::Region(event, price), actors.clone(), actors, None);
+        .record(Outcome::Region(event, price), actors.clone(), actors, cause);
 }
 
 pub(super) fn issue(c: &mut Campaign, order: Command) -> bool {
@@ -282,7 +291,7 @@ fn issue_with(c: &mut Campaign, order: Command, rules: &GovernorRules) -> bool {
                 Action::Recall => (r.governor.take().unwrap(), Event::Recall, 0),
                 Action::Limit if g.stage != Supervised => {
                     limit_with(r, rules);
-                    return true;
+                    (r.governor.unwrap(), Event::Limited, 0)
                 }
                 Action::Hear if live && g.heard != Some(r.turn) && g.loyalty < 100 => {
                     let Some(ticket) =
@@ -301,14 +310,22 @@ fn issue_with(c: &mut Campaign, order: Command, rules: &GovernorRules) -> bool {
                     if live && g.stage == Supervised && g.turns >= rules.supervised_turns =>
                 {
                     g.enter(Free, &mut r.sequence, rules);
-                    return true;
+                    (*g, Event::Empowered, 0)
                 }
                 Action::Ballot { away }
                     if live && g.stage == Petition && (!away || c.orders == Orders::Patrol) =>
                 {
                     g.enter(Vote, &mut r.sequence, rules);
                     g.away = away;
-                    (*g, Event::Ballot, 0)
+                    (
+                        *g,
+                        if away {
+                            Event::AwayBallot
+                        } else {
+                            Event::Ballot
+                        },
+                        0,
+                    )
                 }
                 _ => return false,
             }

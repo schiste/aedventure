@@ -1,3 +1,4 @@
+import population from "./population.json"
 import catalog from "./practices.json"
 
 // Keep the label projection light. Importing the complete settlement and
@@ -17,6 +18,7 @@ const {rationEvery,adultAfter}=catalog.inheritance
 const {takes}=catalog.culture
 
 export const REHEARSAL = {
+  surveyCapacity: population.surveyCapacity,
   exchange: methods.find(m => m.id === catalog.lessons.exchange)!,
   invitation: [
     "At Bresme, every underground class starts with a headcount. Trade Staggered turns for their way of calling the roll.",

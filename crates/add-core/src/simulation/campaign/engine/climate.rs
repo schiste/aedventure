@@ -75,7 +75,20 @@ pub struct Forecast {
     pub next: Weather,
     pub changes_in: f64,
 }
+impl Climate {
+    fn calendar(&self, at: f64) -> (f64, u64, u64) {
+        let seconds = at + f64::from(self.start_hour) * GAME_HOUR_SECONDS;
+        let hours = (seconds / GAME_HOUR_SECONDS).floor() as u64;
+        (seconds, hours, hours / 24 / u64::from(self.days_per_season))
+    }
+}
 impl World {
+    /// Local periods need the season and number of birthdays, never the
+    /// weather at two different dates for every resident shift.
+    pub(in crate::simulation::campaign) fn season_at(at: i32) -> u64 {
+        policy().climate.calendar(f64::from(at)).2
+    }
+
     pub(in crate::simulation::campaign) fn forecast(&self, cell: u16, after: f64) -> Forecast {
         let p = &policy().climate;
         let at = grid::xy(cell);
@@ -83,11 +96,10 @@ impl World {
         // Centre the Studio and its immediate surroundings in one climate zone.
         let zone = |v: i16| ((i32::from(v) + width / 2).div_euclid(width) + 32768) as u32;
         let region = zone(at.q) << 16 | zone(at.r - 3);
-        let seconds = self.elapsed + after + f64::from(p.start_hour) * GAME_HOUR_SECONDS;
-        let hours = (seconds / GAME_HOUR_SECONDS).floor() as u64;
+        let (seconds, hours, season) = p.calendar(self.elapsed + after);
         let day = hours / 24;
         let span = u64::from(p.days_per_season);
-        let index = ((day / span) % 4) as usize;
+        let index = (season % 4) as usize;
         let hour = (hours % 24) as u8;
         let [rise, set] = p.daylight[index];
         let interval = u64::from(p.window_hours);
@@ -95,7 +107,7 @@ impl World {
         let next_index = ((hours.saturating_add(interval) / 24 / span) % 4) as usize;
         let window = f64::from(p.window_hours) * GAME_HOUR_SECONDS;
         Forecast {
-            year: day / span / 4 + 1,
+            year: season / 4 + 1,
             season: [
                 Season::Spring,
                 Season::Summer,

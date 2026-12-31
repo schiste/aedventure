@@ -2,6 +2,8 @@
 
 **Decision.** Very few settlements remain. At about 2,000 residents, Bresme is typical of a successful underground community. **In 311 AS, 40% of humanity lives in a handful of underground metropolises.** Of roughly two million people, 800,000 live in those cities and 1.2 million live elsewhere. Smaller, struggling refuges may also survive. Finding another living community must retain its weight late in the campaign. The number and locations of cities and other settlements, the definition of a settlement and conditions for first contact remain open.
 
+The [current population checks](absence-and-population.md#population-and-storage) enforce separate city and non-city budgets before play. The allocation of survey capacity is an engineering assumption. Geography and migration remain open.
+
 ## What the population records tell us
 
 The [decision matrix, D-06](../lore/CANON_DECISION_MATRIX.md) and [population ruling](../lore/the-truth.canon-draft.md#population) retain about two million humans worldwide in 311 AS. D-06 leaves the split between underground living and Crystal Bubbles open. The 40% decision measures the population of large underground cities. Other underground refuges, including Bresme, also count toward the underground total. In particular, the old 350,000 people assigned to Sacrifice Cities have no settled allocation. The [structured checkpoints](../lore/data/population_model.json) are a working reconstruction. Their fertility, mortality, migration and carrying capacity parameters are unknown.

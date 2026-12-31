@@ -5,6 +5,8 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
 };
+#[path = "build_population.rs"]
+mod population;
 #[path = "build_societies.rs"]
 mod societies;
 #[path = "build_vaults.rs"]
@@ -288,7 +290,9 @@ pub fn compile_packs(inputs: &[Value]) -> String {
             }
         }
     }
-    let mut out = offers()
+    let capacity = population::capacity(packs);
+    let mut out = format!("pub(super) const SURVEY_CAPACITY:u32={capacity};")
+        + &offers()
         + &societies::definitions(&reg, packs)
         + "const OBSERVERS:&[(&str,Fact,&[Expr])]=&[";
     for p in packs {

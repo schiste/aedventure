@@ -55,11 +55,12 @@ impl Event {
                 | Outcome::Hearing(_)
                 | Outcome::Succession
                 | Outcome::Region(Found | Pact | Truce | Capture, _)
-        ) || (matches!(self.outcome, Outcome::Victory)
-            && self
-                .participants
-                .iter()
-                .any(|e| matches!(e, Entity::Gear(_))))
+        ) || matches!(self.outcome, Outcome::Region(event, _) if event.governance())
+            || (matches!(self.outcome, Outcome::Victory)
+                && self
+                    .participants
+                    .iter()
+                    .any(|e| matches!(e, Entity::Gear(_))))
     }
 }
 impl World {

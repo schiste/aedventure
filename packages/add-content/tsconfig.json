@@ -23,5 +23,5 @@
       "path": "../game-world"
     }
   ],
-  "include": ["src", "src/content/campaign-policy.json", "src/content/frontier-world.json", "src/content/practices.json", "src/content/recordings.json", "src/content/recorder.json", "src/content/fair.json", "src/content/hearings.json", "src/content/venue-register.json", "src/content/discovery-sites.json", "src/content/horizon-sites.json", "src/content/horizon-investigations.json", "src/content/frontier-accounts.json"]
+  "include": ["src", "src/content/campaign-policy.json", "src/content/frontier-world.json", "src/content/practices.json", "src/content/population.json", "src/content/recordings.json", "src/content/recorder.json", "src/content/fair.json", "src/content/hearings.json", "src/content/venue-register.json", "src/content/discovery-sites.json", "src/content/horizon-sites.json", "src/content/horizon-investigations.json", "src/content/frontier-accounts.json"]
 }

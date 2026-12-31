@@ -413,7 +413,7 @@ impl Simulation {
             let dt = budget.min(p.left);
             let s = &mut self.state;
             let c = s.campaign.as_mut().unwrap();
-            c.advance_world(dt);
+            c.advance_world(c.absence.wall_for(dt));
             s.clock_seconds += dt;
             p.left -= dt;
             budget -= dt;

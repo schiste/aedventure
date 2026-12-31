@@ -2116,6 +2116,7 @@ impl Simulation {
         // spreads exactly what playing through would have spread.
         let seed = self.state.rng_seed;
         let now = self.state.clock_seconds;
+        let prior_news = self.state.narrative.log.knowledge.last_step_tick;
         self.state.narrative.log.advance_rumour(now, seed);
         // Summarise history that has aged past the horizon. Cheap to attempt —
         // it folds nothing until something is old enough — and it keeps the
@@ -2130,22 +2131,15 @@ impl Simulation {
         // second slot. `extending_a_result_agrees_with_sifting_the_whole_log`
         // pins the two paths together.
         crate::narrative::sift_append(&mut self.state.narrative.arcs, &self.state.narrative.log);
-        // Cast a storylet, if the log now supports one.
-        //
-        // This is the call that makes the narrative engine part of the game
-        // rather than a library. `narrative::cast` is a 329-line
-        // salience-ranked, cooldown-gated, role-constrained solver with
-        // backtracking over the storylet pool, and until now only the scenario
-        // tooling called it: `fuzz`, `bench`, `tuning` and one integration test.
-        // So `cast_history` was always empty, `storylet_selection`'s 5ms perf
-        // budget gated a function no runtime path reached, and the 1,400 lines
-        // of most heavily tested code in the repository decided nothing.
-        //
-        // It runs here, on the rumour boundary, for the same reason `compact`
-        // and `react::run` do: a storylet is a thing that happens occasionally,
-        // and re-solving the pool on every one of the thousands of ticks in a
-        // long absence would spend budget to reach the same answer.
-        self.cast_storylet(now);
+        // A delivery or reload is not a new audition. During campaign
+        // catch-up, rank stories when news actually propagates. Record the
+        // scheduled instant so splitting one absence cannot reset cooldowns.
+        let heard = self.state.narrative.log.knowledge.last_step_tick;
+        if !offline || self.state.campaign.is_none() {
+            self.cast_storylet(now);
+        } else if heard > prior_news {
+            self.cast_storylet(heard);
+        }
         self.state.resources.bassline_cap = self.bassline_cap();
         self.state.resources.chorus_cap = self.chorus_cap();
         self.state.resources.harmonics_cap = self.harmonics_cap();
@@ -2225,6 +2219,21 @@ impl Simulation {
         let stored_gain = bassline_gain.min(available_storage);
         let available_chorus_storage = (self.chorus_cap() - self.state.resources.chorus).max(0.0);
         let stored_chorus_gain = chorus_gain.min(available_chorus_storage);
+        // During absence, upkeep and singing run concurrently. Pay for
+        // actual singing time up to saturation, independently of how the
+        // caller divides that interval. Overflow cannot train the band.
+        let sung = if offline && self.state.campaign.is_some() {
+            let net = self.absence_chorus_rate();
+            if net > 0. {
+                chorus_gain * (available_chorus_storage / (net * safe_seconds)).min(1.)
+            } else if available_chorus_storage > 0. || net < 0. {
+                chorus_gain
+            } else {
+                0.
+            }
+        } else {
+            stored_chorus_gain
+        };
         let available_harmonics_storage =
             (self.harmonics_cap() - self.state.resources.harmonics).max(0.0);
         let stored_harmonics_gain = harmonics_gain.min(available_harmonics_storage);
@@ -2242,7 +2251,7 @@ impl Simulation {
                 bassline_crew_gain,
                 bassline_hero_gain,
             ),
-            self.hero_stored_share(stored_chorus_gain, 0., chorus_crew_gain, chorus_hero_gain),
+            self.hero_stored_share(sung, 0., chorus_crew_gain, chorus_hero_gain),
             self.hero_stored_share(
                 stored_harmonics_gain,
                 0.,
@@ -2261,7 +2270,7 @@ impl Simulation {
         );
         self.award_hero_band_xp(
             ROLE_CRYSTAL_CHORUS,
-            self.hero_stored_share(stored_chorus_gain, 0.0, chorus_hero_gain, chorus_crew_gain),
+            self.hero_stored_share(sung, 0.0, chorus_hero_gain, chorus_crew_gain),
         );
         self.award_hero_band_xp(
             ROLE_CRYSTAL_HARMONICS,

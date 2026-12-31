@@ -18,7 +18,7 @@ export function RelayCensus(p: {
     const ledger = d()
     return (
       !ledger ||
-      (!ledger.shift && ledger.count < 524288 && ledger.period > ledger.waves[ledger.waves.length - 1][1])
+      (!ledger.shift && ledger.count < REHEARSAL.surveyCapacity && ledger.period > ledger.waves[ledger.waves.length - 1][1])
     )
   }
   return (

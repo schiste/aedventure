@@ -308,3 +308,42 @@ fn local_office_is_required_even_while_the_relay_stays_friendly() {
     assert!(c.region.governor.is_none());
     assert_eq!(c.region.sites[2].holder, Relay);
 }
+
+#[test]
+fn the_authority_chain_survives_rotation_and_rejected_votes() {
+    let (mut s, mut c) = petition();
+    let petition = c.world.events.last().unwrap().clone();
+    assert!(!order(&mut s, &mut c, Ballot { away: true }));
+    assert_eq!(c.world.events.last(), Some(&petition));
+    for _ in 0..100 {
+        c.world
+            .record(Outcome::Patrol, vec![Entity::Studio], vec![], None);
+    }
+    let mut c = save(&c);
+    c.orders = Orders::Patrol;
+    assert!(order(&mut s, &mut c, Ballot { away: true }));
+    region::tick(&mut s, &mut c, 3. * TURN, true);
+    let mut chain = c.world.events.last().unwrap();
+    for action in [
+        Event::Secession,
+        Event::AwayBallot,
+        Event::Petition,
+        Event::Dance,
+        Event::Empowered,
+        Event::Appointed,
+    ] {
+        assert_eq!(chain.outcome, Outcome::Region(action, 0));
+        assert_eq!(chain.participants, petition.participants);
+        if action == Event::Appointed {
+            assert_eq!(chain.cause, None);
+            break;
+        }
+        chain = c
+            .world
+            .events
+            .iter()
+            .chain(&c.world.archive)
+            .find(|e| Some(e.id) == chain.cause)
+            .unwrap();
+    }
+}

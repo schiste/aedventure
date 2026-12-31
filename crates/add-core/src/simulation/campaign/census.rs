@@ -10,7 +10,7 @@ use super::{
 use serde::{Deserialize, Serialize};
 
 const PERIOD: f64 = 120.;
-const MAX_PEOPLE: u32 = 524_288;
+use super::composition::SURVEY_CAPACITY as MAX_PEOPLE;
 const BATCH: u32 = 128;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +34,10 @@ pub struct Census {
     waves: Vec<[u32; 4]>,
     // Visiting or teaching promotes a person to an exact persistent record.
     contacts: Vec<[u32; 4]>,
+    // Direct teaching diverges from a wave. Sorted by page then practice.
+    // Each bit names a person within 32 consecutive permanent census IDs.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    lessons: Vec<[u32; 3]>,
     selected: u32,
     period: u32,
     partial: f64,
@@ -92,6 +96,16 @@ impl Census {
         if let Some(record) = self.contacts.iter().find(|r| r[0] == id) {
             return Some(*record);
         }
+        let page = id / 32;
+        let first = self.lessons.partition_point(|r| r[0] < page);
+        for &[at, method, mask] in &self.lessons[first..] {
+            if at != page {
+                break;
+            }
+            if mask & (1 << (id % 32)) != 0 {
+                return Some([id, Self::aptitude(id), method, 0]);
+            }
+        }
         let wave = self.waves.iter().rev().find(|w| w[0] <= id)?;
         Some([id, Self::aptitude(id), wave[3], wave[2]])
     }
@@ -103,7 +117,20 @@ impl Census {
             // Unchanged profiles can always be reconstructed from their wave.
             // Retain every person whose teaching history has diverged.
             if self.contacts.len() >= 128 {
-                self.contacts.retain(|r| r[2] > 0 && r[3] == 0);
+                for [person, _, method, teacher] in self.contacts.drain(..) {
+                    if teacher != 0 || method == 0 {
+                        continue;
+                    }
+                    let page = person / 32;
+                    let bit = 1 << (person % 32);
+                    match self
+                        .lessons
+                        .binary_search_by_key(&(page, method), |r| (r[0], r[1]))
+                    {
+                        Ok(i) => self.lessons[i][2] |= bit,
+                        Err(i) => self.lessons.insert(i, [page, method, bit]),
+                    }
+                }
             }
             self.contacts.push(record)
         }
@@ -112,29 +139,33 @@ impl Census {
     }
     fn advance(&mut self, seconds: f64, town: &mut super::town::Town) {
         self.partial += seconds;
-        while self.partial + 1e-8 >= PERIOD {
-            self.partial = (self.partial - PERIOD).max(0.);
-            self.period = self.period.saturating_add(1);
-            // Household work is local. No free output to the player. A metalworker
-            // can contribute twice as much to their home district.
-            self.produced = self
-                .produced
-                .saturating_add(u64::from(self.count + self.skills[1]));
+        let count = ((self.partial + 1e-8) / PERIOD) as u32;
+        if count == 0 {
+            return;
+        }
+        self.partial = (self.partial - PERIOD * f64::from(count)).max(0.);
+        // All households work locally. Only an actual courier can spend a
+        // supply. Bulk settle the tail once no more trips are possible.
+        self.produced = self.produced.saturating_add(
+            u64::from(count) * u64::from(self.count.saturating_add(self.skills[1])),
+        );
+        let end = self.period.saturating_add(count);
+        while self.period < end
+            && self.shift > 0
+            && self.wear < 10
+            && self.stone < 60
+            && town.supplies > u32::from(self.shift)
+        {
+            let Some([_, aptitude, practice, _]) = self.profile(self.selected) else {
+                break;
+            };
+            self.period += 1;
             if self.period % 4 == 0 {
                 self.vein = (self.vein + 4).min(30)
             }
-            if self.shift == 0
-                || self.wear >= 10
-                || self.vein == 0
-                || self.stone >= 60
-                || town.supplies <= u32::from(self.shift)
-            {
+            if self.vein == 0 {
                 continue;
             }
-            // One paid courier works only above the exact chosen food reserve.
-            let Some([_, aptitude, practice, _]) = self.profile(self.selected) else {
-                continue;
-            };
             let mut yield_now = Modifiers::new(1);
             yield_now.set(Source::Specialist, i16::from(aptitude == 1));
             yield_now.set(Source::Terrain, i16::from(self.vein > 16));
@@ -152,6 +183,9 @@ impl Census {
             self.wear += 1;
             town.supplies -= 1;
         }
+        let refills = end / 4 - self.period / 4;
+        self.vein = (u32::from(self.vein) + refills.min(8) * 4).min(30) as u8;
+        self.period = end;
     }
 }
 
@@ -316,5 +350,69 @@ mod tests {
         d.wear = 0;
         d.advance(120., &mut town);
         assert_eq!(town.supplies, 91);
+    }
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+    #[test]
+    fn direct_lessons_survive_cache_eviction_and_sparse_revisits() {
+        let mut d = Census::default();
+        d.survey(MAX_PEOPLE, 0, 0);
+        // Out of order, with gaps and repeated visits to the same pages.
+        for id in (0..32768).step_by(2).rev().chain((1..32768).step_by(4)) {
+            assert!(d.visit(id));
+            let row = d.contacts.iter_mut().find(|r| r[0] == id).unwrap();
+            row[2] = BOOK.outbound;
+            row[3] = 0;
+            d.tutored += 1;
+            assert!(d.contacts.len() <= 128);
+        }
+        let bytes = serde_json::to_vec(&d).unwrap();
+        assert!(bytes.len() < 28000, "{} bytes", bytes.len());
+        let mut d: Census = serde_json::from_slice(&bytes).unwrap();
+        for id in 0..MAX_PEOPLE {
+            let taught = id < 32768 && id % 4 != 3;
+            assert_eq!(
+                d.profile(id),
+                Some([
+                    id,
+                    Census::aptitude(id),
+                    if taught { BOOK.outbound } else { 0 },
+                    0
+                ])
+            );
+        }
+        assert!(d.visit(0));
+        assert_eq!(d.contacts.last().unwrap()[2], BOOK.outbound);
+        assert!(d.visit(MAX_PEOPLE - 1));
+        assert_eq!(d.selected, MAX_PEOPLE - 1);
+        assert!(!d.visit(MAX_PEOPLE));
+    }
+    #[test]
+    fn bulk_work_matches_single_shifts_including_depletion_and_repair() {
+        for shift in [0, 1, 8, 240] {
+            let mut d = Census::default();
+            d.survey(MAX_PEOPLE, 0, 0);
+            d.visit(1);
+            d.shift = shift;
+            d.vein = 0;
+            d.period = 3;
+            d.partial = 17.25;
+            let mut town = super::super::town::Town::default();
+            town.supplies = 17;
+            let (mut reference, mut other) = (d.clone(), town.clone());
+            for count in [1, 3, 7, 12, 100000] {
+                d.advance(PERIOD * f64::from(count), &mut town);
+                for _ in 0..count {
+                    reference.advance(PERIOD, &mut other)
+                }
+                assert_eq!(d, reference);
+                assert_eq!(town.supplies, other.supplies);
+                d.wear = 0;
+                reference.wear = 0;
+            }
+        }
     }
 }
