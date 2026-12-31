@@ -19,7 +19,7 @@ async function check(browser, url) {
     Date.now = () => Number(sessionStorage.now)
     window.journeys = []
     let active
-    // The local step lasts ~167 ms. Observe insertion and removal inside
+    // Observe insertion and removal inside
     // the browser rather than timing two Playwright round trips.
     new MutationObserver(() => {
       const el = document.querySelector(".journey[data-journey]")
@@ -64,12 +64,12 @@ async function check(browser, url) {
   const trip = async (cost, r, act, local = null, q = 0) => {
     const index = timings.length
     await act()
-    await page.waitForFunction((i) => window.journeys[i]?.ms != null, index, { timeout: 5000 })
+    await page.waitForFunction((i) => window.journeys[i]?.ms != null, index, { timeout: 6000 })
     const journeys = await page.evaluate(() => window.journeys)
     assert.equal(journeys.length, index + 1, "An extra walk was queued")
     const last = journeys[index]
     assert.equal(last.cost, cost)
-    const expected = (cost * 1000) / 60
+    const expected = local == null ? (cost * 2000) / 60 : 800
     assert(last.ms >= expected * 0.9 && last.ms < expected + 650, JSON.stringify(last))
     timings.push(Math.round(last.ms))
     spent += cost
@@ -114,7 +114,19 @@ async function check(browser, url) {
   // Retrace two steps on the known road. Uncharted cells two steps
   // north are now deliberately out of sight.
   await cell(2, 2).tap()
-  await trip(120, 2, () => page.locator("[data-field=move]").tap(), null, 2)
+  const destination = grid.locator('[data-q="2"][data-r="2"]')
+  const target = await destination.getAttribute("data-hex")
+  const sight = () => grid.locator("[data-sight]").evaluateAll((cells) => cells.map((c) => c.dataset.sight))
+  const departureSight = await sight()
+  await trip(120, 2, async () => {
+    await page.locator("[data-field=move]").tap()
+    // The second leg paints remembered land, but passing a waypoint
+    // cannot grant sight or turn unknown neighbours into selectable cells.
+    await page.locator(`canvas.arrival-light[data-entering="${target}"]`).waitFor({ state: "attached" })
+    assert.deepEqual(await sight(), departureSight)
+    assert.deepEqual((await saved()).heroMap, start.heroMap)
+  }, null, 2)
+  assert.equal(await destination.getAttribute("data-sight"), "clear")
   await page.reload()
   await painted.waitFor()
   const restored = await saved()

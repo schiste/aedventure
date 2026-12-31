@@ -20,7 +20,7 @@ import {
   Show,
   type JSX,
 } from "solid-js"
-import { useJourney, travelMs } from "./travel"
+import { useJourney } from "./travel"
 import type { FootTrip } from "./map"
 import { WORLD_RADIUS } from "./world-hex"
 import { render } from "solid-js/web"
@@ -157,7 +157,11 @@ function Campaign() {
 
   const [compact, minimize] = createSignal(false)
   const [expanded, expand] = createSignal(false)
-  const [selected, pick] = createSignal<number>()
+  // Map selections retain the map's live sight check. An unrelated panel
+  // opening or closing must not turn a misty preview into a named place.
+  type Readable = (index: number) => boolean
+  const [selected, select] = createSignal<{ index: number; readable?: Readable }>()
+  const pick = (index?: number, readable?: Readable) => select(index == null ? undefined : { index, readable })
   const [focus, refocus] = createSignal(0)
   const [review, reviewOrders] = createSignal(false)
   let sheetBody: HTMLDivElement | undefined
@@ -171,8 +175,9 @@ function Campaign() {
     if(c().horizon?.trail.length)return c().field.position??studio()
     return game().hexes.findIndex((h) => h.q === at.q && h.r === at.r)
   }
-  const cellIndex = () => selected() ?? c().field.walk?.path.at(-1) ?? heroCell()
-  const site = () => c().region.sites.findIndex((s) => s.cell === cellIndex())
+  const cellIndex = () => selected()?.index ?? c().field.walk?.path.at(-1) ?? heroCell()
+  const inMist = () => selected()?.readable?.(cellIndex()) === false
+  const site = () => inMist() ? -1 : c().region.sites.findIndex((s) => s.cell === cellIndex())
   const base = () => site() === 0
   const caves = () => site() === 1
   const meeting = () =>
@@ -222,15 +227,15 @@ function Campaign() {
     expand(!!to && to !== "region" && to !== "survey")
     resetScroll()
   }
-  const inspect = (index: number) => {
+  const inspect = (index: number, readable?: Readable) => {
     if (c().recorder?.pending || !game().hexes[index]) return
-    pick(index)
+    pick(index, readable)
     if (site() < 0 || c().field.walk?.path.at(-1) === index) enter("survey")
     else if (site() > 1) enter(awake() ? "region" : "survey")
     else enter()
     refocus((n) => n + 1)
   }
-  const follow = () => inspect(c().field.walk?.path.at(-1) ?? heroCell())
+  const follow = () => inspect(c().field.walk?.path.at(-1) ?? heroCell(), selected()?.readable)
   const showSite = (id: number) => {
     const i = siteCell(id)
     if (i == null) return
@@ -254,7 +259,7 @@ function Campaign() {
     if (activity() === "survey" && site() > 1 && awake()) enter("region")
     else if (activity() && (base() || caves()) && !c().field.walk) enter()
     else if (activity() && (activity() === "orders" || activity() === "stocks" || activity() === "reels"))
-      inspect(cellIndex())
+      inspect(cellIndex(), selected()?.readable)
     else dismiss()
   }
   const key = (e: KeyboardEvent) => {
@@ -1047,6 +1052,7 @@ function Campaign() {
   const localOrders = () => visiting() || (mapContent() && !!activity() && cellIndex() === heroCell() && !!game().storyChoices?.length)
   const locationName = () => {
     const cell = game().hexes[cellIndex()]
+    if (inMist()) return text("In the mist", "Dans la brume") + " · " + cell.q + ", " + cell.r
     if (visiting()) return cell.q + ", " + cell.r
     if (community()) return text(...community()!.name) + " · " + cell.q + ", " + cell.r
     return (
@@ -1469,8 +1475,8 @@ function Campaign() {
           focus={focus()}
           compact={compact()}
           onDismiss={dismiss}
-          onSurvey={(index) => {
-            pick(index)
+          onSurvey={(index, readable) => {
+            pick(index, readable)
             enter("survey")
             refocus((n) => n + 1)
           }}
@@ -1525,7 +1531,7 @@ function Campaign() {
               class="journey"
               role="status"
               data-journey={trip().seconds}
-              style={geometry.duration(travelMs(trip().seconds))}
+              style={geometry.duration(travel.durationMs())}
             >
               <Icon name="route" />
               <UI.Inline>

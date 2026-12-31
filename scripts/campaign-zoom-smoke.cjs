@@ -64,7 +64,13 @@ async function check(browser, url, width, height, locale) {
   for (let i = 0; i < 9 && (await bounds()).width < 160; i++) await grow()
   await page.locator("canvas[data-fine-art][data-fine-ready=true]").waitFor({ state: "attached" })
   assert.equal(await neighbourhood.count(), 0)
+  assert.equal(await grid.locator('[data-osm][data-kind="hamlet"]').count(), 0)
   await capture("town")
+  for (let i = 0; i < 4 && !(await neighbourhood.count()); i++) await grow()
+  assert((await bounds()).width < 315, "A zoom step skipped the first local tier")
+  assert.equal(await grid.locator("[data-neighbourhood]").count(), 25)
+  assert((await grid.locator('[data-sites-for="0"] .site-hit').count()) > 0)
+  assert.equal(await grid.locator("[data-survey-source]").count(), 0)
   for (let i = 0; i < 5 && (await bounds()).width < 315; i++) await grow()
   await neighbourhood.waitFor({ state: "attached" })
   await names.first().waitFor({ state: "attached" })
@@ -101,6 +107,15 @@ async function check(browser, url, width, height, locale) {
   await selected(0, 3)
   assert.equal((await hero(0, 3)).campaign.field.local, 21)
   await capture("back")
+  // One coarse wheel detent must not jump past town scale. Reverse it
+  // before the off-centre pinch to keep that test's original anchor.
+  const atRest = (await bounds()).width
+  const wheel = (deltaY) => grid.dispatchEvent("wheel", { deltaY, clientX: width / 2, clientY: height / 2 })
+  await wheel(-600)
+  const ratio = (await bounds()).width / atRest
+  assert(ratio > 1 && ratio < 1.19)
+  await wheel(600)
+  assert(Math.abs((await bounds()).width - atRest) < 0.1)
   if (phone && browser.browserType().name() === "chromium") {
     // Dispatch touch through the browser so that pointer capture, mobile
     // click synthesis and the off-centre pinch anchor all participate.

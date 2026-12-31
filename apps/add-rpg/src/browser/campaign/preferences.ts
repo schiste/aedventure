@@ -10,7 +10,7 @@ export function changePreference(patch: Partial<AddSettings>) {
   saveSettings(value)
 }
 const paceKey = "aedventure.game.pace"
-const [pace, setPace] = createSignal([2, 4].find((n) => String(n) === readGameKey(paceKey)) ?? 1)
+const [pace, setPace] = createSignal([1, 2, 4].find((n) => String(n) === readGameKey(paceKey)) ?? 2)
 export { pace }
 export function changePace() {
   setPace(pace() === 4 ? 1 : pace() * 2)

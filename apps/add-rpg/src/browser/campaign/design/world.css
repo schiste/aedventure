@@ -663,7 +663,7 @@ body:has(.campaign) {
 .within :is([data-community], [data-stories]) {
   overflow-wrap: anywhere;
 }
-.within :is([data-community], [data-stories]) summary {
+.within :is([data-community], [data-stories], [data-look-closer]) summary {
   padding: var(--space-3) 0;
   color: var(--tone-butter);
   cursor: pointer;

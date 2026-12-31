@@ -1,4 +1,5 @@
 import { FRONTIER_WORLD } from "@aedventure/add-runtime-client"
+import { pace } from "./preferences"
 import { itinerary } from "./terrain/atlas-routing"
 import { createEffect, createMemo, createSignal, For, Index, Show, on, onCleanup, lazy } from "solid-js"
 import type {
@@ -336,7 +337,7 @@ export function useExpedition(p: Params) {
         clear()
         p.surface()
         p.commit({ itinerary: { arrive: { from, to, second } } }, { source: from, end: to }, seconds)
-      }, 270)
+      }, pace() === 1 ? 270 : 500 * pace())
       onCleanup(() => clearTimeout(timer))
     }),
   )

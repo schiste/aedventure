@@ -2,7 +2,7 @@
 
 ## ADD brief
 
-**Outcome.** From Studio Echo, press Down and Right together. The Hero should follow one southeast edge, take about a second to get there and spend exactly one game hour. A tap and an arrow should have the same cost. A player can read Bubble reach and the current input mode at once.
+**Outcome.** From Studio Echo, press Down and Right together. The Hero should follow one southeast edge, take about two seconds to get there and spend exactly one game hour. A tap and an arrow should have the same cost. A player can read Bubble reach and the current input mode at once.
 
 **Authority.** The [world contract](hex-world.md) and [continuous map](continuous-world.md) still govern scale and play. Rust owns the ordered path, charge, access, exposure, claims and save. The browser's `campaign/travel.ts` owns the timing of a manual order. The worker checks the command at arrival and can refuse it if its quote has changed. See the [capability map](add-capability-map.md) and [discoveries](discoveries.md).
 
@@ -14,15 +14,15 @@
 
 ## One movement decision
 
-| Order | Game cost | Target playback time |
+| Order | Game cost | Default playback time |
 | --- | --- | --- |
-| Local dry edge | 500 m, 10 minutes | 1/6 second |
-| World edge or opening road | 3 km, 1 hour | 1 second |
-| Two world edges | 6 km, 2 hours | 2 seconds |
-| Studio to Bresme along the short road | 18 km, 6 hours | 6 seconds |
-| Emergency return | Twice the ordinary cost and one scar | 2 seconds per world edge |
+| Local dry edge | 500 m, 10 minutes | 0.8 seconds |
+| World edge or opening road | 3 km, 1 hour | 2 seconds |
+| Two world edges | 6 km, 2 hours | 4 seconds |
+| Studio to Bresme along the short road | 18 km, 6 hours | 12 seconds |
+| Emergency return | Twice the ordinary cost and one scar | 4 seconds per world edge |
 
-The playback setting is `hourMs = 1000`. Use the cost of the quoted route, including detours. The existing game clock has 60 units per game hour. The Studio, automation, crew and offline simulation retain their independent timers. Leaving the grotto costs no time. Each of the six road steps needs a decision. Settings can extend one hour of walking to two or four real seconds. Accelerating production or changing the injury model would change the balance and invalidate earlier saves. Rendering frames and receiving the worker reply can add latency to the target.
+Each departure snapshots the walking speed for the progress bar and animation. Use the cost of the quoted route, including detours. The existing game clock has 60 units per game hour. The Studio, automation, crew and offline simulation retain their independent timers. Leaving the grotto costs no time. Each of the six road steps needs a decision. Settings offer one, two or four seconds per world hour and remember an explicit choice. At the two reading speeds each 500 m leg takes at least 0.8 or 1.6 seconds respectively, both near home and on the outer survey. Automatic itineraries allow one or two seconds between legs. The one-second test setting retains exact scaling including 1/6 second per local dry edge and a 270 ms itinerary pause. Accelerating production or changing the injury model would change the balance and invalidate earlier saves. Rendering frames and receiving the worker reply can add latency to the target.
 
 A short single key press resolves on release. Holding an arrow for 120 ms commits that direction. Press a second arrow within that window for the corresponding diagonal. Opposite pairs cancel. The keyboard latches the chord until release. Repeats and new movement orders during transit are discarded. Left and Right cover the horizontal edges, Up and Down alone alternate diagonals, and Shift changes the preferred diagonal. At the edge of a detailed parent, the local keyboard stops. Select another world hex to travel on the larger scale.
 

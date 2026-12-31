@@ -152,7 +152,7 @@ async function check(browser, url) {
   await page.setViewportSize({ width: 1366, height: 768 })
   await walk(4, 1, () => go(8), "southwest")
 
-  // Slow only the three sampled walks. Faster legs use the default pace.
+  // Slow only the three sampled walks. Other legs use the one-second test pace.
   const pace = async (presses) => {
     await click("[data-game-menu=open]")
     await click("[data-menu=settings]")

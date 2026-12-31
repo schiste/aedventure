@@ -13,6 +13,7 @@ Chapter I, crossing 0, 1, 8, 3, 9, 10, 6, item.lindquist_map, field, foot.move, 
 1. Reject a side path. Select the next stop with the mouse. Neither action can advance the diary or the clock. Confirm on the map. Read the next page, reopen it and resume.
 2. Walk six separate steps without keys. In French at 1866 by 900 keep the location, story and action at bottom center, with the map tools clear of the header.
 3. At Studio distinguish revealed neighbors from visits. A physical visit earns one new page. Reload or return without duplicating it. Test a local walk and a risky quote separately.
+4. On arrival at a world stop with no submap, read the diary first. **Look closer** opens the site description and choices without spending a turn. A deliberately selected local site, an active vault and the route home remain immediately available.
 
 ## Focused verification and follow-up
 Run the mouse, crossing, input and prologue browser checks, the chapter tests and npm run verify. Observe how a player finds the first confirmation without explanation. Verify the same trip on a physical phone when one is available.

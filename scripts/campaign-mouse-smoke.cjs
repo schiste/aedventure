@@ -255,6 +255,20 @@ async function check(browser, url, width, height, locale) {
       await press("[data-close-diary]")
       await noSpend(state)
     }
+    if (i === 7) {
+      // The first impression belongs to the Hero. Inspecting the actual
+      // site is optional and cannot perform the offered action.
+      const spot = page.locator("[data-look-closer]")
+      const finding = spot.locator("[data-address='46']")
+      assert.equal(await spot.count(), 1)
+      assert.equal(await finding.isVisible(), false)
+      await shot("first-impression")
+      await press("[data-look-closer] > summary")
+      await finding.waitFor()
+      await noSpend(state)
+      await press("[data-look-closer] > summary")
+      await press("[data-expand][aria-expanded=true]")
+    }
     if (i === 1) await review(state)
     if (i === 6) {
       await atStudio(page)

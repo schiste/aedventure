@@ -510,7 +510,7 @@ function Menu(p: Props) {
                     </UI.Button>
                   </UI.Disclosure>
                   <UI.Button data-menu="pace" onClick={changePace}>
-                    {text("Walk time per hour", "Marche par heure de jeu")}
+                    {text("Walk · 3 km", "Marche · 3 km")}
                     <UI.Bold>{pace()} s</UI.Bold>
                   </UI.Button>
                   <UI.Button

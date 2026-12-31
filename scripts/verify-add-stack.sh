@@ -22,6 +22,7 @@ echo "Testing the ADD RPG pure helpers..."
 # `hexRouteDistance` required booting the whole app. Now that they are modules,
 # the test is plain node against the build output the step above just produced.
 node "$ROOT_DIR/apps/add-rpg/test/add-cells.test.js"
+node --test "$ROOT_DIR/scripts/campaign-map.test.mjs"
 
 echo "Running ADD RPG smoke..."
 npm run smoke:add-rpg:built
