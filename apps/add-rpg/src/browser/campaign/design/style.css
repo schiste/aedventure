@@ -535,3 +535,25 @@ html:has(.report[open]) {
     --gutter-ui: var(--space-3);
   }
 }
+
+/* Keep controls usable before any of the specialist panels has loaded. */
+.choice-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  margin: var(--space-3) var(--space-2);
+  color: var(--gold);
+  font-size: var(--type-14);
+}
+.choice-field select {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--tone-sand) 52%, transparent);
+  border-radius: var(--corner);
+  background: var(--tone-clothBase);
+  color: var(--tone-ivory);
+  font: inherit;
+  font-size: var(--type-16);
+}
