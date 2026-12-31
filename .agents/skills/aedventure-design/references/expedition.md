@@ -19,6 +19,8 @@ Use this page for changes to a place, activity, travel price, item or authority 
 
 5. For a timed benefit, compare the quote with the reward just before expiry and exactly at expiry. Fill the recent event history with unrelated events and reload. The same benefit should survive until its deadline, even when its original receipt has disappeared. Check a different recipient or location for accidental sharing. Verify ordinary travel and rescue both advance the deadline by the quoted travel cost.
 
+6. For a terrain or skill baseline, pin the season, daylight and weather explicitly. Repeat the same calculation with just one environmental input changed. If work runs across a forecast boundary, distinguish the price locked at commitment from the result evaluated at completion and repeat after reload.
+
 ## Break the supporting systems
 
 * Start from the isolated route. For example, reload a letter before opening the town. Each shared component must import its own essential styles. At 320 px in French, test overflow, hit targets, centre point obstruction, long names and the next row in a sprite sheet. Block the art request. A readable choice and exit must remain.
