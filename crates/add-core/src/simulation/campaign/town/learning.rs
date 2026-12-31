@@ -2,6 +2,7 @@
 //! succession creates new aptitudes. A method, its teacher and a belief about
 //! why it works travel independently. All time-based work is on paid shifts.
 mod editions;
+pub(in crate::simulation::campaign) mod resettlement;
 use super::people::{Key, Placement};
 use super::traditions::{ARCHIVE, BOOK, ENSEMBLE, GATHERING};
 use super::{Building, GameState, HOUSEHOLDS, Town, rules};

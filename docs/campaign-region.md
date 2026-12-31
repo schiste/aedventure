@@ -80,6 +80,16 @@ Independence, trade, diplomacy and reconquest remain part of the [regional
 campaign](expedition-region.md). See the [governor brief](../tasks/add/relay-governor.md)
 for test cases.
 
+### A relay can amend its law
+
+A petition now brings a resident proposal. A specialist workshop asks for regular meals. Experimenters want a school to keep their work. Where neither custom has gained ground, the governor's affinity with the local household breaks the tie. A hearing before the petition favours the kitchens. Once a relay has enacted its own law, a fresh hearing during the mandate after adoption supports the kitchens and its absence supports written testimony at school. A late hearing changes loyalty and leaves the text already submitted intact.
+
+A regular vote leaves the law unchanged. Choose **Add amendment to ballot** to let the local assembly ratify its own proposal if the oath survives. Check the current rule, proposed allocation and risk, then decide separately whether to let the vote finish under Patrol while away. A proposal matching the current rule needs no amendment. Restore supervision or recall the governor to stop a pending vote. A secession cannot enact a Studio allocation.
+
+The next eligible turn sends the first unit of the governor bonus to the Studio as one food or one note, replacing that unit of the site's usual goods. Full stores restore the ordinary shipment. A suspended governor cannot divert anything. Site yield, research bonuses and existing stock are protected. **Local law** shows the argument, adoption turn and number of actual deliveries. The relay remembers its law across retirement, reappointment and a change of allegiance. It lies dormant without a serving governor. The journal links the decision to its ballot and signer.
+
+This is the first constitutional power in the relay game. It covers the assignment of a specific recurring share. A law gives no independent right to spend, move a household or change the Studio government. See [the acceptance cases](../tasks/add/relay-constitutions.md).
+
 ## Geography and source data
 
 The world uses the original playable rule, with Studio Echo at (0, 3) and Bresme at (6, 0). The short road takes **six 3 km steps**. The world map draws a highlighted corridor from the safe field path while you inspect a site. Zoom never moves a site relative to the terrain.
@@ -186,3 +196,13 @@ The first case deliberately tests two lower-level boundaries. The full chapter s
 The French phone replay entered March with Gather active, advanced one hour, then left the report open for sixteen 3.75-second clock increments spaced 500 ms apart. Before pausing play in the report, the visible countdown ran from 175 to 107 seconds and pressure climbed from 0/3 to 1/3 while the player was reading. After the fix, the timer and saved turn stayed unchanged. Hold from the report kept the relay. The replay then used Enter to stand down on the map, resumed March, continued through a Gather return and chose Patrol. One offline attack cost one relay, triggered Hold and left a route to peace through two envoys.
 
 With the new warning, the French confirmation from Hold initially ended at 568 px on a 320 × 568 phone. A shorter fixed-target label restored the 549 px bottom edge. At 375 × 667 it ended at 549 px in French from Hold and at 617 px in English while comparing with a live trade. None of the three runs had horizontal overflow. These numbers supersede the earlier compact atlas measurements only for this decision.
+
+## When a teacher settles elsewhere
+
+Train a household member to 75, study Apprenticeship and give the seat to the next generation. The elder can still teach in the Common Yard. The branch letter at a protected allied or dissident site can now include a request for a permanent move. Set regional policy to Hold, finish any delivery order, lift any embargo and keep one pack above the reserve. The latest eligible retiree gets the first chance. One branch has one teaching post.
+
+Review the destination and methods before paying. Supporting a dissident teacher leaves their new home independent. It does not negotiate a truce or transfer land. The pack, retired record and Studio teaching rights move in the same decision. The successor remains at the Studio. A pupil remembers their teacher even after the teacher leaves. The branch keeps the full personal record through a change of government.
+
+After at least one regional turn, an allied branch with an open reading room can send an improved edition through its normal paid exchange. The elder works on the first method in catalogue order that they know. The exchange carries a single lesson. A pupil away on escort cannot give or receive a lesson. A full catalogue permits ordinary exchanges but cannot grant another edition. The letter names the recipient when the revision arrives. Later trade keeps sharing existing knowledge without reissuing that reward.
+
+The [acceptance brief](../tasks/add/elder-passage.md) distinguishes these tuning choices from population canon. The [phone check](../scripts/campaign-teacher-pass.cjs) forks the earned regional save, adds study notes to the private copy and tests review, cancellation, confirmation, reload and a revised lesson.

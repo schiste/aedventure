@@ -12,6 +12,7 @@ import {
   TOWN_POLITICS,
   TOWN_GOODS,
   TOWN_UNITS,
+  type RehearsalAuthor,
   type RegionFounding,
   type RegionBranchCommand,
   type RegionCommand,
@@ -22,6 +23,7 @@ import {
 } from "@aedventure/add-runtime-client"
 import * as UI from "./design/elements"
 import { Portrait } from "./town-art"
+import { personName } from "./person-name"
 
 type Props = {
   game: SimulationSnapshot
@@ -96,6 +98,7 @@ export function DeliveryReport(p: Props) {
 }
 
 type Ask =
+  | { kind: "resettle"; seal: RegionSeal; teacher: RehearsalAuthor }
   | { kind: "sponsor"; seal: RegionSeal; neighbour: RegionNeighbour }
   | { kind: "delegate"; seal: RegionSeal; away: boolean }
 export function BranchPanel(p: Props) {
@@ -103,6 +106,12 @@ export function BranchPanel(p: Props) {
   const campaign = () => p.game.campaign!
   const region = () => campaign().region
   const branch = () => region().sites[p.site].branch!
+  const name = (key: RehearsalAuthor) => personName(campaign().town, key, p.fr)
+  const repertoire = ([id, year]: RehearsalAuthor) => {
+    const record = campaign().town.retired?.find(([[slot, generation]]) => slot === id && generation === year)
+    return REHEARSAL.methods.filter(m => (record?.[1].methods ?? 0) & m.bit).map(m => loc(m.title)).join(", ")
+  }
+  const passageCost = () => cost({ supplies: 1, notes: 0, scrap: 0, food: 0 })
   const stamp = () => branch().origin
   const witness = () => stamp().signer
   const letter = () => branch().letter!
@@ -127,6 +136,7 @@ export function BranchPanel(p: Props) {
   const refuse = () => {
     const q = ask()
     const target =
+      q?.kind === "resettle" ? "[data-teacher=review]" :
       q?.kind === "sponsor" ? "[data-sponsor='" + q.neighbour.site + "']" : "[data-courier=prepare]"
     clear()
     page?.querySelector<HTMLButtonElement>(target)?.focus()
@@ -155,12 +165,17 @@ export function BranchPanel(p: Props) {
   }
   const fresh = (q: Ask) => {
     if (JSON.stringify(q.seal) !== JSON.stringify(seal())) return false
+    if (q.kind === "resettle") {
+      const current = letter().applicant
+      return !!current && current[0] === q.teacher[0] && current[1] === q.teacher[1]
+    }
     if (q.kind === "delegate") return !letter().blocked && q.away === enableAway()
     return letter().sponsor.some((n) => n.site === q.neighbour.site && n.rank === q.neighbour.rank)
   }
   const commit = (q: Ask) => {
     if (!fresh(q)) return
-    if (q.kind === "delegate") issue({ delegate: { seal: q.seal, away: q.away } })
+    if (q.kind === "resettle") issue({ resettle: [q.seal, q.teacher] })
+    else if (q.kind === "delegate") issue({ delegate: { seal: q.seal, away: q.away } })
     else issue({ sponsor: { seal: q.seal, neighbour: q.neighbour } })
   }
   const which = () => branch().credit + " / 3"
@@ -222,6 +237,34 @@ export function BranchPanel(p: Props) {
           {REHEARSAL.methods.filter(m => branch().methods & m.bit).map(m => loc(m.title)).join(", ")}
           {" · "}{t("Trade shares techniques. The reading room can combine them.", "Le commerce diffuse les techniques. La salle de lecture peut les combiner.")}
         </UI.Hint>
+      </Show>
+      <Show when={branch().teacher}>
+        {elder => (
+          <UI.Paragraph data-teacher="settled">
+            {name(elder().key)} · {elder().dissident
+              ? t("Joined the dissidents", "A rejoint la dissidence")
+              : t("Settled here", "Installation ici")} · {t("turn", "tour")} {elder().turn}
+            <UI.Break />
+            {REHEARSAL.methods.filter(m => elder().method === m.bit).map(m => loc(m.title))}
+            <Show when={elder().pupil} fallback={
+              <UI.Hint>{t(
+                "After a turn here, a peaceful exchange with a reading room can bring a revised edition home.",
+                "Après un tour ici, un échange pacifique avec une salle de lecture peut rapporter une édition révisée.",
+              )}</UI.Hint>
+            }>
+              {pupil => <UI.Hint data-teacher="pupil">{t("Revised edition sent to ", "Édition révisée transmise à ")}{name(pupil())}</UI.Hint>}
+            </Show>
+          </UI.Paragraph>
+        )}
+      </Show>
+      <Show when={letter().applicant}>
+        {key => (
+          <UI.Button class="rg-act secondary" data-teacher="review" disabled={!!ask()}
+            onClick={() => propose({ kind: "resettle", seal: seal(), teacher: key() })}>
+            <UI.Inline>{name(key())}</UI.Inline>
+            <UI.Hint>{t("Review a request to move here", "Examiner une demande d’installation")}</UI.Hint>
+          </UI.Button>
+        )}
       </Show>
       <UI.Paragraph class="rg-voice">« {loc(stamp().ally ? root().free : root().rebel)} »</UI.Paragraph>
       <Index each={branch().arrivals}>
@@ -442,6 +485,20 @@ export function BranchPanel(p: Props) {
               </UI.Paragraph>
             }
           >
+            <Show when={q().kind === "resettle" && letter().applicant}>
+              {key => (
+                <UI.Paragraph class="rg-warning">
+                  {name(key())} → {where(p.site)} · {passageCost()}
+                  <UI.Break />
+                  {seal().holder === "rebel"
+                    ? t("This teacher will join the dissidents and share their methods with them.", "Le professeur rejoint la dissidence et lui transmet ses méthodes.")
+                    : t("The local school will keep this teacher’s methods.", "L’école locale conservera les méthodes du professeur.")}
+                  {" "}{t("The teacher will no longer teach at the Studio.", "Ce professeur ne donnera plus de cours au Studio.")}
+                  <UI.Break />
+                  {repertoire(key())}
+                </UI.Paragraph>
+              )}
+            </Show>
             <Show
               when={q().kind === "delegate"}
               fallback={
@@ -471,7 +528,9 @@ export function BranchPanel(p: Props) {
               </UI.Paragraph>
             </Show>
             <UI.Button class="rg-act" data-courier="commit" onClick={() => commit(q())}>
-              {q().kind === "sponsor"
+              {q().kind === "resettle"
+                ? t("Permanent move", "Départ définitif") + " · " + passageCost()
+                : q().kind === "sponsor"
                 ? t("Sign the charter", "Signer la charte")
                 : t("Start deliveries", "Lancer les livraisons")}
             </UI.Button>

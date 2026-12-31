@@ -133,6 +133,10 @@ struct Site {
     offers: Vec<Offer>,
     #[serde(skip_serializing_if = "Option::is_none")]
     branch: Option<branches::Branch>,
+    // Signed precedent, adoption turn and completed allocations. Survives
+    // a change of government. Backdated benefits are never reconstructed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    statute: Option<(i8, u32, u32)>,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,10 +161,15 @@ pub enum Event {
     Empowered,
     Limited,
     AwayBallot,
+    Assembly,
+    AwayAssembly,
     Dance,
     Petition,
     Ballot,
     Renewed,
+    Kitchen,
+    School,
+    Resettle,
     Hearing,
     Recall,
     Secession,
@@ -186,7 +195,11 @@ impl Event {
                 | Self::Petition
                 | Self::Ballot
                 | Self::AwayBallot
+                | Self::Assembly
+                | Self::AwayAssembly
                 | Self::Renewed
+                | Self::Kitchen
+                | Self::School
                 | Self::Hearing
                 | Self::Recall
                 | Self::Secession
@@ -759,6 +772,7 @@ fn advance(s: &mut GameState, c: &mut Campaign, offline: bool) {
         r.project();
     }
     let res = &mut s.resources;
+    let (office, bonus) = governor::collect(r, &mut c.town, offline.then_some(c.orders));
     for (i, site) in r
         .sites
         .iter()
@@ -768,7 +782,7 @@ fn advance(s: &mut GameState, c: &mut Campaign, offline: bool) {
         let n = site
             .rank
             .saturating_add(r.network.bonus(i))
-            .saturating_add(governor::bonus(r, i, offline.then_some(c.orders)));
+            .saturating_add(if i == office { bonus } else { 0 });
         match site.goods {
             Goods::Supplies => {
                 c.town.supplies = c.town.supplies.saturating_add(u32::from(n)).min(999)

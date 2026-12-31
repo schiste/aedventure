@@ -347,3 +347,191 @@ fn the_authority_chain_survives_rotation_and_rejected_votes() {
             .unwrap();
     }
 }
+
+fn amendable(custom: i8) -> (GameState, Campaign) {
+    let (mut s, mut c) = relay();
+    c.town.set_custom(custom);
+    assert!(appoint(&mut s, &mut c));
+    region::tick(&mut s, &mut c, 2. * TURN, false);
+    assert!(order(&mut s, &mut c, Empower));
+    region::tick(&mut s, &mut c, 4. * TURN, false);
+    assert_eq!(office(&c).stage, Petition);
+    assert_eq!(office(&c).motion, custom.signum());
+    (s, c)
+}
+
+#[test]
+fn the_same_petition_can_protect_kitchens_or_teachers() {
+    for custom in [-3i8, 3] {
+        let (mut s, mut c) = amendable(custom);
+        assert!(order(&mut s, &mut c, Hear));
+        c.town.set_custom(-custom);
+        assert_eq!(office(&c).motion, custom.signum());
+        assert!(!order(&mut s, &mut c, Action::Amend { away: true }));
+        let stale = Order {
+            site: 2,
+            serial: office(&c).serial,
+            action: Action::Amend { away: false },
+        };
+        assert!(region::apply(&mut s, &mut c, Regional::Governor(stale)));
+        let mut c = save(&c);
+        c.orders = Orders::Patrol;
+        region::tick(&mut s, &mut c, 6. * TURN, true);
+        assert!(c.region.sites[2].statute.is_none());
+        assert_eq!(office(&c).turns, 0);
+        let before = (c.town.food, c.town.notes);
+        region::tick(&mut s, &mut c, 3. * TURN, false);
+        assert_eq!(office(&c).stage, Supervised);
+        assert!(!region::apply(&mut s, &mut c, Regional::Governor(stale)));
+        let passed = c.region.turn;
+        assert_eq!(
+            c.region.sites[2].statute,
+            Some((custom.signum(), passed, 0))
+        );
+        assert_eq!((c.town.food, c.town.notes), before);
+        let journal = &c.world.events;
+        let law = journal.last().unwrap();
+        let vote = &journal[journal.len() - 2];
+        assert_eq!(law.cause, Some(vote.id));
+        assert_eq!(vote.outcome, Outcome::Region(Event::Renewed, 0));
+        assert_eq!(
+            law.outcome,
+            Outcome::Region(
+                if custom < 0 {
+                    Event::Kitchen
+                } else {
+                    Event::School
+                },
+                0
+            )
+        );
+        c.orders = Orders::Watch;
+        region::tick(&mut s, &mut c, TURN, true);
+        let cell = c.region.sites[2].cell.unwrap();
+        s.hexes[cell].state = Inactive;
+        region::tick(&mut s, &mut c, TURN, false);
+        assert_eq!((c.town.food, c.town.notes), before);
+        s.hexes[cell].state = Stabilized;
+        let packs = c.town.supplies;
+        region::tick(&mut s, &mut c, TURN, false);
+        assert_eq!(c.town.supplies, packs + 1);
+        assert_eq!(c.town.food, before.0 + u32::from(custom < 0));
+        assert_eq!(c.town.notes, before.1 + u32::from(custom > 0));
+        assert_eq!(
+            c.region.sites[2].statute,
+            Some((custom.signum(), passed, 1))
+        );
+        assert!(c.region.sites[1].statute.is_none());
+        c.town.notes = BIN;
+        c.town.food = BIN;
+        let packs = c.town.supplies;
+        region::tick(&mut s, &mut c, TURN, false);
+        assert_eq!(c.town.supplies, packs + 2);
+        assert_eq!(c.region.sites[2].statute.unwrap().2, 1);
+    }
+}
+
+#[test]
+fn an_amendment_needs_a_live_mandate_and_a_renewed_oath() {
+    let (mut s, mut c) = amendable(3);
+    c.orders = Orders::Patrol;
+    assert!(order(&mut s, &mut c, Action::Amend { away: true }));
+    for orders in [Orders::Watch, Orders::Gather] {
+        c.orders = orders;
+        region::tick(&mut s, &mut c, 6. * TURN, true);
+        assert_eq!(office(&c).turns, 0);
+    }
+    c.orders = Orders::Patrol;
+    let mut breaks_away = save(&c);
+    let mut recalled = save(&c);
+    let mut cancelled = save(&c);
+    assert!(order(&mut s, &mut recalled, Recall));
+    assert!(order(&mut s, &mut cancelled, Limit));
+    assert_eq!(office(&cancelled).motion, 0);
+    for other in [&mut breaks_away, &mut recalled, &mut cancelled] {
+        region::tick(&mut s, other, 3. * TURN, true);
+        assert!(other.region.sites[2].statute.is_none());
+    }
+    assert_eq!(breaks_away.region.sites[2].holder, Rebel);
+    assert!(order(&mut s, &mut c, Hear));
+    region::tick(&mut s, &mut c, TURN, true);
+    let mut c = save(&c);
+    region::tick(&mut s, &mut c, 2. * TURN, true);
+    assert_eq!(c.region.sites[2].statute.unwrap().0, 1);
+}
+
+#[test]
+fn local_precedent_outlives_the_mandate_and_an_ordinary_vote_preserves_it() {
+    let (mut s, mut c) = amendable(3);
+    assert!(order(&mut s, &mut c, Hear));
+    assert!(order(&mut s, &mut c, Action::Amend { away: false }));
+    region::tick(&mut s, &mut c, 3. * TURN, false);
+    let original = c.region.sites[2].statute.unwrap();
+    assert!(order(&mut s, &mut c, Recall));
+    assert!(appoint(&mut s, &mut c));
+    region::tick(&mut s, &mut c, 2. * TURN, false);
+    assert!(order(&mut s, &mut c, Empower));
+    let mut heard = save(&c);
+    region::tick(&mut s, &mut c, 4. * TURN, false);
+    assert_eq!(office(&c).motion, 2);
+    assert!(!order(&mut s, &mut c, Action::Amend { away: false }));
+    assert!(order(&mut s, &mut heard, Hear));
+    region::tick(&mut s, &mut heard, 4. * TURN, false);
+    assert_eq!(office(&heard).motion, -2);
+    let mut basic = save(&heard);
+    assert!(order(&mut s, &mut basic, Ballot { away: false }));
+    region::tick(&mut s, &mut basic, 3. * TURN, false);
+    let kept = basic.region.sites[2].statute.unwrap();
+    assert_eq!((kept.0, kept.1), (original.0, original.1));
+    assert!(kept.2 > 0);
+    assert!(order(&mut s, &mut heard, Action::Amend { away: false }));
+    region::tick(&mut s, &mut heard, 3. * TURN, false);
+    let revised = heard.region.sites[2].statute.unwrap();
+    assert_eq!(revised.0, -2);
+    assert!(revised.1 > original.1);
+    assert_eq!(revised.2, 0);
+}
+
+#[test]
+fn an_emigrating_former_governor_carries_no_authority_or_future_bonus() {
+    use town::Command::{Study, Succeed, Train};
+    let (mut s, mut c) = amendable(3);
+    assert!(order(&mut s, &mut c, Hear));
+    assert!(order(&mut s, &mut c, Action::Amend { away: false }));
+    region::tick(&mut s, &mut c, 4. * TURN, false);
+    let law = c.region.sites[2].statute.unwrap();
+    assert_eq!(law.2, 1);
+    let stale = Order {
+        site: 2,
+        serial: office(&c).serial,
+        action: Recall,
+    };
+    c.town.notes = 60;
+    assert!(town::apply(
+        &mut s,
+        &mut c,
+        Study(town::Tech::Apprenticeship)
+    ));
+    for _ in 0..5 {
+        assert!(town::apply(&mut s, &mut c, Train(0)));
+    }
+    assert!(town::apply(&mut s, &mut c, Succeed(0)));
+    region::sync(&s, &mut c);
+    assert!(c.region.governor.is_none());
+    assert_eq!(c.town.applicant(), Some((0, 1)));
+    assert!(region::apply(&mut s, &mut c, Charter(2)));
+    region::sync(&s, &mut c);
+    let encoded = serde_json::to_value(&c.region.sites[2]).unwrap();
+    let seal = serde_json::from_value(encoded["branch"]["letter"]["seal"].clone()).unwrap();
+    let passage = Regional::Branch(branches::Command::Resettle(seal, (0, 1)));
+    assert!(region::apply(&mut s, &mut c, passage));
+    let mut c = save(&c);
+    assert!(!region::apply(&mut s, &mut c, Regional::Governor(stale)));
+    assert!(!region::apply(&mut s, &mut c, passage));
+    let books = c.town.notes;
+    region::tick(&mut s, &mut c, 7. * TURN, true);
+    assert_eq!(c.town.notes, books);
+    assert_eq!(c.region.sites[2].statute, Some(law));
+    assert!(c.region.sites[2].obeys(&Entity::Council));
+    assert!(c.region.governor.is_none());
+}
