@@ -664,6 +664,24 @@ Les Canaux know routes everywhere. Expeditions sometimes use sewer paths.
 
 ---
 
+### The Return Address
+
+*Proposed continuation of The Loire Connection. The letter, clerk and outcomes below are illustrative. No new settlement or open road is established.*
+
+The clerk responsible for destinations that may no longer exist has been waiting eleven years for permission to shorten the name of her department.
+
+A Loire intermediary brings a copied requisition for piano wire. The quantity is ordinary. The delivery instruction is unusual.
+
+> Leave it at the Studio. If you can hear us, knock. If you can't hear us, knock harder.
+
+The clerk sends a question back along the same chain. Who is winding the strings?
+
+- **If the Hero reaches the intermediary early**, the question is still folded inside the ledger. The Hero can choose how much of the Studio's location to disclose.
+- **If the Hero stays home**, the intermediary may find the Studio first. A stranger at the door knows somebody needs wire. The stranger has never been to Paris and cannot show the Hero a route there.
+- **If the intermediary has already moved on**, the ledger may be gone. A torn carbon copy carries the clerk's stamp and the name of a ferryman. The next lead follows the people who left.
+
+The requisition must have a credible source and the messenger needs a viable journey. If no such report reaches the clerk, she has no reason to ask about the Studio. The [last Mediterranean expedition](../README.md#year-234-the-last-mediterranean-expedition-la-gare-du-sud) remains a separate mystery.
+
 ## Cross-References
 
 - **[les_ossuaires.md](les_ossuaires.md)** — Southern neighbors

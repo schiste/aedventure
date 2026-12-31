@@ -122,6 +122,10 @@ Population tables that assign large stable populations to Sacrifice Cities must 
 
 Extreme isolation, fragmentary inherited knowledge and intermittent communication all coexist. Geography, culture, technology and history shape who can reach whom and what people believe. A community can survive the loss of contact. The [community framework](worldbuilding/community-classification-framework.md#isolation-and-first-contact) distinguishes an old report from a living connection.
 
+### Life beyond the known map
+
+Communities have histories independent of the Hero's awareness. They can change government, innovate, migrate, split, make contact or die out while undiscovered. Discovery reveals evidence of a history already in progress. A distant community can discover the Studio first through a plausible chain of witnesses or signals. Its knowledge need never be reciprocal.
+
 ## Historical status of the Crystal Wars
 
 The Three Crystal Wars remain part of the reported history of the world, with a provisional date range around **200 to 250 AS**. Their scale, participants and consequences require source-by-source review.

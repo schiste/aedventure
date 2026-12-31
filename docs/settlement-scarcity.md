@@ -45,6 +45,24 @@ The founding population is another constraint. For instance, 120,000 survivors g
 
 **Decision.** Geography, culture, technology and history determine who can communicate, whose testimony survives and who gets to hear it. Some communities may believe themselves alone, others have fragments of inherited knowledge, and some maintain intermittent contact. These conditions coexist. A message can travel in one direction only. See the [authoring examples](../lore/worldbuilding/community-classification-framework.md#isolation-and-first-contact).
 
+## The world advances before discovery
+
+**Confirmed design rule.** Other communities live on the same timeline as the Hero. They can act first. A player who visits early might meet a teacher. A late visitor might meet the pupil elsewhere and find the school deserted. The first map reveal never rolls a fresh history. See the [community framework](../lore/worldbuilding/community-classification-framework.md#life-before-discovery) and [La Gare du Sud example](../lore/factions/paris_underground/factions/la_gare_du_sud.md#the-return-address).
+
+**Implications for implementation.** Keep local world state separate from each observer's knowledge. Distant populations can advance in batches or at events. Resolve any effect that can reach another community at its due time, even if neither place has been visited. Preserve the existing offline time budget, defensive defaults and explicit permissions for consequential actions affecting the player's camp. A visitor can bring an offer without accepting it on the player's behalf.
+
+### Acceptance cases for the simulation
+
+| Experiment | Expected result |
+|---|---|
+| Run the same seed and orders to the same date. In one run inspect a revealed location repeatedly. | Opening a view never changes local history, rolls a new outcome or resets the next work period. |
+| Let a village teach a pupil before contact. Arrive on either side of the lesson. | The early visitor can see the teacher at work. The late visitor finds the trained pupil. Both histories agree until somebody intervenes. |
+| Deliver a letter from an unseen community while the Hero stays home. Repeat with the route broken before departure. | Only a delivered report grants knowledge. Receiving it gives no free path, alliance, trade or reciprocal map reveal. |
+| Split the same credited time across active play, a save and reload, and offline catch-up under equivalent orders. | The same events occur once at the same dates. No extra production, lost history or unearned news. |
+| A family migrates, then the original refuge closes before discovery. | Count each survivor once at the correct location. Preserve knowledge carried away and old clues. Visiting the ruins cannot restore the departed residents. |
+
+The rates of upheaval, exact simulation cadence, scope of world generation and which specific communities know of Bresme remain open. These cases describe intended behaviour for future verification.
+
 ## What the player could discover
 
 **Proposal for discussion.** Trace the founding group, how its descendants obtained food and protection, and where they lived when sites merged, failed or divided. Test the history against the map. Decide separately what the Hero can learn. A refuge can exist long before a visitor can reach it. A known address may be wrong. People with a reason to hide can refuse contact.
