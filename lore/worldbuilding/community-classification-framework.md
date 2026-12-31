@@ -209,6 +209,18 @@ A transition should identify:
 
 Agents may write the history of a transition, but the transition itself remains structured data.
 
+### Life before discovery
+
+Continue the history from the opening of the world, or from the actual founding of a later community. A player-founded branch starts with its departing people, supplies and knowledge. A centuries-old refuge has already lived through generations by the time the Hero leaves Bresme.
+
+For each consequential change, keep track of three things.
+
+1. **What changed locally.** What triggered the change, who acted and when? A lean season can prompt a migration. A stored technique can disappear when its last teacher dies.
+2. **What travelled.** Which people, objects or messages left, what could they carry, and when could they arrive? A migrant can teach a new community even after their birthplace is abandoned. A practice learned at the Studio needs a carrier to reach a distant pupil.
+3. **What someone can establish.** What did the observer actually see? A dated account, a living witness and a recent reply can disagree. A refugee's testimony can survive the loss of their home.
+
+Use the [Loire enquiry](../factions/paris_underground/factions/la_gare_du_sud.md#the-return-address) to test whether a story still works when the Hero arrives early, arrives late or never makes the journey. A community that learns of the player first can investigate, stay silent or send a reply. Its decision follows its own interests. Keep undisclosed events out of the Hero's map, journal and return report.
+
 ## Demographic credibility model
 
 Population is a trajectory with uncertainty, not a decorative number. The first model should be period-based and expose at least:

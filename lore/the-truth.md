@@ -300,6 +300,12 @@ In 311 AS, some communities believe they are the last people alive. Others prese
 
 The worldwide figures are for authors. What the Hero knows depends on the [accounts that reach them](worldbuilding/community-classification-framework.md#isolation-and-first-contact).
 
+### Before anyone finds them
+
+The people of 311 AS have plans of their own. While the Hero is still at Studio Echo, a council elsewhere can lose power, a pupil can improve a technique or a whole community can leave its home. A settlement can die out before the Hero learns its name. Others may learn of the Studio first and decide whether to approach it.
+
+The date on a letter matters. The person who signed it may have left office before it arrives. Preserve [what happened and what each witness can know](worldbuilding/community-classification-framework.md#life-before-discovery) separately.
+
 ### The Resistance Mutation
 
 **Prevalence:** Approximately 1 in 50,000 people

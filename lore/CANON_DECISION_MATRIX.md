@@ -35,6 +35,7 @@
 | D-10 | How are expedition teams composed? | A generic Resilient-led model would erase regional cultures and constraints | Communities may use ordinary humans, Resilients or mixed teams according to their population, beliefs, history and local rules. No role is universal. | Decided |
 | D-11 | How are discovered Crystals validated and governed? | A standard scientific validation process would be implausible for communities isolated for centuries | There is no universal process. Communities document, test, protect, worship, hide, trade or fight over Crystals according to their own knowledge and political traditions. A Crystal's status is local and may be misunderstood by outsiders. | Decided |
 | D-12 | What does one settlement know of another? | Accounts range from apparent solitude to courier networks. | Isolation varies by geography, culture, technology and history. Belief in being alone, fragmentary inherited knowledge and intermittent networks coexist. Evidence is local, directional and can age. | Decided |
+| D-13 | When does a community's history advance? | A first encounter can be mistaken for the start of local life. | Communities live and change before discovery. They can initiate contact, move, divide or disappear. The date and circumstances of a visit determine what the visitor encounters. | Decided. Simulation cadence and balance remain open. |
 
 ## Immediate rewrite consequences
 
