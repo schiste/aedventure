@@ -1,6 +1,6 @@
 //! Shared operations on the existing hero, resident and expedition save fields.
 //! Domains decide when rest is legal. Only protected time reaches recover().
-use super::{Calculation, Deserialize, Source, policy};
+use super::{Deserialize, Modifiers, Source, policy};
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Rules {
@@ -42,7 +42,7 @@ impl Rules {
         );
     }
     pub fn recovery(&self, strain: u8, healer: bool) -> u16 {
-        let mut rate = Calculation::new(self.seconds_per_point);
+        let mut rate = Modifiers::new(self.seconds_per_point);
         if healer {
             rate.set(Source::Healer, self.healer_adjustment)
         }

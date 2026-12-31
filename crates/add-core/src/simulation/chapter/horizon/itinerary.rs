@@ -211,7 +211,7 @@ pub(super) fn restore(s: &mut GameState) {
 
 impl Simulation {
     fn journey_hour(&self) -> f64 {
-        self.balance().travel.hex_crossing_game_minutes * crate::exposure::GAME_HOUR_SECONDS / 60.
+        self.crossing_units()
     }
 
     fn preview_walk(&self, at: Cell, steps: &[Cell]) -> Option<Walk> {

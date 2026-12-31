@@ -256,6 +256,9 @@ impl Simulation {
         self.state.travel_time(units);
     }
 
+    fn crossing_units(&self) -> f64 {
+        engine::clock::from_minutes(self.balance().travel.hex_crossing_game_minutes)
+    }
     fn covered_recovery_per_unit(&self, at: HexCoordState) -> f64 {
         self.hero_recovery_rate_at(at)
             / self.hero_recovery_time_at(at)
@@ -408,6 +411,7 @@ impl Simulation {
     ) {
         let mut s = GameState::new();
         let mut c = Chapter {
+            world: engine::World::seeded(self.state.rng_seed),
             crossing,
             opening,
             inventory: vision::heirlooms(),
@@ -429,6 +433,16 @@ impl Simulation {
             c.fair = old.fair.retune(old.town.shifts);
             c.career = old.career;
             c.world = old.world.retune();
+            use engine::{Entity, Outcome};
+            let cause = c
+                .world
+                .latest(|e| matches!(e.outcome,Outcome::Council(_,cycle) if cycle==old.cycle));
+            c.world.record(
+                Outcome::Retuned(c.cycle),
+                vec![Entity::Hero, Entity::Studio],
+                vec![Entity::Hero],
+                cause,
+            );
             c.hearings = old.hearings;
             if !c.hearings.receipts.is_empty() {
                 s.narrative.log = self.state.narrative.log.clone();
@@ -823,6 +837,19 @@ impl Simulation {
                 c.scene = Scene::Council;
             }
             Stay | Charter | Seize => {
+                use engine::{CouncilChoice, Entity, Outcome};
+                let choice = match action {
+                    Stay => CouncilChoice::Stay,
+                    Charter => CouncilChoice::Charter,
+                    Seize => CouncilChoice::Seize,
+                    _ => unreachable!(),
+                };
+                c.world.record(
+                    Outcome::Council(choice, c.cycle),
+                    vec![Entity::Hero, Entity::Council],
+                    vec![Entity::Studio],
+                    None,
+                );
                 c.decision = Some(action);
                 c.scene = Scene::Home;
                 if action != Stay {
@@ -882,6 +909,8 @@ impl Simulation {
         hearings::sync(&self.state, &mut c);
         tenant::tick(&mut self.state, &mut c, 0., false);
         region::sync(&self.state, &mut c);
+        c.town.assignments(&mut c.world, c.cycle);
+        c.equipment.sync_ownership(&mut c.world);
         c.field.endurance = endurance;
         chronicle::sync(&self.state, &mut c);
         self.state.chapter = Some(c);
@@ -1268,6 +1297,21 @@ mod tests {
         tick(&mut s, 6.);
         let h = &s.state.chapter.as_ref().unwrap().chronicle;
         assert_eq!(h.total, 2);
+        let world = &s.state.chapter.as_ref().unwrap().world;
+        assert_eq!(
+            world
+                .events
+                .iter()
+                .filter(|e| matches!(e.outcome, engine::Outcome::Recording(..)))
+                .count(),
+            2
+        );
+        let next = world
+            .events
+            .iter()
+            .find(|e| matches!(e.outcome, engine::Outcome::Retuned(2)))
+            .unwrap();
+        assert!(next.cause.is_some());
         assert!(h.open.contains(&1) && h.open.contains(&13));
         act(&mut s, Record { reel: 13, side: 0 });
         away(&mut s);

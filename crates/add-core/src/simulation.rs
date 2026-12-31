@@ -1,4 +1,6 @@
 pub mod chapter;
+mod tasks;
+use tasks::Timed;
 
 use std::collections::BTreeMap;
 
@@ -2845,20 +2847,18 @@ impl Simulation {
 
                 let completed_worker_seconds = spend / rate;
                 job.spent_cost = (job.spent_cost + spend).min(job.total_cost);
-                job.remaining_work_seconds =
-                    (job.remaining_work_seconds - completed_worker_seconds).max(0.0);
+                let done = job.progress(completed_worker_seconds);
 
                 self.state.resources.bassline -= spend;
                 self.state.resources.lifetime_spent += spend;
 
-                if job.remaining_work_seconds > 0.0 && job.spent_cost < job.total_cost {
+                if !done && job.spent_cost < job.total_cost {
                     return;
                 }
             }
             // Nothing to spend: the work is done by time passing.
             _ => {
-                job.remaining_work_seconds = (job.remaining_work_seconds - worker_seconds).max(0.0);
-                if job.remaining_work_seconds > 0.0 {
+                if !job.progress(worker_seconds) {
                     return;
                 }
             }
@@ -2942,8 +2942,7 @@ impl Simulation {
 
         let mut arrivals = 0u8;
         for recruit in &mut self.state.recruitment.pending_recruits {
-            recruit.remaining_seconds = (recruit.remaining_seconds - seconds).max(0.0);
-            if recruit.remaining_seconds <= 0.0 {
+            if recruit.progress(seconds) {
                 arrivals = arrivals.saturating_add(1);
             }
         }
@@ -2970,8 +2969,7 @@ impl Simulation {
 
         let mut completed_ids = Vec::new();
         for job in &mut self.state.expeditions.active_jobs {
-            job.remaining_seconds = (job.remaining_seconds - seconds).max(0.0);
-            if job.remaining_seconds <= 0.0 {
+            if job.progress(seconds) {
                 completed_ids.push(job.id);
             }
         }
@@ -3204,17 +3202,12 @@ impl Simulation {
             })
             .unwrap_or(1.0);
 
-        action.remaining_seconds =
-            (action.remaining_seconds - seconds * action_speed_multiplier).max(0.0);
-        if action.remaining_seconds > 0.0 {
+        let Some(completed) = tasks::advance(
+            &mut self.state.active_world_action,
+            seconds * action_speed_multiplier,
+        ) else {
             return;
-        }
-
-        let completed = self
-            .state
-            .active_world_action
-            .take()
-            .expect("world action should exist");
+        };
 
         if !self.hero_locked_by_survival() {
             self.state.roster.hero_assigned = completed.hero_assigned_before;

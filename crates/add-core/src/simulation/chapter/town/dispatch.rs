@@ -1,8 +1,9 @@
 //! The Fire Pit dispatches Crystal workers, never the Hero or yard families.
 //! Deployed listening posts receive Chorus over the same protected routes
 //! walked on the 3 km map. A camp cannot make its own route safe.
+use super::super::engine::tasks;
 use super::super::{crossing, field::Routes, road};
-use super::{Chapter, Clockwork, GameState, Orders, Town};
+use super::{Chapter, Clockwork, GameState, Town};
 use crate::game_data::{
     EXPEDITION_FAR_RUINS_PROBE, EXPEDITION_LOCAL_SCAVENGE_SWEEP, EXPEDITION_SURVIVOR_CAVE_WATCH,
     ExpeditionTargetDef, ROLE_CRYSTAL_BASSLINE, ROLE_CRYSTAL_CHORUS, ROLE_CRYSTAL_HARMONICS,
@@ -307,9 +308,15 @@ struct Job {
     repeats: u8,
 }
 
+impl tasks::Timed for Job {
+    const EPS: f64 = super::dispatch::EPS;
+    fn remaining(&mut self) -> &mut f64 {
+        &mut self.remaining
+    }
+}
 impl Job {
     fn fraction(&self) -> f64 {
-        (1. - self.remaining / self.duration.max(1.)).clamp(0., 1.)
+        tasks::fraction(self.duration.max(1.), self.remaining)
     }
     fn lag(&self) -> f64 {
         let fraction = self.fraction();
@@ -675,11 +682,18 @@ pub(super) fn issue(s: &mut GameState, c: &Chapter, t: &mut Town, cmd: Command) 
             if plan.hold.is_some() || plan.team != team {
                 return false;
             }
-            t.supplies -= plan.supplies;
-            team.staff(s, false);
-            let job = new_job(s, plan, extra, 0);
-            job.depart(&mut t.band);
-            r.job = Some(job);
+            return tasks::schedule(
+                &mut r.job,
+                t.supplies >= plan.supplies,
+                plan.duration,
+                || {
+                    t.supplies -= plan.supplies;
+                    team.staff(s, false);
+                    let job = new_job(s, plan, extra, 0);
+                    job.depart(&mut t.band);
+                    job
+                },
+            );
         }
         Prepare {
             target,

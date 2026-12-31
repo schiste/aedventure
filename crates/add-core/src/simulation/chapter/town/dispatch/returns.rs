@@ -123,15 +123,7 @@ fn settle(sim: &mut Simulation, c: &mut Chapter, index: usize, mut job: Job) {
         } else {
             None
         };
-        let mut participants = Vec::new();
-        for (worker, family) in t.band.party(job.id, &t.chair_lines) {
-            c.world.relate(
-                worker.clone(),
-                crate::simulation::chapter::engine::Role::Family,
-                family,
-            );
-            participants.push(worker);
-        }
+        let mut participants = t.band.party(job.id, &t.chair_lines);
         participants.push(Entity::Expedition(c.cycle, job.id));
         let id = c.world.record(
             Outcome::Return(u32::from(wounds)),
@@ -217,7 +209,7 @@ impl Simulation {
         step: f64,
         offline: bool,
     ) -> bool {
-        if c.decision.is_none() || (offline && c.orders == Orders::Watch) {
+        if c.decision.is_none() || !tasks::Permission::Delegated.allowed(offline, c.orders) {
             return false;
         }
         // A trip settling at this boundary cannot also have rested during it.
@@ -232,12 +224,7 @@ impl Simulation {
                     route.paused = false;
                 }
             }
-            if let Some(job) = route.job.as_mut() {
-                job.remaining = (job.remaining - step).max(0.);
-                if job.remaining <= EPS {
-                    due[i] = route.job.take();
-                }
-            }
+            due[i] = tasks::advance(&mut route.job, step);
         }
         // Losing cover during work snapshots precisely the paid interval.
         // Expiry exactly at the finish line honours a complete trip.

@@ -47,7 +47,7 @@ impl Simulation {
         let distance = s.objectives.survivor_cave_distance;
         let protected_steps = sheltered(&path, s);
         let exposed_steps = distance.saturating_sub(protected_steps);
-        let hours = self.balance().travel.hex_crossing_game_minutes / 60.;
+        let hours = self.crossing_units() / GAME_HOUR_SECONDS;
         let normal_hours = self.balance().survival.normal_human_exposure_game_hours;
         // A step that would use the last of a survivor's endurance is lethal.
         let safe_limit =
@@ -94,7 +94,7 @@ impl Simulation {
         if !outbound {
             path.reverse();
         }
-        let step = self.balance().travel.hex_crossing_game_minutes * GAME_HOUR_SECONDS / 60.;
+        let step = self.crossing_units();
         for leg in path.windows(2) {
             let from = &self.state.hexes[leg[0]];
             self.state.hero_map = HexCoordState::new(from.q, from.r);

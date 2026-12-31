@@ -35,7 +35,7 @@ fn old_saves_and_bounded_history_keep_live_evidence_separate() {
 }
 #[test]
 fn modifiers_replace_stack_and_cap_after_penalties() {
-    let mut value = Calculation::new(1);
+    let mut value = Modifiers::new(1);
     value.set(Source::Regional, 10);
     value.set(Source::Regional, 3);
     value.set(Source::Terrain, -2);
@@ -75,4 +75,120 @@ fn relationships_follow_their_owners_through_a_retune() {
     let next = restored.retune();
     assert_eq!(next.links.len(), 1);
     assert_eq!(next.links[0].target, Entity::Cell(7));
+}
+
+#[test]
+fn significant_causes_survive_rotation_reload_and_retuning() {
+    let mut world = World::default();
+    let first = world.record(
+        Outcome::Hearing(45),
+        vec![Entity::Council],
+        vec![Entity::Hero],
+        None,
+    );
+    for _ in 0..policy().history + 2 {
+        world.record(Outcome::Patrol, vec![], vec![], None);
+    }
+    let mut saved: World =
+        serde_json::from_slice(&serde_json::to_vec(&world.retune()).unwrap()).unwrap();
+    assert_eq!(saved.archive.len(), 1);
+    assert_eq!(
+        saved.latest(|e| e.outcome == Outcome::Hearing(45)),
+        Some(first)
+    );
+    let last = saved.record(Outcome::Hearing(46), vec![], vec![], Some(first));
+    assert!(last > first);
+    assert_eq!(saved.events.last().unwrap().cause, Some(first));
+}
+
+#[test]
+fn modifiers_have_stable_phases_and_stacking() {
+    use modifiers::{Effect::*, Stack::*};
+    let mut price = Modifiers::new(10);
+    price.apply(Source::Weather, Percent(-50), Strongest);
+    price.apply(Source::Weather, Percent(10), Strongest);
+    price.apply(Source::Regional, Add(4), Replace);
+    price.apply(Source::Regional, Add(4), Diminishing);
+    assert_eq!(price.clone().resolve(0, 40).result, 8);
+    price.apply(Source::Guard, Override(99), Replace);
+    assert_eq!(price.resolve(0, 40).result, 40);
+}
+
+#[test]
+fn regional_forecasts_repeat_across_saves_and_calendar_rolls() {
+    use climate::Season;
+    let mut world = World::seeded(901);
+    let home = super::super::horizon::grid::id(crate::state::HexCoordState::base()).unwrap();
+    let first = world.forecast(home, 0.);
+    assert_eq!(first, world.forecast(home + 1, 0.));
+    assert_eq!(
+        first.weather,
+        world.forecast(home, first.changes_in - 0.01).weather
+    );
+    assert_eq!(first.next, world.forecast(home, first.changes_in).weather);
+    let span =
+        f64::from(policy().climate.days_per_season) * 24. * crate::exposure::GAME_HOUR_SECONDS;
+    assert_eq!(world.forecast(home, span).season, Season::Summer);
+    assert_eq!(world.forecast(home, span * 2.).season, Season::Autumn);
+    assert_eq!(world.forecast(home, span * 3.).season, Season::Winter);
+    assert_eq!(world.forecast(home, span * 4.).year, 2);
+    let mut regional = false;
+    for i in 0..64 {
+        let dt = f64::from(i) * first.changes_in;
+        regional |= world.forecast(home, dt).weather != world.forecast(17, dt).weather;
+    }
+    assert!(regional);
+    let preview = world.harvest(home, 0, false, true, first.changes_in);
+    world.advance(first.changes_in / 2.);
+    let mut saved: World = serde_json::from_slice(&serde_json::to_vec(&world).unwrap()).unwrap();
+    saved.advance(first.changes_in / 2.);
+    assert_eq!(preview, saved.harvest(home, 0, false, true, 0.));
+}
+#[test]
+fn weather_rules_are_conditional_and_scoped() {
+    use climate::Weather;
+    let w = World::seeded(10);
+    let mut facts = effects::Facts {
+        forecast: w.forecast(11, 0.),
+        specialist: false,
+        regional: false,
+        rich: true,
+        reported: false,
+    };
+    facts.forecast.weather = Weather::Rain;
+    assert_eq!(facts.evaluate(effects::Stat::Grade, 1, (1, 3)).result, 3);
+    facts.forecast.daylight = false;
+    assert_eq!(facts.evaluate(effects::Stat::Grade, 1, (1, 3)).result, 2);
+    facts.forecast.daylight = true;
+    facts.forecast.weather = Weather::Storm;
+    assert_eq!(facts.evaluate(effects::Stat::Grade, 1, (1, 3)).result, 1);
+    facts.specialist = true;
+    assert_eq!(facts.evaluate(effects::Stat::Grade, 1, (1, 3)).result, 3);
+    facts.forecast.weather = Weather::Clear;
+    assert_eq!(
+        facts
+            .evaluate(effects::Stat::HarvestTime, 7000, (1, 10000))
+            .result,
+        6300
+    );
+}
+#[test]
+fn task_commit_is_exclusive_and_settlement_consumes_the_slot() {
+    struct Mock(f64);
+    impl tasks::Timed for Mock {
+        const EPS: f64 = 1e-8;
+        fn remaining(&mut self) -> &mut f64 {
+            &mut self.0
+        }
+    }
+    let mut slot: Option<Mock> = None;
+    assert!(!tasks::schedule(&mut slot, false, 2., || panic!()));
+    assert!(tasks::schedule(&mut slot, true, 2., || Mock(0.)));
+    assert!(!tasks::schedule(&mut slot, true, 2., || panic!()));
+    assert!(tasks::advance(&mut slot, 1.).is_none());
+    assert!(!tasks::cancel(&mut slot, false));
+    assert!(tasks::advance(&mut slot, 1.).is_some());
+    assert!(tasks::advance(&mut slot, 1.).is_none());
+    assert!(!tasks::Permission::Active.allowed(true, Orders::Patrol));
+    assert!(!tasks::Permission::Delegated.allowed(true, Orders::Watch));
 }

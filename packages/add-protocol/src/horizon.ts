@@ -89,7 +89,20 @@ export interface HorizonStep {
   seconds: number
   load: number
 }
+export type Weather = "clear" | "rain" | "downpour" | "fog" | "wind" | "heat" | "frost" | "snow" | "storm"
+export interface Forecast {
+  year: number
+  season: "spring" | "summer" | "autumn" | "winter"
+  day: number
+  hour: number
+  daylight: boolean
+  weather: Weather
+  next: Weather
+  changesIn: number
+}
 export interface HorizonOffer {
+  forecast: Forecast
+  harvestCap: number
   at: number
   outside: boolean
   steps: HorizonStep[]

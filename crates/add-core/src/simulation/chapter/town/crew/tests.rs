@@ -282,7 +282,18 @@ fn bond_and_fire_posts_require_actual_seats_and_shared_work() {
     );
     check(&sim);
     let mut other = reload(&sim);
+    use crate::simulation::chapter::engine::{Entity, Role};
+    let partner = |s: &Simulation, id| {
+        state(s)
+            .world
+            .target(&Entity::Worker(id, 1), Role::Partner)
+            .cloned()
+    };
+    assert_eq!(partner(&other, 2), Some(Entity::Worker(0, 1)));
+    assert_eq!(partner(&other, 0), Some(Entity::Worker(2, 1)));
     order(&mut other, Unpair(2));
+    assert_eq!(partner(&other, 2), None);
+    assert_eq!(partner(&other, 0), None);
     sim.state.resources.vibes = 0.;
     other.state.resources.vibes = 0.;
     tick(&mut sim, 10.);

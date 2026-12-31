@@ -1,5 +1,8 @@
 //! All deadlines are relative to the beginning of the current production slice.
 //! The caller settles ties in chapter_tick order. Never schedule a paused verb.
+pub(in crate::simulation::chapter) fn from_minutes(minutes: f64) -> f64 {
+    minutes * crate::exposure::GAME_HOUR_SECONDS / 60.
+}
 use super::{Chapter, Deserialize, Orders, policy};
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

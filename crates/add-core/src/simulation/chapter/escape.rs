@@ -243,8 +243,7 @@ impl Simulation {
         }) {
             return Some(Advice::Sheltered);
         }
-        let seconds =
-            self.balance().travel.hex_crossing_game_minutes * exposure::GAME_HOUR_SECONDS / 60.;
+        let seconds = self.crossing_units();
         let Some(way) = shortest(Map::read(s, seconds), from) else {
             return Some(Advice::CutOff);
         };

@@ -153,11 +153,8 @@ pub(super) fn answer(s: &mut GameState, c: &mut Chapter, choice: Choice) -> bool
         .and_then(|key| c.hearings.entry(key))
         .and_then(|receipt| {
             c.world
-                .events
-                .iter()
-                .find(|e| e.outcome == Outcome::Hearing(receipt.event))
-        })
-        .map(|e| e.id);
+                .latest(|e| e.outcome == Outcome::Hearing(receipt.event))
+        });
     c.world.record(
         Outcome::Hearing(id),
         vec![Entity::Hero, Entity::Council],

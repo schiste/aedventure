@@ -3,7 +3,7 @@
 //! spends no materials and holds no seats until the order is committed.
 use super::super::crew::Trade;
 use super::*;
-use crate::simulation::chapter::engine::{Calculation, Source, rules};
+use crate::simulation::chapter::engine::{Modifiers, Source, rules};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -159,7 +159,7 @@ pub(super) fn compose(
         .map(|p| p.resilience)
         .max()
         .unwrap_or(0);
-    let mut strain = Calculation::new(i16::from(rules().strain));
+    let mut strain = Modifiers::new(i16::from(rules().strain));
     strain.set(
         Source::Distance,
         i16::from(route.steps).saturating_mul(rules().per_step),
@@ -240,12 +240,18 @@ pub(super) fn commit(s: &mut GameState, t: &mut Town, seal: Brief) -> bool {
     }
     let mut plan = r.offers[usize::from(seal.extra)];
     seal.apply(r, &mut plan);
-    t.supplies -= plan.supplies;
-    plan.team.staff(s, false);
-    let mut job = new_job(s, plan, seal.extra, 0);
-    job.brief = Some(seal);
-    job.depart(&mut t.band);
-    r.draft = None;
-    r.job = Some(job);
-    true
+    tasks::schedule(
+        &mut r.job,
+        t.supplies >= plan.supplies,
+        plan.duration,
+        || {
+            t.supplies -= plan.supplies;
+            plan.team.staff(s, false);
+            let mut job = new_job(s, plan, seal.extra, 0);
+            job.brief = Some(seal);
+            job.depart(&mut t.band);
+            r.draft = None;
+            job
+        },
+    )
 }

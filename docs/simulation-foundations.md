@@ -20,9 +20,9 @@ Edit `packages/add-content/src/content/simulation.json` and rebuild the game. Th
 | --- | --- | --- |
 | Clock | Each away order sets a maximum absence and a production fraction. Watch adds time per spring. Add relative deadlines in `engine/clock.rs`. | Schedule only running tasks. Charge travel and rescue once through `travel_time`. Travel ages reports without creating production. |
 | Survival | Tune strain per step, guide traits, wound timers, meals and rest in `survival`. | Both offers and returns use the same recovery rate. Partial rest survives saving. |
-| Modifiers | Give each input a source in `Calculation`. Use a signed adjustment and set the final range once. | Repeating a source replaces its value. Different sources add before clamping. Forecast the effect at completion time. |
+| Modifiers | Collect sources in `Modifiers` and resolve once to a `Calculation` receipt. | Repeating a source replaces its value by default. See the [module guide](chapter-modules.md) for phase order and other policies. |
 | Knowledge | Record the observer and subject. Pass evidence through `relay` to an intended recipient. | Retelling reduces fidelity and preserves the original deadline. Permanent survey state lives in Horizon. |
-| Identity | Use a seat and generation for people, cycle and site for settlements, cell for colonies and the append-only equipment index for gear. | Change gear IDs before enabling deletion or reordering. Keep historical references distinct from current links. |
-| History | Add an outcome at the point of commitment, then update the protocol and both Recordings translations. | Retention controls display only. A cause number can outlive its entry. Never compute a payout from the visible list. |
+| Identity | Use a seat and generation for people, cycle and site for settlements, cell for colonies and the saved serial for gear. | Preserve serials on reorder. Legacy serials use the original append order. Keep historical references distinct from current links. |
+| History | Add an outcome at the point of commitment, then update the protocol and both Recordings translations. | Significant entries move into the archive. A routine cause number can outlive its entry. Never compute a payout from the visible list. |
 
 The initial balancing choice gives a guide report 600 simulation seconds and one additional grade, capped at three. A personal survey records first-hand knowledge without that bonus. The history keeps 48 events locally. These are starting values for playtesting.
