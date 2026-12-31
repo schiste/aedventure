@@ -322,10 +322,16 @@ impl Region {
     pub(super) fn marching(&self) -> bool {
         self.policy == Policy::March
     }
+    pub(super) fn commands_studio(&self) -> bool {
+        self.sites[0].obeys(&Entity::Hero)
+    }
     pub(super) fn linked_relays(&self) -> u32 {
+        if !self.commands_studio() {
+            return 0;
+        }
         self.sites
             .iter()
-            .filter(|s| s.connected && s.holder == Relay)
+            .filter(|s| s.connected && s.holder == Relay && s.obeys(&Entity::Hero))
             .count() as u32
     }
     fn report(&mut self, site: usize, event: Event) {

@@ -13,6 +13,7 @@ export const Button = (p: Props<"button">) => <button type="button" {...p} />
 export const Link = (p: Props<"a">) => <a {...p} />
 export const Select = (p: Props<"select">) => <select {...p} />
 export const Option = (p: Props<"option">) => <option {...p} />
+export const ChoiceField = (p: Omit<Props<"label">, "class">) => <label class="choice-field" {...p} />
 export const Label = (p: Props<"label">) => <label {...p} />
 export const Input = (p: Props<"input">) => <input {...p} />
 export const Output = (p: Props<"output">) => <output {...p} />

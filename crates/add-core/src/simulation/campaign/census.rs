@@ -21,6 +21,8 @@ pub enum Order {
     Visit(u32),
     Send(u32),
     Quarry(u8),
+    // Floor, cart target, workshop rule, permission to deliver while away.
+    Plan(u8, u8, u8, bool),
     Pause,
     Repair,
     Collect,
@@ -38,6 +40,17 @@ pub struct Census {
     // Each bit names a person within 32 consecutive permanent census IDs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lessons: Vec<[u32; 3]>,
+    // [page, method, teacher seat, pupils mask]. A seat points within
+    // the pupil's four-person workshop. No recursive teacher lookup.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    apprentices: Vec<[u32; 4]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan: Option<(u8, u8, bool)>,
+    // [period, worker + 1, pupil + 1 or zero, stone sent]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_trip: Option<[u32; 4]>,
+    // Projection only. Validate the authoritative profiles on each trip.
+    next_pupil: u32,
     selected: u32,
     period: u32,
     partial: f64,
@@ -106,6 +119,15 @@ impl Census {
                 return Some([id, Self::aptitude(id), method, 0]);
             }
         }
+        let first = self.apprentices.partition_point(|r| r[0] < page);
+        for &[at, method, seat, mask] in &self.apprentices[first..] {
+            if at != page {
+                break;
+            }
+            if mask & (1 << (id % 32)) != 0 {
+                return Some([id, Self::aptitude(id), method, (id & !3) + seat + 1]);
+            }
+        }
         let wave = self.waves.iter().rev().find(|w| w[0] <= id)?;
         Some([id, Self::aptitude(id), wave[3], wave[2]])
     }
@@ -135,9 +157,67 @@ impl Census {
             self.contacts.push(record)
         }
         self.selected = id;
+        self.next_pupil = self.pupil().map_or(0, |p| p + 1);
         true
     }
-    fn advance(&mut self, seconds: f64, town: &mut super::town::Town) {
+    fn workshop(&self) -> std::ops::Range<u32> {
+        let start = self.selected & !3;
+        start..(start + 4).min(self.count)
+    }
+
+    fn pupil(&self) -> Option<u32> {
+        self.workshop()
+            .find(|&id| id != self.selected && self.profile(id).is_some_and(|p| p[2] == 0))
+    }
+
+    fn teach(&mut self, pupil: u32, method: u32) {
+        let key = [pupil / 32, method, self.selected % 4, 0];
+        let bit = 1 << (pupil % 32);
+        match self
+            .apprentices
+            .binary_search_by(|row| row[..3].cmp(&key[..3]))
+        {
+            Ok(i) => self.apprentices[i][3] |= bit,
+            Err(i) => self.apprentices.insert(i, [key[0], key[1], key[2], bit]),
+        }
+        if let Some(record) = self.contacts.iter_mut().find(|r| r[0] == pupil) {
+            record[2] = method;
+            record[3] = self.selected + 1;
+        }
+    }
+
+    fn yield_now(&self, [_, aptitude, method, _]: [u32; 4]) -> u8 {
+        let mut gain = Modifiers::new(1);
+        gain.set(Source::Specialist, i16::from(aptitude == 1));
+        gain.set(Source::Terrain, i16::from(self.vein > 16));
+        gain.set(Source::Report, BOOK.quarry(method));
+        if self.accounts == 63 {
+            gain.set(Source::Regional, 1);
+        }
+        gain.resolve(1, 4).result as u8
+    }
+
+    fn commission(&mut self, floor: u8, target: u8, rule: u8, away: bool) -> bool {
+        if self.shift != 0
+            || self.count < 512
+            || self.delivered == 0
+            || !(1..=240).contains(&floor)
+            || target > 60
+            || u16::from(target) <= self.stone
+            || rule > 2
+            || (rule == 2
+                && (self.profile(self.selected).is_none_or(|p| p[2] == 0)
+                    || self.pupil().is_none()))
+        {
+            return false;
+        }
+        self.plan = Some((target, rule, away));
+        self.shift = floor;
+        self.last_trip = None;
+        true
+    }
+
+    fn advance(&mut self, seconds: f64, town: &mut super::town::Town, offline: bool) {
         self.partial += seconds;
         let count = ((self.partial + 1e-8) / PERIOD) as u32;
         if count == 0 {
@@ -150,38 +230,68 @@ impl Census {
             u64::from(count) * u64::from(self.count.saturating_add(self.skills[1])),
         );
         let end = self.period.saturating_add(count);
+        let (target, rule, away) = self.plan.unwrap_or((60, 0, true));
+        let target = u16::from(target.min(60));
+        let protected = if rule == 1 { 16 } else { 0 };
         while self.period < end
             && self.shift > 0
+            && (!offline || away)
             && self.wear < 10
-            && self.stone < 60
+            && self.stone < target
             && town.supplies > u32::from(self.shift)
         {
-            let Some([_, aptitude, practice, _]) = self.profile(self.selected) else {
+            let Some(mut worker) = self.profile(self.selected) else {
                 break;
             };
             self.period += 1;
             if self.period % 4 == 0 {
                 self.vein = (self.vein + 4).min(30)
             }
-            if self.vein == 0 {
+            if self.vein <= protected {
                 continue;
             }
-            let mut yield_now = Modifiers::new(1);
-            yield_now.set(Source::Specialist, i16::from(aptitude == 1));
-            yield_now.set(Source::Terrain, i16::from(self.vein > 16));
-            yield_now.set(Source::Report, BOOK.quarry(practice));
-            if self.accounts == 63 {
-                yield_now.set(Source::Regional, 1);
+            let mut gross = self.yield_now(worker);
+            if rule == 1 {
+                // Prefer the nominated worker on a tie, then the lowest ID.
+                for id in self.workshop() {
+                    if let Some(other) = self.profile(id) {
+                        let amount = self.yield_now(other);
+                        if amount > gross {
+                            worker = other;
+                            gross = amount;
+                        }
+                    }
+                }
             }
-            let amount = yield_now
-                .resolve(1, 4)
-                .result
-                .min(self.vein.into())
-                .min((60 - self.stone) as i16);
-            self.stone += amount as u16;
-            self.vein -= amount as u8;
+            gross = gross.min(self.vein - protected);
+            let mut pupil = 0;
+            if rule == 2 {
+                let Some(id) = self.pupil() else {
+                    break;
+                };
+                if worker[2] == 0 {
+                    break;
+                }
+                // A demonstration needs one sample and one saleable stone.
+                if gross < 2 {
+                    continue;
+                }
+                self.teach(id, worker[2]);
+                self.next_pupil = self.pupil().map_or(0, |p| p + 1);
+                pupil = id + 1;
+            }
+            let sample = u8::from(pupil != 0);
+            let amount = (gross - sample).min((target - self.stone) as u8);
+            self.stone += u16::from(amount);
+            self.vein -= amount + sample;
             self.wear += 1;
             town.supplies -= 1;
+            if self.plan.is_some() {
+                self.last_trip = Some([self.period, worker[0] + 1, pupil, amount.into()]);
+                if self.stone == target || (rule == 2 && self.pupil().is_none()) {
+                    self.shift = 0;
+                }
+            }
         }
         let refills = end / 4 - self.period / 4;
         self.vein = (u32::from(self.vein) + refills.min(8) * 4).min(30) as u8;
@@ -197,6 +307,7 @@ pub(super) fn apply(s: &mut GameState, c: &mut Campaign, order: Order) -> bool {
     let d = &mut c.census;
     if order == Order::Pause && d.shift != 0 {
         d.shift = 0;
+        d.plan = None;
         return true;
     }
     if linked == 0 || !c.automation {
@@ -250,11 +361,19 @@ pub(super) fn apply(s: &mut GameState, c: &mut Campaign, order: Order) -> bool {
             };
             record[2] = BOOK.outbound;
             record[3] = 0; // taught directly by Studio Echo
+            d.next_pupil = d.pupil().map_or(0, |p| p + 1);
             d.tutored += 1;
             c.memory -= 1;
             true
         }
-        Order::Quarry(floor) if d.count > 0 && (1..=240).contains(&floor) && d.shift != floor => {
+        Order::Plan(floor, target, rule, away) => d.commission(floor, target, rule, away),
+        Order::Quarry(floor)
+            if (d.shift == 0 || d.plan.is_none())
+                && d.count > 0
+                && (1..=240).contains(&floor)
+                && d.shift != floor =>
+        {
+            d.plan = None;
             d.shift = floor;
             true
         }
@@ -279,9 +398,16 @@ pub(super) fn apply(s: &mut GameState, c: &mut Campaign, order: Order) -> bool {
 }
 
 pub(super) fn tick(c: &mut Campaign, step: f64, offline: bool) {
+    if !c.automation || !c.region.commands_studio() {
+        // A return to power cannot resurrect an order given under the
+        // previous mandate. Ordinary interruptions to the road just pause.
+        c.census.shift = 0;
+        c.census.plan = None;
+        return;
+    }
     if !c.census.empty() && (!offline || c.orders != Orders::Watch) && c.region.linked_relays() > 0
     {
-        c.census.advance(step, &mut c.town)
+        c.census.advance(step, &mut c.town, offline)
     }
 }
 
@@ -301,11 +427,11 @@ mod tests {
                 .sum::<u64>();
             let mut town = super::super::town::Town::default();
             let mut split = d.clone();
-            d.advance(24480., &mut town);
+            d.advance(24480., &mut town, false);
             assert_eq!(d.produced, expected * 204);
-            split.advance(101., &mut town);
+            split.advance(101., &mut town, false);
             split = serde_json::from_slice(&serde_json::to_vec(&split).unwrap()).unwrap();
-            split.advance(24379., &mut town);
+            split.advance(24379., &mut town, false);
             assert_eq!(d, split);
             assert!(d.visit(n - 1));
             assert_eq!(d.profile(n - 1).unwrap()[2..], [1, 9]);
@@ -328,7 +454,7 @@ mod tests {
         let mut town = super::super::town::Town::default();
         town.supplies = 9;
         d.shift = 8;
-        d.advance(PERIOD, &mut town);
+        d.advance(PERIOD, &mut town, false);
         assert_eq!(d.stone, 3 + u16::from(aptitude == 1));
         assert_eq!(town.supplies, 8);
     }
@@ -341,14 +467,14 @@ mod tests {
         d.shift = 8;
         let mut town = super::super::town::Town::default();
         town.supplies = 9;
-        d.advance(600., &mut town);
+        d.advance(600., &mut town, false);
         assert_eq!((town.supplies, d.wear, d.stone), (8, 1, 3));
         town.supplies = 100;
-        d.advance(6000., &mut town);
+        d.advance(6000., &mut town, false);
         assert_eq!((town.supplies, d.wear), (91, 10));
         d.stone = 60;
         d.wear = 0;
-        d.advance(120., &mut town);
+        d.advance(120., &mut town, false);
         assert_eq!(town.supplies, 91);
     }
 }
@@ -404,15 +530,142 @@ mod scale_tests {
             town.supplies = 17;
             let (mut reference, mut other) = (d.clone(), town.clone());
             for count in [1, 3, 7, 12, 100000] {
-                d.advance(PERIOD * f64::from(count), &mut town);
+                d.advance(PERIOD * f64::from(count), &mut town, false);
                 for _ in 0..count {
-                    reference.advance(PERIOD, &mut other)
+                    reference.advance(PERIOD, &mut other, false)
                 }
                 assert_eq!(d, reference);
                 assert_eq!(town.supplies, other.supplies);
                 d.wear = 0;
                 reference.wear = 0;
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod commissions {
+    use super::super::town::Town;
+    use super::*;
+
+    fn workshop() -> (Census, Town) {
+        let mut d = Census::default();
+        d.survey(MAX_PEOPLE, 0, 0);
+        d.visit(0);
+        d.contacts[0][2] = BOOK.outbound;
+        d.tutored = 1;
+        d.delivered = 1;
+        let mut town = Town::default();
+        town.supplies = 24;
+        (d, town)
+    }
+
+    fn reload(d: &Census) -> Census {
+        serde_json::from_slice(&serde_json::to_vec(d).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn commission_is_a_later_choice_with_explicit_limits_and_away_rights() {
+        let (mut d, mut town) = workshop();
+        for (floor, target, style) in [(0, 9, 0), (241, 9, 0), (8, 0, 0), (8, 61, 0), (8, 9, 3)] {
+            assert!(!d.commission(floor, target, style, true));
+        }
+        d.delivered = 0;
+        assert!(!d.commission(8, 7, 0, false));
+        d.delivered = 1;
+        d.count = 128;
+        assert!(!d.commission(8, 7, 0, false));
+        d.count = MAX_PEOPLE;
+        assert!(d.commission(8, 7, 0, false));
+        assert!(!d.commission(8, 7, 0, true));
+        d.advance(PERIOD * 4., &mut town, true);
+        assert!(d.produced > 0);
+        assert_eq!((town.supplies, d.stone, d.wear, d.period), (24, 0, 0, 4));
+        d = reload(&d);
+        d.advance(PERIOD * 8., &mut town, false);
+        assert_eq!((d.stone, d.shift, d.wear, town.supplies), (7, 0, 3, 21));
+        assert_eq!(d.last_trip, Some([7, 1, 0, 1]));
+        assert!(!d.commission(8, 7, 0, true));
+        // A later unload never reopens a completed order.
+        d.stone = 0;
+        d.advance(PERIOD, &mut town, true);
+        assert_eq!(d.stone, 0);
+    }
+
+    #[test]
+    fn preservation_picks_the_best_real_worker_and_waits_for_a_refill() {
+        let (mut d, mut town) = workshop();
+        d.visit(3);
+        d.contacts[0][2] = 0;
+        d.vein = 17;
+        assert!(d.commission(22, 12, 1, true));
+        d.advance(PERIOD * 3., &mut town, true);
+        assert_eq!((d.vein, d.stone, d.wear, town.supplies), (16, 1, 1, 23));
+        assert_eq!(d.last_trip, Some([1, 2, 0, 1]));
+        assert_eq!(d.selected, 3);
+        d.advance(PERIOD, &mut town, true);
+        assert_eq!((d.vein, d.stone, d.wear, town.supplies), (17, 4, 2, 22));
+        d.advance(PERIOD * 50., &mut town, true);
+        assert_eq!((d.vein, d.wear, town.supplies), (30, 2, 22));
+        town.supplies += 1;
+        d.advance(PERIOD, &mut town, true);
+        assert_eq!((d.vein, d.stone, d.wear, town.supplies), (27, 7, 3, 22));
+    }
+
+    #[test]
+    fn an_apprentice_keeps_their_teacher_after_eviction_and_can_teach_the_next_pupil() {
+        let (mut d, mut town) = workshop();
+        d.visit(2);
+        assert!(!d.commission(8, 10, 2, true));
+        d.visit(1);
+        d.visit(0);
+        assert_eq!(d.next_pupil, 2);
+        assert!(d.commission(8, 2, 2, true));
+        d.advance(PERIOD, &mut town, true);
+        assert_eq!(d.last_trip, Some([1, 1, 2, 2]));
+        assert_eq!((d.vein, d.stone, d.shift, town.supplies), (27, 2, 0, 23));
+        assert_eq!(d.profile(1).unwrap()[2..], [BOOK.outbound, 1]);
+        for id in 4..512 {
+            d.visit(id);
+        }
+        d = reload(&d);
+        assert!(d.visit(1));
+        assert_eq!(d.profile(1).unwrap()[2..], [BOOK.outbound, 1]);
+        assert!(d.commission(8, 60, 2, true));
+        d.advance(PERIOD * 60., &mut town, true);
+        assert_eq!(
+            (d.stone, d.shift, town.supplies, d.next_pupil),
+            (8, 0, 21, 0)
+        );
+        assert_eq!(d.last_trip, Some([3, 2, 4, 3]));
+        assert!(!d.commission(8, 60, 2, true));
+        for id in 0..4 {
+            let from = [0, 1, 2, 2][id as usize];
+            assert_eq!(d.profile(id).unwrap()[2..], [BOOK.outbound, from]);
+        }
+        assert_eq!(d.profile(4).unwrap()[2..], [0, 0]);
+        assert_eq!(d.tutored, 1);
+    }
+
+    #[test]
+    fn half_a_million_workers_preserve_order_and_contacts_under_fragmentation() {
+        for rule in 0..=2 {
+            let (mut d, mut town) = workshop();
+            d.partial = 54.125;
+            d.vein = 0;
+            assert!(d.commission(15, 35, rule, true));
+            let (mut split, mut other) = (d.clone(), town.clone());
+            d.advance(PERIOD * 100000., &mut town, true);
+            for _ in 0..40 {
+                split.advance(PERIOD * 0.25, &mut other, true);
+                split = reload(&split);
+            }
+            for _ in 10..100000 {
+                split.advance(PERIOD, &mut other, true);
+            }
+            assert_eq!(d, split);
+            assert_eq!(town.supplies, other.supplies);
+            assert!(town.supplies >= 15);
         }
     }
 }

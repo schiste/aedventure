@@ -1,5 +1,5 @@
 import { RELAY_LETTERS, REHEARSAL } from "@aedventure/add-runtime-client"
-import { Show, createSignal } from "solid-js"
+import { For, Show, createSignal } from "solid-js"
 import type { CampaignAction, CampaignSnapshot } from "@aedventure/add-runtime-client"
 import * as UI from "./design/elements"
 
@@ -10,8 +10,21 @@ export function RelayCensus(p: {
 }) {
   const t = (en: string, fr: string) => (p.fr ? fr : en)
   const [number, select] = createSignal(1)
+  const [target, setTarget] = createSignal(12)
+  const [reserve, setReserve] = createSignal(8)
+  const [style, setStyle] = createSignal(0)
+  const [away, setAway] = createSignal(false)
+  const policy = (n: number) => [
+    t("My contact", "Mon contact"),
+    t("Protect the vein", "Préserver le filon"),
+    t("Train apprentices", "Former des apprentis"),
+  ][n]
+  const access = (permitted: boolean) => permitted
+    ? t("Allow Gather and Patrol while away", "Autoriser Collecte et Patrouille en mon absence")
+    : t("Only while I play", "En ma présence")
   const d = () => p.campaign.census
-  const linked = () => p.campaign.region.sites.some((s) => s.connected && s.holder === "relay")
+  const commands = () => p.campaign.region.sites[0].authority === "hero"
+  const linked = () => commands() && p.campaign.region.sites.some((s) => s.connected && s.holder === "relay" && s.authority === "hero")
   const person = () => d()?.contacts.find((a) => a[0] === d()?.selected)
   const method = (bit: number) => REHEARSAL.methods.find(m => m.bit === bit)
   const survey = () => {
@@ -34,7 +47,8 @@ export function RelayCensus(p: {
           )}
         </UI.Note>
         <Show when={!linked()}>
-          <UI.Note>{t("Reconnect a relay to continue.", "Raccorde un relais pour continuer.")}</UI.Note>
+          <UI.Note>{commands() ? t("Reconnect a relay you govern.", "Raccorde un relais que tu gouvernes.")
+            : t("The council controls deliveries.", "Le conseil dirige les livraisons.")}</UI.Note>
         </Show>
         <UI.Choices>
           <Show when={survey()}>
@@ -170,6 +184,91 @@ export function RelayCensus(p: {
                 {" · +"}{method(person()?.[2] || REHEARSAL.outbound.bit)?.quarry ?? 0}{" "}
                 {t("Stone", "pierre")} · {t("4 per trip at most", "4 par trajet au maximum")}
               </UI.Note>
+              <Show when={ledger().lastTrip}>
+                {trip => <UI.Note data-quarry-trip="">
+                  {t("Last workshop trip · shift", "Dernier trajet de l’atelier · service")} {trip()[0]} · № {trip()[1]} · +{trip()[3]} {t("Stone", "pierre")}
+                  <Show when={trip()[2] > 0}> · {t("taught", "a formé")} № {trip()[2]}</Show>
+                </UI.Note>}
+              </Show>
+              <Show when={ledger().plan}>
+                {plan => <UI.Note data-quarry-active="">
+                  {policy(plan()[1])} · {ledger().stone}/{plan()[0]} · {ledger().shift ? access(plan()[2]) : t("Stopped", "Arrêté")}
+                  <Show when={ledger().shift}>
+                  <Show when={plan()[2] && p.campaign.orders === "watch"}>
+                    {" · "}{t("Watch holds the cart", "La Veille retient le chariot")}
+                  </Show>
+                  <Show when={p.campaign.town.supplies <= ledger().shift}>
+                    {" · "}{t("Waiting for supplies", "En attente de provisions")}
+                  </Show>
+                  <Show when={plan()[1] === 1 && ledger().vein <= 16}>
+                    {" · "}{t("Waiting for richer ore", "En attente d’un filon plus riche")}
+                  </Show>
+                  <Show when={ledger().wear >= 10}> · {t("Repair needed", "Réparation requise")}</Show>
+                  </Show>
+                </UI.Note>}
+              </Show>
+              <Show when={!ledger().shift && ledger().count >= 512 && ledger().delivered > 0}>
+                <UI.Disclosure data-quarry-plan="">
+                  <UI.Summary>{t("Workshop orders", "Ordres de l’atelier")}</UI.Summary>
+                  <UI.ChoiceField>
+                    {t("Who works?", "Qui travaille ?")}
+                    <UI.Select value={style()} onChange={e => setStyle(+e.currentTarget.value)}>
+                      <UI.Option value={0}>{policy(0)}</UI.Option>
+                      <UI.Option value={1}>{policy(1)}</UI.Option>
+                      <UI.Option value={2}>{policy(2)}</UI.Option>
+                    </UI.Select>
+                  </UI.ChoiceField>
+                  <UI.Note>
+                    {style() === 0
+                      ? t("Only your contact works. They can exhaust the vein.", "Ton contact travaille seul et peut épuiser le filon.")
+                      : style() === 1
+                      ? t("Of four neighbours, send whoever yields most. Leave 16 in the vein.", "Sur quatre voisins, choisir le meilleur rendement. Laisser 16 dans le filon.")
+                      : !person()?.[2] ? t("Choose a teacher who knows a method.", "Choisis quelqu’un qui connaît une méthode.")
+                      : !ledger().nextPupil ? t("Everyone here knows a method.", "Tout l’atelier connaît une méthode.")
+                      : t("One stone per lesson. Stop when all four know a method. Next pupil", "Une pierre par leçon. Arrêt quand les quatre connaissent une méthode. Élève suivant") + " № " + ledger().nextPupil}
+                  </UI.Note>
+                  <UI.ChoiceField>
+                    {t("Keep supplies", "Provisions à garder")}
+                    <UI.Select value={reserve()} onChange={e => setReserve(+e.currentTarget.value)}>
+                      <For each={[1, 8, 12, 24, 48, 96, 240]}>
+                        {n => <UI.Option value={n}>{n}</UI.Option>}
+                      </For>
+                    </UI.Select>
+                  </UI.ChoiceField>
+                  <UI.ChoiceField>
+                    {t("Stop at cart load", "Arrêt à cette charge")}
+                    <UI.Select value={target()} onChange={e => setTarget(+e.currentTarget.value)}>
+                      <For each={[4, 8, 12, 24, 36, 48, 60]}>
+                        {n => <UI.Option value={n}>{n}</UI.Option>}
+                      </For>
+                    </UI.Select>
+                  </UI.ChoiceField>
+                  <Show when={target() <= ledger().stone}>
+                    <UI.Note>{t("Unload the cart or raise the target.", "Décharge le chariot ou relève l’objectif.")}</UI.Note>
+                  </Show>
+                  <UI.ChoiceField>
+                    {t("When", "Quand")}
+                    <UI.Select value={away() ? 1 : 0} onChange={e => setAway(e.currentTarget.value === "1")}>
+                      <UI.Option value={0}>{access(false)}</UI.Option>
+                      <UI.Option value={1}>{t("Also while away", "Aussi en mon absence")}</UI.Option>
+                    </UI.Select>
+                  </UI.ChoiceField>
+                  <Show when={away()}>
+                    <UI.Note>{access(true)} · {t("Watch holds the cart", "La Veille retient le chariot")}</UI.Note>
+                  </Show>
+                  <UI.Choices>
+                    <UI.Primary
+                      disabled={!linked() || target() <= ledger().stone ||
+                        (style() === 2 && (!person()?.[2] || !ledger().nextPupil))}
+                      onClick={() => {
+                        p.send({census:{plan:[reserve(), target(), style(), away()]}})
+                        setAway(false)
+                      }}>
+                      {t("Start workshop", "Lancer l’atelier")}
+                    </UI.Primary>
+                  </UI.Choices>
+                </UI.Disclosure>
+              </Show>
               <UI.Choices>
                 <Show
                   when={ledger().shift}

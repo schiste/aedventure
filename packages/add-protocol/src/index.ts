@@ -654,7 +654,7 @@ export type CampaignAction = CampaignKey
   | { kit: KitCommand }
   | { tenant: "attack" | "observe" | "offer" | "challenge" | "parry" | "yield" | "dress" }
   | { region: RegionCommand }
-  | { census: {compare:[number,boolean]} | {survey:number} | {visit:number} | {send:number} | {quarry:number} | "pause" | "repair" | "collect" }
+  | { census: {plan:[number,number,number,boolean]} | {compare:[number,boolean]} | {survey:number} | {visit:number} | {send:number} | {quarry:number} | "pause" | "repair" | "collect" }
 export type CampaignKey = "begin" | "play" | "restore" | "recruit" | "choir" | "overtone" |
   "flywheel" | "storage" | "polish" | "watch" | "gather" | "patrol" | "reserveMore" |
   "reserveLess" | "travel" | "cross" | "descend" | "listen" | "salvage" | "return" |
@@ -815,6 +815,10 @@ export interface WorldEvent {
 
 export interface CampaignSnapshot {
   census?: {
+    nextPupil?: number
+    plan?: [number,number,boolean]
+    lastTrip?: [number,number,number,number]
+    apprentices?: [number,number,number,number][]
     count:number; waves:number[][]; contacts:number[][]; lessons?: [number,number,number][]; selected:number; period:number; partial:number
     shift:number; wear:number; vein:number; stone:number; produced:number; tutored:number; skills:number[]; delivered:number; letters:number; due:number; accounts:number; copy:boolean
   }
