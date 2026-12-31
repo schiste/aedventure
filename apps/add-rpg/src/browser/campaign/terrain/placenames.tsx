@@ -2,17 +2,22 @@ import { paintSurface } from "../design/geometry"
 import * as UI from "../design/elements"
 import * as geometry from "../design/geometry"
 import { createMemo, Index } from "solid-js"
-import type { Atlas } from "./geography"
+import { DISCOVERY_SITES } from "@aedventure/add-runtime-client"
+import { surveyPoints, type Atlas } from "./geography"
 import { fadeAt, labelPitch, localPitch, townPitch } from "./zoom"
 
 type Bounds = { left: number; top: number; right: number; bottom: number }
 type Point = readonly [number, number]
+type Address = readonly [q: number, r: number, section: number]
+type Known = (...address: Address) => boolean
 type Label = {
   x: number
   y: number
   name: string
   source: string
   kind: string
+  address?: Address
+  regional: boolean
   minPitch: number
   face: (typeof faces)[keyof typeof faces]
   width: number
@@ -40,17 +45,29 @@ function prepare(atlas: Atlas): Label[] {
   const gameNames = new Set(atlas.places.slice(0, 11).map((place) => place.name))
   // A real hamlet on the river also bears the name of the story caves.
   gameNames.add("Bresme")
+  // Resolve sources once with the survey's exact boundary tie-breaks.
+  // Cache only geography here. Knowledge belongs to the current save.
+  const addresses = new Map<string, Address>()
+  for (const key of Object.keys(atlas.terrain)) {
+    const [q, r] = key.split(",").map(Number)
+    for (const point of surveyPoints(atlas, q, r)) addresses.set(point.source, [q, r, point.index])
+  }
+  const authored = new Set(DISCOVERY_SITES.map((site) => site[4]))
   const labels = atlas.landmarks
     .filter(([, , name]) => !gameNames.has(name))
     .map(([u, v, name, kind, source], i) => {
       const centre = kind === "village" || kind === "town" || kind === "city"
+      // Some actual commune centres also anchor fictional discoveries.
+      // Those exact pins need a lead, even at the regional zoom level.
+      const regional = centre && !authored.has(source)
+      const address = addresses.get(source)
       const hamlet = kind === "hamlet"
       const water = kind === "spring" || kind === "watermill"
       const face = centre ? faces.commune : hamlet ? faces.hamlet : water ? faces.water : faces.landmark
       const minPitch = labelPitch(kind, i)
       if (meter) meter.font = face.font
       const width = Math.ceil(meter?.measureText(name).width ?? name.length * 8) + 4
-      return { x: u * scale, y: v * scale, name, source, kind, minPitch, face, width }
+      return { x: u * scale, y: v * scale, name, source, kind, address, regional, minPitch, face, width }
     })
     .sort((a, b) => a.minPitch - b.minPitch)
   prepared.set(atlas, labels)
@@ -65,6 +82,7 @@ function overlaps(a: Bounds, b: Bounds) {
 // and dots at a constant size throughout a pinch, including between levels.
 function layout(
   points: Label[],
+  known: Known,
   px: number,
   view: Bounds,
   avoid: readonly Point[],
@@ -120,6 +138,7 @@ function layout(
     const y = point.y * k
     if (x < frame.left || y < frame.top || x > frame.right || y > frame.bottom || names.has(point.name))
       continue
+    if (!point.regional && (!point.address || !known(...point.address))) continue
     const half = point.width / 2
     // At survey scale a mill or castle may coincide with the discovery
     // illustration. Label that actual building directly. A second dot and
@@ -180,6 +199,7 @@ function layout(
 
 export function PlaceNames(p: {
   atlas: Atlas
+  known: Known
   visible?: (x: number, y: number) => boolean
   px: number
   bounds: Bounds
@@ -191,6 +211,7 @@ export function PlaceNames(p: {
       ? []
       : layout(
           prepare(p.atlas).filter(({ x, y }) => p.visible?.(x, y) ?? true),
+          p.known,
           p.px,
           p.bounds,
           p.avoid,

@@ -108,7 +108,14 @@ async function check(browser, url) {
   for (let i = 0; i < 8 && (await studio.boundingBox()).width < 315; i++) await grid.press("=")
   const tile = await studio.boundingBox()
   await page.touchscreen.tap(tile.x + tile.width / 4, tile.y + tile.height / 2)
-  await trip(10, 3, () => page.locator("[data-local-move]").tap(), 21)
+  const cart = grid.locator('[data-sites-for="0"] [data-section="21"] .site-hit')
+  assert.equal(await cart.count(), 0)
+  await trip(10, 3, async () => {
+    await page.locator("[data-local-move]").tap()
+    await page.locator(".journey[data-journey='10']").waitFor()
+    assert.equal(await cart.count(), 0, "The walker has not reached the cart yet")
+  }, 21)
+  assert.equal(await cart.count(), 1)
   await trip(10, 3, () => keyboard.press("ArrowRight"), 22)
   await grid.press("0")
   // Retrace two steps on the known road. Uncharted cells two steps

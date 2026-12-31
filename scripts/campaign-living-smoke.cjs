@@ -87,7 +87,11 @@ async function check(browser, url, width, height, locale) {
     assert.match(await dialog.locator("[data-ground-scale]").textContent(), /500\s*m/)
     const readout = dialog.locator("[data-ground-readout]")
     const back = dialog.locator("[data-ground-back]")
-    if (label === "studio") await motion(page, "paused")
+    if (label === "studio") {
+      await motion(page, "paused")
+      // The Admin overlay is deliberately on for this first survey.
+      assert.equal(await dialog.locator('[data-section="8"] .site-hit').count(), 1)
+    }
     const choice = () =>
       dialog.evaluate((el) => {
         const cells = Array.from(el.querySelectorAll("[data-local-cell]"))
@@ -160,6 +164,30 @@ async function check(browser, url, width, height, locale) {
   const after = JSON.parse(await saved())
   for (const key of ["heroMap", "objectives", "clockSeconds"]) assert.deepEqual(after[key], before[key])
   assert.equal(after.bubble.stabilizedRing, before.bubble.stabilizedRing)
+  // Reload removes the Admin overlay. A preview of the same address must
+  // withhold its sign and the OSM link until the Hero learns about it.
+  await grid.press("i")
+  await select(detail)
+  const cell = (n) => dialog.locator(`[data-local-cell="${n}"]`)
+  const mill = dialog.locator('[data-section="8"] .site-hit')
+  const link = dialog.locator('a[href*="way/75990683"]')
+  await select(cell(8))
+  assert.equal(await mill.count(), 0)
+  assert.equal(await link.count(), 0)
+  assert.doesNotMatch(await coverage.innerText(), /Garget/i)
+  assert.deepEqual(JSON.parse(await saved()), after)
+  await select(cell(21))
+  await select(dialog.locator("[data-local-move]"))
+  await select(dialog.locator('[data-discover="strip"]'))
+  await mill.waitFor({ state: "attached" })
+  await select(cell(8))
+  await link.waitFor()
+  assert.match(await link.innerText(), /Moulin de Garget/)
+  assert.equal(await dialog.locator('[data-discover="repair"]').count(), 0)
+  const found = JSON.parse(await saved())
+  assert.equal(found.campaign.field.local, 21)
+  assert.equal(found.clockSeconds, after.clockSeconds + 10)
+  await capture("earned-mill")
   assert.deepEqual(errors, [])
   console.log("Living map passed", width, locale, moving, "moving pixels")
   await page.close()

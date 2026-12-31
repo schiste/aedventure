@@ -269,6 +269,7 @@ export function paintLocal(
   selected: number,
   path: number[],
   fraction?: number,
+  addresses?: ReadonlyMap<number, string>,
 ): void {
   const page = sites[id]
   ctx.clearRect(0, 0, size, size)
@@ -349,7 +350,7 @@ export function paintLocal(
   for (const list of landmarks(id, page)) {
     if (!list.length) continue
     const [j, u, v, , kind] = list[0]
-    if (j === here || page.wet[j] >= 50) continue
+    if (j === here || page.wet[j] >= 50 || (addresses && !addresses.has(j))) continue
     // Keep an active line legible through crowded streets. Intermediate
     // signs return as soon as the route is cleared or the walker arrives.
     if (moving && j !== selected && path.includes(j)) continue

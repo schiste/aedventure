@@ -12,7 +12,7 @@
 
 ## Exploring the survey
 
-Select a site, a ford, or a hex with substantial surface water. The magnifier marked **500 m** opens a survey of the same footprint. Tap a section to see measured cover and named features. Tap the selected section again to see the parent totals. On a keyboard use Tab, arrows, Shift with a vertical arrow for the other diagonal, Enter or Space, and Escape. The world camera stays mounted. Inspecting a section leaves the Hero in place. The separate [Walk action](on-foot.md) requests a turn inside the current parent. Ordinary idle simulation continues.
+Select a site, a ford, or a hex with substantial surface water. The magnifier marked **500 m** opens a survey of the same footprint. Tap a section to see measured cover. Names and links for local features appear after a [visit or a lead](discoveries.md). Tap the selected section again to see the parent totals. On a keyboard use Tab, arrows, Shift with a vertical arrow for the other diagonal, Enter or Space, and Escape. The world camera stays mounted. Inspecting a section leaves the Hero in place. The separate [Walk action](on-foot.md) requests a turn inside the current parent. Ordinary idle simulation continues.
 
 The availability rule for this chapter is a design choice. Every game site with a cell and every authored ford qualifies. Elsewhere the threshold is at least 3% mapped water in the parent or at least one local section with half or more of its area under water. The survey grants no expedition, settlement or trade access. Its mapped housing is a modern land-use footprint. Smoke follows the state of the game's restored Studio and occupied settlements.
 

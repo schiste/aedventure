@@ -155,6 +155,10 @@ pub struct Horizon {
     pub records: Vec<Record>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ledger: Option<ledger::Ledger>,
+    /// Only actual addresses reached by an accepted 500 m walk. Sparse
+    /// and independent of the large world ledger and paid search finds.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub addresses: Vec<usize>,
     pub section: Option<usize>,
     pub task: Option<Task>,
     pub encounter: Option<u8>,
@@ -700,6 +704,14 @@ impl Simulation {
                     || limit != route.limit
                 {
                     return false;
+                }
+                // Keep the 46 local slots scoped to their outer world cell.
+                // Intermediate footsteps count, selecting an endpoint does not.
+                for &slot in &route.path {
+                    let address = usize::from(at) * 64 + slot;
+                    if map.sites.contains(&slot) && !h.addresses.contains(&address) {
+                        h.addresses.push(address);
+                    }
                 }
                 h.section = Some(to);
                 let seconds = route.seconds / (route.path.len() - 1) as f64;

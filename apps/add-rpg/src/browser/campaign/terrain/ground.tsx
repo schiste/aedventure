@@ -5,6 +5,7 @@ import { createEffect, createMemo, createSignal, For, Show, onMount, onCleanup }
 import { along, arrowInput } from "../travel"
 import { directStep, LocalStep } from "./on-foot"
 import { Discovery, Landmarks, LandmarkDefs, stopsAt } from "./discovery"
+import { knownAt } from "./known"
 import type { SimulationSnapshot, FootCommand, FootRoutes } from "@aedventure/add-runtime-client"
 import { center, outline } from "../world-hex"
 import {
@@ -25,6 +26,7 @@ import "../design/ground.css"
 
 export function GroundMap(p: {
   inspect: boolean
+  reveal?: boolean
   moving?: { path: number[]; progress: number }
   game: SimulationSnapshot
   sync: (n: number) => void
@@ -52,12 +54,17 @@ export function GroundMap(p: {
   const { sections } = survey
   const commune = atlas.places[survey.nearest]
   const reference = atlas.places[site]
-  const points = surveyPoints(atlas, cell.q, cell.r)
+  // Keep the atlas immutable. A lead earned while this survey is open can
+  // change its links and count without reloading the terrain.
+  const marks = surveyPoints(atlas, cell.q, cell.r)
+  const points = createMemo(() =>
+    marks.filter((mark) => p.reveal || knownAt(p.game.campaign?.discovery, parent, mark.index)),
+  )
   const [choice, choose] = createSignal(p.startIndex ?? -1)
   const picked = () => sections[choice()]
   const total = () => picked()?.[2] ?? areaOf(pitch)
   const share = (i: number) => percent(picked()?.[3 + i] ?? survey.area[i], total(), p.fr)
-  const landmarks = () => points.filter((mark) => choice() === mark.index)
+  const landmarks = () => points().filter((mark) => choice() === mark.index)
   const target = (s: Section) => "translate(" + offset(s, local).join(" ") + ")"
   const localName = (s: Section) => text("Cell ", "Case ") + (s[0] + 4) + " · " + (s[1] + 5)
   const run = () => p.game.campaign?.discovery?.run
@@ -227,6 +234,7 @@ export function GroundMap(p: {
                 <For each={trail()}>{(arc) => <Trail points={arc} pixels={70} reverse={false} />}</For>
               </UI.Layer>
               <Landmarks
+                reveal={p.reveal}
                 here={p.options?.from === parent ? p.options.trailhead : undefined}
                 parent={parent}
                 fr={p.fr}
@@ -291,7 +299,7 @@ export function GroundMap(p: {
               fallback={
                 <UI.Hint>
                   {canWalk()
-                    ? text("Select a site, then confirm the walk", "Choisis un lieu, puis confirme le trajet")
+                    ? text("Choose a cell, then walk to explore", "Choisis une case, puis marche pour explorer")
                     : text("Tap to inspect", "Touche pour observer")}
                 </UI.Hint>
               }
@@ -307,7 +315,7 @@ export function GroundMap(p: {
               fallback={
                 <UI.Inline>
                   {choice() < 0
-                    ? points.length + text(" mapped places", " lieux répertoriés")
+                    ? text("Known places · ", "Lieux connus · ") + points().length
                     : text("Near ", "Près de ") + commune.name}
                 </UI.Inline>
               }

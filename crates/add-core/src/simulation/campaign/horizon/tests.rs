@@ -529,6 +529,65 @@ fn itinerary_offline_requires_both_patrol_and_consent_and_never_overshoots() {
 }
 
 #[test]
+fn district_visits_survive_without_search_or_remote_rewards() {
+    let mut s = edge();
+    let at = 24388;
+    let cmd = step(&s, at);
+    assert!(apply(&mut s, cmd));
+    job(&mut s, Investigate, 5.);
+    s.state.hero_survival.viral_load_ratio = 0.;
+    let district = s.horizon_offer().unwrap().district.unwrap();
+    let from = district.here;
+    let to = 32;
+    let route = district.paths[to].as_ref().unwrap();
+    let limit = route.limit;
+    let search = Search { at, section: to };
+    let walk = Local {
+        at,
+        from,
+        to,
+        limit,
+    };
+    assert!(!apply(&mut s, search));
+    assert!(!apply(
+        &mut s,
+        Local {
+            at: at + 1,
+            from,
+            to,
+            limit
+        }
+    ));
+    assert!(!apply(
+        &mut s,
+        Local {
+            at,
+            from,
+            to,
+            limit: !limit
+        }
+    ));
+    assert!(horizon(&s).addresses.is_empty());
+    assert!(apply(&mut s, walk));
+    let mut s = reload(&s);
+    assert!(!apply(&mut s, walk));
+    let expected: Vec<_> = route
+        .path
+        .iter()
+        .filter(|slot| district.sites.contains(slot))
+        .map(|&slot| usize::from(at) * 64 + slot)
+        .collect();
+    assert!(expected.contains(&(usize::from(at) * 64 + to)));
+    assert_eq!(horizon(&s).addresses, expected);
+    assert!(horizon(&s).reading(at).finds.is_empty());
+    assert!(apply(&mut s, search));
+    assert!(!apply(&mut s, search));
+    let retuned = horizon(&s).clone().retune();
+    assert_eq!(retuned.addresses, expected);
+    assert_eq!(retuned.reading(at).finds, [to]);
+}
+
+#[test]
 fn the_half_kilometre_quote_includes_the_same_scar_as_the_walk() {
     let mut s = edge();
     let at = 24388;

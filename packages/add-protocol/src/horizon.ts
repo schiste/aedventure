@@ -56,6 +56,7 @@ export interface FieldEntry {
   cell: number
   visits: number
   disturbances: number
+  traveller: boolean
   surveyed: boolean
   searched: boolean
   settled: boolean
@@ -91,6 +92,7 @@ export interface Horizon {
   }
   trail: number[]
   destination?: number | null
+  addresses?: number[]
   section?: number | null
   records: FieldEntry[]
   archive?: { at: number; series: number }[]

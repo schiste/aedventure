@@ -432,6 +432,11 @@ pub fn tick(s: &mut GameState, c: &mut Campaign, mut seconds: f64, offline: bool
             if w.cargo > 0 {
                 c.memory = c.memory.saturating_add(w.cargo);
                 f.finds.push(destination);
+                // The hint comes home with the cargo. A preview or an
+                // interrupted trip cannot chart a local water source.
+                let h = &s.hexes[destination];
+                c.discovery
+                    .lead(destination, h.q, h.r, super::discovery::Source::Scout);
             }
             f.last = Some(Report {
                 cell: destination,

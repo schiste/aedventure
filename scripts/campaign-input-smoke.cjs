@@ -142,6 +142,18 @@ async function check(browser, url, width, height, locale) {
   await button("[data-field=detail]")
   const ground = page.locator("dialog[data-ground][open]")
   await ground.locator("canvas[data-ground-art][data-ready=true]").waitFor()
+  // The cart was visited but its copper is untouched. Opening the survey
+  // or pointing at the mill must not supply the missing clue.
+  const unstripped = await saved()
+  assert.equal(await ground.locator('[data-poi="salvage"][data-section="21"]').count(), 1)
+  assert.equal(await ground.locator('[data-section="8"] .site-hit, [data-survey-source="way/75990683"]').count(), 0)
+  await tap(ground.locator('[data-local-cell="8"]'))
+  await ground.locator('[data-local-cell="8"][aria-pressed=true]').waitFor()
+  await ground.locator("[data-local-move]").waitFor()
+  assert.equal(await ground.locator('a[href*="way/75990683"], [data-discover="repair"]').count(), 0)
+  assert.doesNotMatch(await ground.innerText(), /Garget|Watermill|Moulin/i)
+  assert.deepEqual(await saved(), unstripped)
+  await capture("unmarked-ground")
   await tap(ground.locator("[data-local-cell='21']"))
   assert.equal(await page.locator(".journey").count(), 0)
   assert.equal((await saved()).campaign.field.local, 22)

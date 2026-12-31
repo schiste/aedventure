@@ -259,7 +259,15 @@ impl Simulation {
             self.campaign_sync();
             return true;
         }
-        if self.state.campaign.as_ref().unwrap().discovery.run.is_some() {
+        if self
+            .state
+            .campaign
+            .as_ref()
+            .unwrap()
+            .discovery
+            .run
+            .is_some()
+        {
             return false;
         }
         let (trip, local) = match command {
@@ -325,7 +333,24 @@ impl Simulation {
             }
         }
         let dest = *trip.path.last().unwrap();
-        let f = &mut self.state.campaign.as_mut().unwrap().field;
+        let c = self.state.campaign.as_mut().unwrap();
+        if local {
+            for &section in &trip.path {
+                c.discovery.walk(now.from, section);
+            }
+        } else if !trip.rescue {
+            // A 3 km crossing visits only the trailhead, never all 46 cells.
+            for &parent in trip.path.iter().skip(1) {
+                let h = &self.state.hexes[parent];
+                if discovery::world_only(h.q, h.r) {
+                    c.discovery.walk(parent, discovery::WORLD);
+                } else if parent == dest && c.discovery.charts >= 3 {
+                    c.discovery
+                        .lead(parent, h.q, h.r, discovery::Source::Tracking);
+                }
+            }
+        }
+        let f = &mut c.field;
         if local {
             f.local = Some(dest);
         } else {
