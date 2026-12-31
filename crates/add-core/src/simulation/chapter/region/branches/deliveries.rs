@@ -50,7 +50,7 @@ fn deliver(c: &mut Chapter, i: usize, p: Parcel) -> bool {
         b.talks = b.talks.saturating_add(1);
         if s.rank == 0 {
             s.rank = 1;
-            s.holder = Ally;
+            s.transfer(Ally);
             event = Event::Truce;
             c.allies = c.allies.saturating_add(1);
         }
@@ -181,7 +181,7 @@ pub(super) fn apply(c: &mut Chapter, order: Command) -> bool {
                         },
                     );
                     let site = &mut r.sites[j];
-                    site.holder = Ally;
+                    site.transfer(Ally);
                     let branch = site.branch.as_mut().unwrap();
                     branch.lineage = line;
                     branch.credit = 1;

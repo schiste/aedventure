@@ -23,7 +23,7 @@ impl Clock {
         }
     }
 }
-pub(in crate::simulation::chapter) fn budget(c: &Chapter, dt: f64, offline: bool) -> f64 {
+pub(in crate::simulation::chapter) fn budget(c: &Chapter, dt: f64, offline: bool) -> (f64, f64) {
     let p = &policy().clock;
     let seconds = if offline {
         let [cap, rate] = match c.orders {
@@ -38,7 +38,9 @@ pub(in crate::simulation::chapter) fn budget(c: &Chapter, dt: f64, offline: bool
     } else {
         dt
     };
-    seconds.min(p.limit)
+    // The calendar is independent of permission to work. Bound both by
+    // the same catch-up horizon, even for an implausibly old save.
+    (dt.min(p.limit), seconds.min(p.limit))
 }
 pub(in crate::simulation::chapter) fn patrol() -> f64 {
     policy().clock.patrol

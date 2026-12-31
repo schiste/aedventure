@@ -81,6 +81,16 @@ See [the clerk’s account](../lore/factions/paris_underground/factions/la_gare_
 
 **Autonomous change.** Use the [community framework](../lore/worldbuilding/community-classification-framework.md#living-constitutions) to trace a dispute through a decision and its effects. A resident may change the law without a player command when local institutions allow it. Recheck a pending instruction against the law and the grant in force when it executes. If it is blocked, report the reason and any appeal. A new legal power alone grants no extra offline permission. The [Empty Chair](../lore/factions/the_unplugged/faction_id_card.md#the-empty-chair) illustrates how the same incident can lead to different reforms.
 
+### Foundations before policy detail
+
+D-16 allows the same playable Hero to lose every political right, including any reserved for founders. This requires informed opt-in and warning signs. Declining that exposure protects the player. A founder’s place in history survives a change in office.
+
+| Foundation | What runs today | What still needs to work before removal can ship |
+|---|---|---|
+| World time | The calendar advances through the bounded absence. Orders cap paid work separately. Watch can credit just 45 seconds while the calendar advances eight hours. | Local work, succession and knowledge must respect the same dates even outside contact. |
+| Identity and command | Regional sites store who holds command separately from allegiance. Independence transfers command to the local council. Targeted expansion stops. A stale fortification order cannot spend supplies. | Apply the same check to every civic action, pending delegation and offline order. Preserve personal movement, possessions and relationships without office. |
+| Consent and evidence | The player confirms a relay charter. A test can replace the Studio office directly. | Store the permitted risk per settlement, show escalating evidence, then test refusal and complete removal through normal play. There is no live constitutional removal trigger yet. |
+
 ### Acceptance cases for the simulation
 
 | Experiment | Expected result |
@@ -112,4 +122,4 @@ The rates of upheaval, exact simulation cadence, scope of world generation and w
 
 A single metropolis may contain several factions. Its existence, what Bresme knows about it and whether the Hero can get there are three separate questions. Decide what evidence of distant cities survives in Bresme, how reliable it is and what a player can verify independently.
 
-**Review scope.** This is a design record. The lore and starting state supply the evidence. No changes to the game, map, saves, authored IDs or population data. Future playtests should compare the same route and seed, record the first clue, verified encounter and viable exchange separately, and check that a player who stays close to home still has meaningful discoveries. Verify the documentation with `npm run docs:check`.
+**Review scope.** The scarcity estimates remain design guidance. The table above distinguishes current mechanics from future acceptance cases. Future playtests should compare the same route and seed, record the first clue, verified encounter and viable exchange separately, and check that a player who stays close to home still has meaningful discoveries. Verify the documentation with `npm run docs:check`.

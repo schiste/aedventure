@@ -970,7 +970,7 @@ impl Simulation {
         let orders = self.state.chapter.as_ref().unwrap().orders;
         // Credit a bounded amount of actual production time. Defensive returns
         // never spend resources, advance a fight or commit a story choice.
-        let seconds = engine::budget(self.state.chapter.as_ref().unwrap(), dt, offline);
+        let (calendar, seconds) = engine::budget(self.state.chapter.as_ref().unwrap(), dt, offline);
         // A single multi-hour tick would cap stores before applying the
         // entire period's upkeep. Settle production at patrol boundaries,
         // consuming upkeep from simultaneous inflow before storage overflow.
@@ -1094,6 +1094,11 @@ impl Simulation {
         let mut c = self.state.chapter.take().unwrap();
         c.cooldown = (c.cooldown - dt).max(0.);
         if offline {
+            // The uncredited interval advances the world once, without
+            // running player production, patrols, upkeep or travel again.
+            if calendar > seconds {
+                c.world.advance(calendar - seconds);
+            }
             let current = Ledger::before(&self.state, &c);
             c.ledger.settle(current);
             c.last_offline = seconds;
@@ -1156,6 +1161,29 @@ mod tests {
     fn load(s: &Simulation) -> Simulation {
         Simulation::from_state(crate::import_save(&crate::export_save(&s.state).unwrap()).unwrap())
     }
+    #[test]
+    fn orders_limit_work_but_share_a_calendar() {
+        let start = ready();
+        let initial = start.state.chapter.as_ref().unwrap().world.elapsed;
+        for orders in [Orders::Watch, Orders::Gather, Orders::Patrol] {
+            let mut s = load(&start);
+            s.state.chapter.as_mut().unwrap().orders = orders;
+            away(&mut s);
+            let restored = load(&s);
+            let c = restored.state.chapter.as_ref().unwrap();
+            assert!((c.world.elapsed - initial - 28_800.).abs() < 1e-6);
+            assert!(
+                (restored.state.clock_seconds - start.state.clock_seconds - c.last_offline).abs()
+                    < 1e-6
+            );
+            assert!(c.last_offline < 28_800.);
+            if orders == Orders::Watch {
+                assert_eq!(c.last_offline, 45.);
+                assert_eq!(c.last_patrols, 0);
+            }
+        }
+    }
+
     #[test]
     fn idle_cap_and_choir_persist() {
         let mut s = crossing::arrive(crossing::Command::Start);

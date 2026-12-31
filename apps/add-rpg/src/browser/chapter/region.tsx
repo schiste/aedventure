@@ -57,7 +57,9 @@ export function RegionPanel(p: {
   createEffect(on(delegated, () => preview(region().policy)))
   // Target and reserve are live commands shared by every plan. A preview
   // must never redirect a convoy or lift the cap on a running campaign.
+  const holdsOffice = () => region().sites[0].authority === "hero"
   const settingsLocked = () =>
+    !holdsOffice() ||
     region().policy === "march" || (region().policy !== "hold" && region().policy !== plan())
   const standDown = () => {
     p.send({ policy: "hold" })
@@ -132,6 +134,13 @@ export function RegionPanel(p: {
     )
   }
   const access = () => {
+    if (!holdsOffice())
+      return t(
+        "You can still explore. The Studio council now issues regional orders.",
+        "Tu peux toujours explorer. Le conseil du Studio donne désormais les ordres régionaux.",
+      )
+    if (site().holder === "relay" && site().authority !== "hero")
+      return t("This relay has its own commander.", "Ce relais a son propre commandement.")
     if (!hex())
       return t(
         "Tours is beyond the edge of this world. No outpost or order can reach it yet.",
@@ -169,6 +178,7 @@ export function RegionPanel(p: {
     (site().charted ? loc(REGION_HOLDERS[site().holder]) : t("Uncharted", "À relever")) +
     ([3, 8, 10].includes(picked()) ? t(" · Approach", " · Accès") : "")
   const disabled = () =>
+    !holdsOffice() ||
     plan() !== "hold" && (!region().founded || !c().automation || (plan() === "march" && c().memory < 1))
   const rest = () =>
     t(
@@ -330,8 +340,8 @@ export function RegionPanel(p: {
       <Show when={giveAway()}>
         <UI.Paragraph class="rg-warning">
           {t(
-            "The relay and its income pass to an ally for this cycle.",
-            "Le relais et sa production passent à un allié pour ce cycle.",
+            "The ally takes command and keeps the income. You can still trade. Expansion orders here stop.",
+            "L’allié prend le commandement et garde les revenus. Le commerce reste possible. L’expansion ici s’arrête.",
           )}
         </UI.Paragraph>
       </Show>

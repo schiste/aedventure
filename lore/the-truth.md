@@ -318,6 +318,8 @@ Settlements make their own law. People remember who fed them, who was left outsi
 
 These changes can happen without the Hero writing a decree or even knowing the settlement exists. See [how constitutions change](worldbuilding/community-classification-framework.md#living-constitutions) and the [dispute over the night shift](factions/the_unplugged/faction_id_card.md#the-empty-chair).
 
+Even the person who founded the Studio can be turned away from its council. People may remember who brought the music back and still choose someone else to lead them. The Hero lives with that decision and can keep travelling.
+
 ### The Resistance Mutation
 
 **Prevalence:** Approximately 1 in 50,000 people
