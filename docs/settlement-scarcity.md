@@ -64,6 +64,23 @@ The founding population is another constraint. For instance, 120,000 survivors g
 
 See [the clerk’s account](../lore/factions/paris_underground/factions/la_gare_du_sud.md#the-price-of-a-reply). Exact powers, protection levels and the conversion from long real absences to world dates remain open. The existing regional orders and delivery checks cover parts of this design. Independent world advancement and multiple simultaneous governors remain implementation work.
 
+### From a mandate to a constitution
+
+**Confirmed direction.** Political settings and their effects grow together. Start with simple autonomy choices. Introduce permissions by area, conditional instructions and eventually constitutions that can evolve through local culture and history. People can develop institutions before the player learns how to influence them. Keep simple orders viable throughout.
+
+**Proposed progression.** Carry one housing decision through the game. Each row introduces a decision the previous controls could not express. The names, triggers and outcomes are examples.
+
+| What the player can decide | Example at the shelter | What becomes politically important |
+|---|---|---|
+| A simple mandate | Ask me before admitting anyone, or let the governor offer a bed. | A family might move on while waiting. A quick welcome consumes a bed. |
+| Separate permissions | Allow temporary shelter and food, reserve permanent housing and citizenship. | Wardens gain influence. Guests can work beside residents without sharing their vote. |
+| Conditional instructions | Offer shelter while the winter reserve holds. Refer exceptions to the council. | A storekeeper who measures the reserve can sway migration. An appeal may expose favouritism. |
+| Constitutional powers | Decide who may speak for an absent household, hear appeals or change the rule itself. | A group that gains representation can later alter succession, land rights or the limits of the governor’s office. |
+
+**Presentation.** Introduce the next control when a real dispute makes its purpose clear. On the existing settlement sheet, show the current instruction, who can act and the likely cost of declining. Let the player inspect the precedent, competing accounts and affected people on demand. A local proposal should show the old and proposed rule, the deciding body, what changes immediately and what remains uncertain. Offer a safe way to keep the current degree of delegation.
+
+**Autonomous change.** Use the [community framework](../lore/worldbuilding/community-classification-framework.md#living-constitutions) to trace a dispute through a decision and its effects. A resident may change the law without a player command when local institutions allow it. Recheck a pending instruction against the law and the grant in force when it executes. If it is blocked, report the reason and any appeal. A new legal power alone grants no extra offline permission. The [Empty Chair](../lore/factions/the_unplugged/faction_id_card.md#the-empty-chair) illustrates how the same incident can lead to different reforms.
+
 ### Acceptance cases for the simulation
 
 | Experiment | Expected result |
@@ -76,6 +93,10 @@ See [the clerk’s account](../lore/factions/paris_underground/factions/la_gare_
 | A governor is recalled before a decision falls due. Another is appointed. | The old mandate cannot authorise the replacement. Decisions already resolved remain part of history. |
 | Compare one absence with the same absence resumed from a checkpoint, preserving world dates, orders and local credit. | Each event and authorised debit occurs once. A report reveals only evidence that reached the camp. |
 | A family migrates, then the original refuge closes before discovery. | Count each survivor once at the correct location. Preserve knowledge carried away and old clues. Visiting the ruins cannot restore the departed residents. |
+| Give two branches the same founding rules and housing dispute, but different memories of exclusion and service. | Their residents can pursue different amendments without player input. The next housing decision reflects who actually won a voice. |
+| A petition fails, then succeeds on appeal. Save and reload between hearings. | Only the adopted change applies, once, from its effective date. Old decisions keep their original legal basis. |
+| The council restricts resettlement while a governor has a standing order. A later council removes the restriction. | The order cannot override the restriction. Removing it never restores a revoked mandate or expands offline consent. |
+| A daughter community loses contact before the parent changes its law. | The daughter follows its own institutions. A later messenger can bring news or inspire an independent reform. |
 
 The rates of upheaval, exact simulation cadence, scope of world generation and which specific communities know of Bresme remain open. These cases describe intended behaviour for future verification.
 
