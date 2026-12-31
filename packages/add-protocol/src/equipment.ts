@@ -44,6 +44,7 @@ export interface Equipment {
   last: { piece: PieceSlot } | { kit: SupplyKind } | null
 }
 export interface WardrobeEntry {
+  serial: number | null
   slot: PieceSlot
   capacity: number
   worn: boolean

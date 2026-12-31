@@ -7,12 +7,14 @@ import {
   type RehearsalTheory,
   type Town,
   type TownCommand,
+  type TuningPlan,
 } from "@aedventure/add-runtime-client"
 import { personName } from "./person-name"
 import * as UI from "./design/elements"
 
 const theories: RehearsalTheory[] = ["unsure", "hat", "clasp"]
 export function Rehearsal(p: {
+  lesson?: TuningPlan["lesson"]
   town: Town
   covered: boolean
   fr: boolean
@@ -24,6 +26,11 @@ export function Rehearsal(p: {
   const ledger = () => p.town.notebook
   const chairs = () => ledger().elders.length
   const musicians = () => p.town.band?.members ?? []
+  const recovery = () => {
+    const key = p.lesson?.teacher
+    if (!key) return 0
+    return Math.ceil(musicians().find(m => m.id + chairs() === key[0] && m.generation === key[1])?.recovery ?? 0)
+  }
   const name = (key: RehearsalAuthor) => personName(p.town, key, p.fr)
   const [partner, choose] = createSignal(1)
   const people = createMemo(() => [
@@ -77,6 +84,22 @@ export function Rehearsal(p: {
           {txt("Rehearsal notebook", "Carnet de répétition")} · {txt("The hat fine", "L’amende du chapeau")}
         </UI.Summary>
         <UI.Paragraph>{copy(book.legend)}</UI.Paragraph>
+        <Show when={p.lesson}>{lesson =>
+          <UI.Group data-rehearsal="passage">
+            <UI.Strong>{name(lesson().teacher)} · {copy(book.exchange.title)}</UI.Strong>
+            <UI.Paragraph>{copy(book.response)}</UI.Paragraph>
+            <UI.Hint>
+              Bresme → Studio · Cycle {lesson().cycle} · +{lesson().strain}% {txt("on return", "au retour")}
+              {lesson().gear != null ? " · #" + (lesson().gear! + 1) + txt(" back in the bag · +1 wear"," rendu au sac · +1 usure") : ""}
+            </UI.Hint>
+            <Show when={recovery()}>
+              <UI.Hint data-exchange-rest="">
+                {recovery()} s · {txt("Rest in play or under Gather or Patrol. Offline Watch pauses recovery.", "Repos en jeu, en Collecte ou en Patrouille. La Veille hors ligne suspend le repos.")}
+              </UI.Hint>
+            </Show>
+            <UI.Hint>{txt("Teach another performer", "Transmets la méthode")} · {copy(book.exchange.effect)}</UI.Hint>
+          </UI.Group>
+        }</Show>
         <Show when={ledger().visit} fallback={<UI.Hint>{txt(
           "Train a neighbour. Select a drummer here and take a lesson in Staggered turns. Send the drummer to Bresme during a Tuning to meet a pupil.",
           "Forme un voisin. Sélectionne un tambour ici et prends une leçon de Relève décalée. Envoie ce musicien à Bresme pendant un Accord pour rencontrer un élève.",

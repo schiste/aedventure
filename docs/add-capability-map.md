@@ -13,6 +13,8 @@ For data-only stories, household methods, equipment and ecology, start with the 
 
 For cross-system work, use the [core mechanics plan](core-mechanics-plan.md), [ordered backlog](core-mechanics-backlog.csv) and [first proof](../tasks/add/core-mechanics-first-proof.md). The [audit](expedition-audit.md) records current coverage.
 
+For the two-settlement musician journey, start with [A musician returns from Bresme](musician-passage.md).
+
 For elapsed time, resume, shared assignments, authority, settlement and gear custody, use [campaign foundations](campaign-foundations.md) and the [stage brief](../tasks/add/campaign-foundations.md).
 
 For the current implementation and its limits, see the [living world playtest](world-implementation.md).

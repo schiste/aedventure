@@ -2,7 +2,7 @@
 
 **Start with one musician who can change two settlements.** A drummer leaves Studio Echo during a voluntary Tuning. At Bresme they teach a rhythm and a thoroughly unconvincing explanation of why it works. A pupil improves it. The player returns to a different recruitment offer, a sound they recognise and conflicting testimony. They can test the story, invite the pupil back or let the Grotto keep its advantage.
 
-That is the first campaign to build through the new systems. It tests whether time away produces a story worth investigating, whether an apparently simple idle bonus has real causes, and whether a single person can matter even when the map eventually holds half a million.
+The [playable return lesson](musician-passage.md) extends this first campaign through the shared systems. It tests whether time away produces a story worth investigating, whether an apparently simple idle bonus has real causes, and whether a single person can matter even when the map eventually holds half a million.
 
 See the [working implementation and verification notes](world-implementation.md) for what has shipped in the working tree since this plan was written.
 

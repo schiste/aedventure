@@ -1,16 +1,29 @@
 import { Index, Show } from "solid-js"
-import type { MasteringCommand, SimulationSnapshot } from "@aedventure/add-runtime-client"
+import { FIELD_EQUIPMENT, REHEARSAL, type MasteringCommand, type SimulationSnapshot } from "@aedventure/add-runtime-client"
 import { personName } from "./person-name"
 import * as UI from "./design/elements"
 import "./design/tuning.css"
 
 type Props = { game: SimulationSnapshot; fr: boolean }
+export function TuningReceipt(props: Props) {
+  return <Show when={props.game.tuning?.plan.lesson}>
+    {lesson => <UI.Paragraph data-return="exchange">
+      {personName(props.game.campaign!.town, lesson().teacher, props.fr)}
+      {props.fr
+        ? " rapporte l’Appel en écho de Bresme. Après le repos, transmets-le dans Études."
+        : " brought Echo roll call from Bresme. Teach it in Study after resting."}
+    </UI.Paragraph>}
+  </Show>
+}
+
 export function TuningReview(props: Props & { master: (action: MasteringCommand) => void }) {
   const quote = () => props.game.tuning!
   const plan = () => quote().plan
   const stock = () => props.game.resources
   const t = (en: string, fr: string) => (props.fr ? fr : en)
   const goal = () => Math.min(6, props.game.bubble.stabilizedRing + 1)
+  const guestName = (key: [number, number]) => personName(props.game.campaign!.town, key, props.fr)
+  const loans = () => props.game.equipment?.gear.filter(g => g.serial != null && !g.worn && g.wear < g.capacity) ?? []
   const obstruction = () => {
     switch (plan().block) {
       case "work":
@@ -40,6 +53,8 @@ export function TuningReview(props: Props & { master: (action: MasteringCommand)
             " personnes sans abri. Prépare des places ci-dessous.",
           )
         )
+      case "exchange":
+        return t("Check the guest’s health and loan, or cancel the exchange.", "Vérifie la santé du musicien et le prêt, ou annule l’échange.")
       case "traveller":
         return personName(props.game.campaign!.town, plan().vulnerable!, props.fr) +
           t(" needs rest or a cellar place.", " a besoin de repos ou d’une place à la cave.")
@@ -157,8 +172,54 @@ export function TuningReview(props: Props & { master: (action: MasteringCommand)
               </UI.Label>
             )}
           </Index>
+          <Show when={plan().teachers.length || plan().exchange}>
+            <UI.Hint>{REHEARSAL.invitation[+props.fr]}</UI.Hint>
+            <UI.Label>
+              {t("Exchange teacher", "Cours croisé")}
+              <UI.Select
+                data-tune-exchange=""
+                value={plan().exchange?.[0].join("/") ?? ""}
+                onChange={e => {
+                  const key = plan().teachers.find(k => k.join("/") === e.currentTarget.value)
+                  props.master({ exchange: key ? [key, null] : null })
+                }}
+              >
+                <UI.Option value="">{t("No exchange", "Sans échange")}</UI.Option>
+                <Index each={plan().teachers}>{key =>
+                  <UI.Option value={key().join("/")}>{guestName(key())}</UI.Option>
+                }</Index>
+              </UI.Select>
+            </UI.Label>
+            <Show when={plan().exchange}>{request =>
+              <>
+                <UI.Label>
+                  {t("Lend a rhythm prop", "Prêter un objet pour marquer le rythme")}
+                  <UI.Select
+                    data-tune-loan=""
+                    value={request()[1] ?? ""}
+                    onChange={e => props.master({ exchange: [request()[0], e.currentTarget.value === "" ? null : Number(e.currentTarget.value)] })}
+                  >
+                    <UI.Option value="">{t("Clap by hand · extra strain", "À mains nues · effort accru")}</UI.Option>
+                    <Index each={loans()}>{gear =>
+                      <UI.Option value={gear().serial!}>
+                        {FIELD_EQUIPMENT[gear().slot][+props.fr]} #{gear().serial! + 1} · {gear().capacity - gear().wear}/{gear().capacity}
+                      </UI.Option>
+                    }</Index>
+                  </UI.Select>
+                </UI.Label>
+                <UI.Hint>{t("A stowed item takes 1 wear in place of extra strain. It may break.", "Un objet rangé prend 1 point d’usure à la place de l’effort accru. Il peut casser.")}</UI.Hint>
+                <UI.Button onClick={() => props.master({exchange:null})}>{t("Cancel exchange", "Annuler l’échange")}</UI.Button>
+              </>
+            }</Show>
+          </Show>
         </UI.Group>
       </UI.Disclosure>
+      <Show when={plan().exchange}>{request =>
+        <UI.Note data-tune-cost="">
+          {guestName(request()[0])} · {t("Return exposure", "Exposition au retour")} +{plan().strain + plan().extraStrain}% · {plan().recoverySeconds} s {t("recovery", "de repos")}
+          {request()[1] != null ? " · #" + (request()[1]! + 1) + t(" +1 wear", " +1 usure") : ""}
+        </UI.Note>
+      }</Show>
       <UI.Disclosure>
         <UI.Summary>{t("Phase & terrain", "Phase et terrain")}</UI.Summary>
         <Show when={plan().affinity}>{a=><UI.Note data-tune-affinity="">
@@ -271,6 +332,14 @@ export function TuningProgress(props: Props) {
             </UI.Hint>
           )}
         </Show>
+        <Show when={q().exchange}>{request =>
+          <UI.Hint data-exchange-travel="">
+            {personName(props.game.campaign!.town, request()[0], props.fr)}
+            {request()[1] != null ? " · #" + (request()[1]! + 1) : ""}
+            {" · "}{q().phase === "evacuating" ? t("On the road", "En chemin") : q().phase === "returning" ?
+              t("Bringing the lesson home", "Retour avec la leçon") : t("Trading rhythms in Bresme", "Échange de rythmes à Bresme")}
+          </UI.Hint>
+        }</Show>
         <Show when={q().phase === "restart"}>
           <UI.Progress
             value={props.game.resources.bassline}

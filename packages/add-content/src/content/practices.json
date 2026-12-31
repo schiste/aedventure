@@ -18,7 +18,8 @@
     "evidence": "method.brass",
     "pupil": "method.return",
     "outbound": "method.turns",
-    "correspondence": "method.tempering"
+    "correspondence": "method.tempering",
+    "exchange": "method.roll_call"
   },
   "methods": [
     {
@@ -86,6 +87,13 @@
       "bit": 512,
       "title": ["Wicking bed", "Potager à réserve d’eau"],
       "work": {"garden": 1, "depot": 1}
+    },
+    {
+      "id": "method.roll_call",
+      "bit": 1024,
+      "title": ["Echo roll call", "Appel en écho"],
+      "work": {"school": 1},
+      "performance": true
     }
   ],
   "combinations": [

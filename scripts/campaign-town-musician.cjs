@@ -83,6 +83,10 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
     const save = JSON.parse(localStorage.getItem("aedventure.game.save"))
     return JSON.parse(save.payload).campaign.tuning.placements?.some(([key,away]) => key[0] === 0 && !away)
   })
+  await page.locator("[data-tune-exchange]").selectOption("8/1")
+  await page.locator("[data-tune-cost]").waitFor()
+  await page.waitForFunction(() => JSON.parse(JSON.parse(localStorage.getItem("aedventure.game.save")).payload).campaign.tuning.exchange?.[0][0] === 8)
+  const reservation = (await saved()).payload
   await checkpoint("reservation")
   await page.keyboard.press("Escape")
   assert.equal((await campaign()).cycle,1)
@@ -100,15 +104,32 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   }
   assert(await confirm.isEnabled(), await page.locator("[data-tune-preview]").innerText())
   await confirm.click()
-  await page.locator("[data-retuning=evacuating]").waitFor()
+  await page.locator("[data-retuning=evacuating] [data-exchange-travel]").waitFor()
   await checkpoint("depart")
   await page.reload()
   await page.locator("[data-retuning=silence]").waitFor()
   const bank = (await campaign()).tuning.mastery
   await checkpoint("silence")
-  for (let i=0;i<5 && await page.locator("[data-retuning]").isVisible();i++) await away()
+  const report = page.locator(".report [data-return=exchange]")
+  for (let i=0;i<5 && await page.locator("[data-retuning]").isVisible();i++) {
+    await page.evaluate(() => (sessionStorage.offset = Number(sessionStorage.offset || 0) + 3600000))
+    const resume = page.locator(".report [data-return=continue]")
+    await resume.waitFor()
+    if ((await campaign()).tuning.lesson) {
+      await report.filter({hasText:/Solène.*Echo roll call/}).waitFor()
+      await checkpoint("report")
+    }
+    await resume.click()
+  }
   await page.locator("[data-retuning]").waitFor({state:"hidden"})
-  await away()
+  const paid = (await campaign()).tuning.lesson.absence
+  assert(paid != null)
+  await page.evaluate(() => (sessionStorage.offset = Number(sessionStorage.offset) + 3600000))
+  const next = page.locator(".report [data-return=continue]")
+  await next.waitFor()
+  assert.notEqual((await campaign()).absence.id, paid)
+  assert.equal(await report.count(), 0)
+  await next.click()
   await page.reload()
   await visit()
   await open()
@@ -117,6 +138,13 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   const c = await campaign()
   assert.equal(c.tuning.mastery,bank)
   assert.equal(c.tuning.returns,1)
+  await notebook.locator('[data-rehearsal=passage]').getByText(/Echo roll call/).waitFor()
+  assert.deepEqual(c.tuning.lesson.teacher,[8,1])
+  assert.equal(c.tuning.lesson.gear,null)
+  assert.equal(c.town.band.members[0].rehearsal.sources[10],"bresme")
+  assert.equal(c.town.band.members[0].rehearsal.claim,"hat")
+  assert.equal(c.town.notebook.grotto & 1025,1025)
+  assert.equal([...c.world.events,...(c.world.archive ?? [])].filter(e => e.outcome.exchange === c.cycle).length,1)
   assert.deepEqual(c.town.notebook.visit.teacher,[8,1])
   assert.deepEqual(c.town.notebook.visit.mentor,[0,1])
   assert.equal(c.town.band.members.filter(m => m.id === 0).length,1)
@@ -138,5 +166,22 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   assert.equal(pupil.claim,"clasp")
   assert.equal(pupil.methods,11)
   assert.deepEqual(pupil.sources[0].teacher,[8,1])
+  await notebook.locator('[data-rehearsal=passage]').getByText(/Appel en écho/).waitFor()
+  // Watch leaves the safe recovery window intact. Advance foreground
+  // time in ordinary ticks until this exact musician can teach again.
+  assert.equal((await campaign()).orders,"watch")
+  await performer.selectOption("1")
+  for (let i=0; i<15 && (await campaign()).town.band.members[0].recovery > 0; i++) {
+    const before = (await campaign()).town.band.members[0].recovery
+    await page.evaluate(() => (sessionStorage.offset = Number(sessionStorage.offset) + 4150))
+    await page.waitForFunction(old => window.town().band.members[0].recovery < old, before)
+  }
+  assert.equal((await campaign()).town.band.members[0].recovery,0)
+  const onward = notebook.locator('[data-lesson="1024"]').first()
+  await notebook.locator("details").filter({has: page.locator('[data-lesson="1024"]')}).locator("summary").click()
+  await onward.click()
+  await page.waitForFunction(() => window.town().residents[1].practice.sources[10]?.teacher?.[0] === 8)
+  assert.deepEqual((await campaign()).town.residents[1].practice.sources[10].teacher,[8,1])
   await checkpoint("controlled-trial")
+  await require("./campaign-musician-loan.cjs")(page.context().browser(),page.url(),reservation)
 }

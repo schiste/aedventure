@@ -17,6 +17,15 @@ const {rationEvery,adultAfter}=catalog.inheritance
 const {takes}=catalog.culture
 
 export const REHEARSAL = {
+  exchange: methods.find(m => m.id === catalog.lessons.exchange)!,
+  invitation: [
+    "At Bresme, every underground class starts with a headcount. Trade Staggered turns for their way of calling the roll.",
+    "À Bresme, chaque cours souterrain commence par l’appel. Échange la Relève décalée contre leur façon de compter les présents.",
+  ],
+  response: [
+    "“We counted seventeen pupils. Sixteen came out. The echo had enrolled again.”",
+    "« On a compté dix-sept élèves. Seize sont sortis. L’écho s’était encore inscrit. »",
+  ],
   founders: ["Solène Lindquist", "Basile Lindquist", "Anouk Lindquist", "Cyprien Lindquist"],
   visit: [
     "“We left a beat empty. The wall answered for us.” The pupil calls it Soft return. The crier still credits the hat.",

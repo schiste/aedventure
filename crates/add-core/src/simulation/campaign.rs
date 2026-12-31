@@ -605,6 +605,11 @@ impl Simulation {
         };
         let tuning = (action == Tune).then(|| self.tuning_offer().expect("validated tuning"));
         let mut c = self.state.campaign.take().expect("offered campaign action");
+        if action == Tune && !c.reserve_exchange() {
+            self.state.campaign = Some(c);
+            self.reject(BlockerKind::MissingRequirement);
+            return;
+        }
         let was_away = road::at_caves(&c);
         let s = &mut self.state;
         s.resources.bassline -= f64::from(offer.bass);
@@ -813,6 +818,9 @@ impl Simulation {
             .as_ref()
             .is_some_and(|c| c.tuning.busy())
         {
+            // Tuning suspends ordinary home assignments and inventory sync.
+            // Move the existing visitor between road and host at each boundary.
+            self.state.campaign.as_mut().unwrap().exchange_assignment();
             self.refresh_power_state();
             self.refresh_bubble_state();
             self.progress_bubble(0.);

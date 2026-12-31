@@ -701,11 +701,17 @@ export type TuningMode = "natural" | "reach" | "reprise"
 export type MasteringCommand = "master" | "refine" | { restore: WorkshopRoom } |
   "shelter" | "provisions" | "keepLocal" | "sendFirst" | { focus: TuningMode }
   | { place: [[number, number], boolean | null] }
+  | { exchange: [[number, number], number | null] | null }
 export interface TuningPlan {
+  teachers: [number, number][]
+  exchange: [[number, number], number | null] | null
+  lesson: { teacher: [number, number]; gear: number | null; strain: number; cycle: number; absence: number | null } | null
+  extraStrain: number
+  recoverySeconds: number
   manifest: [[number, number], boolean, boolean | null][]
   vulnerable: [number, number] | null
   strain: number
-  block: "work" | "party" | "traveller" | "places" | "road" | "reserve" | "wait" | "empty" | null
+  block: "work" | "party" | "exchange" | "traveller" | "places" | "road" | "reserve" | "wait" | "empty" | null
   people: number
   sheltered: number
   away: number
@@ -794,7 +800,7 @@ export type WorldEntity = "bag" | { inhabitant: [number, number] } | "hero" | "s
 export type HarvestSource = "specialist" | "regional" | "terrain" | "report" | "weather" | "season" | "daylight"
 export type WorldOutcome = "survey" | "report" | "challenge" | "victory" | "retreat" | "rescue"
   | { council: ["stay" | "charter" | "seize", number] } | { recording: [number, number, number] }
-  | { retuned: number }
+  | { retuned: number } | { exchange: number }
   | "succession" | "patrol" | { hearing: number } | { region: [string, number] }
   | { return: number } | { rest: number }
   | { harvest: { base: number; terms: [HarvestSource, number][]; result: number } }
