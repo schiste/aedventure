@@ -1,3 +1,4 @@
+import { FRONTIER_WORLD } from "./frontier"
 import type { DepthsGear, DepthsNote, DepthsRoute, DepthsTile, Depths } from "@aedventure/add-protocol"
 
 import { CAVE_ITEMS } from "./depths-relics"
@@ -43,8 +44,7 @@ export const DEPTHS_ROUTES: Record<DepthsRoute, Route> = {
     prize: "shell",
     clears: 0,
     site: {
-      cell: 26526,
-      key: "item.fossil",
+      ...FRONTIER_WORLD.outposts.faluns,
       name: ["Shell in falun", "Coquillage du falun"],
       location: ["Doué-la-Fontaine", "Doué-la-Fontaine"],
       lead: [
@@ -83,8 +83,7 @@ export const DEPTHS_ROUTES: Record<DepthsRoute, Route> = {
     prize: "whistle",
     clears: 0,
     site: {
-      cell: 25847,
-      key: "item.keeper_key",
+      ...FRONTIER_WORLD.outposts.beauval,
       name: ["Keeper’s key", "Clé du soigneur"],
       location: ["Beauval · Perimeter", "Beauval · Lisière"],
       lead: [
@@ -126,8 +125,7 @@ export const DEPTHS_ROUTES: Record<DepthsRoute, Route> = {
     prize: "ticket",
     clears: 0,
     site: {
-      cell: 9312,
-      key: "item.platform_a",
+      ...FRONTIER_WORLD.outposts.quay,
       name: ["Platform A pass", "Laissez-passer du quai A"],
       location: ["Le Carrefour · Paris", "Le Carrefour · Paris"],
       lead: [

@@ -40,18 +40,22 @@ fn js_error(error: impl std::fmt::Display) -> JsValue {
 struct WebSnapshot<'a> {
     #[serde(flatten)]
     state: &'a GameState,
+    #[serde(skip_serializing_if="Vec::is_empty")]
+    communities: Vec<add_core::simulation::campaign::composition::Report>,
+    #[serde(skip_serializing_if="Vec::is_empty")]
+    story_choices: Vec<add_core::simulation::campaign::composition::Choice>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    chapter_actions: Option<Vec<add_core::simulation::chapter::Offer>>,
+    campaign_actions: Option<Vec<add_core::simulation::campaign::Offer>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    bresme_access: Option<add_core::simulation::chapter::road::Access>,
-    tuning: Option<add_core::simulation::chapter::tuning::Offer>,
-    equipment: Option<add_core::simulation::chapter::equipment::Offer>,
-    workshop: Option<add_core::simulation::chapter::workshop::Offer>,
-    career: Option<add_core::simulation::chapter::career::Offer>,
-    horizon: Option<add_core::simulation::chapter::horizon::Offer>,
-    foot_routes: Option<add_core::simulation::chapter::roam::RoutesNow>,
+    bresme_access: Option<add_core::simulation::campaign::road::Access>,
+    tuning: Option<add_core::simulation::campaign::tuning::Offer>,
+    equipment: Option<add_core::simulation::campaign::equipment::Offer>,
+    workshop: Option<add_core::simulation::campaign::workshop::Offer>,
+    career: Option<add_core::simulation::campaign::career::Offer>,
+    horizon: Option<add_core::simulation::campaign::horizon::Offer>,
+    foot_routes: Option<add_core::simulation::campaign::roam::RoutesNow>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    field_plans: Option<Vec<Option<add_core::simulation::chapter::field::Plan>>>,
+    field_plans: Option<Vec<Option<add_core::simulation::campaign::field::Plan>>>,
     command_availability: BTreeMap<String, CommandOutcome>,
     /// Authoritative build estimates, so the browser does not keep a second copy
     /// of the duration formula. Its copy left out the construction-speed perk the
@@ -78,7 +82,9 @@ impl WebRuntime {
     pub fn snapshot(&self) -> Result<JsValue, JsValue> {
         WebSnapshot {
             state: self.simulation.state(),
-            chapter_actions: self.simulation.chapter_offers(),
+            communities:self.simulation.communities(),
+            story_choices:self.simulation.story_choices(),
+            campaign_actions: self.simulation.campaign_offers(),
             bresme_access: self.simulation.bresme_access(),
             foot_routes: self.simulation.foot_routes(),
             horizon: self.simulation.horizon_offer(),
@@ -86,7 +92,7 @@ impl WebRuntime {
             equipment: self.simulation.equipment_offer(),
             workshop: self.simulation.workshop_offer(),
             career: self.simulation.career_offer(),
-            field_plans: add_core::simulation::chapter::field::plans(self.simulation.state()),
+            field_plans: add_core::simulation::campaign::field::plans(self.simulation.state()),
             command_availability: self.simulation.command_availability(),
             construction: self.simulation.construction_estimate(),
         }
@@ -439,10 +445,10 @@ impl WebRuntime {
         apply_command(&mut self.simulation, GameCommand::ResetBalanceOverrides)
     }
 
-    #[wasm_bindgen(js_name = chapterAction)]
-    pub fn chapter_action(&mut self, input: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(js_name = campaignAction)]
+    pub fn campaign_action(&mut self, input: JsValue) -> Result<JsValue, JsValue> {
         let action = serde_wasm_bindgen::from_value(input).map_err(js_error)?;
-        apply_command(&mut self.simulation, GameCommand::Chapter { action })
+        apply_command(&mut self.simulation, GameCommand::Campaign { action })
     }
 
     #[wasm_bindgen(js_name = exportSave)]

@@ -46,6 +46,31 @@ export const LORE_LINKED_FAMILIES: readonly string[] = [
 
 export const LORE_REFS: readonly LoreRef[] = [
   {
+    contentId: "rat",
+    loreRef: "lore/locations/touraine/studio_echo.md#loose-pages-from-the-first-inspection",
+    note: "The draft cable-duct report records a common rat sighting in poor light.",
+  },
+  {
+    contentId: "giant_rat",
+    loreRef: "lore/locations/touraine/studio_echo.md#loose-pages-from-the-first-inspection",
+    note: "A disputed local name for a larger threat. The report leaves the species open.",
+  },
+  {
+    contentId: "item.echo_shard",
+    loreRef: "lore/locations/touraine/studio_echo.md#loose-pages-from-the-first-inspection",
+    note: "The chip in the envelope suggests an acoustic experiment. Its composition remains uncertain.",
+  },
+  {
+    contentId: "station.research_booth",
+    loreRef: "lore/locations/touraine/studio_echo.md#loose-pages-from-the-first-inspection",
+    note: "The proposed bench reuses the acoustic separation of the hillside rooms.",
+  },
+  {
+    contentId: "tile.mountain_wall",
+    loreRef: "lore/locations/touraine/les_grottes_de_la_bresme.md#natural-formation",
+    note: "The classic terrain class abstracts an impassable rock face. The local cliffs are tuffeau limestone.",
+  },
+  {
     contentId: "entity.sleepless",
     loreRef: "lore/factions/sleepless_in_decibels/README.md",
     note: "The Telegram group the faction descends from.",
@@ -342,7 +367,7 @@ export const LORE_REFS: readonly LoreRef[] = [
   {
     contentId: "item.fossil",
     loreRef: "lore/characters/sleepless_members/david_chen_tiredintoulouse.md#the-jean-claude-saga",
-    note: "The biography supplies David’s complaint. A copy as fossil wrapping is a Chapter invention.",
+    note: "The biography supplies David’s complaint. A copy as fossil wrapping is a Campaign invention.",
   },
   {
     contentId: "item.keeper_key",
@@ -460,7 +485,7 @@ export const LORE_REFS: readonly LoreRef[] = [
   {
     contentId: "item.platform_a",
     loreRef: "lore/factions/sleepless_in_decibels/telegram_archives/channels/the_unplugged/2034/09_september.md",
-    note: "The unsigned witness slip recalls the welcome. The pass and its Paris setting are Chapter details.",
+    note: "The unsigned witness slip recalls the welcome. The pass and its Paris setting are Campaign details.",
   },
 
   // The narrator records a new impression of each printout. These references

@@ -1,8 +1,8 @@
-import { center, directions, outline } from "../apps/add-rpg/src/browser/chapter/world-hex"
-import { paintLandscape, plates } from "../apps/add-rpg/src/browser/chapter/terrain/landscape"
-import { paintPlan, variations, type PaintedCell } from "../apps/add-rpg/src/browser/chapter/terrain/variants"
-import water from "../apps/add-rpg/src/browser/chapter/terrain/reflections.webp"
-import { paintWater } from "../apps/add-rpg/src/browser/chapter/terrain/water"
+import { center, directions, outline } from "../apps/add-rpg/src/browser/campaign/world-hex"
+import { paintLandscape, plates } from "../apps/add-rpg/src/browser/campaign/terrain/landscape"
+import { paintPlan, variations, type PaintedCell } from "../apps/add-rpg/src/browser/campaign/terrain/variants"
+import water from "../apps/add-rpg/src/browser/campaign/terrain/reflections.webp"
+import { paintWater } from "../apps/add-rpg/src/browser/campaign/terrain/water"
 
 const families = {
   "tile.plains_open": "Open plains",

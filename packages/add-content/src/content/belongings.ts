@@ -29,6 +29,10 @@ export const BELONGINGS = {
     name: ["Old map", "Vieille carte"],
     detail: ["Kaylee Jo’s annotated Studio Echo flyer", "Le dépliant du Studio Echo annoté par Kaylee Jo"],
   },
+  "item.yard_trial": {
+    name: ["Yard trial disc", "Disque d’essai de la cour"],
+    detail: ["One Studio pressing. The ford is on the first side, the hand crank on the second.", "Un seul disque pressé au Studio. Le gué sur la première face, la manivelle sur la seconde."],
+  },
   "item.wire_tag": {
     name: ["Wire tag", "Étiquette du fil"],
     detail: [

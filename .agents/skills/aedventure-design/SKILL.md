@@ -7,6 +7,12 @@ description: Design and audit Aedventure gameplay and levels together. Use for f
 
 Start with AGENTS.md, [routing](../../../docs/add-capability-map.md), [canon and proposals](../../../docs/first-resonance.md) and the [brief](../../../docs/templates/add-task-brief.md). Keep simulation and saves in Rust, scenes and translations in add-content, presentation in the ADD app. Preserve canon, geography, attribution and stable IDs. Before v1, test saving and resuming within the current build. Cross-version save compatibility can wait until v1. Label invention. No live AI or new tracking.
 
+## Author content on the shared campaign
+
+Read the [shared authoring guide](../../../docs/world-authoring.md). The default game opens at `/app/`. Chapters belong to the story. Keep the same campaign, worker, map, save and shared components as stories change. For a new decision, try an authored pack first. Reuse an existing command or fact where its meaning matches. Test one ordinary path, one denial, a stale offer and a reload. For a new engine operation, demonstrate at least one consumer and describe the limitation that prompted it.
+
+For a new settlement read [the settlement guide](../../../docs/settlement-authoring.md) and [vault guide](../../../docs/vault-authoring.md). Author it in a pack. Trace one resident’s teacher, one ecological dependency, a risk the player can decline, the consequences of food shortage, one dungeon denial and one new technique reaching an old household. Compare split time and credited absence. Verify a map tap and a restore inside a room on a narrow phone. Check the physical address before extending the map.
+
 ## Identify the governing mechanics first
 
 For world, story, location, balance or layout work, read [the playable world contract](../../../docs/hex-world.md) and inspect the saved coordinates, movement command, access predicates and map selector **before** choosing the composition. Record one path and its cost on the previous build. If the documents disagree, preserve the owner's confirmed map and flag the conflict. For Chapter I that means **3 km per adjacent hex, one game hour, Studio Echo (0, 3) and Bresme (6, 0)**. Each view consumes the same grid. No screen-size exception can change its pitch ratio, shape, step count or access.
@@ -16,6 +22,17 @@ The [grotto opening](../../../docs/grotto.md) has one forward road. The Hero ste
 Write the denied case first. Keep stock and apparent reach equal, break just one protected step and verify the resulting lost action. Try it from its shortcut, automated order and after loading a save. Navigation tests come after the geography and cost assertions. Preserve earlier audits as history. They cannot overrule the current mechanic.
 
 For the wider map, crew, recovery, regional play and portable saves, use [the expedition walkthrough](references/expedition.md). Check a live worker quote against its committed receipt, and trace every historical place and fictional inference separately. Run the independent journey both ways before deciding it is safe.
+
+## Preserve the people behind the plan
+
+Use the [living world record](../../../docs/living-world.md) and
+[settlement checks](references/settlements.md#test-a-living-settlement)
+for any change to research, automation, multi-day play, sovereignty or
+Tuning. Trace a claim from its first witness to a pupil or a different
+settlement. Distinguish the player's theory, the witness's observations,
+the technique in use and what the simulation actually resolves. Only
+expose facts the player has earned. Carry identity through the next
+interruption. Record which offline permission allowed each consequence.
 
 ## Keep the map in play
 

@@ -1,3 +1,5 @@
+import type { TownNotebook, TownPractice, RehearsalOrder } from "./town-learning"
+export * from "./town-learning"
 import type { ExpeditionReportSnapshot } from "./index"
 
 /** The Common Yard. The Rust snapshot contains every price and work report. */
@@ -14,6 +16,7 @@ export type TownStatus =
   | "full"
   | "running"
 export type TownCommand =
+  | { rehearse: RehearsalOrder }
   | { build: { lot: number; kind: TownBuilding } }
   | { improve: number }
   | { remove: number }
@@ -62,6 +65,9 @@ export interface TownSite {
 }
 
 export interface TownResident {
+  escort: boolean
+  exposure: number
+  practice: TownPractice
   generation: number
   affinity: TownBuilding | null
   post: number | null
@@ -139,7 +145,7 @@ export interface TownEvening extends TownPlan {
   canCue: boolean
   canRepeat: boolean
   found: [boolean, boolean, boolean]
-  hold: "cover" | "whistle" | "gauge" | "materials" | "reserves" | "full" | null
+  hold: "escort" | "cover" | "whistle" | "gauge" | "materials" | "reserves" | "full" | null
 }
 
 export type TownTarget = "local" | "watch" | "ruins"
@@ -165,6 +171,7 @@ export type TownBrief = {
   team: TownTeam
   craft: TownTrade | null
   duet: number
+  limiting: number
   exposure: number
   recoverySeconds: number
   strain: number
@@ -188,6 +195,7 @@ export type TownDispatchOrder =
   | { rescue: {target:TownTarget;job:number} }
   | { repeat: { target: TownTarget; count: number } }
 export type TownDispatchHold =
+  | "exposure"
   | "crew"
   | "slots"
   | "packs"
@@ -248,6 +256,8 @@ export interface TownDispatchRoute {
   job: TownDispatchJob | null
   draft?: TownDraft
   last: {
+    team: TownTeam
+    missedBassRate: number
     investigation?:number
     brief?: TownBrief
     reason: TownReturn
@@ -362,6 +372,7 @@ export type TownCrewOrder =
   | "light"
   | "floor"
   | { invite: { over: boolean } }
+  | { referral: number }
   | { enroll: TownBooking }
   | { closeBook: number }
   | { respond: { a: number; b: number; story: TownDuetStory; ending: TownDuetChoice } }
@@ -374,6 +385,9 @@ export type TownCrewOrder =
   | { review: number }
 
 export interface TownPerson {
+  rehearsal: TownPractice
+  generation: number
+  repertoire: number
   id: number
   track: TownTrack
   post: TownPost
@@ -425,6 +439,8 @@ export interface TownBand {
   scenes?: TownDuet[]
   next: number
   ticket: number | null
+  guest?: [number, number]
+  referral?: [number, string]
   batch?: TownBatch
   intake?: TownIntake
   passengers?: { id: number; name: string; remaining: number }[]
@@ -470,6 +486,8 @@ export type TownChairLine = {
   } | null
 }
 export interface Town {
+  notebook: TownNotebook
+  retired?: [[number,number],TownPractice][]
   chairLines?: TownChairLine[]
   band?: TownBand
   evening?: TownEvening

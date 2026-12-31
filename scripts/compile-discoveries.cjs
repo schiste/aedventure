@@ -10,7 +10,7 @@ const path = require("node:path")
 const { gunzipSync } = require("node:zlib")
 
 const root = path.resolve(__dirname, "..")
-const input = path.join(root, "apps/add-rpg/src/browser/chapter/terrain/touraine.geo.gz")
+const input = path.join(root, "apps/add-rpg/src/browser/campaign/terrain/touraine.geo.gz")
 const output = path.join(root, "packages/add-content/src/content/discovery-sites.json")
 const { pitch, local, terrain, landmarks } = JSON.parse(gunzipSync(fs.readFileSync(input)))
 const WORLD = 46
@@ -18,7 +18,7 @@ const area = (pitch) => (Math.sqrt(3) * pitch * pitch) / 2
 const sites = []
 const sources = new Set()
 
-// region::ANCHORS in chapter order, omitting Tours outside the disk.
+// region::ANCHORS in campaign order, omitting Tours outside the disk.
 const anchors = new Set(["0,3", "6,0", "-1,3", "-2,6", "0,6", "2,4", "3,3", "-1,6", "2,3", "5,1"])
 function detailed(q, r, survey) {
   // Same fords and WATERSIDE rules as roam::submerged and compile-touraine.py.

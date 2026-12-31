@@ -1,6 +1,6 @@
 /**
  * Compile an offline map from the Overpass "out geom" response or equivalent
- * GeoJSON. See docs/chapter-region.md for the bounding box and exact query.
+ * GeoJSON. See docs/campaign-region.md for the bounding box and exact query.
  * The SVG geometry is © OpenStreetMap contributors, ODbL 1.0.
  */
 import { readFileSync, writeFileSync } from "node:fs"
@@ -140,6 +140,6 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" 
 <rect width="800" height="600" filter="url(#wash)" style="mix-blend-mode:overlay"/>
 <rect width="800" height="600" filter="url(#paper)" style="mix-blend-mode:soft-light"/>
 </svg>\n`
-const output = new URL("../apps/add-rpg/src/browser/chapter/region-touraine.svg", import.meta.url)
+const output = new URL("../apps/add-rpg/src/browser/campaign/region-touraine.svg", import.meta.url)
 writeFileSync(output, svg)
 console.log(`${features.length} ways → ${svg.length} SVG characters`)

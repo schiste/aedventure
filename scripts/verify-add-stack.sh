@@ -40,6 +40,9 @@ echo "Checking ADD RPG asset budgets..."
 # combined size as a separate measurement and exercise interrupted loads.
 npm run qa:add-rpg:size:test
 npm run qa:add-rpg:size:built
-node scripts/chapter-download-smoke.cjs
+node scripts/campaign-download-smoke.cjs
+
+echo "Verifying private multiplayer, resumable saves and living-world campaigns..."
+npm run check:living
 
 echo "ADD lane verification passed."

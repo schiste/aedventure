@@ -1,6 +1,6 @@
 # From a beat to a civilization
 
-Read `docs/first-resonance.md`, `docs/chapter-campaign.md`, the current chapter offers and their command handlers. Verify any numerical example against the current build. Distinguish the fiction of the Silence from the modern villages. In this world music supports life, a single Hero persists, and other factions grow from the settlement.
+Read `docs/first-resonance.md`, `docs/campaign-overview.md`, the current chapter offers and their command handlers. Verify any numerical example against the current build. Distinguish the fiction of the Silence from the modern villages. In this world music supports life, a single Hero persists, and other factions grow from the settlement.
 
 ## Model the economy before tuning it
 

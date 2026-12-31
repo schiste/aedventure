@@ -116,7 +116,7 @@ adopting a more complex generator.
 
 ## Budget fights, commitments and information
 
-Check these formulas against `simulation/chapter/depths.rs` after balance
+Check these formulas against `simulation/campaign/depths.rs` after balance
 changes. Values describe this chapter only.
 
 - At depth d an enemy with base health B gets B + (d − 1) × floor(B/4).
@@ -206,7 +206,7 @@ keep the stronger policy constant and vary equipment or route. Report
 cumulative clears with the starting cohort as denominator and conditional
 clears with entrants to that floor as denominator. Record banked and
 unbanked rewards separately. Watch for a policy that maximizes distance
-yet takes nothing home. See the [chapter experiments](../../../../docs/chapter-depths.md)
+yet takes nothing home. See the [chapter experiments](../../../../docs/campaign-depths.md)
 for the current corpus and mobile checks.
 
 ## Integrated audit 1 · Earn, keep, equip

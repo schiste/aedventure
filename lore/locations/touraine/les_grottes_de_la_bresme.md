@@ -10,40 +10,10 @@
 
 ## Game Reference Data
 
-> **Cross-references:** [../README.md](../README.md) (world scale & hex mapping) | [../../../legacy/add/mechanics/specifications.md](../../../legacy/add/mechanics/specifications.md) section 3.4.1 | `crates/core/src/state.rs` | `crates/core/src/game_data.rs`
+The Grotto sits at (6, 0), six 3 km steps from Studio Echo at (0, 3). The [road](README.md#canon-hex-assignments) links the underground refuge with the first surface outpost. Tuffeau limestone, cliff entrances and the valley around Saint-Étienne-de-Chigny inspired the setting.
 
-```
-LOCATION: Les Grottes de la Bresme (Survivors Cave)
-GAME_ID: tile.survivor_cave
-HEX: (6, 0) — 6 tiles / 24 km due east of Base
-TILE_FEATURE: SurvivorCave
-TERRAIN: Plains (cave entrances in tuffeau cliffs along river valley)
+Several families remember the journey differently. A Lindquist may consider the expedition a family duty. To a household sharing a cramped sleeping alcove, it may be the only chance of finding room. See [the expansion crisis](../../factions/the_unplugged/faction_id_card.md#the-expansion-crisis).
 
-REAL_WORLD:
-  Commune: Saint-Etienne-de-Chigny, Indre-et-Loire, France
-  Coordinates: ~47.38°N, 0.42°E
-  Geology: Tuffeau limestone, Bresme river valley cliffs
-
-RECRUITMENT_MECHANICS:
-  Cave Distance: 6 tiles (SURVIVOR_CAVE_Q=6, SURVIVOR_CAVE_R=0)
-  Recruitment Range: 3 tiles (RECRUITMENT_RANGE_TILES=3)
-  Gate Opens When: bubble reach >= 3 (cave_distance - reach <= range)
-  Normal Human Survival: 4 in-world hours (4s real) outside bubble
-  Coherence: 6 tiles - 3 tile range = reach 3 needed
-             3 tiles * 1 hour/tile = 3 hour walk < 4 hour lethal window
-  Recruit Travel: 6s normal, 1s instant (from pre-positioned stock)
-  Prerequisites: Studio restored + Fire Pit built + reach >= 3
-
-STORY_BEATS:
-  - story.beat.reach_survivor_cave (bubble reaches cave proximity)
-  - story.beat.first_recruit (first crew member recruited)
-  - story.beat.await_survivor_arrival (recruit in transit)
-
-RELATED_UI:
-  - ui.map.cave_gate (map marker showing recruitment gate)
-  - ui.action.recruit (recruitment action button)
-  - ui.status.base_recruits (recruit status display)
-```
 
 ---
 
@@ -528,15 +498,9 @@ See [studio_echo.md](studio_echo.md) for details on the Hero Base and travel rou
 
 ### The Recruitment Corridor
 
-The 6-tile path from Studio Echo (0, 0) to Les Grottes (6, 0) is the game's primary early progression axis. The player must:
+Reopening the road is both a physical and a political achievement. A healthy traveller with ordinary tolerance can make the last three exposed hours if the first three steps out of the Studio are protected. A broken stretch closes that opportunity. Admission, space and the willingness to make the journey are separate questions.
 
-1. **Generate Bassline** at the Crystal Circle to fuel bubble expansion
-2. **Expand the bubble** eastward along the Bresme Path (river valley terrain = low impedance)
-3. **Reach ring 3** — the bubble now covers half the distance to the cave
-4. **Recruitment gate opens** — survivors can cross the remaining 3 tiles (3 in-world hours) within the 4-hour lethal window
-5. **Spend Vibes** to recruit from the cave population
-
-If the bubble **shrinks** (brownout, Bassline depletion), the recruitment gate closes and any in-transit recruits are lost. This creates tension between expansion ambition and power stability.
+**Draft for the return journey.** Before the Crystal falls silent, some residents may ask their families to take them back. People returning to the Grotto can teach new practices and repeat stories about life on the surface. A returning drummer might convince one cousin to leave and another to stay. Families may set conditions on hosting anyone again. Keep the Council, local households and individual travellers distinct when writing these decisions.
 
 ### Real-World Cave Density
 

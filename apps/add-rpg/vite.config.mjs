@@ -8,7 +8,7 @@ import { createRequire } from "node:module"
 import { compactTouraine } from "./dev/compact-touraine.mjs"
 import { traceSink } from "./dev/trace-sink.mjs"
 
-const design = createRequire(import.meta.url)("../../scripts/chapter-design-check.cjs")
+const design = createRequire(import.meta.url)("../../scripts/campaign-design-check.cjs")
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const packageSource = (packagePath) =>
   fileURLToPath(new URL(`../../packages/${packagePath}/src`, import.meta.url))
@@ -52,7 +52,7 @@ export default defineConfig({
     outDir: "dist-app",
     emptyOutDir: true,
     // WebKit can reuse a failed modulepreload through a reload. Let import()
-    // fetch a chapter destination once its styles are ready, so a save and
+    // fetch a campaign destination once its styles are ready, so a save and
     // reload actually retries the failed request. Keep CSS. Even a failed
     // nested dependency (such as town-art) can poison the next document.
     modulePreload: {

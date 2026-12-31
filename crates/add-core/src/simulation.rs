@@ -1,4 +1,4 @@
-pub mod chapter;
+pub mod campaign;
 mod tasks;
 use tasks::Timed;
 
@@ -89,7 +89,7 @@ impl Simulation {
 
     pub fn from_state(mut state: GameState) -> Self {
         let balance = balance_snapshot();
-        chapter::opening::restore(&mut state);
+        campaign::opening::restore(&mut state);
         // `import_save` already migrates + stamps the version before deserialize;
         // this also covers states built directly (tests, resets). Idempotent.
         if state.schema_version < crate::migrations::CURRENT_SCHEMA_VERSION {
@@ -138,10 +138,10 @@ impl Simulation {
         };
         // A manual stop is meaningful only on a passable cell, apart from
         // a running scout, trip or encounter. Older saves have no stop.
-        if let Some(c) = &mut simulation.state.chapter {
+        if let Some(c) = &mut simulation.state.campaign {
             let hexes = &simulation.state.hexes;
             if c.field.position.is_some() {
-                let valid = !chapter::road::at_caves(c)
+                let valid = !campaign::road::at_caves(c)
                     && c.field.walk.is_none()
                     && c.field
                         .position
@@ -156,12 +156,12 @@ impl Simulation {
                     c.field.local = None;
                 }
                 simulation.state.roster.hero_assigned =
-                    !valid && !chapter::road::at_caves(c) && c.field.walk.is_none();
+                    !valid && !campaign::road::at_caves(c) && c.field.walk.is_none();
             }
         }
         // A saved crossing has priority over an idle Studio position.
         // Never reveal the Studio for one frame while reloading on the road.
-        if let Some(c) = &simulation.state.chapter {
+        if let Some(c) = &simulation.state.campaign {
             simulation.state.hero_map = c
                 .crossing
                 .as_ref()
@@ -169,14 +169,14 @@ impl Simulation {
                 .map(|road| road.position())
                 .or_else(|| c.field.location(&simulation.state.hexes))
                 .unwrap_or_else(|| {
-                    if chapter::road::at_caves(c) {
+                    if campaign::road::at_caves(c) {
                         HexCoordState::survivor_cave()
                     } else {
                         HexCoordState::base()
                     }
                 });
         }
-        chapter::horizon::restore(&mut simulation.state);
+        campaign::horizon::restore(&mut simulation.state);
         simulation.normalize_discovery_state();
         simulation.normalize_assignment();
         simulation.refresh_hero_survival_state();
@@ -187,7 +187,7 @@ impl Simulation {
         simulation.refresh_bubble_state();
         simulation.refresh_objectives();
         simulation.refresh_narrative_state();
-        simulation.chapter_sync();
+        simulation.campaign_sync();
         simulation.resume_crossing();
         simulation
     }
@@ -212,35 +212,50 @@ impl Simulation {
         self.state.events.clear();
         self.command_blocker = None;
         // The crossing has no Studio clock. Guard the full command surface,
-        // including older non-chapter actions and unattended catch-up.
+        // including older non-campaign actions and unattended catch-up.
         let on_road = self.crossing_active()
             && !matches!(
                 command,
-                GameCommand::Chapter {
-                    action: chapter::Action::Crossing(_)
+                GameCommand::Campaign {
+                    action: campaign::Action::Crossing(_)
                 }
             );
         match command {
+            _ if self
+                .state
+                .campaign
+                .as_ref()
+                .is_some_and(|c| c.tuning.busy())
+                && !matches!(
+                    command,
+                    GameCommand::Tick { .. } | GameCommand::RunOfflineCatchup { .. }
+                ) =>
+            {
+                self.reject(BlockerKind::Busy)
+            }
             _ if on_road => self.reject(BlockerKind::MissingRequirement),
-            GameCommand::Chapter { action } => {
-                self.chapter_action(action);
+            GameCommand::Campaign { action } => {
+                self.campaign_action(action);
+                if self.command_blocker.is_none() {
+                    campaign::composition::observe(&mut self.state, action);
+                }
                 if self.command_blocker.is_none()
-                    && let Some(c) = &mut self.state.chapter
+                    && let Some(c) = &mut self.state.campaign
                 {
                     c.tuning.heartbeat(action);
                 }
             }
-            GameCommand::Tick { seconds } if self.state.chapter.is_some() => {
-                self.chapter_tick(seconds, false)
+            GameCommand::Tick { seconds } if self.state.campaign.is_some() => {
+                self.campaign_tick(seconds, false)
             }
-            GameCommand::RunOfflineCatchup { elapsed_seconds } if self.state.chapter.is_some() => {
-                self.chapter_tick(elapsed_seconds, true)
+            GameCommand::RunOfflineCatchup { elapsed_seconds } if self.state.campaign.is_some() => {
+                self.campaign_tick(elapsed_seconds, true)
             }
-            // The first crew follows Chapter I commands and its own clock.
+            // The first crew follows campaign commands and its own clock.
             // Legacy story, economy and staffing commands cannot shortcut it.
             _ if self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .is_some_and(|c| c.opening.is_some()) =>
             {
@@ -302,7 +317,7 @@ impl Simulation {
             } => self.start_expedition(&target_id, assigned_crew),
             GameCommand::ClearExpeditionReports => self.clear_expedition_reports(),
             GameCommand::RecruitFromSurvivorCave => self.recruit_from_survivor_cave(),
-            GameCommand::MoveHeroTo { .. } if self.state.chapter.is_some() => {
+            GameCommand::MoveHeroTo { .. } if self.state.campaign.is_some() => {
                 self.reject(BlockerKind::MissingRequirement)
             }
             GameCommand::MoveHeroTo { q, r } => self.move_hero_to(q, r),
@@ -824,7 +839,7 @@ impl Simulation {
         // already validate their sequence and use the same authored jobs.
         if !self
             .state
-            .chapter
+            .campaign
             .as_ref()
             .is_some_and(|c| c.opening.is_some())
             && !self.story_action_allowed(action_id)
@@ -1313,7 +1328,7 @@ impl Simulation {
         crate::exposure::endurance_seconds(self.hero_exposure_profile(), exposure)
             * self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .map_or(1., |c| c.scars.endurance())
     }
@@ -1346,7 +1361,7 @@ impl Simulation {
                 * self.balance().survival.sustain_bonus_per_level;
         let studio = if at == HexCoordState::base() {
             self.state
-                .chapter
+                .campaign
                 .as_ref()
                 .map_or(1., |c| c.scars.recovery())
         } else {
@@ -1370,7 +1385,7 @@ impl Simulation {
             return 0.0;
         }
 
-        let resting = self.state.chapter.as_ref().is_some_and(|c| {
+        let resting = self.state.campaign.as_ref().is_some_and(|c| {
             c.field.walk.is_none()
                 && self.state.active_combat.is_none()
                 && c.town.resting_at(&self.state, at)
@@ -1418,13 +1433,13 @@ impl Simulation {
         self.state.hero_survival.movement_speed_multiplier = move_mult
             / self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .map_or(1., |c| c.scars.scouting());
         self.state.hero_survival.encounter_rate_multiplier = encounter_mult
             * self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .map_or(1., |c| c.scars.encounters());
 
@@ -1453,7 +1468,7 @@ impl Simulation {
                 .required_time_to_reenter_bubble_seconds
                 / outside_time))
             .clamp(0.0, 1.0)
-            * self.state.chapter.as_ref().map_or(1., |c| c.scars.pulse());
+            * self.state.campaign.as_ref().map_or(1., |c| c.scars.pulse());
         self.state.hero_survival.point_of_no_return_ratio = threshold;
         self.state.hero_survival.seconds_until_forced_return =
             ((threshold - self.state.hero_survival.viral_load_ratio).max(0.0) * outside_time)
@@ -1514,7 +1529,7 @@ impl Simulation {
             .max(0.1)
             * self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .map_or(1., |c| c.scars.retreat());
         self.state.hero_survival.return_journey_seconds = 0.0;
@@ -1585,7 +1600,7 @@ impl Simulation {
                     let return_to_studio = return_to_studio
                         * self
                             .state
-                            .chapter
+                            .campaign
                             .as_ref()
                             .map_or(1., |c| c.scars.retreat());
                     self.state.hero_survival.location = HeroLocationState::Bubble;
@@ -1662,7 +1677,7 @@ impl Simulation {
         let Some((q, r)) = self.state.hero_map.local() else {
             return true;
         };
-        if self.state.chapter.is_some() {
+        if self.state.campaign.is_some() {
             return !self
                 .state
                 .hexes
@@ -1724,11 +1739,11 @@ impl Simulation {
             .unwrap_or_else(|| {
                 if self
                     .state
-                    .chapter
+                    .campaign
                     .as_ref()
                     .is_some_and(|c| c.horizon.outside())
                 {
-                    chapter::horizon::shelter(hero)
+                    campaign::horizon::shelter(hero)
                 } else {
                     0.
                 }
@@ -2028,8 +2043,8 @@ impl Simulation {
 
     /// Whether a tick of `seconds` would be accepted, without running one.
     ///
-    /// The chapter requires a positive duration and waits for an explicit
-    /// arrival before its clock starts. Outside the chapter, a zero or
+    /// The campaign requires a positive duration and waits for an explicit
+    /// arrival before its clock starts. Outside the campaign, a zero or
     /// negative tick is an accepted no-op. Both reject non-finite times.
     ///
     /// It exists because the availability map probed `Tick` twice per snapshot,
@@ -2042,7 +2057,7 @@ impl Simulation {
         if self.crossing_active() {
             return Err(BlockerKind::MissingRequirement);
         }
-        if !seconds.is_finite() || (self.state.chapter.is_some() && seconds <= 0.) {
+        if !seconds.is_finite() || (self.state.campaign.is_some() && seconds <= 0.) {
             return Err(BlockerKind::Inaccessible);
         }
         Ok(())
@@ -2123,7 +2138,7 @@ impl Simulation {
         self.state.resources.water_cap = self.water_cap();
         self.state.resources.vibes_cap = self
             .state
-            .chapter
+            .campaign
             .as_ref()
             .map_or(100., |c| c.town.vibes_room());
         self.regenerate_water_stock(safe_seconds);
@@ -2259,8 +2274,8 @@ impl Simulation {
         self.progress_resonance(safe_seconds);
         self.progress_expeditions(safe_seconds);
         if !(offline
-            && self.state.chapter.as_ref().is_some_and(|c| {
-                c.orders == chapter::Orders::Watch && self.state.base.missing_bunks > 0
+            && self.state.campaign.as_ref().is_some_and(|c| {
+                c.orders == campaign::Orders::Watch && self.state.base.missing_bunks > 0
             }))
         {
             self.progress_vibes(safe_seconds, crew_efficiency);
@@ -2268,14 +2283,14 @@ impl Simulation {
         self.resolve_station_power(safe_seconds);
         self.refresh_power_state();
         self.progress_bubble(safe_seconds);
-        if !self.state.chapter.as_ref().is_some_and(|c| {
+        if !self.state.campaign.as_ref().is_some_and(|c| {
             c.field.walk.is_some()
-                || chapter::road::at_caves(c)
+                || campaign::road::at_caves(c)
                 || (c.field.position.is_some() && self.hero_beyond_the_field())
         }) {
             self.progress_hero_survival(safe_seconds, offline);
         }
-        if self.state.chapter.is_none() {
+        if self.state.campaign.is_none() {
             self.progress_combat(safe_seconds);
         }
         if !offline {
@@ -2301,7 +2316,7 @@ impl Simulation {
 
     fn bassline_output_per_worker(&self) -> f64 {
         // Shared by credited production, Hero XP and the rate forecast.
-        if chapter::opening::dormant(&self.state) {
+        if campaign::opening::dormant(&self.state) {
             return 0.;
         }
         let base_output = self.balance().crystal.output_per_worker_base
@@ -2555,7 +2570,7 @@ impl Simulation {
             + if self.hero_on_role(ROLE_WATER) {
                 crew_efficiency
                     * self.state.hero_survival.work_efficiency_multiplier
-                    * self.state.chapter.as_ref().map_or(1., |c| c.scars.water())
+                    * self.state.campaign.as_ref().map_or(1., |c| c.scars.water())
             } else {
                 0.0
             };
@@ -2602,14 +2617,14 @@ impl Simulation {
         };
         let bad_vibes = self.update_bad_vibes_state(seconds);
         let good_vibes = good_vibes
-            * self.state.chapter.as_ref().map_or(1., |c| {
+            * self.state.campaign.as_ref().map_or(1., |c| {
                 c.town.festival_multiplier() * c.scars.presence(&self.state)
             });
         let delta = (good_vibes - bad_vibes) * seconds;
         let next_vibes = self.state.resources.vibes + delta;
-        // The chapter permits an intentional surplus of residents. Keep
+        // The campaign permits an intentional surplus of residents. Keep
         // the debt recoverable after a long Patrol with missing beds.
-        let lower = if self.state.chapter.is_some() {
+        let lower = if self.state.campaign.is_some() {
             -1000.
         } else {
             f64::NEG_INFINITY
@@ -2634,7 +2649,7 @@ impl Simulation {
                 .max(0.0);
         } else {
             self.state.base.overcrowded_seconds += seconds;
-            if self.state.chapter.is_some() {
+            if self.state.campaign.is_some() {
                 self.state.base.overcrowded_seconds =
                     self.state.base.overcrowded_seconds.min(3600.);
             }
@@ -3258,7 +3273,7 @@ impl Simulation {
     }
 
     fn field_budget(&self) -> f64 {
-        if chapter::opening::dormant(&self.state) {
+        if campaign::opening::dormant(&self.state) {
             return 0.;
         }
         self.state.resources.bassline
@@ -3268,8 +3283,15 @@ impl Simulation {
     }
 
     fn field_k_multiplier(&self) -> f64 {
-        1.0 + f64::from(self.state.crystal_circle.field_polish_level)
-            * self.balance().crystal.field_k_bonus_per_polish_level
+        let resonance = self
+            .state
+            .campaign
+            .as_ref()
+            .map_or(1., |c| c.tuning.field());
+        resonance
+            * (1.0
+                + f64::from(self.state.crystal_circle.field_polish_level)
+                    * self.balance().crystal.field_k_bonus_per_polish_level)
     }
 
     fn next_frontier_ring(&self) -> u8 {
@@ -3277,8 +3299,8 @@ impl Simulation {
     }
 
     fn ring_cost(&self, ring: u8) -> f64 {
-        if let Some(chapter) = &self.state.chapter {
-            return chapter
+        if let Some(campaign) = &self.state.campaign {
+            return campaign
                 .field
                 .costs
                 .get(ring as usize)
@@ -3336,7 +3358,7 @@ impl Simulation {
         while ring < GRID_RADIUS as u8 {
             let next_ring = ring + 1;
             let next_cost = self.ring_cost(next_ring);
-            if cumulative_cost + next_cost > budget {
+            if cumulative_cost + next_cost > budget + 1e-9 {
                 let progress = if next_cost > 0.0 {
                     ((budget - cumulative_cost) / next_cost).clamp(0.0, 1.0)
                 } else {
@@ -3353,10 +3375,15 @@ impl Simulation {
     }
 
     fn refresh_bubble_state(&mut self) {
-        let dormant = chapter::opening::dormant(&self.state);
+        let silent = self
+            .state
+            .campaign
+            .as_ref()
+            .is_some_and(|c| c.tuning.silent());
+        let dormant = silent || campaign::opening::dormant(&self.state);
         let budget = self.field_budget();
         let state = &mut self.state;
-        if let Some(c) = &mut state.chapter {
+        if let Some(c) = &mut state.campaign {
             c.field.cast(
                 &state.hexes,
                 state.bubble.stabilized_ring,
@@ -3380,7 +3407,7 @@ impl Simulation {
         for (i, hex) in self.state.hexes.iter_mut().enumerate() {
             let layer = self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .and_then(|c| c.field.layers.get(i))
                 .copied()
@@ -3391,7 +3418,7 @@ impl Simulation {
             if is_blocked {
                 hex.state = HexVisualState::Blocked;
                 hex.progress = 0.0;
-            } else if layer <= stabilized_ring {
+            } else if !silent && layer <= stabilized_ring {
                 hex.state = HexVisualState::Stabilized;
                 hex.progress = 1.0;
             } else if !dormant && layer == frontier_ring && frontier_ring <= GRID_RADIUS as u8 {
@@ -3402,7 +3429,7 @@ impl Simulation {
                 hex.progress = 0.0;
             }
         }
-        if self.state.chapter.is_some() {
+        if self.state.campaign.is_some() {
             let mut covered = self
                 .state
                 .hexes
@@ -3422,8 +3449,8 @@ impl Simulation {
             .iter()
             .copied()
             .filter(|coord| {
-                if self.state.chapter.is_some() {
-                    chapter::horizon::valid_coordinate(*coord)
+                if self.state.campaign.is_some() {
+                    campaign::horizon::valid_coordinate(*coord)
                 } else {
                     coord.local().is_some_and(|(q, r)| self.hex_exists(q, r))
                 }
@@ -3431,8 +3458,8 @@ impl Simulation {
             .collect();
         self.state.discovered_cells.clear();
         self.state.discovered_cells.extend(retained);
-        if self.state.chapter.is_some() {
-            chapter::vision::restore(&mut self.state);
+        if self.state.campaign.is_some() {
+            campaign::vision::restore(&mut self.state);
             return;
         }
         let mut starting_reveal_count = 0;
@@ -3460,9 +3487,9 @@ impl Simulation {
     }
 
     fn reveal_bubble_cells(&mut self) {
-        // The playable chapter tracks actual sight. Classic mode retains
+        // The playable campaign tracks actual sight. Classic mode retains
         // its original automatic mapping of the acoustic frontier.
-        if self.state.chapter.is_some() {
+        if self.state.campaign.is_some() {
             return;
         }
         if self.state.bubble.stabilized_ring == 0 && self.state.bubble.frontier_progress <= 0.0 {
@@ -3487,8 +3514,8 @@ impl Simulation {
     }
 
     fn reveal_hero_vision_at(&mut self, q: i8, r: i8) {
-        if let Some(chapter) = &self.state.chapter {
-            chapter
+        if let Some(campaign) = &self.state.campaign {
+            campaign
                 .vision
                 .see_from_hero(&mut self.state, HexCoordState::new(q, r));
             return;
@@ -4048,12 +4075,12 @@ impl Simulation {
             * self.class_level_multiplier(self.state.hero_progress.synth_level);
         let theory = self
             .state
-            .chapter
+            .campaign
             .as_ref()
             .map_or(0., |c| f64::from(c.horizon.theory));
         let voice = self
             .state
-            .chapter
+            .campaign
             .as_ref()
             .map_or(1., |c| c.scars.band(&self.state.roster.hero_role_id));
         (1. + (combined - 1.) * (1. + 0.015 * theory)) * voice
@@ -4489,7 +4516,7 @@ impl Simulation {
     fn expedition_assigned_crew(&self) -> u16 {
         let dispatched = self
             .state
-            .chapter
+            .campaign
             .as_ref()
             .map_or(0, |c| c.town.departed_crew());
         self.state
@@ -4544,7 +4571,7 @@ impl Simulation {
         let life_support_upkeep = self.life_support_upkeep_per_second()
             + self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .map_or(0., |c| c.field.upkeep() + c.town.outpost_upkeep());
         let bassline_generation_per_second =
@@ -4624,6 +4651,24 @@ impl Simulation {
         self.state.power.chorus_output_multiplier = chorus_output_multiplier.max(0.0);
         self.state.power.harmonics_output_multiplier = harmonics_output_multiplier.max(0.0);
         self.state.power.field_multiplier = field_multiplier;
+        if let Some(t) = self
+            .state
+            .campaign
+            .as_ref()
+            .map(|c| &c.tuning)
+            .filter(|t| t.busy())
+        {
+            let p = &mut self.state.power;
+            p.bassline_generation_per_second = t.reserve_rate();
+            p.bassline_output_multiplier = 1.;
+            p.chorus_generation_per_second = 0.;
+            p.harmonics_generation_per_second = 0.;
+            p.active_upkeep_per_second = 0.;
+            p.active_staff_count = 0;
+            if !t.evacuating() {
+                p.field_multiplier = 1.;
+            }
+        }
     }
 
     pub(crate) fn resolve_station_power(&mut self, seconds: f64) {
@@ -4631,7 +4676,7 @@ impl Simulation {
         let mandatory_upkeep = (self.life_support_upkeep_per_second()
             + self
                 .state
-                .chapter
+                .campaign
                 .as_ref()
                 .map_or(0., |c| c.field.upkeep() + c.town.outpost_upkeep()))
             * seconds;
@@ -4746,10 +4791,8 @@ impl Simulation {
     }
 
     fn resonance_tuning_multiplier(&self, track: CrystalTuningTrackState) -> f64 {
-        let gain = self.state.chapter.as_ref().map_or(1., |c| c.tuning.gain());
-        gain * (1.0
-            + f64::from(self.resonance_tuning_level(track))
-                * RESONANCE_TUNING_OUTPUT_BONUS_PER_LEVEL)
+        1.0 + f64::from(self.resonance_tuning_level(track))
+            * RESONANCE_TUNING_OUTPUT_BONUS_PER_LEVEL
     }
 
     fn resonance_tuning_level(&self, track: CrystalTuningTrackState) -> u16 {
@@ -5100,7 +5143,7 @@ impl Simulation {
             FLAG_BASE_TUTORIAL_INVESTIGATED => {
                 self.state.base.tutorial_investigated = value;
                 if value {
-                    chapter::opening::keep_wire_tag(&mut self.state);
+                    campaign::opening::keep_wire_tag(&mut self.state);
                 }
             }
             FLAG_BASE_TUTORIAL_EXPLORED => self.state.base.tutorial_explored = value,

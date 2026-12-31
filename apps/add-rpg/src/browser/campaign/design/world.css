@@ -1,0 +1,681 @@
+/* The world camera never lives inside a card or a scrolling document. */
+html:has(.campaign),
+body:has(.campaign) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.world {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  isolation: isolate;
+  overflow: hidden;
+  --space: var(--edge);
+  --side: 390px;
+}
+.world [hidden],
+.world[hidden] {
+  display: none !important;
+}
+.skyline,
+.instruments,
+.ear,
+.here,
+.lip,
+.caption,
+.local-link,
+.rhythm {
+  display: flex;
+  align-items: center;
+}
+.skyline {
+  position: absolute;
+  inset: max(var(--edge), env(safe-area-inset-top)) calc(var(--space) + env(safe-area-inset-right)) auto
+    calc(var(--space) + env(safe-area-inset-left));
+  z-index: 4;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.skyline,
+.here {
+  pointer-events: auto;
+  background: var(--cloth);
+  border: 1px solid var(--tone-sand);
+  border-radius: var(--corner-panel);
+  box-shadow: var(--tooling);
+}
+.skyline {
+  height: 50px;
+  justify-content: space-between;
+  margin-inline: auto;
+  max-width: 1080px;
+}
+.skyline button:focus-visible,
+.here button:focus-visible {
+  outline-offset: -4px;
+}
+.skyline svg,
+.lip svg {
+  color: var(--tone-amber);
+}
+.skyline .warned svg {
+  color: inherit;
+}
+.instruments > button + button {
+  background-image: linear-gradient(
+    transparent 20%,
+    color-mix(in srgb, var(--tone-wheat) 33%, transparent),
+    transparent 80%
+  );
+  background-repeat: no-repeat;
+  background-size: 1px 100%;
+}
+.ear b {
+  color: var(--tone-honeyLight);
+}
+.instruments,
+.ear {
+  color: var(--gold);
+  font-size: var(--type-13);
+  font-weight: 560;
+  height: 100%;
+}
+.ear {
+  padding: 0 var(--space-3);
+  gap: var(--space-3);
+  line-height: 1.28;
+  border-radius: var(--corner-round);
+}
+.ear:hover {
+  background: color-mix(in srgb, var(--tone-sage) 19%, transparent);
+}
+.reserve-rate,
+.field-meter {
+  text-align: left;
+  display: grid;
+  gap: var(--hair);
+  white-space: nowrap;
+}
+.ear small {
+  font-size: var(--type-11);
+  color: var(--tone-faint);
+  font-weight: 500;
+}
+.ear .field-meter {
+  position: relative;
+  border-left: 1px solid color-mix(in srgb, var(--tone-butter) 25%, transparent);
+  padding-left: var(--space-3);
+}
+.ear .field-progress {
+  display: block;
+  position: absolute;
+  bottom: -8px;
+  left: 13px;
+  right: 0;
+}
+@media (max-width: 899px) {
+  .ear {
+    flex: 1;
+    gap: var(--space-2);
+    padding: 0 var(--inset);
+  }
+  .ear > svg,
+  .ear .ring-word,
+  .ear .secondary-rate {
+    display: none;
+  }
+  .ear .field-meter {
+    padding-left: var(--space-2);
+  }
+  .ear .field-progress {
+    left: 9px;
+  }
+  .instruments {
+    border-left: 1px solid color-mix(in srgb, var(--tone-wheat) 15%, transparent);
+  }
+}
+@media (min-width: 450px) and (max-width: 899px) {
+  .ear > svg,
+  .ear .secondary-rate {
+    display: inline;
+  }
+}
+@media (max-width: 390px) {
+  .ear {
+    padding: 0 var(--space-2);
+    gap: var(--space-2);
+    font-size: var(--type-12);
+  }
+  .ear small {
+    font-size: var(--type-11);
+  }
+}
+@media (max-width: 345px) {
+  .ear .field-meter {
+    padding-left: var(--space-1);
+  }
+  .ear .field-progress {
+    left: 4px;
+  }
+  .skyline .ear {
+    padding: 0 var(--space-1);
+    gap: var(--space-1);
+    font-size: var(--type-11);
+  }
+  .skyline .ear small {
+    font-size: var(--type-10);
+  }
+}
+.instruments button,
+.shutter {
+  justify-content: center;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+.instruments button span {
+  display: none;
+}
+.instruments button.warned {
+  color: var(--tone-coral);
+}
+.instruments button[aria-pressed="true"],
+.instruments button:hover,
+.shutter:hover,
+.local-link:hover {
+  color: var(--tone-mint);
+  background-color: color-mix(in srgb, var(--tone-sage) 19%, transparent);
+  border-radius: var(--corner-round);
+}
+.here {
+  position: absolute;
+  z-index: 3;
+  inset: auto max(var(--space), env(safe-area-inset-right)) max(var(--space), env(safe-area-inset-bottom))
+    max(var(--space), env(safe-area-inset-left));
+  flex-direction: column;
+  align-items: stretch;
+  max-height: min(39dvh, 300px);
+  border-color: var(--tone-wheat);
+  overflow: hidden;
+}
+.here.raised {
+  max-height: min(72dvh, calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+}
+.here.folded {
+  right: auto;
+  max-width: calc(100vw - 20px);
+}
+.lip {
+  padding-inline: var(--gutter-ui) var(--space-1);
+  flex-shrink: 0;
+  gap: 0;
+  min-height: 50px;
+  background:
+    linear-gradient(0deg, color-mix(in srgb, var(--tone-wheat) 24%, transparent), transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--tone-wheat) 5%, transparent), transparent);
+  margin-inline: 0;
+}
+.lip button {
+  color: var(--gold);
+}
+.caption {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  justify-content: space-between;
+  line-height: 1.15;
+  padding: var(--space-1) 0;
+}
+.caption small {
+  font-size: var(--type-10);
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.caption strong {
+  display: block;
+  color: var(--tone-ivory);
+  font: var(--type-21) / 1.1 var(--serif);
+  margin-top: var(--half);
+  letter-spacing: -0.02em;
+}
+.folded .caption strong {
+  font-size: var(--type-16);
+}
+.within {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: var(--tone-sand) transparent;
+  scrollbar-width: thin;
+  min-height: 0;
+  overflow-anchor: none;
+  scroll-padding-block: var(--space-1);
+}
+.within :focus-visible,
+.lip :focus-visible {
+  outline-offset: -3px;
+}
+.local,
+.toolshed,
+.ground-survey,
+.inventory,
+.orders {
+  padding: var(--space-2) var(--gutter-ui) var(--space-3);
+}
+.within .encounter .prose {
+  font: calc(var(--type-16) * var(--reading, 1)) / 1.32 var(--serif);
+  color: var(--tone-faint);
+  margin: var(--hair) 0 var(--space-2);
+}
+.within .encounter .note {
+  margin: var(--inset) 0;
+}
+.within .choices {
+  margin: 0 0 var(--tight);
+  gap: var(--tight);
+}
+.within .choices:empty {
+  margin: 0;
+}
+.within .action {
+  padding: var(--space-2) var(--space-3);
+  min-height: var(--target);
+  gap: var(--space-1);
+  border-radius: var(--corner);
+}
+.within .action small {
+  font-size: var(--type-12);
+  line-height: 1.3;
+}
+.within button.plain {
+  min-height: var(--target);
+}
+.within .action.funding {
+  padding: var(--space-1) 0 var(--tight);
+  min-height: var(--target);
+  border: 0;
+  color: var(--tone-vellum);
+  background: transparent;
+}
+.within .action.funding small {
+  margin-top: var(--half);
+  color: var(--tone-faint);
+}
+.within .action.funding .wait {
+  white-space: nowrap;
+}
+.within .local-link {
+  color: var(--gold);
+  justify-content: flex-start;
+  font-size: var(--type-14);
+  min-height: 46px;
+  border-top: 1px solid var(--rule);
+  width: 100%;
+  padding: var(--space-1) 0;
+}
+.local-link svg:last-child {
+  margin-left: auto;
+}
+.rhythm {
+  padding: 0 var(--gutter-ui) var(--space-3);
+  flex-shrink: 0;
+  box-shadow: none;
+}
+.rhythm .play {
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+}
+.rhythm .beat svg {
+  filter: drop-shadow(0 0 7px currentColor);
+}
+.local-action,
+.orders {
+  font-size: var(--type-14);
+}
+.site-painting,
+.toolshed > img {
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--corner);
+  margin: var(--tight) 0;
+}
+.inventory .band {
+  margin: var(--space-4) 0;
+  gap: var(--space-4);
+}
+.inventory .band > div {
+  flex: 1;
+}
+.orders h2,
+.toolshed h2 {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--type-24);
+}
+.local-action .area-recovery {
+  width: auto;
+  padding: 0 var(--space-5);
+}
+.local-action .tapes {
+  grid-template-columns: 1fr;
+}
+.local-action .tape-portrait {
+  min-height: 160px;
+}
+.local-action .tape-content {
+  padding: var(--space-4);
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .world {
+    --space: var(--edge);
+    --side: min(390px, 46vw);
+  }
+  .here {
+    left: auto;
+    width: var(--side);
+    max-height: calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    bottom: max(var(--edge), env(safe-area-inset-bottom));
+  }
+  .here.raised {
+    max-height: calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .here.folded {
+    width: auto;
+    right: max(var(--edge), env(safe-area-inset-right));
+    left: auto;
+  }
+  .here.broad.raised {
+    width: min(70vw, 970px);
+  }
+  .here .within .encounter .prose {
+    font-size: calc(var(--type-18) * var(--reading, 1));
+    line-height: 1.44;
+  }
+  .local,
+  .toolshed,
+  .ground-survey,
+  .inventory,
+  .orders {
+    padding: var(--space-2) var(--gutter-ui) var(--space-4);
+  }
+  .lip {
+    padding-block: var(--space-1);
+  }
+  .caption strong {
+    font-size: var(--type-24);
+  }
+  .rhythm {
+    padding-bottom: var(--space-4);
+  }
+}
+@media (min-width: 900px) {
+  .instruments button {
+    padding-inline: var(--space-3);
+  }
+  .instruments button span {
+    display: inline;
+  }
+  .here.broad .tapes {
+    grid-template-columns: minmax(210px, 36%) 1fr;
+  }
+  .here:not(.folded) {
+    top: calc(62px + max(var(--edge), env(safe-area-inset-top)));
+    bottom: auto;
+  }
+}
+@media (max-height: 610px), (max-width: 355px) {
+  .world {
+    --space: var(--edge);
+  }
+
+  .lip {
+    padding-block: 0;
+  }
+  .caption strong {
+    font-size: var(--type-18);
+  }
+  .rhythm {
+    padding-block: 0 var(--space-2);
+  }
+  .local {
+    padding: var(--space-2) var(--gutter-ui);
+  }
+  .here:not(.raised):not(.folded):not(.road) {
+    max-height: min(max(228px, 39dvh), calc(100dvh - 70px));
+  }
+  .here .within .encounter .prose {
+    font-size: calc(var(--type-15) * var(--reading, 1));
+    line-height: 1.22;
+  }
+}
+
+@media (max-width: 899px) and (min-height: 501px), (orientation: portrait) {
+  .here:not(.raised):is([data-mode="region"], [data-mode="survey"]) {
+    max-height: 45dvh;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .here:not(.raised):not(.folded):not(.road),
+  .here.raised {
+    max-height: calc(100dvh - 65px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  .here .within .encounter .prose {
+    font-size: calc(var(--type-15) * var(--reading, 1));
+    line-height: 1.22;
+  }
+  .lip {
+    min-height: var(--target);
+  }
+  .caption {
+    min-height: var(--target);
+    padding: var(--space-1) 0;
+  }
+  .world .here .action.funding {
+    padding: var(--hair) 0;
+  }
+  .local {
+    padding-top: 0;
+  }
+}
+
+.site-painting {
+  display: block;
+  height: auto;
+  aspect-ratio: 2/1;
+  margin-bottom: var(--space-3);
+}
+@media (max-height: 640px), (max-width: 360px) {
+  .here:not(.raised) .encounter[data-scene="arrival"] .note {
+    margin-top: var(--space-6);
+  }
+}
+
+/* Keep the sheet's geometry while walking. Its actions become available
+   only at the destination, after the simulation has processed arrival. */
+.world[data-walking] .here {
+  visibility: hidden;
+}
+.journey {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--tone-wheat) 60%, transparent);
+  border-radius: var(--corner);
+  background: var(--cloth);
+  box-shadow: var(--tooling);
+  color: var(--tone-ivory);
+  align-items: center;
+  overflow: hidden;
+  font-size: var(--type-15);
+  white-space: nowrap;
+}
+.journey strong,
+.journey svg {
+  color: var(--tone-butter);
+}
+.journey:after {
+  content: "";
+  width: 100%;
+  height: 3px;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: left;
+  animation: step-clock var(--duration) linear both;
+  background: var(--tone-amber);
+}
+@keyframes step-clock {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey:after {
+    animation: none;
+  }
+}
+
+@media (max-width: 899px) and (orientation: portrait) {
+  /* The restored Studio button is taller than its funding preview.
+     Keep both reachable above the fixed rhythm control after a drumbeat. */
+  .world .here.narrative:not(.raised):not(.folded):has([data-action="restore"]) {
+    max-height: min(50dvh, 336px);
+  }
+  .here:not(.raised) .encounter[data-scene="arrival"] .note {
+    display: none;
+  }
+  .here:not(.raised):has(.encounter[data-scene="arrival"]) .local-link {
+    margin-top: var(--space-4);
+  }
+}
+
+/* Let map scenes sit beneath the action. Only management takes a side panel. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .world .here:is(.narrative, .road),
+  .world .here:is(.narrative, .road).folded {
+    inset: auto max(var(--space), env(safe-area-inset-right)) max(var(--space), env(safe-area-inset-bottom))
+      max(var(--space), env(safe-area-inset-left));
+    width: auto;
+    max-width: 600px;
+    margin-inline: auto;
+  }
+  .world .here.narrative:not(.raised) {
+    max-height: min(45dvh, 378px);
+  }
+  .world .here.narrative.raised {
+    max-height: min(65dvh, calc(100dvh - 134px));
+  }
+}
+
+.skyline.quiet {
+  width: max-content;
+  max-width: calc(100vw - var(--edge) * 2);
+}
+.skyline.quiet .instruments {
+  border-left: 1px solid var(--rule);
+}
+.here:not(.raised) .within > .foot-intro {
+  display: none;
+}
+.here .caption strong {
+  font-size: clamp(var(--type-17), 3vw, var(--type-21));
+  margin-block: 0;
+}
+.here .caption > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.here .caption {
+  gap: var(--space-2);
+}
+.here .rhythm .play {
+  gap: var(--space-2);
+  font-size: var(--type-14);
+  text-align: start;
+}
+.here .rhythm .play em {
+  white-space: nowrap;
+  font-size: var(--type-13);
+}
+.here .within > .foot-intro {
+  padding-inline: var(--gutter-ui);
+}
+.within .encounter .choices:not(:empty) {
+  margin-top: var(--space-3);
+}
+.within .encounter + .local-link {
+  margin-top: var(--space-3);
+}
+.world .here:not(.raised).campaign-page .within > .foot-panel:has(.discovery-guide) {
+  display: none;
+}
+/* A short landscape viewport fits two horizontal pairs. The pinned drum
+   moves onto the same line as the title, leaving both choices tappable. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 520px) {
+  .world .here.narrative:not(.raised):not(.folded):has([data-action="restore"]):has(.rhythm) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "title beat" "story story";
+    max-height: min(50dvh, 185px);
+  }
+  .here.narrative .lip {
+    grid-area: title;
+  }
+  .here.narrative .rhythm {
+    grid-area: beat;
+    padding: var(--hair) var(--space-1);
+  }
+  .here.narrative .within {
+    grid-area: story;
+  }
+  .here.narrative:not(.raised) .encounter[data-scene="arrival"]:has([data-action="restore"]) {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    column-gap: var(--space-3);
+    align-items: start;
+  }
+  .here.narrative:not(.raised) .encounter[data-scene="arrival"] .choices:not(:empty) {
+    margin-top: 0;
+  }
+  .here.narrative:not(.raised) .encounter[data-scene="arrival"] .note {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On portrait phones the Bag drops below the top rail. Leave room for
+   that second row and the 44px map strip above a raised sheet. */
+@media (max-width:535px) and (orientation:portrait) {
+  .world:has(.skyline .pockets [data-bag]) .here.raised {
+    max-height:min(72dvh,calc(100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+}
+
+.within :is([data-community], [data-stories]) {
+  overflow-wrap: anywhere;
+}
+.within :is([data-community], [data-stories]) summary {
+  padding: var(--space-3) 0;
+  color: var(--tone-butter);
+  cursor: pointer;
+}
+.within :is([data-stories] > div, [data-inhabitant]) {
+  border-top: 1px solid var(--rule);
+  padding-block: var(--space-2);
+}
+.within :is([data-community], [data-stories]) p {
+  margin-block: var(--space-2);
+  color: var(--tone-faint);
+}
+.within [data-stories] .action {
+  margin-block: var(--space-2);
+}

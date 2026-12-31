@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Compare the native painter with and without the survey viewport index.
 // The same image decode, world scale, cell variants and camera are used.
-// No server or network access. Set CHAPTER_SHOTS for optional references.
+// No server or network access. Set CAMPAIGN_SHOTS for optional references.
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const fs = require("node:fs")
 const { chromium, webkit } = require("playwright")
 const ts = require("typescript")
-const root = path.resolve(__dirname, "../apps/add-rpg/src/browser/chapter/terrain")
+const root = path.resolve(__dirname, "../apps/add-rpg/src/browser/campaign/terrain")
 const files = [
   "./geography",
   "./projection",
@@ -54,7 +54,7 @@ async function test(browser) {
     return route.abort()
   })
   await page.goto("https://game.local/")
-  const shots = process.env.CHAPTER_SHOTS
+  const shots = process.env.CAMPAIGN_SHOTS
   if (shots) fs.mkdirSync(shots, { recursive: true })
   const report = await page.evaluate(
     async ({ before, after, shots }) => {

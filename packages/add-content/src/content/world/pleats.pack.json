@@ -1,0 +1,159 @@
+{
+  "id": "pleats.visitation",
+  "source": "lore/worldbuilding/books/the_ikea_prophecies.md",
+  "entities": [
+    {
+      "id": "pleats.embassy",
+      "kind": "delegation",
+      "name": ["The Republic of Folds", "La République des plis"],
+      "traits": { "hearing": 0, "custody": 0, "ready": 0, "loan": 0 },
+      "links": { "envoy": "pleats.ida", "witness": "pleats.lou" }
+    },
+    {
+      "id": "pleats.ida",
+      "kind": "bookbinder",
+      "name": ["Ida, Keeper of the Corners", "Ida, gardienne des coins"],
+      "traits": { "drawing": 0 },
+      "links": { "represents": "pleats.embassy" }
+    },
+    {
+      "id": "pleats.lou",
+      "kind": "gardener",
+      "name": ["Lou, seed keeper", "Lou, gardienne des semences"],
+      "traits": { "drawing": 0 },
+      "links": { "correspondent": "pleats.ida" }
+    }
+  ],
+  "rules": [
+    {
+      "id": "pleats.hear",
+      "actor": "pleats.embassy",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.hearing", 0]],
+      "story": [
+        "Three paper artists unfold an embassy on the mixing desk. A fourth slips under the door. She represents the opposition.",
+        "Trois plieuses déploient leur ambassade sur la console. Une quatrième se glisse sous la porte. Elle représente l’opposition."
+      ],
+      "label": ["Give both sides a hearing", "Écouter les deux parties"],
+      "effects": [["set", "pleats.embassy.hearing", 1]]
+    },
+    {
+      "id": "pleats.trace",
+      "actor": "pleats.ida",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.hearing", 1]],
+      "requires": [["gte", "supplies", 2]],
+      "story": [
+        "Ida claims the folded waraq is a lost diagram from The IKEA Prophecies. Two people carry a shelf. A third, she says, is a compulsory friend.",
+        "Pour Ida, ce feuillet de waraq vient des Prophéties IKEA. Deux personnes portent une étagère. La troisième serait une amie obligatoire."
+      ],
+      "label": ["Trace Ida’s diagram · 2 supplies", "Décalquer le dessin d’Ida · 2 vivres"],
+      "locked": ["Tracing needs 2 supplies", "Il faut 2 vivres pour le calque"],
+      "effects": [
+        ["add", "supplies", -2],
+        ["set", "pleats.ida.drawing", 1],
+        ["set", "pleats.embassy.hearing", 2],
+        ["after", "pleats.embassy.ready", 45]
+      ]
+    },
+    {
+      "id": "pleats.rattle",
+      "actor": "pleats.lou",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.hearing", 1]],
+      "requires": [["gte", "bass", 6]],
+      "story": [
+        "Lou sees three peas in a packet. She wagers the Studio can shake one loose. The ambassador requests diplomatic immunity for all three.",
+        "Lou voit trois pois dans un sachet. Elle parie que le Studio peut en déloger un. L’ambassadrice réclame l’immunité diplomatique pour les trois."
+      ],
+      "label": ["Try Lou’s sound test · 6 Bassline", "Tester l’idée de Lou · 6 basses"],
+      "locked": ["The test needs 6 Bassline", "Il faut 6 basses pour le test"],
+      "effects": [
+        ["add", "bass", -6],
+        ["set", "pleats.lou.drawing", 1],
+        ["set", "pleats.embassy.hearing", 2],
+        ["after", "pleats.embassy.ready", 45]
+      ]
+    },
+    {
+      "id": "pleats.margin",
+      "actor": "pleats.ida",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.hearing", 2], "pleats.ida.drawing"],
+      "requires": [["gte", "elapsed", "pleats.embassy.ready"]],
+      "story": [
+        "The tracing dries. Along the shelf someone has pencilled planting dates. Lou recognises her grandmother’s handwriting. Ida demands a second opinion from the grandmother.",
+        "Le calque sèche. Le long de l’étagère figurent des dates de semis. Lou reconnaît l’écriture de sa grand-mère. Ida exige l’avis de la grand-mère."
+      ],
+      "label": ["Record both readings", "Consigner les deux lectures"],
+      "locked": ["Let the tracing dry · 45 s", "Laisser sécher le calque · 45 s"],
+      "effects": [["set", "pleats.lou.drawing", 1], ["set", "pleats.embassy.hearing", 3]]
+    },
+    {
+      "id": "pleats.echo",
+      "actor": "pleats.lou",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.hearing", 2], "pleats.lou.drawing"],
+      "requires": [["gte", "elapsed", "pleats.embassy.ready"]],
+      "story": [
+        "When the bass fades, one pea and one tiny screw roll out. Lou declares a tie. Ida asks if the screw has seen its family.",
+        "Quand les basses se taisent, un pois et une vis minuscule roulent sur la table. Lou déclare un ex æquo. Ida demande à la vis si elle a vu sa famille."
+      ],
+      "label": ["Record both readings", "Consigner les deux lectures"],
+      "locked": ["Let the desk stop rattling · 45 s", "Attendre que la console se calme · 45 s"],
+      "effects": [["set", "pleats.ida.drawing", 1], ["set", "pleats.embassy.hearing", 3]]
+    },
+    {
+      "id": "pleats.return",
+      "actor": "pleats.embassy",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.hearing", 3], "pleats.ida.drawing", "pleats.lou.drawing"],
+      "story": [
+        "Ida will let Lou teach the folds here if the original goes home with her. The treaty is signed on a napkin. Nobody dares fold it.",
+        "Ida laissera Lou enseigner le pliage ici si elle repart avec l’original. Le traité tient sur une serviette. Personne n’ose la plier."
+      ],
+      "label": ["Return it · up to 3 trust and a lesson", "Le rendre · jusqu’à 3 de confiance et un cours"],
+      "effects": [
+        ["add", "trust", ["min", 3, ["minus", 100, "trust"]]],
+        ["set", "pleats.embassy.custody", 1],
+        ["set", "pleats.embassy.hearing", 4]
+      ]
+    },
+    {
+      "id": "pleats.archive",
+      "actor": "pleats.embassy",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.hearing", 3], "pleats.ida.drawing", "pleats.lou.drawing"],
+      "requires": [["gte", "trust", 2]],
+      "story": [
+        "Keep the original under glass with both captions. Lou will have to leave with Ida. The opposition, already under glass, requests a chair.",
+        "Garder l’original sous verre avec les deux légendes. Lou devra repartir avec Ida. L’opposition, déjà sous verre, réclame une chaise."
+      ],
+      "label": ["Keep it · +1 memory, −2 trust, no lesson", "Le garder · +1 souvenir, −2 de confiance, sans cours"],
+      "locked": ["Keeping it costs 2 trust", "Il faut 2 de confiance pour le garder"],
+      "effects": [
+        ["add", "trust", -2],
+        ["add", "memory", 1],
+        ["set", "pleats.embassy.custody", 2],
+        ["set", "pleats.embassy.hearing", 4]
+      ]
+    },
+    {
+      "id": "pleats.lesson",
+      "actor": "pleats.lou",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.custody", 1], ["eq", ["knows", 0, "method.seed_bank"], 0]],
+      "requires": [["gte", "supplies", 3], ["gte", "population", 1]],
+      "story": [
+        "Lou folds a lending library out of envelopes. Borrow six peas, return twelve after harvest. Late fees are payable in soup.",
+        "Lou plie des enveloppes et ouvre une grainothèque. Empruntez six pois, rendez-en douze après la récolte. Les pénalités se règlent en soupe."
+      ],
+      "label": ["Teach the first household · 3 supplies", "Former le premier foyer · 3 vivres"],
+      "locked": ["Needs a household and 3 supplies", "Il faut un foyer et 3 vivres"],
+      "effects": [["add", "supplies", -3], ["teach", 0, "method.seed_bank"], ["set", "pleats.embassy.loan", 1]]
+    },
+    {
+      "id": "pleats.reply",
+      "actor": "pleats.ida",
+      "when": [["gte", "journeys", 1], ["eq", "pleats.embassy.custody", 1], ["knows", 0, "method.seed_bank"], ["eq", "pleats.embassy.loan", 0]],
+      "story": [
+        "Your first household already lends seed. Lou copies its ledger for Ida. For the first time in living memory the Republic balances its books. On one corner.",
+        "Le premier foyer prête déjà des graines. Lou copie son registre pour Ida. Pour la première fois, la République tient ses comptes en équilibre. Sur un coin."
+      ],
+      "label": ["Send our method · up to 2 trust", "Envoyer notre méthode · jusqu’à 2 de confiance"],
+      "effects": [["add", "trust", ["min", 2, ["minus", 100, "trust"]]], ["set", "pleats.embassy.loan", 2]]
+    }
+  ]
+}

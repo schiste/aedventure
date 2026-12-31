@@ -10,7 +10,34 @@ export type WalkingOrder =
   | { arrive: { from: number; to: number; second: boolean } }
   | "halt"
   | { answer: { at: number; help: boolean } }
+export type FrontierCommand =
+  | { read: { at: number; page: number } }
+  | { incident: { at: number; issue: number; epoch: number; help: boolean } }
+  | { elect: { crank: boolean } }
+  | { drill: { round: number; backup: boolean } }
+  | { recover: { side: number } }
+export interface FrontierBook {
+  pages: number
+  keeperReturn: boolean
+  disc: boolean
+  guardian: boolean | null
+  wear: [number, number]
+  backups: number
+  drill: number
+  colony: { bridge: boolean; animals: [number, number]; fed: boolean[]; births: number; migrated: number; queued: number; visit: [number, number] | null } | null
+}
+export interface FrontierOffer {
+  available: number
+  affordable: number
+  home: boolean
+  issue: number | null
+  epoch: number
+  recover: boolean
+  copyCost: number
+  recutCost: number
+}
 export type HorizonCommand =
+  | { frontier: FrontierCommand }
   | { soundcheck: import("./index").RoomTake }
   | { itinerary: WalkingOrder }
   | { step: { from: number; to: number; limit: boolean } }
@@ -78,6 +105,7 @@ export interface Horizon {
   beaten: number
   discoveries: number
   legs: number
+  frontier?: FrontierBook
   dossier?: Dossier
 }
 export interface HorizonStep {
@@ -86,6 +114,7 @@ export interface HorizonStep {
   allowed: boolean
   road: boolean
   river: boolean
+  flooded?: boolean
   seconds: number
   load: number
 }
@@ -124,6 +153,7 @@ export interface HorizonOffer {
     locked: boolean
     stage: number
   }
+  frontier?: FrontierOffer
   reading?: ReadingOffer
   wilderness?: import("./depths").Wilderness
   district?: {

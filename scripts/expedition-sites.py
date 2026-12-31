@@ -94,7 +94,7 @@ def section(children, point):
 
 
 def reachable(children, wet):
-    # Mirror chapter/roam.rs. Start on dry ground immediately west of centre
+    # Mirror campaign/roam.rs. Start on dry ground immediately west of centre
     # when possible, and keep only connected dry sites in the worker projection.
     axial = [(col - floor((row + 1) / 2) + 1, row) for col, row, _ in children]
     available = {j for j, t in enumerate(wet) if t < 50}

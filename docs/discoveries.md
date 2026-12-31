@@ -10,7 +10,7 @@
 
 **Acceptance.** On build 84621af, selecting (0, 2) or pressing ↑ inspected the road and required a separate order to spend one hour. Recheck that exact step from a fresh direct arrival. Test a dry step of 500 m and ten minutes, a blocked cliff, a water edge, inspection without travel, a retreat and a saved underground choice. Deny a remote pickup and a disconnected repair. Recover the connection, complete the repair and measure its idle return. Keep the 18 km, six hour Bresme route and the old chapter.
 
-**Verification.** Run `cargo test -p add-core --lib chapter`, browser journeys on keyboard and touch, `npm run docs:check` and `npm run verify`. Follow up with physical phone input and the first player’s unaided route to the mill.
+**Verification.** Run `cargo test -p add-core --lib campaign`, browser journeys on keyboard and touch, `npm run docs:check` and `npm run verify`. Follow up with physical phone input and the first player’s unaided route to the mill.
 
 ## From Studio Echo
 
@@ -20,7 +20,7 @@ Zoom in over Studio Echo until the ruler says 500 m. Walk west from the centre t
 
 Repair the mill with one wire to take a lamp. Each covered working mill contributes one supply per 90 seconds of settlement time, including credited offline time. Losing coverage pauses production. Listen at Église Saint-Denis to learn the call. Near Garande, share timber for trust and supplies or accept wire. Either choice yields a key. Take it to Château de la Ronde to read the evacuation register, or chart three unmarked sections to learn Tracking. A spring relieves viral load. Bringing wood to a cottage changes settlement stocks.
 
-The buried vault is a short branching expedition. Learn the bell tones to enter, and carry the lamp if outside cover. The entrance branches change sides with the location and cycle. Under the beam, spend timber or use Tracking to secure extra supplies. The other route tests the call. The final choice banks a memory or transmits the recording for supplies and trust under cover. Retreat discards the cache. There is one payoff per location per tuning. Tuning carries over bell knowledge and up to three tracking marks, and resets physical objects and sites. The separate Bresme dungeon and corridor retain their existing rules.
+The buried vault is a short branching expedition. Learn the bell tones to enter, and carry the lamp if outside cover. The entrance branches change sides with the location and cycle. Under the beam, spend timber or use Tracking to secure extra supplies. The other route tests the call. The final choice banks a memory or transmits the recording for supplies and trust under cover. Retreat discards the cache. There is one payoff per location. [Tuning](crystal-tuning.md) preserves these sites, discoveries, field objects, tracking and bell knowledge. It cannot refill a claimed cache. The separate Bresme dungeon and corridor retain their existing rules.
 
 ## Content and limits
 
@@ -28,4 +28,4 @@ The offline compiler reads the same [geographic atlas](living-touraine.md) as th
 
 OpenStreetMap data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. See the atlas download in the local view for data and attribution. No map query or text generation runs on a visit.
 
-Run `node scripts/compile-discoveries.cjs --check` to check the address table. The client and Rust both read this table. The worker rechecks the Hero’s position, eligible action, equipment and current coverage before changing the journal. Missing journals in older saves start empty. The room and unclaimed cache persist across reloads. Run `npm run smoke:input:built` and `npm run smoke:discovery:built` against a built chapter to test physical controls and the first chain. Set `CHAPTER_BUILD` to the build directory and append `-- --webkit` to choose WebKit.
+Run `node scripts/compile-discoveries.cjs --check` to check the address table. The client and Rust both read this table. The worker rechecks the Hero’s position, eligible action, equipment and current coverage before changing the journal. Missing journals in older saves start empty. The room and unclaimed cache persist across reloads. Run `npm run smoke:input:built` and `npm run smoke:discovery:built` against a built chapter to test physical controls and the first chain. Set `CAMPAIGN_BUILD` to the build directory and append `-- --webkit` to choose WebKit.

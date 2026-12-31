@@ -16,7 +16,7 @@ See [Painting across the grid](continuous-landscape.md) for the current landscap
 
 ## How the ground is built
 
-The catalog supplies the terrain ID of each axial cell. The [paint plan](../apps/add-rpg/src/browser/chapter/terrain/variants.ts) orders those cells deterministically, scatters the first twelve illustrations of a family and then favors less-used compositions farther from their last appearance. The same saved geography keeps its art when its input order changes, another ring opens or the player switches language. A different set of cells can give a different layout. No variant is written into a save.
+The catalog supplies the terrain ID of each axial cell. The [paint plan](../apps/add-rpg/src/browser/campaign/terrain/variants.ts) orders those cells deterministically, scatters the first twelve illustrations of a family and then favors less-used compositions farther from their last appearance. The same saved geography keeps its art when its input order changes, another ring opens or the player switches language. A different set of cells can give a different layout. No variant is written into a save.
 
 | Family | Art | Cells here | Distinct here |
 | --- | --- | ---: | ---: |
@@ -32,7 +32,7 @@ The radius-six disk never reaches the ridge predicate. The Studio and cave are u
 
 The six land sets are original AI-generated paintings prepared as three WebP sheets. The meadow and limestone sheets are 768 × 512 pixels. The two landmark sets share a 1152 × 768 sheet. Each family has two rows of six square plates in reading order. To replace one plate keep the center of the silhouette clear, match the upper-left light and meadow colors, let ground reach all edges and leave room for feathering. Check the plains names in both languages in the inspector. Preserve stable landmarks at the Studio and cave. A drawn path, bridge, wall or building must never imply an extra legal move.
 
-The [painter](../apps/add-rpg/src/browser/chapter/terrain/landscape.ts) lays fields beneath the disk, shapes woods and escarpments from the cell data, blends the plates, then paints streams, the road, landmarks and light. [Water](../apps/add-rpg/src/browser/chapter/terrain/water.ts) takes its exits from river neighbors. Across each shared edge the paths meet at the midpoint and agree in direction and width. A mouth in an inland hex gets a wooded spring or shallow pool. Costs, coverage and the exact route come only from the simulation.
+The [painter](../apps/add-rpg/src/browser/campaign/terrain/landscape.ts) lays fields beneath the disk, shapes woods and escarpments from the cell data, blends the plates, then paints streams, the road, landmarks and light. [Water](../apps/add-rpg/src/browser/campaign/terrain/water.ts) takes its exits from river neighbors. Across each shared edge the paths meet at the midpoint and agree in direction and width. A mouth in an inland hex gets a wooded spring or shallow pool. Costs, coverage and the exact route come only from the simulation.
 
 The six landscape files total 948,148 bytes. They load on the field. The map uses one 2464 × 2112 backing canvas (about 20 MiB in RGBA, excluding decoded images and browser overhead). Zoom and pan move it with the SVG. Selection, route, risk, labels, actions, Hero and Bubble stay live on top. The underlying map remains usable with vector signs if a sheet fails.
 

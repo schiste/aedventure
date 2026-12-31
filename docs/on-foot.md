@@ -10,7 +10,7 @@
 
 **Acceptance.** Inspect an adjacent hex before restoring the Studio. Walk, refresh, continue and return. Confirm time, exposure, discoveries, gates, preserved saves, no accelerated idle income and no double assignment. Try a blocked cliff, a distant risky route and a stale move. Repeat inside a detail map on the same parent. Verify scout, return and previous chapter playthrough. Inspect the southwest at phone size and overview.
 
-**Verification.** Start with `cargo test -p add-core --lib chapter`. Rebuild WASM, run the focused chapter movement checks in Chromium and WebKit, compare old saves and run `npm run verify`. Revisit the feel of routes on a physical phone as a follow-up.
+**Verification.** Start with `cargo test -p add-core --lib campaign`. Rebuild WASM, run the focused chapter movement checks in Chromium and WebKit, compare old saves and run `npm run verify`. Revisit the feel of routes on a physical phone as a follow-up.
 
 ## First walk
 

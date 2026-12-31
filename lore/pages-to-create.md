@@ -2,7 +2,7 @@
 
 > Generated from internal Markdown links. Red links remain intentional until authored.
 
-**Open pages: 97**
+**Open pages: 95**
 
 ## characters
 
@@ -117,14 +117,6 @@
 
 - [ ] [factions/the_archive.md](factions/the_archive.md)
   Referenced by: `worldbuilding/science/the_podcast_voice_phenomenon.md`
-
-## locations
-
-- [ ] [locations/touraine/saint_etienne_de_chigny.md](locations/touraine/saint_etienne_de_chigny.md)
-  Referenced by: `locations/touraine/les_grottes_de_la_bresme.md`
-
-- [ ] [locations/touraine/tours_ruins.md](locations/touraine/tours_ruins.md)
-  Referenced by: `locations/touraine/README.md`
 
 ## the_bresme_cave_code.md
 

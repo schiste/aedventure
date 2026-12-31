@@ -302,15 +302,15 @@ argued in the plan's "One content pipeline, not two" section.
 
 ## Known gaps
 
-- Coverage is thin on purpose to start: 5 content IDs are linked and 38 remain
-  unlinked in lore-linked families. The links that exist are ones that are
-  actually true; the rest are reported rather than invented.
+- The 98 covered IDs now have a source. The Studio inspection is a draft
+  observation. The classic terrain labels are abstractions. A reference
+  identifies the source and its limits, without settling a disputed claim.
 - The generated `<!-- lore:generated -->` back-index does not exist yet, so
   navigation runs content-to-lore only. `lore:refs:check` already computes the
   reverse mapping it would need.
-- 344 lore subjects have no implementing content. That number is the backlog,
-  not a defect, but nothing yet distinguishes "not built yet" from "never
-  intended to be game content".
+- Use `npm run lore:refs:check` to see lore subjects without direct citations.
+  Many concern other campaigns or history. Decide which should surface in
+  the playable world before turning them into a backlog.
 - Availability and blocker evaluation is still projected in TypeScript rather
   than answered by the engine, so one rule currently has two implementations.
   This is tracked in the narrative plan, because the narrative system would

@@ -44,7 +44,7 @@ async function handleMessage(message: WorkerRequest) {
     await ensureRuntime()
     // The title prepares exactly one new character for the score preview.
     // Always link play before touching a save or processing player commands.
-    const preview = message.type === "chapterAction" && typeof message.action === "object" &&
+    const preview = message.type === "campaignAction" && typeof message.action === "object" &&
       "crossing" in message.action && (message.action.crossing === "start" || message.action.crossing === "prologue")
     if (message.type !== "init" && !preview) {
       try {
@@ -65,8 +65,8 @@ async function handleMessage(message: WorkerRequest) {
         runtime = new WebRuntime()
         postFullSnapshot()
         break
-      case 'chapterAction':
-        runtime?.chapterAction(message.action)
+      case 'campaignAction':
+        runtime?.campaignAction(message.action)
         postSnapshotUpdate()
         break
       case 'tick':

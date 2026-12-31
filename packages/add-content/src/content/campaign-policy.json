@@ -1,0 +1,53 @@
+{
+  "governor": {
+    "ambitionMin": 35,
+    "ambitionMax": 75,
+    "affinityBonus": 10,
+    "supervisedYield": 1,
+    "independentYield": 2,
+    "skillPerYield": 25,
+    "supervisedTurns": 2,
+    "freeTurns": 2,
+    "danceTurns": 2,
+    "voteTurns": 3,
+    "loyaltyLoss": 4,
+    "hearingCost": 1,
+    "hearingGain": 20,
+    "renewalTrust": 3,
+    "rebelRank": 2
+  },
+  "depths": {
+    "hpDepthDivisor": 4,
+    "damagePerDepth": 2,
+    "wildernessGateHpPerRisk": 2,
+    "strikeFocus": 1,
+    "guardFocus": 2,
+    "guardDamage": 1,
+    "guardBlock": 8,
+    "burstMultiplier": 3,
+    "burstDamage": 2,
+    "tonicHealing": 14,
+    "autoHealDivisor": 3,
+    "autoGuardIncoming": 7,
+    "enemies": {
+      "rat": { "hp": 11, "pattern": [3, 6, 2] },
+      "bat": { "hp": 15, "pattern": [3, 3, 7] },
+      "ratroach": { "hp": 18, "pattern": [7, 2, 5] },
+      "reverb": { "hp": 14, "pattern": [1, 11, 4] },
+      "lemur": { "hp": 16, "pattern": [5, 6, 3] },
+      "panda": { "hp": 21, "pattern": [8, 4, 8] },
+      "audit": { "hp": 17, "pattern": [4, 10, 2] },
+      "gate": { "hp": 26, "pattern": [4, 9, 6] }
+    },
+    "guardians": {
+      "cellar": { "extraHp": 0, "pattern": [8, 3, 6] },
+      "garden": { "extraHp": 0, "pattern": [2, 6, 10] },
+      "piaf": { "extraHp": 0, "pattern": [4, 4, 11] },
+      "refuge": { "extraHp": 0, "pattern": [9, 2, 9] },
+      "echo": { "extraHp": 0, "pattern": [3, 12, 8] },
+      "faluns": { "extraHp": 3, "pattern": [11, 3, 8] },
+      "beauval": { "extraHp": 6, "pattern": [8, 6, 12] },
+      "quay": { "extraHp": 9, "pattern": [5, 13, 7] }
+    }
+  }
+}

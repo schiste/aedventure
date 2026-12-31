@@ -1,5 +1,5 @@
 import type { RegionAction, RegionDispatch, RegionHolder, RegionPolicy } from "@aedventure/add-protocol"
-import { TOURAINE } from "./chapter"
+import { TOURAINE } from "./campaign"
 
 type Text = readonly [en: string, fr: string]
 interface Place {
@@ -11,7 +11,7 @@ interface Place {
   discovery: Text
 }
 
-// The first two marks refer to the chapter's modern commune anchors. Further
+// The first two marks refer to the campaign's modern commune anchors. Further
 // proposed relays use real road junctions from the same OSM cut as the map.
 // Keep the indices stable. Save data and Rust route edges address this list.
 export const REGION_PLACES: readonly Place[] = [
@@ -200,6 +200,26 @@ export const REGION_EVENTS: Record<RegionDispatch["event"], Text> = {
   patrol: ["Patrol returns with a memory", "Un souvenir de patrouille"],
   parcel: ["A Studio parcel delivered", "Un colis du Studio livré"],
   archive: ["A local story recorded", "Un récit local enregistré"],
+  appointed: ["The relay has a governor", "Le relais a sa gouvernance"],
+  dance: [
+    "They threw a ball for the governor. Three people proposed to the accordion.",
+    "Bal en l’honneur du gouverneur. Trois demandes en mariage pour l’accordéon.",
+  ],
+  petition: ["The relay asks to govern itself", "Le relais réclame son autonomie"],
+  ballot: ["The governor calls a binding vote", "La gouvernance convoque un vote décisif"],
+  renewed: ["The relay renews its oath to the Studio", "Le relais renouvelle son serment au Studio"],
+  hearing: ["The Studio listened to the people", "Le Studio a écouté les habitants"],
+  recall: ["The relay keys came back", "Les clés du relais sont revenues"],
+  secession: ["The relay voted to break away", "Le relais a voté la sécession"],
+  lesson: ["The musicians traded techniques", "Les musiciens ont échangé leurs techniques"],
+  scout: ["A scout reports on the corridor", "Un éclaireur fait son rapport"],
+  claim: ["A claim goes on the map", "Une revendication entre sur la carte"],
+  corridor: ["The corridor reopens", "Le passage rouvre"],
+  convoy: ["The convoy brings supplies", "Le convoi ramène des vivres"],
+  withdraw: ["The party returns without delivering", "Le groupe rentre sans avoir livré"],
+  station: ["A letter comes back from Paris", "Une lettre revient de Paris"],
+  embargo: ["Trade restrictions change", "Les restrictions commerciales changent"],
+  federation: ["The branch joins the federation", "La branche rejoint la fédération"],
   daughter: ["A daughter settlement signs its charter", "Une colonie fille signe sa charte"],
 }
 
@@ -220,3 +240,4 @@ export const REGION_SOURCES = [
 ] as const
 
 export * from "./region-branches"
+export * from "./region-network"

@@ -13,7 +13,9 @@ boundary and its verification commands.
 
 ## Navigation
 
-- [The Truth](the-truth.md) : Internal canon and hidden causal structure.
+- [The Truth](the-truth.md) holds internal history. Read its disputed Crystal passages alongside the [world rules draft](the-truth.canon-draft.md), [structured events](data/events.json) and [editorial decisions](CANON_DECISION_MATRIX.md).
+- [The home geography](locations/README.md#hex-grid-scale) distinguishes the six-step Bresme road from the older survey grid.
+- [Crystal beliefs](characters/post_silence_traits/view_of_crystals.md) describe what people might believe. A widespread belief may have only one original witness.
 - [Timeline](timeline.md) : Chronology from 2026 to Year 311 AS.
 - [Thesaurus](thesaurus.md) : Canonical terminology and cross-domain vocabulary.
 - [Characters](characters/README.md) : People, lineages, roles and character systems.

@@ -6,26 +6,39 @@ sound keeps people alive. The game is primarily idle, with active play,
 optional danger and repeatable journeys. After the first council,
 settlement branches compete and trade across a continuous regional campaign.
 
-## Chapter I · The First Resonance
+To create content, see the [shared authoring guide](docs/world-authoring.md).
 
-Choose **The First Resonance** on the title screen or open
-`/app/?chapter=1` after launching the ADD server. The first playable chapter
-has its own autosave. Choose **New game** or **Load game** for the original
-hex exploration interface and its existing saves.
+Start with [the living world playtest](docs/world-implementation.md) for a walkthrough, private host setup and what still needs work.
 
+Read [the living world design](docs/living-world.md) for what players can
+do today and what leads toward continuous 4X, real-time strategy and
+multiplayer guilds. [Crystal Tuning](docs/crystal-tuning.md) explains the
+choice between investing in the current camp and interrupting protection.
+[Simulation scale](docs/simulation-scale.md) distinguishes the working
+household model from experiments with much larger populations.
+
+## Start the game
+
+Open `/app/` on the ADD server. **The First Resonance** is the opening story.
+The same Hero, world, settings and saves continue across story arcs.
+Use `/app/?classic=1` for the older interface and its separate saves.
+
+Leave the Grotto at Bresme. Consult the fan's map and walk the six road
+segments to Studio Echo on the same map used throughout the campaign.
 Follow the wire and clear the moss. The Crystal then sustains the Bubble.
 Beat the drum for up to four extra Bassline every twelve seconds. Restore
 Studio Echo, recruit a crew and invest in automation. The safe route to the
 archive can finish the story. The lower tunnels put the Hero and cargo at
-risk. You can replay expeditions, call a council and voluntarily retune the
-settlement while carrying experience and memories forward.
+risk. After council, investigate how neighbours learn, delegate a relay
+or negotiate its independence. Before a voluntary Tuning, reserve safe
+places for your people. The camp's knowledge and politics survive.
 
 Open the place heading for local actions, the caves for dungeon runs,
 and the reel icon for recordings. To move your game between
 browsers, open **Reels → Move a save**. The download includes the current
-chapter slot. It works with the offline build.
+campaign slot. It works with the offline build.
 
-See [Studio unlocks and shared design](docs/studio-interface.md), [Chapter I](docs/first-resonance.md) and the [campaign guide](docs/chapter-campaign.md).
+See [Studio unlocks and shared design](docs/studio-interface.md), [The First Resonance](docs/first-resonance.md) and the [campaign guide](docs/campaign-overview.md).
 Run `npm run smoke:campaign:built` after the browser build for all four paths.
 Both views use the same Rust simulation, Web Worker, WASM and content packages.
 
@@ -96,9 +109,9 @@ Useful focused checks:
 ```sh
 npm run agent:verify
 npm run agent:report -- --format json
-npm run agent:scenario -- scenarios/idle-base-first-cycle.json
+npm run agent:scenario -- scenarios/add/idle-base-first-cycle.json
 npm run agent:state -- --save scenarios/add/fixtures/saves/base-onboarding.json
-npm run scenario:add -- scenarios/idle-base-first-cycle.json
+npm run scenario:add -- scenarios/add/idle-base-first-cycle.json
 npm run scenario:add -- scenarios/offline-return.json
 npm run verify
 npm run check
@@ -151,8 +164,9 @@ verification. The gameplay ladder is `npm run verify`; the full gate is
 
 ## Run locally
 
-Use Node 22, stable Rust with the `wasm32-unknown-unknown` target and wasm-pack.
-Run `npm ci`, then `npm run dev:http`. Open http://127.0.0.1:8787/app/?chapter=1.
+Use Node 22, stable Rust with the `wasm32-unknown-unknown` target, wasm-pack and
+Binaryen’s `wasm-opt` on PATH (version 123 in CI).
+Run `npm ci`, then `npm run dev:http`. Open http://127.0.0.1:8787/app/.
 Use `npm run build` for the static game in `apps/add-rpg/dist-app/`.
 The browser runs the simulation locally and keeps saves on the current origin.
 The [Studio hearings](docs/living-memory.md) open after council in Town → Yard.

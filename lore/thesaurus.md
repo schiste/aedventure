@@ -17,10 +17,15 @@ The satellite network of 340 orbital platforms that generates the global sound-d
 - **Hush-2:** The mutated variant that emerged October 8-10, 2034. Attacks brainstem auditory processing centers. Requires constant auditory input to regulate autonomic functions. 4-hour silence = death for most humans. See [timeline.md](timeline.md#the-mutation-october-8-10-2034) for mutation details.
 
 ### Crystals / Resonance Anomalies
-Naturally-occurring mineral formations (high quartz/silicon content) that create localized sound bubbles. Formed at standing wave nodes over 50-200 years post-Silence. Cannot be artificially created. ~200-400 exist worldwide; ~80 controlled by settlements. **Not part of the conspiracy**—an emergent phenomenon. See [the-truth.md](the-truth.md#the-crystals-resonance-anomalies) for science and [timeline.md](timeline.md#the-first-crystal-2041) for discovery history.
+Mineral formations associated with standing-wave nodes of the Filter. They develop progressively, with material Crystals placed around 200 AS and viable surface Bubbles later. Operation Lullaby did not include their creation. Their exact number and date of first discovery remain open. See [the working chronology](the-truth.canon-draft.md#crystals) and [the historical account](the-truth.md#the-crystals-resonance-anomalies).
 
 ### The Bubble
-The safe zone around a [Crystal](#crystals--resonance-anomalies) where sound propagates normally. Size depends on acoustic energy fed to the Crystal. The player's primary domain to expand and protect. See [specifications.md](../legacy/add/mechanics/specifications.md) for bubble mechanics.
+A bounded region around a functioning [Crystal](#crystals--resonance-anomalies) where ordinary sound can propagate. Its extent depends on the Crystal, its surroundings and the acoustic energy sustaining it. Sound alone cannot protect an unshielded surface settlement.
+
+### Tuning
+
+In the [working account](the-truth.md#what-a-tuning-changes), a deliberate change in resonance can interrupt the Bubble and require instruments to be recalibrated. A protected refuge can keep its own rhythm while the surface falls silent.
+
 
 ---
 

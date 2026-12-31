@@ -1,6 +1,6 @@
 // Lindquist's first impressions, in the axial coordinates of the 3 km map.
 // Place names follow the bundled Touraine survey (© OpenStreetMap contributors)
-// and the chapter's settlement anchors. The observations are fiction.
+// and the campaign's settlement anchors. The observations are fiction.
 type Note = readonly [english: string, french: string]
 
 const notes: Readonly<Record<string, Note>> = {

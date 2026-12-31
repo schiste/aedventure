@@ -4,7 +4,7 @@
 
 **Outcome.** From Studio Echo, press Down and Right together. The Hero should follow one southeast edge, take about a second to get there and spend exactly one game hour. A tap and an arrow should have the same cost. A player can read Bubble reach and the current input mode at once.
 
-**Authority.** The [world contract](hex-world.md) and [continuous map](continuous-world.md) still govern scale and play. Rust owns the ordered path, charge, access, exposure, claims and save. The browser's `chapter/travel.ts` owns the timing of a manual order. The worker checks the command at arrival and can refuse it if its quote has changed. See the [capability map](add-capability-map.md) and [discoveries](discoveries.md).
+**Authority.** The [world contract](hex-world.md) and [continuous map](continuous-world.md) still govern scale and play. Rust owns the ordered path, charge, access, exposure, claims and save. The browser's `campaign/travel.ts` owns the timing of a manual order. The worker checks the command at arrival and can refuse it if its quote has changed. See the [capability map](add-capability-map.md) and [discoveries](discoveries.md).
 
 **IDs.** Chapter I, Hero, tile.base_core, tile.survivor_cave, crossing.go, foot.move, foot.local, foot.discover, travel, repeat, share, keep and return. Existing coordinates, saved keys and the offline policies keep their meanings.
 

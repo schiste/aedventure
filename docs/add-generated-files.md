@@ -122,7 +122,11 @@ loads on New Game or Load Game. Blocked autoplay defers the audio request
 until the player interacts.
 
 **How the build works.** `scripts/split-add-runtime.mjs` profiles a fixed local
-sequence against the newly compiled wasm-pack module using WABT. No player
+sequence against the newly compiled wasm-pack module. WABT reads the module.
+Native Binaryen (version 123 in CI) assembles the temporary WAT files. The probe
+retains its counters. Each release module is optimized independently with
+`-Oz`. The script removes the intermediate files even on failure. Install
+`wasm-opt` on PATH or set `WASM_OPT` for the assembly step. No player
 data is involved. It generates `opening.wasm` and `play.wasm` in the ignored
 bindings directory. The latter imports the first module's memory, tables,
 globals and helpers. It fills typed function slots without copying state
@@ -145,7 +149,7 @@ files once, including optional content. The combined size is informational
 under this delivery model. `npm run qa:add-rpg:size:combined` still performs
 the previous single-bundle comparison and will exit nonzero above its limits.
 A pack is a delivery unit, not a cumulative allowance for the entire walk.
-Use `node scripts/chapter-payload.cjs` for the total requested up to the
+Use `node scripts/campaign-payload.cjs` for the total requested up to the
 Studio. A player who visits everything can download more than one pack.
 
 Use `npm run qa:add-rpg:size:built -- --stage` for separate directories under
@@ -155,7 +159,7 @@ individually by the game. A folder is not fetched in bulk. Deploy the new
 files before switching the entry point, keeping prior hashes available to
 active sessions. Keep `dist-app/` as the equivalent combined hosting tree.
 
-**Recovery and follow-up.** `node scripts/chapter-download-smoke.cjs` tests
+**Recovery and follow-up.** `node scripts/campaign-download-smoke.cjs` tests
 a failed first download and a failed restore on an existing save. Both
 delivery scripts accept `--webkit`. Repeat on a physical phone to measure
 network latency and memory use, which file sizes cannot establish.

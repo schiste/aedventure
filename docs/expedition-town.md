@@ -4,10 +4,10 @@
 Bring two neighbours together around the fire. Hear how their beliefs affect the work, discover their habits, save an unfinished project and decide what to do if another branch of the village asks to leave.
 
 ## Authoritative layer
-The existing chapter worker owns the Common Yard. The town module in add-core validates every selection and transaction, advances at the 24-second shift boundary, grants keepsakes, and records standing orders. The town protocol carries the live quote. Shared UI components in the existing map sheet display that quote. The bilingual writing and item catalogue live in add-content. No service or runtime generation.
+The existing campaign worker owns the Common Yard. The town module in add-core validates every selection and transaction, advances at the 24-second shift boundary, grants keepsakes, and records standing orders. The town protocol carries the live quote. Shared UI components in the existing map sheet display that quote. The bilingual writing and item catalogue live in add-content. No service or runtime generation.
 
 ## Affected content IDs and references
-The three proposed projects are a Bouche emergency rehearsal, a practice stylus and a travelling vote on the Johnny question. They award item.bouche_whistle, item.needle_gauge and item.johnny_box. Their stories draw on the [crew system](../legacy/add/documentation/crew-system.md), [families](../legacy/add/lore/factions/the_unplugged/major_families.md), [Vinyl Guardian](../legacy/add/lore/factions/the_unplugged/vinyl_guardian.md) and [collection](../legacy/add/lore/factions/the_unplugged/vinyl_collection.md). The lead households retain the names introduced in [the yard](chapter-town.md). Their family ties, precise effects, projects and post-debate choices are new. No original sacred needles are consumed. The Johnny vote remains symbolic.
+The three proposed projects are a Bouche emergency rehearsal, a practice stylus and a travelling vote on the Johnny question. They award item.bouche_whistle, item.needle_gauge and item.johnny_box. Their stories draw on the [crew system](../legacy/add/documentation/crew-system.md), [families](../legacy/add/lore/factions/the_unplugged/major_families.md), [Vinyl Guardian](../legacy/add/lore/factions/the_unplugged/vinyl_guardian.md) and [collection](../legacy/add/lore/factions/the_unplugged/vinyl_collection.md). The lead households retain the names introduced in [the yard](campaign-town.md). Their family ties, precise effects, projects and post-debate choices are new. No original sacred needles are consumed. The Johnny vote remains symbolic.
 
 ## Acceptance scenarios
 1. Reject a pair before the council, two seats for one resident, a stale plan, and a purchase after Bubble contraction. On failure check both village and Studio balances.
@@ -16,7 +16,7 @@ The three proposed projects are a Bouche emergency rehearsal, a practice stylus 
 4. Read the resident and project disclosures in English and French. The existing builder, assignments, voting, cancellation and map camera remain available.
 
 ## Focused verification
-Run `cargo test -p add-core --lib chapter::town` and the Common Yard browser test against the rebuilt chapter. Use the same coordinates and six one-hour turns from the grotto (6,0) to Studio Echo (0,3) as the prior build. No changes to the first journey or the underlying grid.
+Run `cargo test -p add-core --lib campaign::town` and the Common Yard browser test against the rebuilt chapter. Use the same coordinates and six one-hour turns from the grotto (6,0) to Studio Echo (0,3) as the prior build. No changes to the first journey or the underlying grid.
 
 ## Likely follow-up
 Tune the interactive bonus against real absences and compare the salience of the eight family stories. Check a physical phone as well as browser emulation. The chapter's residential households remain separate from the Crystal crew.
@@ -47,7 +47,7 @@ The Chapter I worker owns dispatch, durations, prices, caps and recovery. The [c
 1. A hero or a worker assigned to a garden cannot be double-counted as a departing Crystal crew member. The exact borrowed role returns after the trip, including after reloading the save. Staff away from the Crystal change live production.
 2. A sweep provides the makings of a real forward post. A powered post at the marker opens the cave watch. A second post among the ruins in the hollow opens the last crew route. Only safe routes supply posts. Full returns can add map knowledge without completing a hero objective.
 3. Online costs draw from the live Chorus budget. Watch protects the stores and freezes dispatch while away. Gather and Patrol run ordered missions, including limited repeats and only when surplus and staffing permit.
-4. Recall just before and after each rounding boundary. Lose power during a deployment and check the same partial return, including crew locks, no double payment and automatic recovery when an eligible permanent camp receives power. Check that the hero can still walk manually. Retune and ensure camps and outstanding orders are gone.
+4. Recall just before and after each rounding boundary. Lose power during a deployment and check the same partial return, including crew locks, no double payment and automatic recovery when an eligible permanent camp receives power. Check that the hero can still walk manually. Recall parties before Tuning, then restore coverage and power before dispatching again.
 5. Check the real desktop and narrow browser interfaces and confirm that the original journey and first three petitions remain usable.
 
 ### Proposed Chapter I adaptations
@@ -71,7 +71,7 @@ Meet the two survivors and the loft duo after the council. See who powers each b
 
 ### Authority and references
 
-Use the existing roster, Vibes, recruitment, class progression and post assignments. Worker names and the new local scenes belong to town content. The [crew design](../legacy/add/documentation/crew-system.md) and [mechanics §3.4](../legacy/add/mechanics/specifications.md) distinguish Selection Day trades from the three musical classes. Use the existing chapter's six 3 km steps for recruitment. Preserve the two-person intro, the loft vote and the opening ages of the Bubble. Julien and Marie are memories. This cast does not use either as a living recruit. Tuning clears the crew and its work without inventing a definitive fate for every person.
+Use the existing roster, Vibes, recruitment, class progression and post assignments. Worker names and the new local scenes belong to town content. The [crew design](../legacy/add/documentation/crew-system.md) and [mechanics §3.4](../legacy/add/mechanics/specifications.md) distinguish Selection Day trades from the three musical classes. Use the existing chapter's six 3 km steps for recruitment. Preserve the two-person intro, the loft vote and the opening ages of the Bubble. Julien and Marie are memories. This cast does not use either as a living recruit. The same crew keeps its seats through [Tuning](crystal-tuning.md).
 
 ### Acceptance scenarios
 
@@ -96,7 +96,7 @@ The targeted tests now exercise a full thirty-person ledger, preserving two or f
 
 A crew expedition should leave the player with an individual story and a meaningful staffing choice. [Mechanics §1.4](../legacy/add/mechanics/specifications.md) ties the expedition clock and loot to composition. [The crew system §§5–6](../legacy/add/documentation/crew-system.md) supplies the work and background. Keep the existing six-step route and all three destinations in the dispatch desk. The first proposal is to let trained Selection Day trades shape search time and the return. Nobody changes class or leaves their assigned Crystal seat permanently to do field work.
 
-The authoritative dispatch and band modules own eligibility, time, return, reserves and earned experience. The browser only requests the people and renders projections. The relevant IDs are `local`, `watch`, `ruins` and the existing names in `town-crew.json`. Check the following cases with `cargo test -p add-core --lib chapter::town` and `node scripts/chapter-town-smoke.cjs` on an updated client.
+The authoritative dispatch and band modules own eligibility, time, return, reserves and earned experience. The browser only requests the people and renders projections. The relevant IDs are `local`, `watch`, `ruins` and the existing names in `town-crew.json`. Check the following cases with `cargo test -p add-core --lib campaign::town` and `node scripts/campaign-town-smoke.cjs` on an updated client.
 
 1. An untouched save still launches the same recommended party on the same clock. A trained specialist becomes a visible option and the old recommendation remains available.
 2. Select a party, review terms, recall a person, lose access or switch duties. Check duplicate and stale assignments. A free reserve should be visible before committing active Crystal staff.
@@ -119,7 +119,7 @@ Thirty-four focused town tests passed against the integrated checkout. Browser r
 1. Complete one single invite. Check both quantity presets and a custom size, the cumulative price, bed count and the order in which the named travellers arrive. A route break can lose all unarrived travellers and the paid Vibes. A rejected or repeated quote changes nothing.
 2. With Clockwork installed, choose a fixed number of future arrivals, retain a Vibes reserve and consent separately to offline spending. Never overfill beds automatically, never borrow for a hire and never use a gather order by itself as permission to spend.
 3. Save in transit, resume and compare one long absence with a split absence. Test a route interruption, the last invitation, exhaustion, cancellation and retuning. Verify on narrow French and wider English screens.
-4. Run `cargo test -p add-core --lib chapter::town` and `node scripts/chapter-town-smoke.cjs`. Later work may explore the larger crew scales and population decay described in the legacy design.
+4. Run `cargo test -p add-core --lib campaign::town` and `node scripts/campaign-town-smoke.cjs`. Later work may explore the larger crew scales and population decay described in the legacy design.
 
 
 ### Group travel results
@@ -130,24 +130,23 @@ Clockwork plus the flywheel allows the player to approve a fixed group without p
 
 The focused suite reached 38 tests, including a ten-person arrival, two instant arrivals followed by a road loss, stale cost checks, two forms of cancellation, split absences and a reserve that prevents invitations. The browser replay at 320 pixels checked group sizes, cancellation, parallel prices, a manual departure, an inactive offline order, later consent and the saved receipt. A first phone review found the confirmation jumping past its own price. The replay now checks that the price, offline consent and both decisions are visible together. Multi-quantity controls here cover crew intake. Batch construction and the unbounded populations discussed in the legacy design remain separate future work.
 
-## Further pass brief · Who follows a musician
+## Who follows a musician
 
-[Crew system §8](../legacy/add/documentation/crew-system.md) makes the loss at Tuning final. [The Unplugged census §§2, 8](../legacy/add/lore/factions/the_unplugged/population_census.md) traces extended families across ten to twelve generations and provides a pool of local names. The question of exact ageing remains open. Use the existing family's next holder of the post as a Chapter I proposal. Do not assert that a person who left or became an independent founder died at the Crystal.
+[Crew system §8](../legacy/add/documentation/crew-system.md) described a fatal reset. [The Unplugged census §§2, 8](../legacy/add/lore/factions/the_unplugged/population_census.md) traces extended families across ten to twelve generations. Chapter I now requires a place for each musician and resident during [Tuning](crystal-tuning.md). A return keeps the people, their jobs and what they learned. A former musician's record in an older save is historical evidence. It does not imply a death at the Crystal.
 
-The town archives distinct cast IDs 0–29 and keeps a bounded remembrance for a former musician after Tuning. A successor starts with no XP, bond or skill records. A living fork's signature names its actual founders and is stable after a reload. Occupied branches keep their own testimony. The standard command checks are `cargo test -p add-core --lib chapter::town`, `cargo test -p add-core --lib chapter::region` and the town and regional browser scripts. Test first and subsequent councils, a founder's absence, an unfinished crossing, an assignment away, a completed musician's record and repeated tuning. Later work could author the family-specific encounters suggested in the census.
+[Household succession](campaign-town.md) is a separate voluntary decision. Verify that retirement leaves a teacher and that a returning resident resumes the same seat. Compare a local shelter and a crossing to Bresme. Check a fork's signatures and its learned methods across the interruption and a reload. Generation length and family-specific encounters remain open.
 
-
-### Succession result
+### Archived succession results before evacuation was introduced
 
 Each recruitment slot now advances only after the family has answered the call. A new holder has a different first name, a new portrait colour or silhouette, a family line and fresh progression. Later holders may reuse a family name with an explicit number. The archive keeps at most one remembrance per seat for those who were on the Studio roster when the Crystal fell silent. It does not declare anyone lost merely for being in transit, sent home or named in a charter. The founding party's actual names are written on the charter and travel with it. No caste, abilities or perks are inherited from a particular person's achievements.
 
-The integrated checkout passed 41 town and 20 region tests. An extra browser route, `node scripts/chapter-town-smoke.cjs --another-council`, returns to the Crystal after the branch campaign. The second council has Anaïs and Martin in the Studio, Iris and Noé at the loft fork, and Solène's first-cycle work in the family register. Pronunciation, generation length and whether a successor is a direct descendant remain open.
+The integrated checkout passed 41 town and 20 region tests. An extra browser route, `node scripts/campaign-town-smoke.cjs --another-council`, returns to the Crystal after the branch campaign. The second council has Anaïs and Martin in the Studio, Iris and Noé at the loft fork, and Solène's first-cycle work in the family register. Pronunciation, generation length and whether a successor is a direct descendant remain open.
 
 ## Further pass brief · What two musicians hear
 
 Use [the crew notes §§3.4, 4 and 5](../legacy/add/documentation/crew-system.md) and [major families](../legacy/add/lore/factions/the_unplugged/major_families.md) to let pairings develop into authored moments. Offer a decision after three shifts at one station or a joint full expedition. A participant in the Studio or at the fire must be free to speak. Check both partners before charging shared stores. A choice is never made while away. Show a single way into a ready scene from the crew desk, with context in the two biographies.
 
-The town band owns eligibility, price, duration and outcomes. A fixed bilingual script supplies dialogue at the existing member IDs and does not change the creed table. Check a family pair, a hard disagreement, two workmates from different families, the same pair on tour, a callback, separation, blocked payment, repeating a paid meeting, Watch, split return and retune. Use `cargo test -p add-core --lib chapter::town` and the live town browser script. Further work could draw larger family conflicts back to a named charter.
+The town band owns eligibility, price, duration and outcomes. A fixed bilingual script supplies dialogue at the existing member IDs and does not change the creed table. Check a family pair, a hard disagreement, two workmates from different families, the same pair on tour, a callback, separation, blocked payment, repeating a paid meeting, Watch, split return and retune. Use `cargo test -p add-core --lib campaign::town` and the live town browser script. Further work could draw larger family conflicts back to a named charter.
 
 
 ### Duet result
@@ -160,7 +159,7 @@ The integrated checkout passed 46 town and 20 region tests. Each of the 435 poss
 
 [Mechanics §1.4](../legacy/add/mechanics/specifications.md) assigns up to sixteen Studio workers to one expedition and ties time, quantity and rare materials to the party. Keep both quick choices, the first extra scout and the guide's profession unchanged. Only a second dormitory floor opens the option to send more people with that scout. The player should be able to reverse every staffing choice before departure, read who leaves and what it costs, recall them and see the same terms on any repeat. The Studio must lose their production while deployed. Each trip pays for its own supplies and reserves its own people.
 
-The dispatch module owns the worker allocation, quote, timing, recalls and full return. The band module still owns each musician's assignment, classes, training and XP. The manual team selector stays inside the existing yard desk. Test a maximum party, one too many, a stale quote, overlapping jobs, a missing floor, an outpost blackout, returning wounded, repeat reserves, absence and restore. Check the narrow bilingual mobile layout and preserve the original first guide trip. Use `cargo test -p add-core --lib chapter::town` and `node scripts/chapter-town-smoke.cjs --full-party --another-council`. The next open issue is how to time long pushes as the map extends beyond the chapter road.
+The dispatch module owns the worker allocation, quote, timing, recalls and full return. The band module still owns each musician's assignment, classes, training and XP. The manual team selector stays inside the existing yard desk. Test a maximum party, one too many, a stale quote, overlapping jobs, a missing floor, an outpost blackout, returning wounded, repeat reserves, absence and restore. Check the narrow bilingual mobile layout and preserve the original first guide trip. Use `cargo test -p add-core --lib campaign::town` and `node scripts/campaign-town-smoke.cjs --full-party --another-council`. The next open issue is how to time long pushes as the map extends beyond the chapter road.
 
 
 ### Full party result
@@ -173,14 +172,14 @@ The integrated checkout passed 51 town and 20 region tests, including a sixteen-
 
 ## Further pass brief · Crossing the storage limit
 
-A full 90 Bassline bank can leave the fourth ring out of reach. In `chapter/view.tsx`, use the current route quote to surface this limit in Stocks. Show a path to the live storage offer and whichever Studio task still blocks it. After inviting the first survivors, show the duration of their trip in Stocks and Orders. Opening a shortcut should focus the destination and preserve savings, location and prior order. Use the existing worker price and guard even if the upgrade lacks Chorus. Do not change the route budget, travel time or economy. Check both locales on a 320 px viewport, including the first invitation, unavailable actions, cap increase, a stabilized fourth ring and restore. Keep the existing flywheel route and the late march warning intact.
+A full 90 Bassline bank can leave the fourth ring out of reach. In `campaign/view.tsx`, use the current route quote to surface this limit in Stocks. Show a path to the live storage offer and whichever Studio task still blocks it. After inviting the first survivors, show the duration of their trip in Stocks and Orders. Opening a shortcut should focus the destination and preserve savings, location and prior order. Use the existing worker price and guard even if the upgrade lacks Chorus. Do not change the route budget, travel time or economy. Check both locales on a 320 px viewport, including the first invitation, unavailable actions, cap increase, a stabilized fourth ring and restore. Keep the existing flywheel route and the late march warning intact.
 
 
 ### Storage result
 
 [Mechanics §§1.3 and 3.1.0](../legacy/add/mechanics/specifications.md) describe cumulative field costs and stored pools. Chapter I keeps the live 90 Bassline start. At the limit the map header now flags storage. Reserves shows the next ring, its current cost and the current cap. Open the shortcut to inspect the relevant Studio task. During a walk before the invitation the Hero needs to return first. In transit, the crew's remaining seconds replace the link in Reserves and Orders. If the crew is present the link focuses Expand storage with the actual price, extra capacity and a Chorus estimate when needed. The worker decides each purchase.
 
-`node scripts/chapter-town-storage.cjs` walks out from Studio Echo before inviting anyone and checks that neither link returns the Hero automatically. Add `--story` to play the full opening, leave the freshly cleaned Crystal unattended and resume the stone job through the shortcut. Add `--fr` or `--webkit` to exercise the other locale or engine.
+`node scripts/campaign-town-storage.cjs` walks out from Studio Echo before inviting anyone and checks that neither link returns the Hero automatically. Add `--story` to play the full opening, leave the freshly cleaned Crystal unattended and resume the stone job through the shortcut. Add `--fr` or `--webkit` to exercise the other locale or engine.
 
 At 320 × 640, the first route needed 122.8 Bassline to hold ring 4. A 20 Bassline and 2 Chorus purchase raised the cap from 90 to 150. After a reload, the same test explicitly fitted the flywheel and switched from Watch to Gather. Ring 6 then needed 178.6 Bassline. The next 32 Bassline and 2 Chorus purchase raised the cap to 210 and the remaining rings lit. At full reach the hint disappeared. These prices and thresholds are examples from the test campaign. Other equipment, relays and crew can change the quote.
 
@@ -200,11 +199,11 @@ The dedicated escape module should cache one reusable path field per worker, key
 
 ### Shelter result
 
-`chapter/escape.rs` adds a transient estimate to the Hero sheet’s existing Career offer. Each currently stabilized and walkable home cell starts the reverse search. A step charges the terrain being left. For equal walking times, the better sheltered route wins. The worker keeps one frontier and resumes it on demand, rebuilding only when a movement cost, blocker, position in the home grid or cover pattern changes. The larger surface uses the immutable terrain mask and shelter factors already used by the expedition worker. The current protection budget is read again for each answer. No named locations, inventory IDs, automation or persistent records were added.
+`campaign/escape.rs` adds a transient estimate to the Hero sheet’s existing Career offer. Each currently stabilized and walkable home cell starts the reverse search. A step charges the terrain being left. For equal walking times, the better sheltered route wins. The worker keeps one frontier and resumes it on demand, rebuilding only when a movement cost, blocker, position in the home grid or cover pattern changes. The larger surface uses the immutable terrain mask and shelter factors already used by the expedition worker. The current protection budget is read again for each answer. No named locations, inventory IDs, automation or persistent records were added.
 
-`cargo test -p add-core --lib chapter::escape -- --nocapture` passed five checks. Independent breadth-first distances across all 38,400 grid slots agreed with every shortest path, including every first hop and 26,689 reachable cells outside the original 127. A nearby query settled fewer than 127 cells and repeating it settled no more. The tests also tried multiple possible destinations, a moving border, a wall, an isolated position, a slower walking speed, a more expensive tile, a tie with different shelter values and a changing protection budget.
+`cargo test -p add-core --lib campaign::escape -- --nocapture` passed five checks. Independent breadth-first distances across all 38,400 grid slots agreed with every shortest path, including every first hop and 26,689 reachable cells outside the original 127. A nearby query settled fewer than 127 cells and repeating it settled no more. The tests also tried multiple possible destinations, a moving border, a wall, an isolated position, a slower walking speed, a more expensive tile, a tie with different shelter values and a changing protection budget.
 
-`node scripts/chapter-escape-smoke.cjs` walks to (0,2) and then into the larger atlas through (2,4). The live estimate points southeast to (0,3) before the Bubble grows. At (2,5) in the tested campaign it led northwest to (2,4), with 9 km and 3 game hours to the nearest light. A save before and after each reading compared equal. Reopening the game preserved the estimate. The current margin excludes unspent reprieves and assumes the terrain and Bubble remain as they are right now. A later feature could let a player approve a return walk from the map after checking each hazard.
+`node scripts/campaign-escape-smoke.cjs` walks to (0,2) and then into the larger atlas through (2,4). The live estimate points southeast to (0,3) before the Bubble grows. At (2,5) in the tested campaign it led northwest to (2,4), with 9 km and 3 game hours to the nearest light. A save before and after each reading compared equal. Reopening the game preserved the estimate. The current margin excludes unspent reprieves and assumes the terrain and Bubble remain as they are right now. A later feature could let a player approve a return walk from the map after checking each hazard.
 
 
 ### First return after the crossing
@@ -223,4 +222,10 @@ Once the fire is built and more than two people have joined, a bunk deficit brin
 
 The crew and families now have eight on-demand sheets with 114 small painted portraits. Each of the 30 crew identities and eight family identities has three versions. The face follows the identity through the register, contracts and later letters. A drawing remains available while the image loads. The portraits are interpretations for this chapter.
 
-Both desktop Chromium and WebKit completed the extended Yard replay with `--full-party --another-council`. It includes a 320 px French layout, a three-shift agreement, a sixteen-person deployment, return, Tuning and the following council. These are scripted tests. Long-term staffing incentives, economic balance across several generations and performance on a physical phone are open questions.
+The current Chromium replay keeps the historical command `--full-party --another-council`. The last step now confirms recovery with the same council and workers. A 320 px French layout, a three-shift agreement, a sixteen-person deployment and a return all precede Tuning. The previous version passed in both Chromium and WebKit with the older succession rules. See [the new replay](../scripts/campaign-town-council.cjs) and [the verification record](../tasks/add/living-world.md). Long-term staffing incentives, economic balance across several generations and performance on physical phones are open questions.
+
+## A method can cross the yard
+
+The [rehearsal notebook](campaign-town.md) is available in Study. Working at the Crystal and living in the yard are distinct assignments. Both registers use the same practice record. A musician can demonstrate a technique to a resident. That resident can pass it to a second musician. Each lesson spends one note and identifies the immediate teacher and generation. Only a personal trial fills the observation log. A copied method cannot produce a second discovery award by itself.
+
+For a migration test, change who has a safe place in the cellar, then watch the next food quote after Tuning. A new method carried to Bresme helps the next household invitation. An unchecked rumour can do the opposite. Compare a repeat trip with the same evidence. The standing change must reflect a new exchange.

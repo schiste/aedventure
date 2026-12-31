@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Real shipped survey geometry in isolated engines. No live map traffic.
-// Build the ADD runtime first. CHAPTER_SHOTS keeps a 37-district contact sheet.
+// Build the ADD runtime first. CAMPAIGN_SHOTS keeps a 37-district contact sheet.
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const fs = require("node:fs")
@@ -9,7 +9,7 @@ const ts = require("typescript")
 const { chromium, webkit } = require("playwright")
 const { WAYMARKS, REGION_PLACES } = require("@aedventure/add-runtime-client")
 const root = path.resolve(__dirname, "../apps/add-rpg")
-const terrain = path.join(root, "src/browser/chapter/terrain")
+const terrain = path.join(root, "src/browser/campaign/terrain")
 const assets = path.join(root, "public/expedition")
 const district = path.join(assets, "districts")
 const files = {}
@@ -47,7 +47,7 @@ assert.equal(references.filter((p) => p[4] === "music_venue").length, 83)
 
 async function run(browser) {
   const name = browser.browserType().name(),
-    shots = process.env.CHAPTER_SHOTS
+    shots = process.env.CAMPAIGN_SHOTS
   const p = await browser.newPage(
     profile
       ? { viewport: { width: 375, height: 740 }, deviceScaleFactor: 2 }

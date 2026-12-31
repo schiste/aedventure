@@ -6,10 +6,10 @@ const { PNG } = require("pngjs")
 const assert = require("node:assert/strict")
 const path = require("node:path")
 const fs = require("node:fs")
-const { quickStart } = require("./chapter-open.cjs")
+const { quickStart } = require("./campaign-open.cjs")
 const { startStaticAppServer } = require("./app-qa-server.cjs")
 
-const shots = process.env.CHAPTER_SHOTS
+const shots = process.env.CAMPAIGN_SHOTS
 async function render(context, url, mode) {
   const page = await context.newPage()
   const errors = []
@@ -48,7 +48,7 @@ async function render(context, url, mode) {
     }
     requestAnimationFrame(measure)
   }, mode)
-  const open = () => page.goto(url + "/app/?chapter=1")
+  const open = () => page.goto(url + "/app/")
   await quickStart(page, open)
   await page.locator("[data-terrain-art][data-ready=true]").waitFor()
   await page.waitForFunction(() => window.paintTrace.mark && window.paintTrace.source)
@@ -155,7 +155,7 @@ function compare(a, b) {
 }
 async function run() {
   const { server, url } = await startStaticAppServer({
-    directory: process.env.CHAPTER_BUILD || path.resolve(__dirname, "../apps/add-rpg/dist-app"),
+    directory: process.env.CAMPAIGN_BUILD || path.resolve(__dirname, "../apps/add-rpg/dist-app"),
   })
   let browser
   try {

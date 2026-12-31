@@ -221,7 +221,7 @@ export const VAULT_ROOMS: readonly (readonly [Line, Line])[] = [
 ]
 
 // A clue explains why a remote place can be inspected. All conditions
-// refer to durable chapter facts. Each target is an existing playable hex.
+// refer to durable campaign facts. Each target is an existing playable hex.
 type Clue = {
   at: readonly [number, number]
   when:
