@@ -1,6 +1,6 @@
 //! One teaching post per branch. No Studio lookup may still resolve the
 //! emigrant as a local elder. Earlier pupils keep their source references.
-use super::{BOOK, Deserialize, Key, Practice, Serialize, Source, Town};
+use super::{BOOK, Deserialize, Key, Practice, Serialize, Source, Stage, Town};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,11 +67,20 @@ impl Teacher {
         if self.pupil.is_some() || turn <= self.turn {
             return false;
         }
+        let custom = town.custom();
         let Some(p) = town.residents.get_mut(pupil).filter(|p| !p.escort) else {
             return false;
         };
         let key = (pupil as u8, p.generation);
         let original = p.practice;
+        if self
+            .practice
+            .individual(self.key, Stage::Elder)
+            .lesson(original.individual(key, Stage::Adult), self.method, custom)
+            .is_none()
+        {
+            return false;
+        }
         p.practice.study(
             self.method,
             self.practice.version(self.method),

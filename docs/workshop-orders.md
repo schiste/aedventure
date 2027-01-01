@@ -16,6 +16,10 @@ Give the first workshop a target of four stones in an empty cart. With rich ore,
 
 Write to № 2 after training and look for the teacher's number. This neighbour already had an aptitude for metalwork. They now know the same technique as № 1. With rich ore they can deliver four in one shift. Select № 1 again and delegate protection to see the workshop choose № 2. Alternatively, let № 2 finish teaching the last neighbour or carry the practice to a newly surveyed district. Each learner keeps their own aptitude and first teacher. These are work groups of four, with no claims about family relationships or geography.
 
+## A local custom
+
+Once two neighbours learn the same technique through this workshop, practitioners using it here earn one extra Stone when the vein contains 16 or fewer units. The four-Stone limit still applies. Only successful local demonstrations count. The four workers, their [individual abilities](individuals.md) and their teachers determine the effect. Changing the selected contact, closing the game and revisiting an evicted contact preserve the lessons.
+
 ## Limits on authority
 
 The target refers to the current load in the cart, including stone already there. A workshop stops at the target. Teaching also stops when everybody in the group knows a method. Unloading after an automatic stop cannot restart work. During an active order an early unloading creates space and postpones the stop. Select **Stand down** to cancel, even if the relay is disconnected. Tuning also stands down the courier.

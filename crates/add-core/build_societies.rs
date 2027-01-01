@@ -19,7 +19,7 @@ fn bounded_list<'a>(v: &'a Value, name: &str, limit: usize) -> &'a [Value] {
     assert!((1..=limit).contains(&list.len()), "invalid {name} count");
     list
 }
-fn genes(row: &Value, residents: &[Value]) -> [u8; 3] {
+fn genes(row: &Value, residents: &[Value]) -> [[u8; 3]; 2] {
     if let Some(parents) = row.get("parents") {
         assert!(row.get("genes").is_none(), "declare genes or parents");
         let p = parents.as_array().unwrap();
@@ -39,14 +39,24 @@ fn genes(row: &Value, residents: &[Value]) -> [u8; 3] {
             })
             .collect();
         let seed = key(token(&row["id"]));
-        inheritance::inherit([inherited[0], inherited[1]], seed, 1, 10)
+        let pair = inheritance::contributions([inherited[0], inherited[1]], seed);
+        [
+            inheritance::inherit(pair, seed, 1, 10),
+            inheritance::carried(pair, seed),
+        ]
     } else {
         assert_eq!(row["genes"].as_array().expect("resident genes").len(), 3);
-        std::array::from_fn(|i| range(&row["genes"][i], 1, 10) as u8)
+        [std::array::from_fn(|i| range(&row["genes"][i], 1, 10) as u8); 2]
     }
+}
+pub(super) fn teacher_key(person: &Value) -> u32 {
+    key(token(&person["id"])) & 0x7fff_ffff
 }
 pub(super) fn expand(packs: &mut [Value]) {
     let mut places = BTreeSet::from([(0, 3), (6, 0)]);
+    // A copy carried back to Studio credits the teacher independently of
+    // the issuing village. Zero is reserved for an untaught founder.
+    let mut teachers = BTreeSet::from([0]);
     for p in packs {
         let Some(s) = p.get("settlement").cloned() else {
             continue;
@@ -129,8 +139,13 @@ pub(super) fn expand(packs: &mut [Value]) {
                     "knows", "habitat",
                 ],
             );
+            assert!(
+                teachers.insert(teacher_key(person)),
+                "ambiguous teacher key for {}",
+                person["id"]
+            );
             let age = range(&person["age"], 0, 110);
-            let g = genes(person, residents);
+            let g = genes(person, residents)[0];
             add(
                 e,
                 person,
@@ -205,7 +220,7 @@ pub(super) fn definitions(reg: &Registry, packs: &[Value]) -> String {
                 .iter()
                 .position(|h| h["id"] == r["habitat"])
                 .expect("unknown habitat");
-            let seed = key(token(&r["id"])) & 0x7fff_ffff;
+            let seed = teacher_key(r);
             out += &format!(
                 "Person{{name:{},land:{land},seed:{seed},{}}},",
                 text(&r["name"]),
@@ -234,4 +249,16 @@ pub(super) fn definitions(reg: &Registry, packs: &[Value]) -> String {
         out += "]},";
     }
     out + "];\n"
+}
+
+#[cfg(test)]
+#[test]
+#[should_panic(expected = "ambiguous teacher key")]
+fn reject_ambiguous_teachers_before_a_copy_can_travel() {
+    let source = include_str!("../../docs/settlement-authoring.md");
+    let (_, block) = source.split_once("```json").unwrap();
+    let village: Value = serde_json::from_str(block.split_once("```").unwrap().0).unwrap();
+    let mut other = village.clone();
+    other["settlement"]["location"] = json!([2, 3]);
+    expand(&mut [village, other]);
 }

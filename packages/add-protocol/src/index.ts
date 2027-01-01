@@ -925,7 +925,7 @@ export interface CommunityReport {
   met:boolean
   school:[direction:number,edition:number,author:number,cycle:number]
   status:[stock:number,custom:number,mandate:number,dissent:number,ballot:number,cycles:number,research:number,threshold:number,innovation:number,festival:number,speaker:number,reputation:number]
-  people:[LocalWords,[age:number,task:number,order:number,skill:number,loyalty:number,ambition:number,knows:number,teacher:number,land:number,edition:number]][]
+  people:[LocalWords,[age:number,task:number,order:number,skill:number,loyalty:number,ambition:number,knows:number,teacher:number,land:number,edition:number,stage:0|1|2]][]
   habitats:[LocalWords,number,number][]
   vaults:[LocalWords,[active:number,depth:number,vigor:number,health:number,runs:number,clears:number]][]
 }

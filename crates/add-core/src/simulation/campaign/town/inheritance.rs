@@ -17,3 +17,19 @@ pub(super) fn inherit<const N: usize>(
         }
     })
 }
+
+// Founders pass the same value either way. Later generations can carry a
+// second value that had no effect on their own work. Recombine once, using
+// different bits for each parent and for the expressed disposition.
+pub(super) fn contributions<const N: usize>(parents: [[[u8; N]; 2]; 2], seed: u32) -> [[u8; N]; 2] {
+    std::array::from_fn(|p| {
+        std::array::from_fn(|i| {
+            let draw = seed.rotate_left((i * 9) as u32);
+            parents[p][((draw >> (1 + p)) & 1) as usize][i]
+        })
+    })
+}
+
+pub(super) fn carried<const N: usize>(pair: [[u8; N]; 2], seed: u32) -> [u8; N] {
+    std::array::from_fn(|i| pair[1 - (seed.rotate_left((i * 9) as u32) & 1) as usize][i])
+}

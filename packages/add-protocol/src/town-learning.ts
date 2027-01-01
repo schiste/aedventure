@@ -29,7 +29,12 @@ export interface TownPractice {
 }
 export interface TownNotebook {
   custom: number
-  family: { carers: RehearsalAuthor[]; growth: number; promoted: boolean[] } | null
+  family: {
+    carers: RehearsalAuthor[]
+    growth: number
+    promoted: boolean[]
+    study: [method: number, edition: number][]
+  } | null
   visit: {
     teacher: RehearsalAuthor
     pupil: RehearsalAuthor

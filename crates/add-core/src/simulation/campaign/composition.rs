@@ -169,7 +169,7 @@ enum Change {
     Add(Fact, Expr),
     Set(Fact, Expr),
     After(Fact, Expr),
-    Teach(u8, u32),
+    Teach(u8, u32, u32),
     Adapt(u8, u32),
 }
 type Words = [&'static str; 2];
@@ -283,7 +283,14 @@ fn apply_changes(s: &mut GameState, c: &mut Campaign, rule: &Rule) -> Option<()>
             site.exchange(c, target)?;
             continue;
         }
-        if let Change::Teach(i, m) = *step {
+        if let Change::Teach(i, m, teacher) = *step {
+            if teacher != 0 {
+                let site = COMMUNITIES
+                    .iter()
+                    .find(|site| Some(site.at) == rule.location && site.method == m)?;
+                site.demonstrate(c, i, teacher, rule.key)?;
+                continue;
+            }
             if (i == u8::MAX || c.town.methods_at(i as usize) & m == 0)
                 && !c.town.story_lesson(i, m, rule.key)
             {

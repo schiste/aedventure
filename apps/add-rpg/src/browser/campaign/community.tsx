@@ -45,9 +45,16 @@ export function Community(p: { report: Report; fr: boolean }) {
           return <UI.Disclosure data-inhabitant="">
             <UI.Summary>{name(index+1)} · {job(a()[1])}</UI.Summary>
             <UI.Strong>{t(...person()[0])} · {a()[0]} {t("years","ans")}</UI.Strong>
+            <Show when={a()[10] !== 1}>
+              <UI.Hint data-life-stage={a()[10]}>
+                {a()[10] === 0
+                  ? t("Learning and tending habitats", "Apprentissage et entretien des habitats")
+                  : t("Retired from harvesting", "À la retraite pour les récoltes")}
+              </UI.Hint>
+            </Show>
             <UI.Paragraph>{t("Skill","Maîtrise")} {a()[3]} · {t("Loyalty","Loyauté")} {a()[4]} · {t("Ambition","Ambition")} {a()[5]}</UI.Paragraph>
             <UI.Hint>{t(...site().habitats[a()[8]][0])}
-              <Show when={a()[6]}> · {a()[7]?t("Taught by ","Formé par ")+name(a()[7]):t("Can teach","Peut enseigner")}</Show>
+              <Show when={a()[6]}> · {a()[7]?t("Taught by ","Formé par ")+name(a()[7]):t("Knows the method","Connaît la méthode")}</Show>
               <Show when={a()[9]}> · {t("edition","version")} {a()[9]+1}</Show>
               <Show when={a()[2]}> · {t("Requested work","Mission confiée")} · {job(a()[2])}</Show>
             </UI.Hint>

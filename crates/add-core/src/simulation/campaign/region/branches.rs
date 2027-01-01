@@ -337,7 +337,7 @@ pub(super) fn teach(r: &mut Region, t: &mut Town, i: usize) {
     // The same person travels both ways. A household on convoy duty
     // cannot also export a technique during this trade.
     let key = (pupil as u8, t.fair_generation(pupil));
-    if t.person(key, super::super::town::people::Duty::Teach)
+    if t.person(key, super::super::town::people::Duty::Passage)
         .is_none()
     {
         return;

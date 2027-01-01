@@ -633,6 +633,7 @@ impl Town {
                     },
                 )
             } else if self.eligible_heir(i)
+                && !self.evening.committed(i as u8)
                 && self.tech.contains(&Apprenticeship)
                 && self.residents[i].generation < u32::MAX
             {
@@ -881,6 +882,7 @@ pub fn apply(s: &mut GameState, c: &mut Campaign, command: Command) -> bool {
                     p.skill = 25;
                     p.hunger = 0;
                     p.fatigue = 0;
+                    p.exposure = 0;
                     t.successor(i as usize);
                     t.trust = t.trust.saturating_add(10).min(100);
                     c.memory = c.memory.saturating_add(2)

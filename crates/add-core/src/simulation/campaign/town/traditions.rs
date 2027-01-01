@@ -60,11 +60,31 @@ impl Traditions {
         self.founders[index % self.founders.len()]
     }
 
-    pub(super) fn successor(&self, previous: [u8; 2], seed: u32) -> [u8; 2] {
-        [
-            previous[(seed >> 31) as usize],
-            ((seed >> 16) as u8) % self.variation,
-        ]
+    // When only one parent is recorded, keep the line's first disposition.
+    // Draw the other from that person and the community's founder pool.
+    pub(super) fn successor(&self, previous: [u8; 2], slot: usize, generation: u32) -> [u8; 2] {
+        let seed = generation
+            .wrapping_mul(2654435761)
+            .wrapping_add((slot as u32).wrapping_mul(2246822519));
+        let other = self.founder((seed >> 16) as usize);
+        let child = inheritance::inherit([previous, other], seed, 0, self.variation - 1);
+        [previous[0], child[1]]
+    }
+
+    pub(super) fn family(
+        &self,
+        parents: [[[u8; 2]; 2]; 2],
+        seed: u64,
+    ) -> ([[u8; 2]; 2], [[u8; 2]; 2]) {
+        let draw = (seed as u32 ^ (seed >> 32) as u32).wrapping_mul(2654435761);
+        let [a, b] = inheritance::contributions(parents, draw);
+        (
+            self.siblings(a, b, seed),
+            [
+                inheritance::carried([a, b], draw),
+                inheritance::carried([b, a], draw),
+            ],
+        )
     }
 
     pub(super) fn siblings(&self, a: [u8; 2], b: [u8; 2], seed: u64) -> [[u8; 2]; 2] {

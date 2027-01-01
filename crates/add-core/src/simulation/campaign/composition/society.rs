@@ -1,6 +1,6 @@
 //! Sparse state shared with the authored rule VM. A local day is settled in
 //! calendar order even when a single credit crosses several work boundaries.
-use super::super::town::traditions::{custom_after, resonance};
+use super::super::engine::individual::{Duty, Identity, Individual, Stage};
 use super::*;
 
 pub(super) fn draw(mut x: u32) -> u32 {
@@ -46,7 +46,7 @@ pub struct Report {
     met: bool,
     status: [i32; 12],
     school: [i32; 4],
-    people: Vec<(Words, [i32; 10])>,
+    people: Vec<(Words, [i32; 11])>,
     habitats: Vec<(Words, i32, i32)>,
     vaults: Vec<(Words, [i32; 6])>,
 }
@@ -59,8 +59,7 @@ impl Campaign {
             if site.met.read(&self.authored) <= 0 {
                 continue;
             }
-            let (q, r) = site.at;
-            let cell = horizon::grid::id(crate::state::HexCoordState { q, r }).unwrap();
+            let cell = site.cell();
             for p in site.people {
                 self.world.assign(
                     Entity::Inhabitant(cell, p.seed),
@@ -101,23 +100,66 @@ impl Campaign {
     }
 }
 impl Community {
+    fn cell(&self) -> u16 {
+        let (q, r) = self.at;
+        horizon::grid::id(crate::state::HexCoordState { q, r }).unwrap()
+    }
+
+    fn individual(&self, p: &Person, r: &Record, cell: u16) -> Individual {
+        Individual {
+            id: Identity::Inhabitant(cell, p.seed),
+            traits: [p.curiosity.read(r) as u8, p.social.read(r) as u8],
+            methods: if p.knows.read(r) > 0 { self.method } else { 0 },
+            skill: p.skill.read(r) as u8,
+            stage: match p.age.read(r) {
+                ..16 => Stage::Youth,
+                16..65 => Stage::Adult,
+                _ => Stage::Elder,
+            },
+            unavailable: false,
+        }
+    }
+
+    // A named resident must actually be able to give the lesson. Keep
+    // story provenance for the base method, and the author for an adaptation.
+    pub(super) fn demonstrate(
+        &self,
+        c: &mut Campaign,
+        target: u8,
+        seed: u32,
+        story: u32,
+    ) -> Option<()> {
+        let local = self.people.iter().find(|p| p.seed == seed)?;
+        let teacher = self.individual(local, &c.authored, self.cell());
+        if self.met.read(&c.authored) == 0
+            || self.stock.read(&c.authored) < self.people.len() as i32
+        {
+            return None;
+        }
+        c.town
+            .visiting_lesson(target, self.method, teacher, Some(story), 0)
+            .then_some(())
+    }
+
     // Only the holder of a local edition may demonstrate it. A visitor
     // must have already practised the base method. Their first source survives.
     pub(super) fn exchange(&self, c: &mut Campaign, target: u8) -> Option<()> {
         let r = &c.authored;
         let version = self.edition.read(r);
-        if self.met.read(r) == 0 || version <= 0 {
+        if self.met.read(r) == 0 || version <= 0 || self.stock.read(r) < self.people.len() as i32 {
             return None;
         }
+        let cell = self.cell();
         let teacher = self
             .people
             .iter()
-            .find(|p| p.knows.read(r) > 0 && p.copy.read(r) == version)?;
+            .find(|p| p.copy.read(r) == version && self.individual(p, r, cell).can(Duty::Teach))?;
         c.town
-            .adapt_copy(
+            .visiting_lesson(
                 target,
                 self.method,
-                teacher.seed,
+                self.individual(teacher, r, cell),
+                None,
                 self.discovered.read(r) as u32,
             )
             .then_some(())
@@ -129,10 +171,12 @@ impl Community {
         let shortage = self.stock.read(r) < group;
         let mut candidate = (i32::MIN, 0);
         let mut notes = 0;
-        let mut strongest = 0;
-        let mut weakest = 10;
-        let mut peers = 0;
+        let mut limits = [None; 2];
+        let mut lesson = None;
         let mut council = 0;
+        let cell = self.cell();
+        let custom = self.direction.read(r) as i8;
+        let edition = self.edition.read(r);
         // Measure nursery cover before any patch grows, independent of file order.
         let mut growth = [0; 32];
         for (i, h) in self.habitats.iter().enumerate() {
@@ -151,6 +195,11 @@ impl Community {
                 h.population.add(r, delta, h.capacity.read(r));
             }
         }
+        if birthdays > 0 {
+            for p in self.people {
+                p.age.add(r, birthdays, 120)
+            }
+        }
         let pupil = self
             .people
             .iter()
@@ -159,49 +208,46 @@ impl Community {
         let teacher = self
             .people
             .iter()
-            .filter(|p| p.knows.read(r) > 0)
+            .filter(|p| self.individual(p, r, cell).can(Duty::Teach))
             .max_by_key(|p| {
                 p.skill.read(r) + p.social.read(r) + i32::from(p.age.read(r) >= 60) * 4
             });
         for (i, p) in self.people.iter().enumerate() {
-            if birthdays > 0 {
-                p.age.add(r, birthdays, 120)
-            }
-            let senior = p.age.read(r) >= 65;
+            let who = self.individual(p, r, cell);
+            let teaches = !shortage && who.can(Duty::Teach);
             let roll = (draw(p.seed ^ (cycle as u32)) % 100) as i32;
             let drive = p.ambition.read(r);
-            let social = p.social.read(r);
-            let skill = p.skill.read(r);
+            let social = i32::from(who.traits[1]);
+            let skill = i32::from(who.skill);
             let loyal = p.loyalty.read(r);
             let land = &self.habitats[p.land];
-            let has = p.knows.read(r) > 0;
+            let has = who.methods != 0;
             let vote = drive + social * 3 + skill + loyal / 2;
-            if vote > candidate.0 {
+            if vote > candidate.0 && who.can(Duty::Office) {
                 candidate = (vote, i as i32 + 1)
             }
             let order = p.work.read(r);
             let follows = roll < (loyal + 25 - drive / 3).clamp(0, 100);
-            let task = if (1..=4).contains(&order)
+            let task = if who.stage == Stage::Youth {
+                // Assist with habitat care. No heavy extraction or office.
+                2
+            } else if (1..=4).contains(&order)
                 && follows
-                && !(senior && order == 1)
-                && (order != 3 || has)
+                && (order != 1 || who.can(Duty::Work))
+                && (order != 3 || teaches)
             {
                 order
-            } else if has
-                && pupil.is_some()
-                && teacher.is_some_and(|t| t.seed == p.seed)
-                && !shortage
-            {
+            } else if teaches && pupil.is_some() && teacher.is_some_and(|t| t.seed == p.seed) {
                 3
-            } else if senior {
-                if has { 3 } else { 4 }
+            } else if !who.can(Duty::Work) {
+                if teaches { 3 } else { 4 }
             } else if land.population.read(r) <= land.capacity.read(r) / 4 {
                 2
             } else if shortage || self.stock.read(r) < group * 3 || roll < p.forage.read(r) * 4 {
                 1
             } else if self.mandate.read(r) > 0 && roll < drive {
                 4
-            } else if has && roll < social * 7 {
+            } else if teaches && roll < social * 7 {
                 3
             } else {
                 2
@@ -216,22 +262,24 @@ impl Community {
                 }
                 2 => land.population.add(
                     r,
-                    1 + skill / 4 + i32::from(has) + p.copy.read(r).min(2),
+                    1 + skill / 4 + i32::from(has) * (1 + p.copy.read(r).min(2)),
                     land.capacity.read(r),
                 ),
                 3 => {
-                    if let Some(student) = pupil
-                        && student.knows.read(r) == 0
+                    if lesson.is_none()
+                        && let Some(student) = pupil
+                        && let Some(take) =
+                            who.lesson(self.individual(student, r, cell), self.method, custom)
                         && roll
                             < skill * 5
                                 + social * 3
                                 + student.curiosity.read(r) * 4
                                 + self.custom.read(r) / 4
+                                + i32::from(take.bonus)
                     {
-                        student.knows.write(r, 1);
-                        student.copy.write(r, p.copy.read(r));
-                        student.teacher.write(r, p.seed as i32);
-                        self.custom.add(r, 2, 100);
+                        // Settle after work. A novice cannot teach, apply a new
+                        // method or publish in the shift that taught them.
+                        lesson = Some((student, p.seed, p.copy.read(r)));
                     }
                 }
                 _ => council += 1,
@@ -243,11 +291,19 @@ impl Community {
                     p.skill.add(r, 1, 10);
                     p.experience.write(r, 0)
                 }
-                if has {
-                    peers += 1;
+                if teaches && p.copy.read(r) == edition {
+                    // Compare the widest pair on each disposition in one
+                    // pass. An average first person must not hide diversity.
+                    for (n, range) in limits.iter_mut().enumerate() {
+                        let (lo, hi) = range.get_or_insert((who, who));
+                        if who.traits[n] < lo.traits[n] {
+                            *lo = who;
+                        }
+                        if who.traits[n] >= hi.traits[n] {
+                            *hi = who;
+                        }
+                    }
                     notes += skill / 3;
-                    strongest = strongest.max(p.curiosity.read(r));
-                    weakest = weakest.min(p.curiosity.read(r));
                 }
             }
             p.loyalty.add(
@@ -264,15 +320,24 @@ impl Community {
         }
         self.stock.add(r, -group, 240);
         let stable = self.stock.read(r) >= group;
-        if stable && !shortage && peers >= 2 {
-            let mixed = strongest - weakest >= 3;
-            let custom = self.direction.read(r) as i8;
-            let bonus = i32::from(resonance(custom, mixed));
+        if stable
+            && let [Some((lo, hi)), Some((quiet, outgoing))] = limits
+            && lo.id != hi.id
+        {
+            let curiosity = hi.traits[0] - lo.traits[0];
+            let pair = if outgoing.traits[1] - quiet.traits[1] > curiosity {
+                quiet.exchange(outgoing, custom)
+            } else {
+                lo.exchange(hi, custom)
+            };
+            let mixed = pair.contrast;
+            let bonus = i32::from(pair.bonus);
             // Specialists refine an existing technique. Dissimilar teachers
             // also gain from comparing unlike ways to do it.
             self.research.add(
                 r,
-                notes + strongest - weakest
+                notes
+                    + i32::from(curiosity)
                     + i32::from(exchange) * 2
                     + self.custom.read(r) / 25
                     + bonus,
@@ -280,8 +345,7 @@ impl Community {
             );
             if self.research.read(r) >= self.threshold {
                 self.innovation.add(r, 1, i32::MAX);
-                self.direction
-                    .write(r, i32::from(custom_after(custom, mixed)));
+                self.direction.write(r, i32::from(pair.custom));
                 if self.edition.read(r) < 3 {
                     // In a mixed school, the most curious pupil experiments.
                     // In a specialist school, the most practised hand refines.
@@ -289,7 +353,10 @@ impl Community {
                         .people
                         .iter()
                         .enumerate()
-                        .filter(|(_, p)| p.knows.read(r) > 0)
+                        .filter(|(_, p)| {
+                            p.copy.read(r) == edition
+                                && self.individual(p, r, cell).can(Duty::Teach)
+                        })
                         .max_by_key(|(_, p)| {
                             if mixed {
                                 p.curiosity.read(r)
@@ -314,16 +381,26 @@ impl Community {
             && !shortage
             && self.edition.read(r) > 0
             && cycle % 3 == 0
-            && let Some(master) = self
-                .people
-                .iter()
-                .find(|p| p.copy.read(r) == self.edition.read(r))
+            && let Some(master) = self.people.iter().find(|p| {
+                p.copy.read(r) == self.edition.read(r)
+                    && self.individual(p, r, cell).can(Duty::Teach)
+            })
             && let Some(pupil) = self
                 .people
                 .iter()
                 .find(|p| p.knows.read(r) > 0 && p.copy.read(r) < master.copy.read(r))
+            && self
+                .individual(master, r, cell)
+                .lesson(self.individual(pupil, r, cell), self.method, custom)
+                .is_some()
         {
             pupil.copy.write(r, master.copy.read(r));
+        }
+        if stable && let Some((student, seed, copy)) = lesson {
+            student.knows.write(r, 1);
+            student.copy.write(r, copy);
+            student.teacher.write(r, seed as i32);
+            self.custom.add(r, 2, 100);
         }
         self.custom.add(
             r,
@@ -334,7 +411,7 @@ impl Community {
             },
             100,
         );
-        if self.mandate.read(r) > 0 {
+        if self.mandate.read(r) > 0 && candidate.1 != 0 {
             self.speaker.write(r, candidate.1);
             let speaker = &self.people[(candidate.1 - 1) as usize];
             self.dissent.add(
@@ -424,6 +501,7 @@ impl Community {
                                 teacher as i32,
                                 p.land as i32,
                                 p.copy.read(r),
+                                self.individual(p, r, self.cell()).stage as i32,
                             ],
                         )
                     })
@@ -489,6 +567,168 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_present_qualified_teacher_can_offer_the_authored_lesson() {
+        let site = &COMMUNITIES[0];
+        let mut state = GameState::new();
+        let mut c = Campaign {
+            decision: Some(Action::Stay),
+            ..Default::default()
+        };
+        town::tick(&mut state, &mut c, 0., false);
+        let teacher = &site.people[1];
+        let rule = RULES.iter().find(|r| r.id == "river.filter").unwrap();
+        assert!(rule.changes.iter().any(|change| matches!(change,
+            Change::Teach(_, bit, seed) if *bit == site.method && *seed == teacher.seed
+        )));
+        assert!(
+            site.demonstrate(&mut c, 0, teacher.seed, rule.key)
+                .is_none()
+        );
+        site.met.write(&mut c.authored, 1);
+        for (portions, knows, age) in [(0, 1, 65), (12, 0, 66), (12, 1, 13)] {
+            site.stock.write(&mut c.authored, portions);
+            teacher.knows.write(&mut c.authored, knows);
+            teacher.age.write(&mut c.authored, age);
+            let old = c.town.clone();
+            assert!(
+                site.demonstrate(&mut c, 0, teacher.seed, rule.key)
+                    .is_none()
+            );
+            assert_eq!(old, c.town);
+        }
+        teacher.age.write(&mut c.authored, 65);
+        assert!(
+            site.demonstrate(&mut c, 0, teacher.seed, rule.key)
+                .is_some()
+        );
+        assert_eq!(c.town.methods_at(0), site.method);
+        let old = c.town.clone();
+        assert!(
+            site.demonstrate(&mut c, 0, teacher.seed, rule.key)
+                .is_none()
+        );
+        assert_eq!(old, c.town);
+        assert_eq!(c.town.methods_at(1), 0);
+    }
+
+    #[test]
+    fn an_elder_teaches_after_recovery_and_the_next_shift_can_publish() {
+        let site = &COMMUNITIES[0];
+        let mut r = Record::default();
+        let elder = &site.people[0];
+        let pupil = &site.people[1];
+        for p in site.people {
+            p.knows.write(&mut r, 0);
+            p.curiosity.write(&mut r, 1);
+        }
+        elder.knows.write(&mut r, 1);
+        elder.age.write(&mut r, 70);
+        elder.skill.write(&mut r, 10);
+        elder.social.write(&mut r, 10);
+        elder.loyalty.write(&mut r, 100);
+        elder.ambition.write(&mut r, 0);
+        elder.work.write(&mut r, 3);
+        pupil.curiosity.write(&mut r, 10);
+        site.stock.write(&mut r, 0);
+        site.research.write(&mut r, site.threshold - 1);
+        site.settle(&mut r, 0, 0, false);
+        assert!(site.people.iter().all(|p| p.teacher.read(&r) == 0));
+        assert_eq!(pupil.knows.read(&r), 0);
+        site.stock.write(&mut r, 120);
+        site.settle(&mut r, 0, 0, false);
+        assert_eq!(pupil.knows.read(&r), 1);
+        assert_eq!(pupil.teacher.read(&r), elder.seed as i32);
+        assert_eq!(
+            site.edition.read(&r),
+            0,
+            "fresh learners cannot publish instantly"
+        );
+        let mut reload = serde_json::from_slice(&serde_json::to_vec(&r).unwrap()).unwrap();
+        site.settle(&mut r, 0, 0, false);
+        site.settle(&mut reload, 0, 0, false);
+        assert_eq!(r, reload);
+        assert_eq!(site.edition.read(&r), 1);
+        assert_eq!(pupil.teacher.read(&r), elder.seed as i32);
+    }
+
+    #[test]
+    fn a_copy_without_a_holder_cannot_be_demonstrated_or_revised() {
+        let site = &COMMUNITIES[0];
+        let mut r = Record::default();
+        for p in site.people {
+            p.knows.write(&mut r, 1);
+            p.work.write(&mut r, 4);
+            p.loyalty.write(&mut r, 100);
+            p.ambition.write(&mut r, 0);
+        }
+        let missing = &site.people[0];
+        missing.knows.write(&mut r, 0);
+        missing.copy.write(&mut r, 1);
+        site.edition.write(&mut r, 1);
+        site.cycles.write(&mut r, 2);
+        site.stock.write(&mut r, 120);
+        site.research.write(&mut r, site.threshold - 1);
+        site.settle(&mut r, 0, 0, false);
+        assert_eq!(site.edition.read(&r), 1);
+        assert!(site.people[1..].iter().all(|p| p.copy.read(&r) == 0));
+    }
+
+    #[test]
+    fn matching_schools_refine_while_varied_schools_experiment() {
+        let site = &COMMUNITIES[0];
+        let mut r = Record::default();
+        for p in site.people {
+            p.knows.write(&mut r, 1);
+            p.curiosity.write(&mut r, 1);
+            p.social.write(&mut r, 1);
+            p.skill.write(&mut r, 6);
+        }
+        site.people[0].skill.write(&mut r, 10);
+        site.stock.write(&mut r, 120);
+        site.research.write(&mut r, site.threshold - 1);
+        let mut varied = r.clone();
+        // Neither colleague differs much from the first. They differ
+        // enough from one another to try a new approach.
+        site.people[0].curiosity.write(&mut varied, 2);
+        site.people[1].curiosity.write(&mut varied, 3);
+        site.settle(&mut r, 0, 0, false);
+        site.settle(&mut varied, 0, 0, false);
+        assert_eq!((site.direction.read(&r), site.author.read(&r)), (-1, 1));
+        assert_eq!(
+            (site.direction.read(&varied), site.author.read(&varied)),
+            (1, 2)
+        );
+    }
+
+    #[test]
+    fn a_youth_learns_without_hard_labour_or_office_then_takes_on_adult_work() {
+        let site = &COMMUNITIES[0];
+        let mut r = Record::default();
+        let youth = &site.people[3];
+        youth.ambition.write(&mut r, 100);
+        youth.loyalty.write(&mut r, 100);
+        youth.work.write(&mut r, 1);
+        site.mandate.write(&mut r, 1);
+        site.stock.write(&mut r, 120);
+        let mut c = Campaign::default();
+        for _ in 0..20 {
+            site.settle(&mut r, 0, 0, false);
+            assert_eq!(youth.task.read(&r), 2);
+            assert_ne!(site.speaker.read(&r), 4);
+            c.advance_world(f64::from(site.period));
+        }
+        assert!(youth.teacher.read(&r) > 0);
+        let teacher = youth.teacher.read(&r);
+        assert!(site.edition.read(&c.authored) > 0);
+        assert!(site.people.iter().any(|p| p.teacher.read(&c.authored) > 0));
+        youth.loyalty.write(&mut r, 100);
+        youth.ambition.write(&mut r, 0);
+        site.settle(&mut r, 0, 3, false);
+        assert_eq!(youth.task.read(&r), 1);
+        assert_eq!(youth.teacher.read(&r), teacher);
+    }
 
     #[test]
     fn hardship_stops_research_but_a_fed_school_passes_on_a_specific_copy() {

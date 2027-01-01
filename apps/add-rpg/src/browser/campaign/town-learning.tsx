@@ -66,8 +66,6 @@ export function Rehearsal(p: {
     people().flatMap(({ id: teacher, generation, practice: known }) => {
       const elders = (p.town.retired ?? []).filter(([[id]]) => id === teacher)
         .map(([[,year],p]) => ({ year,mask:p.methods,retired:true,record:p }))
-      if (!elders.some(row => row.year === generation-1) && ledger().elders[teacher])
-        elders.push({year:generation-1,mask:ledger().elders[teacher],retired:true,record:{...known,versions:[0,0]}})
       return [{
         year:generation, record:known, retired:false,
         mask:p.town.residents[teacher]?.escort || (teacher >= chairs() && !known.available) ? 0 : known.methods,
@@ -76,6 +74,11 @@ export function Rehearsal(p: {
           .filter(({bit}) => (mask & bit) && (!(practice().methods & bit) || revision(record,bit)>revision(practice(),bit)))
           .map(({bit,title}) => ({teacher,year,retired,bit,title,edition:revision(record,bit)})))
     })
+  const holders = (bit: number, edition: number) => [
+    ...people().map(({ id, generation, practice }) => ({ key: [id, generation] as RehearsalAuthor, practice })),
+    ...(p.town.retired ?? []).map(([key, practice]) => ({ key, practice })),
+  ].filter(({ practice }) => (practice.methods & bit) && revision(practice, bit) >= edition)
+    .map(({ key }) => name(key))
   const custom = () => ledger().custom ?? 0
   const tradition = () => custom() === 0 ? txt("Still undecided","Encore indécis")
     : custom() < 0 ? txt("Polishing a familiar part","Soigner les gestes connus")
@@ -218,15 +221,20 @@ export function Rehearsal(p: {
           </Show>
           <Show when={i() < chairs() && peer().id < chairs()}>
             <UI.Paragraph>{copy(book.family)}</UI.Paragraph>
-            <UI.Button class="tw-action" disabled={!pairReady() || p.town.food < 4 || ledger().family?.promoted.includes(false)}
+            <UI.Button data-rehearsal="foster" class="tw-action" disabled={!pairReady() || p.town.food < 4 || ledger().family?.promoted.includes(false)}
               onClick={() => send({foster:[me(),them()]})}>
               {txt("Raise siblings · 4 food", "Élever deux enfants · 4 vivres")}
             </UI.Button>
           </Show>
           <Show when={ledger().family}>
-            {(f) => <UI.Paragraph>
+            {(f) => <UI.Paragraph data-school="apprentices">
               {f().carers.map(([id,g]) => name([id,g+1])).join(" + ")} · {f().growth}/{book.inheritance.adultAfter} ·
               {f().growth * 2 < book.inheritance.adultAfter ? txt(" Childhood", " Enfance") : f().growth < book.inheritance.adultAfter ? txt(" Apprenticeship"," Apprentissage") : txt(" Ready for succession", " Relève possible")}
+              <Index each={f().study}>{(row, j) => <Show when={row()[0]}>
+                <UI.Hint>{name(f().carers[j])} → {name([f().carers[j][0], f().carers[j][1]+1])}
+                  {" · "}{methods(row()[0])} · {txt("edition", "version")} {row()[1]+1}
+                </UI.Hint>
+              </Show>}</Index>
             </UI.Paragraph>}
           </Show>
         </UI.Disclosure>
@@ -252,7 +260,7 @@ export function Rehearsal(p: {
         <Show when={p.town.editions?.length}>
           <UI.Disclosure data-school="archive">
             <UI.Summary>{txt("How the methods changed","Évolution des méthodes")} · {p.town.editions?.length}</UI.Summary>
-            <UI.Hint>{txt("An entry preserves the authors. To learn it, find a teacher who still knows that edition.","Le registre conserve les noms. Pour apprendre, trouve quelqu’un qui connaît encore cette version.")}</UI.Hint>
+            <UI.Hint>{txt("The authors are listed first, then everyone here who knows this edition or a later one.","Après les auteurs, voici qui connaît encore cette version ou une plus récente.")}</UI.Hint>
             <Index each={p.town.editions}>{row =>
               <UI.Paragraph>
                 <UI.Strong>{methods(row()[0])} · {txt("edition","version")} {row()[1]+1}</UI.Strong>
@@ -262,6 +270,11 @@ export function Rehearsal(p: {
                   : name([row()[2],row()[3]]) + " × " + name([row()[4],row()[5]]) +
                   (row()[6] > 1 ? txt(" · returning lesson"," · transmission de retour")
                     : row()[6] ? txt(" · variation"," · variation") : txt(" · refinement"," · perfectionnement"))}
+                <UI.Hint data-school="holders">
+                  {holders(row()[0],row()[1]).join(", ") ||
+                    txt("No local copy. Two specialists with the same earlier edition can rehearse it back.",
+                        "Version perdue ici. Deux spécialistes ayant la même version antérieure peuvent la retrouver en répétant.")}
+                </UI.Hint>
               </UI.Paragraph>}
             </Index>
           </UI.Disclosure>
