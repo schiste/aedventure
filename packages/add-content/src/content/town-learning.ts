@@ -34,8 +34,8 @@ export const REHEARSAL = {
     "« On a laissé un temps vide. Le mur a répondu. » L’élève appelle ça la Reprise douce. Le crieur remercie toujours le chapeau.",
   ],
   family: [
-    `Two siblings grow up with relatives in Bresme. Both carers must be home and fed. Send 1 food above the reserve every ${rationEvery} paid shifts. Apprentices can succeed their carers at ${adultAfter} shifts.`,
-    `Deux enfants grandissent chez leurs proches à Bresme. Les deux adultes doivent être présents et nourris. Envoie une ration au-delà de la réserve tous les ${rationEvery} quarts payés. Relève après ${adultAfter} quarts.`,
+    `Both carers must be home and fed. Send 1 food to Bresme every ${rationEvery} paid shifts. At shift ${Math.ceil(adultAfter/2)}, each can teach a child one method the other lacks. Succession opens at ${adultAfter}.`,
+    `Les deux adultes doivent être présents et nourris. Envoie 1 ration à Bresme tous les ${rationEvery} quarts payés. Au quart ${Math.ceil(adultAfter/2)}, chacun peut transmettre un geste que l’autre ignore. Relève au quart ${adultAfter}.`,
   ],
   ensemble: [
     `Start with one shared method. After ${takes} good takes, specialists can refine it. Different instincts or skills can suggest a new use. What you repeat becomes the Studio’s habit.`,

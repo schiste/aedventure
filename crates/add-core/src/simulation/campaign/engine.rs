@@ -4,6 +4,7 @@ use super::{Campaign, Orders};
 mod climate;
 mod effects;
 mod history;
+pub(super) mod individual;
 mod knowledge;
 mod modifiers;
 mod payment;

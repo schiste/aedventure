@@ -183,7 +183,7 @@ impl Registry {
         }
         out + "]"
     }
-    fn change(&self, v: &Value) -> String {
+    fn change(&self, v: &Value, teacher: u32) -> String {
         let a = v.as_array().unwrap();
         assert_eq!(a.len(), 3);
         let mode = token(&a[0]);
@@ -196,7 +196,7 @@ impl Registry {
         }
         if mode == "teach" {
             return format!(
-                "Change::Teach({},{}),",
+                "Change::Teach({},{},{teacher}),",
                 household(&a[1]),
                 self.method(&a[2])
             );
@@ -346,11 +346,16 @@ pub fn compile_packs(inputs: &[Value]) -> String {
             };
             let when = reg.test(&r["when"]);
             let needs = reg.test(&r["requires"]);
+            let teacher = if actor["kind"] == "resident" && p.get("settlement").is_some() {
+                societies::teacher_key(actor)
+            } else {
+                0
+            };
             let changes = r["effects"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .map(|x| reg.change(x))
+                .map(|x| reg.change(x, teacher))
                 .collect::<String>();
             let command = if r["command"].is_null() {
                 String::new()

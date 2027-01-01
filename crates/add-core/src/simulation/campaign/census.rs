@@ -4,8 +4,11 @@
 //! A census number is permanent. Reconstruct its profile without a global scan.
 use super::{
     Campaign, GameState, Orders,
-    engine::{Modifiers, Source},
-    town::traditions::BOOK,
+    engine::{
+        Modifiers, Source,
+        individual::{Duty, Identity, Individual, Stage},
+    },
+    town::traditions::{BOOK, resonance},
 };
 use serde::{Deserialize, Serialize};
 
@@ -165,9 +168,51 @@ impl Census {
         start..(start + 4).min(self.count)
     }
 
+    fn individual([id, aptitude, methods, _]: [u32; 4]) -> Individual {
+        // Preserve the four fixed specialties as distinct two-axis profiles.
+        // Experience comes from practice, never from being a metalworker.
+        let kind = aptitude as u8;
+        Individual {
+            id: Identity::Contact(id),
+            traits: [(kind & 1) * 2, kind & 2],
+            methods,
+            skill: u8::from(methods != 0),
+            stage: Stage::Adult,
+            unavailable: false,
+        }
+    }
+
     fn pupil(&self) -> Option<u32> {
-        self.workshop()
-            .find(|&id| id != self.selected && self.profile(id).is_some_and(|p| p[2] == 0))
+        let teacher = Self::individual(self.profile(self.selected)?);
+        self.workshop().find(|&id| {
+            self.profile(id).is_some_and(|p| {
+                p[2] == 0
+                    && teacher
+                        .lesson(Self::individual(p), teacher.methods, 0)
+                        .is_some()
+            })
+        })
+    }
+
+    // Only a workshop apprenticeship has a teacher in these same four
+    // seats. Studio lessons have teacher zero. Survey teachers belong to
+    // earlier districts. Replay successful pairs, never the whole census.
+    fn custom(&self, id: u32, method: u32) -> i8 {
+        let first = id & !3;
+        let mut custom = 0;
+        for pupil in first..first + 4 {
+            if let Some(row) = self.profile(pupil)
+                && row[2] == method
+                && row[3] > first
+                && row[3] <= first + 4
+                && let Some(teacher) = self.profile(row[3] - 1)
+                && let Some(lesson) =
+                    Self::individual(teacher).lesson(Self::individual(row), method, custom)
+            {
+                custom = lesson.custom;
+            }
+        }
+        custom
     }
 
     fn teach(&mut self, pupil: u32, method: u32) {
@@ -186,11 +231,19 @@ impl Census {
         }
     }
 
-    fn yield_now(&self, [_, aptitude, method, _]: [u32; 4]) -> u8 {
+    fn yield_now(&self, worker: [u32; 4]) -> u8 {
+        let [id, aptitude, method, _] = worker;
+        if !Self::individual(worker).can(Duty::Work) {
+            return 0;
+        }
         let mut gain = Modifiers::new(1);
         gain.set(Source::Specialist, i16::from(aptitude == 1));
         gain.set(Source::Terrain, i16::from(self.vein > 16));
-        gain.set(Source::Report, BOOK.quarry(method));
+        let mut technique = BOOK.quarry(method);
+        if self.vein <= 16 && method != 0 {
+            technique += i16::from(resonance(self.custom(id, method), true));
+        }
+        gain.set(Source::Report, technique);
         if self.accounts == 63 {
             gain.set(Source::Regional, 1);
         }
@@ -262,6 +315,9 @@ impl Census {
                         }
                     }
                 }
+            }
+            if gross == 0 {
+                break;
             }
             gross = gross.min(self.vein - protected);
             let mut pupil = 0;
@@ -638,6 +694,7 @@ mod commissions {
             (8, 0, 21, 0)
         );
         assert_eq!(d.last_trip, Some([3, 2, 4, 3]));
+        assert_eq!(d.custom(0, BOOK.outbound), 3);
         assert!(!d.commission(8, 60, 2, true));
         for id in 0..4 {
             let from = [0, 1, 2, 2][id as usize];
@@ -645,6 +702,69 @@ mod commissions {
         }
         assert_eq!(d.profile(4).unwrap()[2..], [0, 0]);
         assert_eq!(d.tutored, 1);
+    }
+
+    #[test]
+    fn only_paid_local_lessons_establish_a_custom_on_lean_ore() {
+        let (mut d, mut town) = workshop();
+        d.vein = 16;
+        // A practitioner with a direct lesson can teach. An untrained
+        // neighbour cannot. Merely viewing either profile has no effect.
+        assert!(d.visit(1));
+        assert!(!d.commission(8, 2, 2, true));
+        assert!(d.visit(0));
+        let teacher = d.profile(0).unwrap();
+        assert_eq!(d.yield_now(teacher), 2);
+        assert!(d.commission(8, 2, 2, false));
+        let mut away = d.clone();
+        away.advance(PERIOD * 2., &mut town, true);
+        assert!(away.apprentices.is_empty());
+        d.advance(PERIOD, &mut town, false);
+        assert_eq!(d.last_trip, Some([1, 1, 2, 1]));
+        assert_eq!(d.yield_now(teacher), 2);
+        d.advance(PERIOD, &mut town, false);
+        assert_eq!(d.last_trip, Some([2, 1, 3, 1]));
+        assert_eq!((d.stone, d.vein, town.supplies), (2, 12, 22));
+        assert_eq!(d.yield_now(teacher), 3);
+        assert_eq!(d.yield_now(d.profile(1).unwrap()), 4);
+        assert_eq!(d.yield_now(d.profile(3).unwrap()), 1);
+        assert_eq!(d.custom(3, BOOK.outbound), 2);
+        // Same workshop with another practice, and same practice on
+        // the adjacent workshop (same sparse page), both stay ordinary.
+        assert_eq!(d.yield_now([0, 0, 256, 0]), 2);
+        for id in 4..512 {
+            assert!(d.visit(id));
+        }
+        let mut d = reload(&d);
+        assert!(d.visit(4));
+        let aptitude = Census::aptitude(4);
+        assert_eq!(
+            d.yield_now([4, aptitude, BOOK.outbound, 0]),
+            2 + u8::from(aptitude == 1)
+        );
+        assert!(d.visit(0));
+        assert!(d.commission(8, 10, 0, true));
+        d.advance(PERIOD, &mut town, true);
+        assert_eq!(d.last_trip, Some([3, 1, 0, 3]));
+        assert_eq!((d.stone, d.vein, town.supplies), (5, 9, 21));
+        // No extra extraction from a rich vein.
+        d.vein = 17;
+        assert_eq!(d.yield_now(teacher), 3);
+    }
+
+    #[test]
+    fn neither_direct_letters_nor_survey_introductions_count_as_local_instruction() {
+        let (mut d, _) = workshop();
+        for id in 1..4 {
+            assert!(d.visit(id));
+            d.contacts.last_mut().unwrap()[2] = BOOK.outbound;
+        }
+        assert_eq!(d.custom(0, BOOK.outbound), 0);
+        let mut introduced = Census::default();
+        introduced.survey(128, 0, 0);
+        introduced.survey(MAX_PEOPLE, 1, BOOK.outbound);
+        assert_eq!(introduced.custom(MAX_PEOPLE - 1, BOOK.outbound), 0);
+        assert_eq!(introduced.custom(128, BOOK.outbound), 0);
     }
 
     #[test]

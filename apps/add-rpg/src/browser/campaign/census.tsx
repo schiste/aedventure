@@ -227,6 +227,12 @@ export function RelayCensus(p: {
                       : !ledger().nextPupil ? t("Everyone here knows a method.", "Tout l’atelier connaît une méthode.")
                       : t("One stone per lesson. Stop when all four know a method. Next pupil", "Une pierre par leçon. Arrêt quand les quatre connaissent une méthode. Élève suivant") + " № " + ledger().nextPupil}
                   </UI.Note>
+                  <Show when={style() === 2}>
+                    <UI.Hint data-workshop-custom="">
+                      {t("Once two local pupils learn the same method, its users here gain 1 extra Stone at 16 ore or less. Maximum 4.",
+                         "Après deux apprentissages locaux du même geste, ses adeptes gagnent ici 1 pierre de plus à 16 de minerai ou moins. Maximum 4.")}
+                    </UI.Hint>
+                  </Show>
                   <UI.ChoiceField>
                     {t("Keep supplies", "Provisions à garder")}
                     <UI.Select value={reserve()} onChange={e => setReserve(+e.currentTarget.value)}>

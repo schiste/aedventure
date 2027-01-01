@@ -83,6 +83,11 @@ async function run() {
   g.tick(1200)
   const whole = place()
   assert(whole.people.every((p) => p[1][1] > 0))
+  for (const [,person] of whole.people) {
+    assert.equal(person[10],person[0]<16 ? 0 : person[0]<65 ? 1 : 2)
+    if (person[10] === 0) assert.equal(person[1],2)
+    if (person[10] === 2) assert.notEqual(person[1],1)
+  }
   assert(whole.people.some((p) => p[1][7] > 0))
   assert(whole.status[8] > 0)
   assert(whole.school[1] > 0 && whole.school[2] > 0 && whole.school[3] <= whole.status[5])

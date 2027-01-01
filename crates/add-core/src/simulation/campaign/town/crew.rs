@@ -920,7 +920,7 @@ impl Simulation {
                 p.rehearsal = c
                     .town
                     .notebook
-                    .arrival(super::HOUSEHOLDS + usize::from(p.id));
+                    .arrival(super::HOUSEHOLDS + usize::from(p.id), p.generation);
             }
             p.rehearsal.available = p.can_attend() && self.state.bubble.reach_from_base >= 1;
         }

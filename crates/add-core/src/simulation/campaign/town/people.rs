@@ -5,6 +5,7 @@ use super::{HOUSEHOLDS, Town, rules};
 pub type Key = (u8, u32);
 pub type Placement = (Key, bool);
 
+use super::super::engine::individual::{Duty as Capability, Stage};
 use super::Entity;
 
 /// Resolve once at the point of use. A slot identifies a seat. The generation
@@ -25,32 +26,38 @@ impl Town {
         duty: Duty,
     ) -> Option<Entity> {
         use Duty::*;
-        if generation == 0 {
-            return None;
-        }
-        if let Some(id) = slot.checked_sub(HOUSEHOLDS as u8) {
+        let key = (slot, generation);
+        let (who, entity) = if let Some(id) = slot.checked_sub(HOUSEHOLDS as u8) {
             let p = self.band.person(id)?;
-            return (matches!(duty, Teach | Learn | Passage)
-                && p.generation == generation
-                && p.can_attend())
-            .then_some(Entity::Worker(id, generation));
-        }
-        let p = self.residents.get(slot as usize)?;
-        if p.generation != generation || p.escort {
-            return None;
-        }
-        let rested = p.fatigue < rules().fatigue_limit;
-        let allowed = match duty {
-            Shift | Teach | Office | Passage => true,
-            Learn => rested,
-            Escort => {
-                rested
-                    && p.post.is_none()
-                    && !self.evening.committed(slot)
-                    && p.exposure.saturating_add(rules().strain) < rules().exposure_cap
+            // A band chair is not a second paid household job.
+            if generation != p.generation || !matches!(duty, Teach | Learn | Passage) {
+                return None;
             }
+            let mut profile = p.rehearsal.individual(key, Stage::Adult);
+            profile.unavailable |= !p.can_attend();
+            (profile, Entity::Worker(id, generation))
+        } else {
+            let p = self.residents.get(slot as usize)?;
+            if generation != p.generation {
+                return None;
+            }
+            let mut profile = p.practice.individual(key, Stage::Adult);
+            profile.unavailable |=
+                p.escort || (matches!(duty, Learn | Escort) && p.fatigue >= rules().fatigue_limit);
+            if matches!(duty, Escort) {
+                profile.unavailable |= p.post.is_some()
+                    || self.evening.committed(slot)
+                    || p.exposure.saturating_add(rules().strain) >= rules().exposure_cap;
+            }
+            (profile, Entity::Resident(slot, generation))
         };
-        allowed.then_some(Entity::Resident(slot, generation))
+        let need = match duty {
+            Shift | Escort | Passage => Capability::Work,
+            Office => Capability::Office,
+            Learn => Capability::Learn,
+            Teach => Capability::Teach,
+        };
+        who.can(need).then_some(entity)
     }
 
     pub(in crate::simulation::campaign) fn escort_available(

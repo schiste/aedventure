@@ -2,6 +2,9 @@
 //! succession creates new aptitudes. A method, its teacher and a belief about
 //! why it works travel independently. All time-based work is on paid shifts.
 mod editions;
+#[cfg(test)]
+mod lineage;
+use super::super::engine::individual::{Duty, Identity, Individual, Stage};
 pub(in crate::simulation::campaign) mod resettlement;
 use super::people::{Key, Placement};
 use super::traditions::{ARCHIVE, BOOK, ENSEMBLE, GATHERING};
@@ -87,6 +90,8 @@ fn sources<'de, D: serde::Deserializer<'de>>(data: D) -> Result<[Option<Source>;
 pub(in crate::simulation::campaign) struct Practice {
     // Two small inherited dispositions. An individual's learning is separate.
     aptitudes: [u8; 2],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    carried: Option<[u8; 2]>,
     pub(super) available: bool,
     methods: u32,
     // Two bit planes store up to three improvements per known method.
@@ -118,7 +123,7 @@ pub(super) struct Notebook {
     grotto: u32,
     rumour: bool,
     correction: Option<(u8, u32)>,
-    // The most recent teacher also covers older saves without an archive.
+    // Seat summary only. The retired roster determines whether a teacher is here.
     elders: [u32; HOUSEHOLDS],
 }
 
@@ -129,7 +134,13 @@ pub(super) struct Notebook {
 struct Family {
     carers: [Key; 2],
     traits: [[u8; 2]; 2],
+    #[serde(default)]
+    carried: [[u8; 2]; 2],
     growth: u8,
+    // At apprenticeship, each carer may demonstrate one distinctive
+    // practice. Keep the actual edition taught, even if they later move.
+    #[serde(default)]
+    study: [[u32; 2]; 2],
     promoted: [bool; 2],
 }
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -169,8 +180,13 @@ impl Notebook {
         )
     }
 
-    pub(super) fn arrival(&self, i: usize) -> Practice {
+    pub(super) fn arrival(&self, i: usize, generation: u32) -> Practice {
         let mut p = Practice::founder(i);
+        // Earlier chair records carry a lineage number but no disposition
+        // history. A new recruit uses the founder of that line as a parent.
+        if generation > 1 {
+            p.aptitudes = BOOK.successor(p.aptitudes, i, generation);
+        }
         p.lesson(self.grotto, Source::Bresme);
         if let Some(author) = self.correction {
             p.claim = Theory::Clasp;
@@ -181,6 +197,21 @@ impl Notebook {
 }
 
 impl Practice {
+    fn dispositions(&self) -> [[u8; 2]; 2] {
+        [self.aptitudes, self.carried.unwrap_or(self.aptitudes)]
+    }
+
+    pub(super) fn individual(&self, (seat, generation): Key, stage: Stage) -> Individual {
+        Individual {
+            id: Identity::Studio(seat, generation),
+            traits: self.aptitudes,
+            methods: self.methods,
+            skill: self.proficiency.max(self.teaching),
+            stage,
+            unavailable: generation == 0,
+        }
+    }
+
     pub(super) fn repertoire(self) -> i16 {
         let music = self.methods & BOOK.performance;
         music.count_ones() as i16
@@ -349,7 +380,7 @@ impl Town {
         shared + misled(old) - misled(self.notebook)
     }
     pub(super) fn enrol(&mut self, i: usize) {
-        let mut p = self.notebook.arrival(i);
+        let mut p = self.notebook.arrival(i, self.residents[i].generation);
         if let Some(v) = &mut self.notebook.visit
             && v.pupil == (i as u8, self.residents[i].generation)
             && !v.stayed
@@ -414,24 +445,53 @@ impl Town {
         let p = self.residents.get_mut(id as usize)?;
         Some(&mut p.practice)
     }
-    fn teacher_methods(&self, id: u8, year: u32) -> Option<u32> {
-        let live = self
-            .person((id, year), super::people::Duty::Teach)
-            .is_some();
-        if let Some(member) = id.checked_sub(HOUSEHOLDS as u8) {
-            let p = self.band.person(member)?;
-            return live.then_some(p.rehearsal.methods);
+    // A name in the archive is evidence, never authority to give a lesson.
+    // The full record must still be here, with that exact generation.
+    fn tutor(&self, key: Key) -> Option<(&Practice, Stage)> {
+        if self.person(key, super::people::Duty::Teach).is_some() {
+            let p = if let Some(id) = key.0.checked_sub(HOUSEHOLDS as u8) {
+                &self.band.person(id)?.rehearsal
+            } else {
+                &self.residents[key.0 as usize].practice
+            };
+            return Some((p, Stage::Adult));
         }
-        let p = self.residents.get(id as usize)?;
-        if live {
-            Some(p.practice.methods)
-        } else if let Some((_, practice)) = self.retired.iter().find(|r| r.0 == (id, year)) {
-            Some(practice.methods)
-        } else if year.checked_add(1) == Some(p.generation) {
-            Some(self.notebook.elders[id as usize])
-        } else {
-            None
+        let (_, retired) = self.retired.iter().find(|r| r.0 == key)?;
+        Some((retired, Stage::Elder))
+    }
+
+    fn teach_copy(&mut self, from: Key, to: Key, method: u32) -> Option<()> {
+        if self.notes == 0 {
+            return None;
         }
+        let (teacher, stage) = self.tutor(from)?;
+        let revision = teacher.version(method);
+        let lesson = teacher.individual(from, stage).lesson(
+            self.known(to)?.individual(to, Stage::Adult),
+            method,
+            self.custom(),
+        )?;
+        let pupil = self.practitioner(to.0, to.1)?;
+        if !pupil.study(method, revision, Source::Teacher(from.0, from.1)) {
+            return None;
+        }
+        // A successful lesson changes the local school. Prior experience
+        // and a compatible custom make the next performance more reliable.
+        pupil.proficiency = pupil.proficiency.saturating_add(lesson.bonus).min(6);
+        self.notebook.custom = lesson.custom;
+        let mentor = match stage {
+            Stage::Elder => self
+                .retired
+                .iter_mut()
+                .find(|r| r.0 == from)
+                .map(|r| &mut r.1),
+            _ => self.practitioner(from.0, from.1),
+        };
+        if let Some(p) = mentor {
+            p.teaching = p.teaching.saturating_add(1);
+        }
+        self.notes -= 1;
+        Some(())
     }
 
     pub(super) fn successor(&mut self, i: usize) {
@@ -448,20 +508,18 @@ impl Town {
             f.promoted[n] = true;
             p.practice = Practice {
                 aptitudes: f.traits[n],
+                carried: Some(f.carried[n]),
                 kin: Some(f.carers),
                 proficiency: 1,
                 ..Practice::default()
             };
+            let [bit, version] = f.study[n];
+            let (id, year) = f.carers[n];
+            p.practice.study(bit, version, Source::Teacher(id, year));
             return;
         }
-        // Segregate one trait from the outgoing line, sample a second from
-        // the wider community. Fixed identity makes save and replay agree.
-        let n = p
-            .generation
-            .wrapping_mul(2654435761)
-            .wrapping_add((i as u32) * 37);
         p.practice = Practice {
-            aptitudes: BOOK.successor(old.aptitudes, n),
+            aptitudes: BOOK.successor(old.aptitudes, i, p.generation),
             // Beliefs and skills need a meeting, even within a family.
             ..Practice::default()
         };
@@ -489,6 +547,34 @@ impl Town {
         f.growth += 1;
         if f.growth.is_multiple_of(BOOK.ration) {
             self.food -= 1;
+        }
+        // A single paid meeting at the transition out of childhood. Learn
+        // a distinctive trade, never knowledge present at birth or future
+        // discoveries made by a carer after the demonstration.
+        if f.growth == BOOK.adults.div_ceil(2) {
+            for (n, (slot, year)) in f.carers.into_iter().enumerate() {
+                let other = self.residents[f.carers[1 - n].0 as usize].practice.methods;
+                let teacher = &mut self.residents[slot as usize].practice;
+                let distinctive = teacher.methods & !other & BOOK.all;
+                let bit = distinctive & distinctive.wrapping_neg();
+                let child = Individual {
+                    id: Identity::Studio(slot, year.saturating_add(1)),
+                    traits: f.traits[n],
+                    stage: Stage::Youth,
+                    methods: 0,
+                    skill: 0,
+                    unavailable: false,
+                };
+                if let Some(exchange) = teacher.individual((slot, year), Stage::Adult).lesson(
+                    child,
+                    bit,
+                    self.notebook.custom,
+                ) {
+                    f.study[n] = [bit, teacher.version(bit)];
+                    teacher.teaching = teacher.teaching.saturating_add(1);
+                    self.notebook.custom = exchange.custom;
+                }
+            }
         }
     }
 
@@ -547,11 +633,24 @@ impl Town {
                 let Some((a, b)) = self.meeting(one, two) else {
                     return false;
                 };
-                let seed = u64::from(one.1) ^ u64::from(two.0) ^ s.rng_seed;
+                // Selecting the same pair in reverse must not reroll the children.
+                let (one, two, a, b) = if one.0 < two.0 {
+                    (one, two, a, b)
+                } else {
+                    (two, one, b, a)
+                };
+                let seed = s.rng_seed
+                    ^ u64::from(one.1)
+                    ^ u64::from(two.1).rotate_left(17)
+                    ^ (u64::from(one.0) << 8)
+                    ^ u64::from(two.0);
+                let (traits, carried) = BOOK.family([a.dispositions(), b.dispositions()], seed);
                 self.notebook.family = Some(Family {
                     carers: [one, two],
-                    traits: BOOK.siblings(a.aptitudes, b.aptitudes, seed),
+                    traits,
+                    carried,
                     growth: 0,
+                    study: [[0; 2]; 2],
                     promoted: [false; 2],
                 });
                 self.food -= 4;
@@ -582,7 +681,12 @@ impl Town {
                     return false;
                 };
                 let common = a.methods & b.methods;
-                let contrast = a.aptitudes[0] != b.aptitudes[0] && a.aptitudes[1] != b.aptitudes[1];
+                let left = a.individual(one, Stage::Adult);
+                let right = b.individual(two, Stage::Adult);
+                if !left.can(Duty::Perform) || !right.can(Duty::Perform) {
+                    return false;
+                }
+                let contrast = left.exchange(right, self.custom()).contrast;
                 // Even with the same repertoire, two contrasting performers
                 // can interpret a combination differently.
                 let mixed = a.methods != b.methods || (contrast && common.count_ones() > 1);
@@ -634,7 +738,7 @@ impl Town {
                     approach: if common == 0 {
                         0
                     } else if mixed {
-                        if contrast { 2 } else { 1 }
+                        if a.methods == b.methods { 2 } else { 1 }
                     } else if a.aptitudes == b.aptitudes {
                         -2
                     } else {
@@ -659,25 +763,9 @@ impl Town {
                 pupil,
                 generation,
                 method,
-            } => {
-                let Some(known) = self.teacher_methods(teacher, year) else {
-                    return false;
-                };
-                let revision = self.teacher_version((teacher, year), method);
-                if self.notes == 0
-                    || known & method == 0
-                    || !self
-                        .practitioner(pupil, generation)
-                        .is_some_and(|p| p.study(method, revision, Source::Teacher(teacher, year)))
-                {
-                    return false;
-                }
-                if let Some(p) = self.practitioner(teacher, year) {
-                    p.teaching = p.teaching.saturating_add(1);
-                }
-                self.notes -= 1;
-                true
-            }
+            } => self
+                .teach_copy((teacher, year), (pupil, generation), method)
+                .is_some(),
             Order::Note(_) => unreachable!(),
         }
     }

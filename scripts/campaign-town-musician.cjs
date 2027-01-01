@@ -49,8 +49,13 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   assert.deepEqual(copy.origin, [0,1])
   assert.deepEqual(copy.recordings,[0,0,0,0])
   await notebook.locator("details").filter({has: page.locator("[data-lesson]")}).locator("summary").click()
+  const beforeLesson = (await campaign()).town
   await notebook.locator("[data-lesson='1']").first().click()
   await page.waitForFunction(() => window.town().band.members[0].rehearsal.methods === 1)
+  const taught = (await campaign()).town
+  assert.equal(taught.residents[0].practice.teaching, beforeLesson.residents[0].practice.teaching+1)
+  assert.equal(taught.notes, beforeLesson.notes-1)
+  assert.equal(Math.abs(taught.notebook.custom),1)
   await checkpoint("lesson")
   await page.locator("[data-close]").click()
   // Gather the actual Stone for a room so the elder can stay home.
@@ -204,6 +209,7 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   await page.waitForFunction(() => window.town().band.members[1].rehearsal.methods === 1)
   if (!(await pair.locator("select").isVisible())) await pair.locator("summary").click()
   await pair.locator("select").selectOption("0")
+  const priorHabit = (await campaign()).town.notebook.custom
   for (let n=0;n<4 && !(await campaign()).town.editions?.length;n++) {
     const attempt = (await campaign()).town.notebook.attempts
     await pair.locator("[data-rehearsal=play]").click()
@@ -214,10 +220,49 @@ module.exports = async function musician({ page, check, away, visit, tab, lot, b
   await register.getByText(/version 2/i).first().waitFor()
   const authors = (await campaign()).town.editions[0]
   assert.deepEqual(authors.slice(0,7),[1,1,9,1,0,1,0])
-  assert.equal((await campaign()).town.notebook.custom,-1)
+  assert.equal((await campaign()).town.notebook.custom, Math.max(-3,priorHabit-1))
+  assert.match(await register.locator('[data-school="holders"]').first().innerText(), /, /)
   await register.scrollIntoViewIfNeeded()
   await check("edition")
   await checkpoint("edition")
   replay(Game, (await saved()).payload)
+  // Let the two household teachers demonstrate different trades. The
+  // worker owns the birth, then an ordinary foreground tick pays for care.
+  await performer.selectOption("0")
+  await pair.locator("select").selectOption("1")
+  await pair.locator('[data-rehearsal="foster"]').click()
+  await page.waitForFunction(() => window.town().notebook.family)
+  const family = (await campaign()).town.notebook.family
+  assert.deepEqual(family.study, [[0,0],[0,0]])
+  const fork = new Game()
+  try {
+    fork.importSave((await saved()).payload)
+    fork.tick(8*24)
+    fork.importSave(fork.exportSave())
+    const grown = fork.snapshot().campaign.town.notebook.family
+    assert.deepEqual(grown.traits,family.traits)
+    assert.deepEqual(grown.study,[[1,1],[1024,0]])
+    const child = await page.context().browser().newPage({viewport:{width:320,height:680},locale:"fr-FR"})
+    try {
+      child.setDefaultTimeout(12000)
+      await child.addInitScript(payload => {
+        if (!localStorage.getItem("aedventure.game.save"))
+          localStorage.setItem("aedventure.game.save", JSON.stringify({ at:Date.now(), payload }))
+      }, fork.exportSave())
+      await child.goto(page.url())
+      await child.locator("[data-local=town]").click()
+      await child.locator('[data-town-tab="study"]').click()
+      await child.locator("[data-rehearsal=notebook] > summary").click()
+      await child.locator("[data-rehearsal=pair] > summary").click()
+      const notice = child.locator('[data-school="apprentices"]')
+      await notice.scrollIntoViewIfNeeded()
+      assert.match(await notice.innerText(), /Relève décalée.*version 2/s)
+      assert.match(await notice.innerText(), /Appel en écho.*version 1/s)
+      assert(await notice.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+      if (process.env.CAMPAIGN_SHOTS)
+        await child.screenshot({path:path.join(process.env.CAMPAIGN_SHOTS,"apprentices.png")})
+    } finally { await child.close() }
+  } finally { fork.free() }
+  console.log("Distinct childhood lessons and saved editions passed at 320px")
   await require("./campaign-musician-loan.cjs")(page.context().browser(),page.url(),reservation)
 }
